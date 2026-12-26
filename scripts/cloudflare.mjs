@@ -5,6 +5,14 @@ import { pathToFileURL } from 'node:url';
 const DB_NAME='harvest-db', BUCKET='harvest-documents', WORKER='harvest';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const EU={'cf-r2-jurisdiction':'eu'};
+export async function resolveAccountId({accountId,token,fetcher=fetch}){
+ if(accountId){if(!/^[a-f0-9]{32}$/i.test(accountId))throw Error('CLOUDFLARE_ACCOUNT_ID nu este valid.');return accountId;}
+ if(!token)throw Error('Adăugați CLOUDFLARE_API_TOKEN în GitHub Secrets.');
+ const r=await fetcher('https://api.cloudflare.com/client/v4/accounts?per_page=50&page=1',{headers:{Authorization:'Bearer '+token},redirect:'error',signal:AbortSignal.timeout(30000)});
+ let j;try{j=await r.json()}catch{throw Error('Nu am putut determina contul Cloudflare. Adăugați CLOUDFLARE_ACCOUNT_ID.');}
+ if(!r.ok||j.success!==true||!Array.isArray(j.result)||j.result.length!==1||Number(j.result_info?.total_count??j.result.length)!==1||!/^[a-f0-9]{32}$/i.test(j.result[0]?.id??''))throw Error('Nu există un singur cont Cloudflare verificabil. Adăugați CLOUDFLARE_ACCOUNT_ID în GitHub Secrets; nu alegem automat dintre mai multe conturi.');
+ return j.result[0].id;
+}
 export async function cloudflareAPI({accountId,token,fetcher=fetch}){
  if(!/^[a-f0-9]{32}$/i.test(accountId??'')||!token)throw Error('Configurați CLOUDFLARE_ACCOUNT_ID și CLOUDFLARE_API_TOKEN în GitHub Secrets.');
  return async function call(path,{method='GET',body,headers={},allow404=false}={}){
@@ -44,9 +52,9 @@ const wrangler=(args,input)=>{const {HARVEST_BOOTSTRAP_SECRET:_unused,...childEn
 async function readSetup(url){for(let i=0;i<10;i++){try{const r=await fetch(url+'/api/setup',{signal:AbortSignal.timeout(10000)});if(r.ok){const j=await r.json();if(typeof j.needsSetup==='boolean')return j}}catch{}await new Promise(r=>setTimeout(r,3000))}throw Error('Verificarea configurării a eșuat.')}
 async function verify(url){for(let i=0;i<8;i++){try{const h=await fetch(url+'/api/health',{signal:AbortSignal.timeout(10000)});const s=await fetch(url+'/api/setup',{signal:AbortSignal.timeout(10000)});if(h.ok&&s.ok&&(await h.json()).status==='ok'){let state=await s.json();if(state.needsSetup===false||state.configured===true)return state;}}catch{}await new Promise(r=>setTimeout(r,3000))}throw Error('Worker-ul a fost publicat, dar verificarea de configurare nu a reușit. Verificați URL-ul din Cloudflare.');}
 async function main(){
- const {CLOUDFLARE_ACCOUNT_ID:accountId,CLOUDFLARE_API_TOKEN:token,HARVEST_BOOTSTRAP_SECRET:bootstrap}=process.env;
+ const {CLOUDFLARE_API_TOKEN:token,HARVEST_BOOTSTRAP_SECRET:bootstrap}=process.env;
  if(typeof bootstrap!=='string'||bootstrap.length<32||bootstrap.length>128||bootstrap.includes('\n'))throw Error('Adăugați HARVEST_BOOTSTRAP_SECRET (32–128 caractere aleatorii) în GitHub Secrets înainte de lansare.');
- const call=await cloudflareAPI({accountId,token});
+ const accountId=await resolveAccountId({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token});process.env.CLOUDFLARE_ACCOUNT_ID=accountId;const call=await cloudflareAPI({accountId,token});
  const config=JSON.parse(readFileSync('wrangler.jsonc','utf8')), p=await provision(call,config);
  writeFileSync('.harvest-deploy.json',JSON.stringify(p.config,null,2),{mode:0o600});
  const args=['--config','.harvest-deploy.json'];

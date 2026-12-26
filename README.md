@@ -30,8 +30,8 @@ Testul `node test/integration.mjs` se rulează doar pe o bază locală nouă, fi
 
 ### Lansare ghidată prin GitHub Actions (recomandat)
 1. În [Cloudflare API Tokens](https://dash.cloudflare.com/profile/api-tokens), creați un token cu șablonul **Edit Cloudflare Workers**, apoi adăugați, dacă nu există deja, permisiunile pentru cont **D1: Edit** și **Workers R2 Storage: Edit**. Limitați la un singur cont Cloudflare. Nu folosiți Global API Key. Verificați că R2 este deja activat și că există un subdomeniu workers.dev; fluxul nu activează facturarea sau un plan plătit.
-2. Accesați [GitHub → Settings → Secrets and variables → Actions](https://github.com/qwandz/harvest/settings/secrets/actions) și adăugați trei *repository secrets* (nu fișiere, issues sau variabile publice):
-   - `CLOUDFLARE_ACCOUNT_ID` — ID-ul contului Cloudflare.
+2. Accesați [GitHub → Settings → Secrets and variables → Actions](https://github.com/qwandz/harvest/settings/secrets/actions) și adăugați două *repository secrets* (plus ID de cont dacă sunt mai multe conturi) (nu fișiere, issues sau variabile publice):
+   - `CLOUDFLARE_ACCOUNT_ID` — Opțional dacă tokenul permite accesul la un singur cont. Obligatoriu dacă mai multe conturi sunt vizibile.
    - `CLOUDFLARE_API_TOKEN` — tokenul cu permisiunile limitate de mai sus.
    - `HARVEST_BOOTSTRAP_SECRET` — cheie aleatorie proprie de 32–128 caractere, pe care o păstrați într-un manager de parole pentru a configura primul cont de contabil. Nu o introduceți în discuții publice.
 3. În [Actions → Publică Harvest în Cloudflare](https://github.com/qwandz/harvest/actions/workflows/cloudflare-deploy.yml), alegeți **Run workflow**, ramura `main`, și bifați confirmarea creării resurselor UE. Acțiunea verifică testele, creează sau reutilizează numai D1 UE și R2 UE privat, aplică migrările, publică Worker-ul, generează o cheie de criptare unică dacă lipsește, configurează cheia inițială și verifică endpointul de sănătate. Adresa rezultată apare în rezumatul rulării.
