@@ -10,3 +10,5 @@ dist/
 public/ocr/
 
 !.dev.vars.example
+
+.harvest-deploy.json
