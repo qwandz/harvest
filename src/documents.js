@@ -1,0 +1,84 @@
+import { XMLParser, XMLValidator } from 'fast-xml-parser';
+import { unzipSync, strFromU8 } from 'fflate';
+const parser=new XMLParser({removeNSPrefix:true,ignoreAttributes:false,parseTagValue:false,trimValues:true,processEntities:true});
+const asList=x=>Array.isArray(x)?x:x?[x]:[];
+const val=x=>String(typeof x==='object'&&x!==null?x['#text']??'':x??'');
+export const cui=x=>String(x??'').toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,'');
+export const money=x=>{if(x===''||x===null||x===undefined)return null;const n=Number(String(x).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:null};
+const party=x=>{const p=x?.Party??{};return {name:val(p.PartyLegalEntity?.RegistrationName??p.PartyName?.Name),cui:val(p.PartyTaxScheme?.CompanyID??p.PartyLegalEntity?.CompanyID??p.PartyIdentification?.ID),address:val(p.PostalAddress?.StreetName),city:val(p.PostalAddress?.CityName),country:val(p.PostalAddress?.Country?.IdentificationCode),county:val(p.PostalAddress?.CountrySubentity)}};
+export function parseUBL(xml){
+ if(typeof xml!=='string'||xml.length>5_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml)||XMLValidator.validate(xml)!==true)throw Error('XML invalid sau nesuportat.');
+ const parsed=parser.parse(xml), inv=parsed.Invoice;
+ if(!inv)throw Error('Doar UBL Invoice este acceptat automat. Notele de credit/CII necesită verificare manuală.');
+ const seller=party(inv.AccountingSupplierParty),buyer=party(inv.AccountingCustomerParty);
+ const lines=asList(inv.InvoiceLine).map(l=>({description:val(l.Item?.Name??l.Item?.Description),quantity:money(val(l.InvoicedQuantity)),unit:val(l.InvoicedQuantity?.['@_unitCode'])||'BUC',unitPrice:money(val(l.Price?.PriceAmount)),net:money(val(l.LineExtensionAmount)),vatRate:money(val(l.Item?.ClassifiedTaxCategory?.Percent)),vat:null,account:'',deduction:''}));
+ // Derive a line VAT only as a review suggestion; document-level allowances/charges require accountant review.
+ for(const l of lines)if(l.net!==null&&l.vatRate!==null)l.vat=Math.round(l.net*l.vatRate)/100;
+ const tax=asList(inv.TaxTotal)[0];
+ return {number:val(inv.ID),date:val(inv.IssueDate),due:val(inv.DueDate),currency:val(inv.DocumentCurrencyCode)||'RON',seller,buyer,net:money(val(inv.LegalMonetaryTotal?.TaxExclusiveAmount)),vat:money(val(tax?.TaxAmount)),total:money(val(inv.LegalMonetaryTotal?.TaxInclusiveAmount)),payable:money(val(inv.LegalMonetaryTotal?.PayableAmount)),lines,reverse:null,cashVAT:null,flags:[...(inv.AllowanceCharge?['Ajustări la nivel de document: verificați liniile.']:[]),...((val(inv.InvoiceTypeCode)&&val(inv.InvoiceTypeCode)!=='380')?['Tip factură special: verificați manual.']:[])],extraction:'ubl'};
+}
+export function decodeInvoiceZip(bytes){
+ let total=0,count=0;const files=unzipSync(bytes,{filter:f=>{if(!f.name.toLowerCase().endsWith('.xml')||f.originalSize>5_000_000||count>=5||total+f.originalSize>8_000_000)return false;count++;total+=f.originalSize;return true;}});
+ for(const [name,content] of Object.entries(files)){try{return {name,text:strFromU8(content),data:parseUBL(strFromU8(content))}}catch{}}
+ throw Error('Arhiva nu conține o factură UBL acceptată.');
+}
+export function blankDocument(kind,client){
+ return {number:'',date:'',due:'',currency:'RON',seller:{name:'',cui:''},buyer:{name:client?.name||'',cui:client?.cui||''},net:null,vat:null,total:null,payable:null,lines:[],reverse:null,cashVAT:null,cash:null,card:null,other:null,flags:[],extraction:'manual',kind};
+}
+// OCR never manufactures financial values. Extract only labelled values; leave ambiguous fields blank.
+export function extractText(text,kind,client){
+ const d=blankDocument(kind,client),t=String(text??'');
+ const get=(re)=>t.match(re)?.[1]?.trim()??'';
+ const amount=(re)=>{let v=get(re);if(!v)return null;v=v.replace(/\s/g,'');if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');return money(v)};
+ const m=t.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})\b/);if(m)d.date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
+ const iso=t.match(/\b(20\d{2}-\d{2}-\d{2})\b/);if(iso)d.date=iso[1];
+ d.number=get(/(?:factur[ăa]|nr\.?\s*(?:raport\s*z|document)|raport\s*z)\s*(?:nr\.?\s*)?[:#]?\s*([A-Z0-9][A-Z0-9 /_.-]{0,30})(?=\n|$)/im);
+ d.seller.cui=get(/(?:CUI|CIF|Cod\s+fiscal)\s*[:.]?\s*(RO\s*\d{2,10}|\d{2,10})\b/i);
+ d.total=amount(/(?:total\s*(?:general|de\s*plat[ăa]|cu\s*TVA|vânzări|vanzari)|TOTAL)\s*[:=]?\s*([\d .]+[,.]\d{2})(?=\s|$)/im);
+ d.net=amount(/(?:total\s*f[ăa]r[ăa]\s*TVA|valoare\s*net[ăa]|baza\s*impozabil[ăa])\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
+ d.vat=amount(/(?:total\s*TVA|valoare\s*TVA)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
+ d.cash=amount(/(?:numerar|cash)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
+ d.card=amount(/(?:card|POS)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
+ d.flags=['Date extrase automat; comparați fiecare câmp cu originalul.'];d.extraction='ocr';
+ return d;
+}
+export function validateInvoice(d,client){
+ const issues=[];if(!d.number?.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(d.date??'')||!Number.isFinite(Date.parse(d.date)))issues.push('Număr și dată obligatorii.');
+ if(!d.seller?.name||!d.buyer?.name||!d.seller?.cui||!d.buyer?.cui)issues.push('Numele și CUI ale ambelor părți sunt obligatorii.');
+ const c=cui(client.cui);if(c!==cui(d.buyer?.cui)&&c!==cui(d.seller?.cui))issues.push('CUI client nu corespunde facturii.');
+ if(cui(d.seller?.cui)===cui(d.buyer?.cui))issues.push('Furnizorul și clientul nu pot coincide.');
+ if(d.currency!=='RON')issues.push('Valuta necesită flux separat; această versiune exportă numai RON.');
+ if(!['yes','no'].includes(d.reverse)||!['yes','no'].includes(d.cashVAT))issues.push('Confirmați taxare inversă și TVA la încasare.');
+ if(!Array.isArray(d.lines)||!d.lines.length||d.lines.length>200)issues.push('Introduceți 1–200 linii reale.');
+ const ls=d.lines??[];for(const [i,l]of ls.entries())if(!l.description||![l.quantity,l.unitPrice,l.net,l.vat,l.vatRate].every(n=>typeof n==='number'&&Number.isFinite(n))||l.quantity===0||l.vatRate<0||l.vatRate>100||!l.account||!/^[0-9][0-9.]{1,24}$/.test(l.account)||!['','N50','I'].includes(l.deduction??'')||Math.abs(l.net-l.quantity*l.unitPrice)>.02)issues.push('Linia '+(i+1)+': verificați cantitate, preț, valoare, TVA, cont și deducere.');
+ if(![d.net,d.vat,d.total].every(n=>typeof n==='number'&&Number.isFinite(n)))issues.push('Bază, TVA și total obligatorii.');
+ else if(Math.abs(ls.reduce((a,l)=>a+(Number(l.net)||0),0)-d.net)>.02||Math.abs(ls.reduce((a,l)=>a+(Number(l.vat)||0),0)-d.vat)>.02||Math.abs(d.total-d.net-d.vat)>.02)issues.push('Totalurile nu se reconciliază cu liniile.');
+ return issues;
+}
+export function validateZ(d){
+ const issues=[];if(!d.number||!/^\d{4}-\d{2}-\d{2}$/.test(d.date??''))issues.push('Număr raport Z și dată obligatorii.');
+ if(![d.total,d.cash,d.card,d.other,d.net,d.vat].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))issues.push('Confirmați manual total, bază, TVA, numerar, card și alte încasări (zero dacă lipsesc).');
+ else if(Math.abs(d.total-d.cash-d.card-d.other)>.02||Math.abs(d.total-d.net-d.vat)>.02)issues.push('Totalul raportului nu se reconciliază.');
+ return issues;
+}
+export const duplicateKey=d=>[cui(d.seller?.cui),d.number?.trim().toUpperCase(),d.date].every(Boolean)?[cui(d.seller.cui),d.number.trim().toUpperCase(),d.date].join('|'):null;
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
+const tag=(t,v)=>'<'+t+'>'+esc(v)+'</'+t+'>';
+const date=x=>x?.split('-').reverse().join('.')??'';
+const f=n=>Number(n).toFixed(2);
+export function sagaXML(docs,client){
+ if(!docs.length)throw Error('Nu există facturi aprobate.');
+ const parts=docs.map(({id,data:d})=>{const problems=validateInvoice(d,client);if(problems.length)throw Error(problems.join(' '));
+ const p=(prefix,obj)=>tag(prefix+'Nume',obj.name)+tag(prefix+'CIF',obj.cui)+tag(prefix+'Adresa',obj.address)+tag(prefix+'Localitate',obj.city)+tag(prefix+'Judet',obj.county)+tag(prefix+'Tara',obj.country||'RO');
+ const head=p('Furnizor',d.seller)+p('Client',d.buyer)+tag('FacturaNumar',d.number)+tag('FacturaData',date(d.date))+tag('FacturaScadenta',date(d.due))+tag('FacturaMoneda',d.currency)+tag('FacturaTaxareInversa',d.reverse==='yes'?'Da':'Nu')+tag('FacturaTVAIncasare',d.cashVAT==='yes'?'Da':'Nu')+tag('FacturaIndexSPV',d.anafUploadId||'')+tag('FacturaIndexDescarcareSPV',d.anafDownloadId||'');
+ const lines=d.lines.map((l,i)=>'<Linie>'+tag('LinieNrCrt',i+1)+tag('Descriere',l.description)+tag('UM',l.unit||'BUC')+tag('Cantitate',l.quantity)+tag('Pret',l.unitPrice)+tag('Valoare',f(l.net))+tag('ProcTVA',l.vatRate)+tag('TVA',f(l.vat))+tag('Cont',l.account)+(l.deduction?tag('TipDeducere',l.deduction):'')+'</Linie>').join('');
+ return '<Factura><Antet>'+head+'</Antet><Detalii><Continut>'+lines+'</Continut></Detalii>'+tag('GUID_factura',id)+'</Factura>';});
+ return '<?xml version="1.0" encoding="UTF-8"?>\n<Facturi>'+parts.join('\n')+'</Facturi>';
+}
+
+export function zSummaryCSV(docs){
+ const safe=v=>{let s=String(v??'');if(/^[=+@-]|^[\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
+ const cols=['Client','CUI','Data','Nr raport Z','Baza RON','TVA RON','Total RON','Numerar RON','Card RON','Alte incasari RON','Observatii'];
+ const rows=docs.map(x=>[x.client_name,x.client_cui,x.data.date,x.data.number,x.data.net,x.data.vat,x.data.total,x.data.cash,x.data.card,x.data.other,x.note].map(safe).join(';'));
+ return '\ufeff'+cols.map(safe).join(';')+'\r\n'+rows.join('\r\n');
+}

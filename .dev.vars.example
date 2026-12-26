@@ -1,0 +1,5 @@
+BOOTSTRAP_SECRET="replace-with-a-random-local-bootstrap-secret"
+TOKEN_ENCRYPTION_KEY="replace-with-a-different-random-encryption-key"
+# ANAF_CLIENT_ID=""
+# ANAF_CLIENT_SECRET=""
+# ANAF_REDIRECT_URI=""

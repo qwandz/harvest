@@ -1,0 +1,16 @@
+PRAGMA foreign_keys=ON;
+CREATE TABLE workspaces(id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE clients(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), name TEXT NOT NULL, cui TEXT NOT NULL, email TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(workspace_id,cui));
+CREATE TABLE users(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT REFERENCES clients(id), email TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('accountant','client')), password_hash TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE sessions(hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+CREATE TABLE invitations(hash TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT NOT NULL REFERENCES clients(id), email TEXT NOT NULL, expires INTEGER NOT NULL, consumed INTEGER NOT NULL DEFAULT 0);
+CREATE TABLE login_attempts(key TEXT PRIMARY KEY, count INTEGER NOT NULL, window INTEGER NOT NULL);
+CREATE TABLE documents(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT NOT NULL REFERENCES clients(id), uploader TEXT NOT NULL REFERENCES users(id), source TEXT NOT NULL, kind TEXT NOT NULL CHECK(kind IN ('invoice','receipt','z','bank','other')), name TEXT NOT NULL, mime TEXT NOT NULL, object_key TEXT NOT NULL, sha256 TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'review' CHECK(status IN ('review','approved','exported','rejected')), data TEXT NOT NULL DEFAULT '{}', raw_text TEXT, note TEXT, duplicate_key TEXT, anaf_id TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE(client_id,sha256), UNIQUE(client_id,anaf_id));
+CREATE INDEX document_queue ON documents(workspace_id,client_id,status,created_at);
+CREATE INDEX document_dup ON documents(client_id,duplicate_key);
+CREATE TABLE mappings(workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT NOT NULL REFERENCES clients(id), supplier_cui TEXT NOT NULL, description TEXT NOT NULL, account TEXT NOT NULL, deduction TEXT, PRIMARY KEY(client_id,supplier_cui,description));
+CREATE TABLE audit(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), user_id TEXT NOT NULL REFERENCES users(id), action TEXT NOT NULL, target TEXT, detail TEXT, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE anaf_connections(workspace_id TEXT PRIMARY KEY REFERENCES workspaces(id), encrypted TEXT NOT NULL, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE TABLE oauth_states(hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id), expires INTEGER NOT NULL);
+CREATE TABLE exports(id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT NOT NULL REFERENCES clients(id), user_id TEXT NOT NULL REFERENCES users(id), document_ids TEXT NOT NULL, object_key TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
+CREATE UNIQUE INDEX approved_invoice_unique ON documents(client_id,duplicate_key) WHERE duplicate_key IS NOT NULL AND kind='invoice' AND status IN ('approved','exported');

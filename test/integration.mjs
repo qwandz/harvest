@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises';
+const origin='http://127.0.0.1:8788',password='SyntheticPassword-12345';
+async function call(path,{method='GET',body,cookie,expected=200,headers={}}={}){const r=await fetch(origin+'/api'+path,{method,headers:{Origin:origin,...(cookie?{Cookie:cookie}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'}),...headers},body:body instanceof FormData?body:body?JSON.stringify(body):undefined});let data=await r.text();assert.equal(r.status,expected,method+' '+path+' '+data.slice(0,400));return {body:r.headers.get('content-type')?.includes('application/json')?JSON.parse(data):data,cookie:r.headers.get('set-cookie')?.split(';')[0],headers:r.headers}}
+const before=await call('/setup');let session;
+if(before.body.needsSetup)session=(await call('/setup',{method:'POST',body:{secret:'local-test-bootstrap-secret-123456789',name:'Demo Accountant',workspace:'Cabinet DEMO',email:'accountant@example.invalid',password}})).cookie;
+else session=(await call('/login',{method:'POST',body:{email:'accountant@example.invalid',password}})).cookie;
+assert.ok(session);
+const c=(await call('/clients',{method:'POST',body:{name:'DEMO CLIENT SRL',cui:'87654321',email:'client@example.invalid'},cookie:session,expected:201})).body.client;
+const other=(await call('/clients',{method:'POST',body:{name:'AL DOILEA DEMO SRL',cui:'87654322'},cookie:session,expected:201})).body.client;
+const invite=(await call('/invite',{method:'POST',body:{client_id:c.id,email:'client@example.invalid'},cookie:session})).body.link;
+const client=(await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Demo Client',password}})).cookie;
+assert.ok(client);await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Duplicate',password},expected:400});
+const cli=(await call('/clients',{cookie:client})).body.clients;assert.equal(cli.length,1);assert.equal(cli[0].id,c.id);
+await call('/anaf/status',{cookie:client,expected:403});
+await call('/documents?client='+other.id,{cookie:session});
+const xml=await readFile(new URL('./sample-invoice.xml',import.meta.url));
+let fd=new FormData();fd.set('file',new File([xml],'sample-invoice.xml',{type:'application/xml'}));fd.set('kind','invoice');fd.set('client_id',c.id);
+const uploaded=(await call('/documents',{method:'POST',body:fd,cookie:client,expected:201})).body;assert.equal(uploaded.duplicate,false);
+const dupe=(await call('/documents',{method:'POST',body:fd,cookie:client,expected:201})).body;assert.equal(dupe.duplicate,true);
+const mine=(await call('/documents',{cookie:client})).body.documents;assert.equal(mine.length,1);assert.equal(mine[0].data,undefined);
+let d=(await call('/documents/'+uploaded.id,{cookie:session})).body.document.data;assert.equal(d.total,121);
+await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:client,body:{data:d,confirm:true},expected:403});
+await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true},expected:400});
+d.lines[0].account='628';d.reverse='no';d.cashVAT='no';
+await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true}});
+const exportRes=await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true}});assert.equal(exportRes.body.count,1);const out=await call('/exports/'+exportRes.body.id,{cookie:session});assert.ok(out.body.includes('<Cont>628</Cont>'));
+await call('/exports/'+exportRes.body.id,{cookie:client,expected:403});await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true},expected:400});
+await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true},expected:409});
+// Synthetic PNG signature plus user-provided OCR text. Real photo OCR is a separate browser test.
+const zfd=new FormData();zfd.set('file',new File([new Uint8Array([137,80,78,71,13,10,26,10,1,2,3])],'synthetic-z.png',{type:'image/png'}));zfd.set('kind','z');zfd.set('client_id',c.id);zfd.set('raw_text','RAPORT Z NR. 42\n26.12.2026\nTOTAL GENERAL: 121,00\nTOTAL FARA TVA: 100,00\nTOTAL TVA: 21,00\nNUMERAR: 20,00\nCARD: 101,00');
+const zd=(await call('/documents',{method:'POST',cookie:client,body:zfd,expected:201})).body.id;const zr=(await call('/documents/'+zd,{cookie:session})).body.document;assert.equal(zr.data.total,121);zr.data.other=0;await call('/documents/'+zd+'/approve',{method:'POST',cookie:session,body:{data:zr.data,confirm:true}});const csv=await call('/z-summary?client='+c.id,{cookie:session});assert.match(csv.body,/121/);await call('/z-summary?client='+c.id,{cookie:client,expected:403});await call('/saga/status',{cookie:client,expected:403});const sg=(await call('/saga/status',{cookie:session})).body;assert.equal(sg.connected,false);await call('/saga/connect',{method:'POST',cookie:session,body:{key:'synthetic-demo-token-never-send'}});assert.equal((await call('/saga/status',{cookie:session})).body.state,'ready');await call('/saga/disconnect',{method:'POST',cookie:session,body:{}});assert.equal((await call('/saga/status',{cookie:session})).body.connected,false);await call('/anaf/status',{cookie:session});await call('/anaf/connect',{method:'POST',cookie:session,body:{},expected:400});
+await call('/clients',{expected:401});await call('/audit',{cookie:session});
+assert.match(await (await fetch(origin)).text(),/Harvest/);
+console.log('PASS: real local Worker/D1/R2: setup, two clients, one-time invite, role scoping, UBL intake, duplicate detection, accountant validation, private file export, reviewed Z summary, audit, unconfigured ANAF guard.');

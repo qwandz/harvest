@@ -1,0 +1,27 @@
+{
+  "name": "harvest",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build",
+    "dev": "npm run build && wrangler dev",
+    "migrate": "wrangler d1 migrations apply DB --local",
+    "test": "node --test test/*.test.js",
+    "deploy": "npm run build && wrangler deploy",
+    "prebuild": "node scripts/assets.mjs"
+  },
+  "dependencies": {
+    "@tesseract.js-data/eng": "^1.0.0",
+    "@tesseract.js-data/ron": "^1.0.0",
+    "anaf-js": "0.8.0",
+    "fast-xml-parser": "^5.3.0",
+    "fflate": "^0.8.2",
+    "pdfjs-dist": "^4.10.38",
+    "tesseract.js": "^6.0.1"
+  },
+  "devDependencies": {
+    "vite": "^6.3.0",
+    "wrangler": "^4.0.0"
+  }
+}
