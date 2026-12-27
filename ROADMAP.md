@@ -56,3 +56,7 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ### Calendar unificat de termene salvate (verificat D1 și browser mobil/desktop)
 - Sarcini active și obligații comunicate de contabil, filtrare firmă/tip și interval, ordonare deterministă cu paginare de 25. Numere exacte pentru filtre, data Europe/Bucharest; clientul vede exclusiv propriile solicitări și obligații, colaboratorul nu are acces. Link la dosarul sursă și indicatori de termen. Fără notificări externe sau scadențe fiscale calculate; scadențele facturilor rămân în registrul de încasări și plăți până la verificarea eficientă a amprentei sursei.
+
+### Rapoarte interne de gestiune (verificat D1 și browser mobil/desktop)
+- Situația curentă a documentelor atribuite explicit dosarului lunar (tip/stare), separat de totalul brut al facturilor aprobate/exportate după data emiterii, pe firmă și monedă. Excluderi documentate pentru părți neclare, numere lipsă, identitate repetată, tip special/credit, monede sau precizie nesuportate și valori lipsă. Nicio compensație a creditelor, conversie valutară, cifră de afaceri, profit, TVA datorat sau registru contabil. Maximum 500 facturi în interval, fără totaluri parțiale; documentele sursă sunt consultabile. Doar contabilul.
+- Următor: ghid de pornire pentru cabinet (date demonstrative exclusiv în mediu de test, fără modificarea portofoliului real) și operațiuni de pregătire a importurilor conforme formatelor documentate.
