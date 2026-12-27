@@ -123,3 +123,6 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ### Prezentare publică actualizată
 - Catalogul landing page reflectă funcțiile implementate: 5 grupuri și 23 carduri în română, de la documente/OCR și rapoarte Z la portofoliu, echipă, bancă, raportare, ciorne comerciale/contabile, istoric, integrări și securitate. Prețurile rămân orientative, pilotul gratuit exclusiv pentru date fictive sau anonimizate, fără conectare reală, emitere fiscală, depuneri sau plăți. Păstrează jocul de cuvinte, identitatea vizuală, CTA și înscrierea/autentificarea.
+
+### Site public multipagină
+- Prezentare principală concisă, 5 pagini dedicate de produs pentru cele 23 funcționalități, pagini separate pentru flux, public, prețuri și întrebări, plus catalog și înscriere. Rute publice navigabile direct și prin istoricul browserului, compatibile cu linkurile publice existente. Meniu adaptabil cu submeniu de produs, stare activă, navigare tastatură, footer cu linkuri, accente sage/auriu/albastru pal, animații discrete cu respectarea preferinței pentru mișcare redusă. Păstrează identitatea și jocul de cuvinte, limitele pilotului, prețurile propuse și fluxurile de autentificare; niciun acces suplimentar la date.

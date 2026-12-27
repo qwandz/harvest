@@ -16,7 +16,7 @@ import searchIcon from 'lucide-static/icons/search.svg?raw';
 import {CONNECTOR_CATALOG} from './connectors.js';
 import plugIcon from 'lucide-static/icons/plug.svg?raw';
 import './landing.css';
-import {landingHTML,signupHTML,animateHeadline} from './landing.js';
+import {landingHTML,signupHTML,animateHeadline,enhanceMarketing,PUBLIC_ROUTES,marketingTitle} from './landing.js';
 import {PILOT} from './plans.js';
 import {inspectBankCSV,parseBankCSV,parseBankCamt,bankTotals,BANK_BYTES} from './bank.js';
 import './style.css';
@@ -76,17 +76,21 @@ function authView(setup,invite='',setupKey='',teamInvite=false){const registerin
  root.innerHTML='<div class="login"><section class="cover">'+brand()+'<a class="auth-back" href="#prezentare">← Prezentare Harvest Conta</a><h1>Cabinetul tău, într-un singur loc.</h1><p>Facturi, bonuri și rapoarte Z, într-un singur loc. Clienții trimit documente, contabilul verifică și exportă în SAGA.</p></section><section class="authbox"><span class="eyebrow">Portal securizat</span><h1>'+(teamInvite?'Activează contul de colaborator':registering?'Activează contul':setup.needsSetup?'Configurează cabinetul':'Bine ai revenit')+'</h1><p class="muted">'+(setup.needsSetup&&!registering?'Prima configurare a contului de contabil. Alege un nume de utilizator și o parolă pentru autentificare.':'Autentificare în spațiul Harvest.')+'</p><form id="auth-form">'+(registering?field('name','Nume')+field('code','Cod invitație',invite,'hidden'):setup.needsSetup?field('workspace','Numele cabinetului')+field('name','Numele contabilului'): '')+(activating?field('email','Email de contact','','email','required autocomplete="email"'): '')+field('username','Utilizator','','text','required autocomplete="username" autocapitalize="none" spellcheck="false"'+((registering||activating)?' minlength="3" maxlength="40" pattern="[a-zA-Z0-9_.\\-]{3,40}"':'') )+field('password','Parolă','','password','required minlength="12" autocomplete="'+((registering||activating)?'new-password':'current-password')+'"')+ (teamInvite?field('password_confirmation','Confirmă parola','','password','required minlength="12" maxlength="128" autocomplete="new-password"'):'')+(!registering&&!activating?field('mfa_code','Cod 2FA (doar dacă este activ)','','text','maxlength="39" autocomplete="one-time-code" autocapitalize="none" spellcheck="false"'):'')+formErr()+'<button class="btn" type="submit">'+(registering?'Activează contul':setup.needsSetup?'Creează cabinetul':'Intră în Harvest')+'</button></form>'+(!registering&&!activating?'<p class="auth-create">Nu ai cont? <a href="#inscriere">Creează un cabinet de test</a>.</p>':'')+'</section></div>';
  document.querySelector('#auth-form').onsubmit=async e=>{e.preventDefault();const f=e.currentTarget;const data=Object.fromEntries(new FormData(f));if(activating)data.secret=setupKey;busy(f,true);try{await post(teamInvite?'/team/redeem':registering?'/invite/redeem':activating?'/setup':'/login',data);history.replaceState(null,'',location.pathname);await init()}catch(x){f.querySelector('[data-form-error]').textContent=x.message}finally{busy(f,false)}}}
 function busy(f,on){f.querySelectorAll('button,input,select,textarea').forEach(b=>b.disabled=on)}
-const publicAnchors=new Set(['#prezentare','#functionalitati','#cum-functioneaza','#preturi','#intrebari']);
-function showLanding(loggedIn=false){
- root.innerHTML=landingHTML(ic,loggedIn);animateHeadline(root);const hash=location.hash;if(publicAnchors.has(hash)&&hash!=='#prezentare')requestAnimationFrame(()=>document.getElementById(hash.slice(1))?.scrollIntoView());else window.scrollTo(0,0);
+const publicAnchors=new Set(PUBLIC_ROUTES);
+let marketLoggedIn=false,marketCleanup=null;
+function disposeMarketing(){marketCleanup?.();marketCleanup=null;}
+function showLanding(loggedIn=false,focus=false){
+ disposeMarketing();marketLoggedIn=loggedIn;const route=publicAnchors.has(location.hash)?location.hash:'#prezentare';
+ root.innerHTML=landingHTML(ic,loggedIn,route);document.title=marketingTitle(route);marketCleanup=enhanceMarketing(root);animateHeadline(root);window.scrollTo({top:0,behavior:'instant'});
+ if(focus){const h=root.querySelector('main h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
 }
 function showSignup(loggedIn=false){
- root.innerHTML=signupHTML(ic,{loggedIn});window.scrollTo(0,0);const f=document.querySelector('#signup-form');if(!f)return;
+ disposeMarketing();root.innerHTML=signupHTML(ic,{loggedIn});document.title=marketingTitle('#inscriere');marketCleanup=enhanceMarketing(root);window.scrollTo(0,0);const f=document.querySelector('#signup-form');if(!f)return;
  f.onsubmit=async e=>{e.preventDefault();const data=Object.fromEntries(new FormData(f));const error=f.querySelector('[data-form-error]');error.textContent='';if(data.password!==data.password_confirmation){error.textContent='Parolele trebuie să fie identice.';return}data.pilot_ack=data.pilot_ack==='on';busy(f,true);try{await post('/register',data);history.replaceState(null,'',location.pathname);await init();toast('Cabinetul tău de test a fost creat.')}catch(x){error.textContent=x.message}finally{busy(f,false)}};
 }
 let initialising=0;
 async function init(){
- const call=++initialising,hash=location.hash,params=new URLSearchParams(hash.slice(1));
+ disposeMarketing();document.title='Harvest Conta';const call=++initialising,hash=location.hash,params=new URLSearchParams(hash.slice(1));
  let m=null;try{m=await api('/me')}catch(e){if(e.status&&e.status!==401&&!publicAnchors.has(hash)&&hash!=='#inscriere'){if(call===initialising)root.innerHTML='<div class="boot">Harvest<span>'+esc(e.message)+'</span><a href="#prezentare">Prezentare</a></div>';return}}
  if(call!==initialising)return;
  if(publicAnchors.has(hash)){showLanding(!!m);return}
@@ -105,8 +109,8 @@ async function init(){
 }
 window.addEventListener('hashchange',()=>{
  const hash=location.hash;
- if(publicAnchors.has(hash)&&root.querySelector('.marketing:not(.signup-page)')){if(hash==='#prezentare')window.scrollTo({top:0,behavior:'smooth'});return}
- if(publicAnchors.has(hash)||['#inscriere','#autentificare','#cabinet'].includes(hash)||hash.startsWith('#invite=')||hash.startsWith('#team-invite=')||hash.startsWith('#setup='))void init();
+ if((publicAnchors.has(hash)||hash===''&&!marketLoggedIn)&&root.querySelector('.marketing:not(.signup-page)')){++initialising;showLanding(marketLoggedIn,true);return}
+ if(hash===''||publicAnchors.has(hash)||['#inscriere','#autentificare','#cabinet'].includes(hash)||hash.startsWith('#invite=')||hash.startsWith('#team-invite=')||hash.startsWith('#setup='))void init();
 });
 function table(docs,clientView=false){if(!docs.length)return '<div class="empty">'+ic('doc')+'<h3>Niciun document aici</h3>Adăugați un document pentru a începe.</div>';return '<div class="tablewrap"><table class="table documents-table '+(clientView?'client-table':'accountant-table')+'"><thead><tr><th>Document</th>'+(!clientView?'<th>Client</th>':'')+'<th>Data primirii</th>'+(!clientView?'<th>Valoare</th>':'')+'<th>Stare</th><th></th></tr></thead><tbody>'+docs.map(d=>'<tr data-doc="'+esc(d.id)+'"><td><div class="flex"><span class="docicon">'+ic(d.kind==='z'||d.kind==='receipt'?'receipt':'doc')+'</span><div><b>'+esc(d.data?.number||d.name)+'</b><small>'+esc(labels[d.kind])+(clientView?'':' · '+(d.source==='anaf'?'SPV':'Încărcat'))+'</small></div></div></td>'+(!clientView?'<td>'+esc(d.client_name)+'</td>':'')+'<td>'+date(d.created_at)+'</td>'+(!clientView?'<td>'+fmt(d.data?.total)+'</td>':'')+'<td>'+(clientView&&d.evidence?evidencePill(d.evidence):documentBadge(d))+((d.correction_message||(!clientView&&d.note))&&d.status==='rejected'?'<br><small>'+esc(d.correction_message||d.note)+'</small>':'')+'</td><td>'+(clientView?'<a class="linktext" href="/api/documents/'+esc(d.id)+'/file">Original</a>':'<button class="link" data-act="review:'+esc(d.id)+'">Verifică →</button>')+'</td></tr>').join('')+'</tbody></table></div>'}
 function panel(title,sub,content,action=''){return '<section class="panel"><header class="panelhead"><div><h2>'+esc(title)+'</h2><p class="muted">'+esc(sub)+'</p></div>'+action+'</header>'+content+'</section>'}
