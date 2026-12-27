@@ -1,3 +1,4 @@
+import {handleBulkWorkflow} from './workflow-bulk-api.js';
 import {handleClientImport} from './client-import-api.js';
 import {allowedStaffRoute,handleTeam,redeemTeam} from './team.js';
 import {handleMfa,loginWithMfa} from './mfa.js';
@@ -140,7 +141,7 @@ async function route(req,env){
  if(u.role==='collaborator')throw err(403,'Acces nepermis colaboratorului.');
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
-  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive')await reservePilot(env,u,{actions:1});
+  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview')await reservePilot(env,u,{actions:1});
  }
  if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
@@ -274,6 +275,7 @@ async function route(req,env){
   await env.DB.batch([sql(env,"INSERT INTO monthly_packets(workspace_id,client_id,period,status,submitted_at,submitted_by,note) VALUES(?,?,?,'submitted',CURRENT_TIMESTAMP,?,?) ON CONFLICT(workspace_id,client_id,period) DO UPDATE SET status='submitted',submitted_at=CURRENT_TIMESTAMP,submitted_by=excluded.submitted_by,note=excluded.note",u.workspace_id,c.id,b.period,u.id,clean(b.note,500)),audit(env,u,'paperwork.submitted',c.id,b.period)]);
   return json({ok:true});
  }
+ const bulkWorkflow=await handleBulkWorkflow(req,env,u,{accountant,json,limit,ok,err,sha,tokenFrom,uuid,now,sql,first,all});if(bulkWorkflow)return bulkWorkflow;
  if(p==='/api/tasks'&&m==='GET'){
   const period=url.searchParams.get('period'),active=url.searchParams.get('active')==='1';if(period!==null)ok(validPeriod(period),'Perioadă invalidă.');
   if(u.role==='accountant')ok(period||active,'Alegeți luna de lucru.');
