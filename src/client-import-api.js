@@ -1,5 +1,6 @@
 import {CLIENT_IMPORT_LIMIT,CLIENT_IMPORT_BYTES,inspectClientRows} from './client-import.js';
 import {PILOT,isPilot} from './plans.js';
+import {AI_FIELDS,AI_LEARN_LIMIT} from './harvest-ai.js';
 async function readBody(req,h){
  h.ok((req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()==='application/json','Cerere JSON necesară.');
  const length=Number(req.headers.get('Content-Length'));if(Number.isFinite(length)&&length>CLIENT_IMPORT_BYTES)throw h.err(413,'Cererea depășește 128 KB.');
@@ -9,12 +10,21 @@ async function readBody(req,h){
  let b;try{b=JSON.parse(text)}catch{throw h.err(400,'Cerere JSON invalidă.')}return b;
 }
 export async function handleClientImport(req,env,u,h){
- const p=new URL(req.url).pathname;if(p!=='/api/clients/import')return null;
+ const p=new URL(req.url).pathname;
+ if(p==='/api/clients/import-hints'){
+  h.accountant(u);if(req.method!=='GET')return h.json({error:'Metodă neacceptată.'},405);
+  const hints=await h.all(env,'SELECT fingerprint,field,confirmations FROM harvest_ai_hints WHERE workspace_id=? ORDER BY updated_at DESC,fingerprint LIMIT ?',u.workspace_id,AI_LEARN_LIMIT);
+  return h.json({hints,limit:AI_LEARN_LIMIT});
+ }
+ if(p!=='/api/clients/import')return null;
  h.accountant(u);if(req.method!=='POST')return h.json({error:'Metodă neacceptată.'},405);
  await h.limit(req,env,'client-import-'+u.workspace_id);
  const b=await readBody(req,h);
  h.ok(b&&typeof b==='object'&&b.confirm===true&&Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=CLIENT_IMPORT_LIMIT,'Confirmă importul a 1–50 de firme.');
  h.ok(b.rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).every(k=>['name','cui','email'].includes(k))&&typeof row.name==='string'&&typeof row.cui==='string'&&(row.email==null||typeof row.email==='string')),'Cerere invalidă: doar denumire, CUI și email opțional.');
+ const hints=b.learn??[];
+ h.ok(Array.isArray(hints)&&hints.length<=AI_FIELDS.length&&hints.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===2&&typeof x.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(x.fingerprint)&&AI_FIELDS.includes(x.field))&&new Set(hints.map(x=>x.field)).size===hints.length&&new Set(hints.map(x=>x.fingerprint)).size===hints.length,'Mapare Harvest AI invalidă.');
+ h.ok(!hints.length||b.confirm_learning===true,'Confirmă separat memorarea mapării.');
  const pilot=isPilot(u),pre=inspectClientRows(b.rows,[],pilot),bad=pre.filter(r=>r.errors.length);
  if(bad.length)throw h.err(400,'Importul conține rânduri invalide sau CUI-uri duplicate. Verifică previzualizarea.');
  const current=await h.sha(h.tokenFrom(req)),rows=pre.map(r=>({id:h.uuid(),audit:h.uuid(),name:r.name,cui:r.cui,email:r.email})),payload=JSON.stringify(rows);
@@ -26,12 +36,16 @@ export async function handleClientImport(req,env,u,h){
  const audit="INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT json_extract(j.value,'$.audit'),?,?, 'client.created',c.id,'bulk_import' FROM json_each(?) j JOIN clients c ON c.id=json_extract(j.value,'$.id') WHERE c.workspace_id=?";
  try{await env.DB.batch([
   h.sql(env,insert,u.workspace_id,payload,current,u.id,h.now(),u.workspace_id,payload,u.workspace_id,pilot?1:0,u.workspace_id,rows.length,PILOT.clients),
-  h.sql(env,audit,u.workspace_id,u.id,payload,u.workspace_id)
+  h.sql(env,audit,u.workspace_id,u.id,payload,u.workspace_id),
+  // Only a successfully inserted batch can teach the classifier. No source
+  // column names, values, file name or raw file are written to this table.
+  ...hints.map(x=>h.sql(env,"INSERT INTO harvest_ai_hints(workspace_id,fingerprint,field) SELECT ?,?,? WHERE (SELECT count(*) FROM clients c JOIN json_each(?) j ON c.id=json_extract(j.value,'$.id') WHERE c.workspace_id=?)=? AND (EXISTS(SELECT 1 FROM harvest_ai_hints WHERE workspace_id=? AND fingerprint=?) OR (SELECT count(*) FROM harvest_ai_hints WHERE workspace_id=?)<?) ON CONFLICT(workspace_id,fingerprint) DO UPDATE SET field=excluded.field, confirmations=CASE WHEN field=excluded.field THEN min(confirmations+1,1000) ELSE 1 END,updated_at=CURRENT_TIMESTAMP",u.workspace_id,x.fingerprint,x.field,payload,u.workspace_id,rows.length,u.workspace_id,x.fingerprint,u.workspace_id,AI_LEARN_LIMIT))
  ])}catch(e){if(/unique|constraint/i.test(String(e?.message??'')))throw h.err(409,'Datele cabinetului s-au modificat. Reîncarcă lista și verifică dublurile.');throw e;}
  const saved=await h.first(env,"SELECT count(*) AS n FROM clients c JOIN json_each(?) j ON c.id=json_extract(j.value,'$.id') WHERE c.workspace_id=?",payload,u.workspace_id);
  if(saved.n!==rows.length){
   if(pilot){const n=await h.first(env,'SELECT count(*) AS n FROM clients WHERE workspace_id=?',u.workspace_id);if(n.n+rows.length>PILOT.clients)throw h.err(429,'Pilotul include maximum '+PILOT.clients+' firme de test. Nu a fost importată nicio firmă.');}
   throw h.err(409,'Importul nu a fost efectuat. Lista sau sesiunea s-a modificat; reîncarcă și verifică dublurile.');
  }
- return h.json({imported:saved.n},201);
+ const learned=hints.length?await h.first(env,'SELECT count(*) n FROM harvest_ai_hints WHERE workspace_id=?',u.workspace_id):null;
+ return h.json({imported:saved.n,...(learned?{learned_total:learned.n}: {})},201);
 }
