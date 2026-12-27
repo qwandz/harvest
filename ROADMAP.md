@@ -75,6 +75,6 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 - Confirmare privată explicită, amprentă a CSV-ului din previzualizare și recalculare la server; dacă rezultatul s-a schimbat, cere recalculare. Audit doar la descărcare autorizată. Nu schimbă starea facturilor, nu stochează fișierul, nu inițiază plăți/declarații sau înregistrări contabile, nu pretinde import compatibil certificat SAGA/Ciel/alte produse.
 - Următor: îmbunătățirea validării și interoperabilității cu formate oficiale numai după verificarea documentației, plus auditul maturității produsului și ghid de lansare pilot.
 
-### Audit tehnic pilot și limite de primire (ramură de verificare)
+### Audit tehnic pilot și limite de primire (verificat D1 și browser mobil/desktop)
 - [Checklist audit și restaurare](PILOT_READINESS.md): statut verificat vs. blocante comerciale, buget/monitorizare, limite, GDPR/juridic, contabilitate, acces real ANAF/SAGA, recuperare identitate și backup operațional. Exercițiu SQLite + obiect fictiv în director temporar nou, fără date/chei live.
 - Citire în flux cu limită reală pentru JSON și upload multipart (nu doar Content-Length); auth 16 KiB, JSON obișnuit 64 KB, editare document 1,25 MB, upload 10,5 MB total cu fișier 10 MB și câmpuri cunoscute. ANAF download 10 MB în flux. UBL peste 200 linii/180.000 caractere refuzat la extragere, originalul manual păstrat și semnalat; o singură interogare pentru mapări. Teste sintetice regresie. Fără schimbări de cote/plăți, fără deploy.
