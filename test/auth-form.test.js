@@ -13,7 +13,7 @@ function harness(values){
  return {ctx,root,form,getRequest:()=>request};
 }
 test('private activation link removes key field and sends enabled form values',async()=>{
- const h=harness({workspace:'Test',name:'Contabil',email:'demo@example.test',password:'synthetic-long-password'});
+ const h=harness({workspace:'Test',name:'Contabil',username:'contabil',email:'demo@example.test',password:'synthetic-long-password'});
  h.ctx.authView({needsSetup:true},'','synthetic-activation-key');
  assert.doesNotMatch(h.root.innerHTML,/name="secret"/);
  await h.form.onsubmit({preventDefault(){},currentTarget:h.form});
@@ -27,9 +27,12 @@ test('unclaimed cabinet cannot be activated via public form without link',()=>{
 });
 test('login and invitation submit form values before disabling controls',async()=>{
  for(const invite of ['', 'test-invite']){
-  const h=harness({email:'test@example.test',password:'synthetic-long-password',code:invite});
+  const h=harness({username:'client-test',password:'synthetic-long-password',code:invite});
   h.ctx.authView({needsSetup:false},invite);await h.form.onsubmit({preventDefault(){},currentTarget:h.form});
   assert.equal(h.getRequest().path,invite?'/invite/redeem':'/login');
   assert.equal(h.getRequest().data.password,'synthetic-long-password');
+  assert.equal(h.getRequest().data.username,'client-test');
+  assert.match(h.root.innerHTML,/name="username"/);
+  assert.doesNotMatch(h.root.innerHTML,/name="email"/);
  }
 });

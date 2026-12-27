@@ -20,7 +20,7 @@ cp .dev.vars.example .dev.vars
 npm run migrate
 npm run dev
 ```
-Deschideți în privat adresa afișată de Wrangler, urmată de fragmentul `/#setup=<cheia-inițială>` (înlocuiți marcajul cu cheia reală); creați primul cont de contabil cu minimum 12 caractere la parolă. Nu partajați acest link. Configurarea inițială poate fi efectuată o singură dată.
+Deschideți în privat adresa afișată de Wrangler, urmată de fragmentul `/#setup=<cheia-inițială>` (înlocuiți marcajul cu cheia reală); creați primul cont de contabil cu un nume de utilizator unic și minimum 12 caractere la parolă. Autentificarea se face cu utilizator și parolă; emailul este păstrat ca adresă de contact. Nu partajați acest link. Configurarea inițială poate fi efectuată o singură dată.
 ```sh
 npm test
 ```

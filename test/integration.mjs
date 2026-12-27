@@ -2,14 +2,17 @@ import assert from 'node:assert/strict';import {readFile} from 'node:fs/promises
 const origin='http://127.0.0.1:8788',password='SyntheticPassword-12345';
 async function call(path,{method='GET',body,cookie,expected=200,headers={}}={}){const r=await fetch(origin+'/api'+path,{method,headers:{Origin:origin,...(cookie?{Cookie:cookie}:{}),...(body instanceof FormData?{}:{'Content-Type':'application/json'}),...headers},body:body instanceof FormData?body:body?JSON.stringify(body):undefined});let data=await r.text();assert.equal(r.status,expected,method+' '+path+' '+data.slice(0,400));return {body:r.headers.get('content-type')?.includes('application/json')?JSON.parse(data):data,cookie:r.headers.get('set-cookie')?.split(';')[0],headers:r.headers}}
 const before=await call('/setup');let session;
-if(before.body.needsSetup)session=(await call('/setup',{method:'POST',body:{secret:'local-test-bootstrap-secret-123456789',name:'Demo Accountant',workspace:'Cabinet DEMO',email:'accountant@example.invalid',password}})).cookie;
-else session=(await call('/login',{method:'POST',body:{email:'accountant@example.invalid',password}})).cookie;
+if(before.body.needsSetup)session=(await call('/setup',{method:'POST',body:{secret:'local-test-bootstrap-secret-123456789',name:'Demo Accountant',workspace:'Cabinet DEMO',email:'accountant@example.invalid',username:'accountant',password}})).cookie;
+else session=(await call('/login',{method:'POST',body:{username:'accountant',password}})).cookie;
 assert.ok(session);
+assert.equal((await call('/login',{method:'POST',body:{username:'ACCOUNTANT',password}})).body.user.username,'accountant');
+await call('/login',{method:'POST',body:{username:'accountant@example.invalid',password},expected:401});
+await call('/login',{method:'POST',body:{username:'accountant',password:'wrong-password-123'},expected:401});
 const c=(await call('/clients',{method:'POST',body:{name:'DEMO CLIENT SRL',cui:'87654321',email:'client@example.invalid'},cookie:session,expected:201})).body.client;
 const other=(await call('/clients',{method:'POST',body:{name:'AL DOILEA DEMO SRL',cui:'87654322'},cookie:session,expected:201})).body.client;
 const invite=(await call('/invite',{method:'POST',body:{client_id:c.id,email:'client@example.invalid'},cookie:session})).body.link;
-const client=(await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Demo Client',password}})).cookie;
-assert.ok(client);await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Duplicate',password},expected:400});
+const client=(await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Demo Client',username:'client-demo',password}})).cookie;
+assert.ok(client);assert.equal((await call('/login',{method:'POST',body:{username:'client-demo',password}})).body.user.role,'client');await call('/invite/redeem',{method:'POST',body:{code:new URL(invite).hash.slice(8),name:'Duplicate',password},expected:400});
 const cli=(await call('/clients',{cookie:client})).body.clients;assert.equal(cli.length,1);assert.equal(cli[0].id,c.id);
 await call('/anaf/status',{cookie:client,expected:403});
 await call('/documents?client='+other.id,{cookie:session});
