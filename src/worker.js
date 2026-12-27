@@ -1,3 +1,5 @@
+import {handleInvoiceTracker} from './invoice-tracker.js';
+import {handleMonthArchive} from './month-archive.js';
 import {handleHubMessages} from './hub-messages.js';
 import {handleHubDeliverables} from './hub-deliverables.js';
 import {validateRequest,mailtoRequest,relayReady,sendIntegrationRelay} from './integration-requests.js';
@@ -127,7 +129,11 @@ async function route(req,env){
  if(p==='/api/logout'&&m==='POST'){await run(env,'DELETE FROM sessions WHERE hash=?',await sha(tokenFrom(req)));return json({ok:true},200,{'Set-Cookie':cookie(req,'',0)})}
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
-  if(!['GET','HEAD'].includes(m))await reservePilot(env,u,{actions:1});
+  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive')await reservePilot(env,u,{actions:1});
+ }
+ if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
+  const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
+  const response=await handleInvoiceTracker(req,env,u,helpers)||await handleMonthArchive(req,env,u,helpers);if(response)return response;
  }
  if(p.startsWith('/api/hub/')){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
