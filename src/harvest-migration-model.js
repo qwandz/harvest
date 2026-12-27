@@ -15,7 +15,7 @@ export const MIGRATION_FIELDS=Object.freeze({
  unknown:Object.freeze([])
 });
 export const MIGRATION_FIELD_LABELS=Object.freeze({id:'ID sursă (text exact)',name:'Denumire',cui:'CUI / CIF (text)',email:'Email opțional',client_ref:'Referință firmă administrată',counterparty_ref:'Referință partener terț',invoice_ref:'Referință factură',reference:'Referință sursă',number:'Număr factură sursă',date:'Dată sursă',amount:'Valoare sursă (literală)',currency:'Monedă sursă',source_status:'Stare sursă (neinterpretată)'});
-export const MIGRATION_RELATION_LABELS=Object.freeze({resolved:'Legătură exactă identificată',missing_reference:'Referință lipsă',target_unselected:'Tabel țintă neales',target_invalid:'Țintă neconfirmată sau fără ID text mapat',not_found:'Referință negăsită',ambiguous:'ID duplicat în tabelul țintă',unsupported_reference:'Referință fără text exact utilizabil',unmapped:'Coloană referință nemapată'});
+export const MIGRATION_RELATION_LABELS=Object.freeze({resolved:'Legătură exactă identificată',missing_reference:'Referință lipsă',target_unselected:'Tabel țintă neales',target_invalid:'Țintă neconfirmată sau fără ID text mapat',not_found:'Referință negăsită',ambiguous:'ID duplicat în tabelul țintă',unsupported_reference:'Referință fără text exact utilizabil',scope_unverified:'Firma nu este confirmată de ambele referințe sursă',scope_mismatch:'Referințele de firmă indică ținte diferite',unmapped:'Coloană referință nemapată'});
 export const MIGRATION_PRECISION_LABELS=Object.freeze({text_exact:'Text original',text_decimal_exact:'Text zecimal exact (fără interpretare fiscală)',text_uninterpreted:'Text cu precizie / format neconfirmat',number_uncertain:'Număr reprezentat de cititor · precizia originală neconfirmată',date_typed:'Dată reprezentată de cititor',boolean_typed:'Valoare logică reprezentată de cititor',blank:'Celulă lipsă'});
 const relations=Object.freeze({client_ref:'cabinet_client',counterparty_ref:'counterparty',invoice_ref:'invoice'});
 const sensitive=/\b(?:cnp|c n p|npwp|ssn|iban|i b a n|password|passwd|parola|parole|passphrase|pin|token|secret|credential|credentials|credențiale|credentiale|card|cvv|cvc|telefon|telephone|phone|mobil|mobile|cont bancar|bank account|api key|apikey|cheie api|access key|private key|auth key|hash parola|passwordhash)\b/;
@@ -38,7 +38,7 @@ const hints={
  cui:['cui','cif','cui cif','cod fiscal','cod unic de inregistrare','cod identificare fiscala','cui client','cif client','cui firma','cod fiscal firma','cabinet client cui','cabinet client tax id','vat id','vat number','tax id','tax number','fiscal code','registration fiscal code'],
  email:['email','e mail','email client','adresa email','adresa e mail','email address','contact email','client email'],
  id:['id','cod intern','identificator','identificator sursa','source id','record id','internal id','row id'],
- client_ref:['cabinet client id','cabinet client ref','owner company id','owner company ref','firma id','id firma','cod firma','societate id','id societate','company id','company ref','managed firm id','managed client id'],
+ client_ref:['cabinet client id','cabinet client ref','owner company id','owner company ref','firma id','id firma','cod firma','societate id','id societate','company id','company ref','client ref','managed firm id','managed client id'],
  counterparty_ref:['counterparty id','counterparty ref','partener id','id partener','supplier id','vendor id','furnizor id','id furnizor','buyer id','seller id','party id'],
  invoice_ref:['invoice id','invoice ref','invoice reference','invoice number','id factura','factura id','referinta factura','numar factura','nr factura'],
  reference:['reference','source reference','referinta','referinta sursa','numar document','nr document','document number','payment reference','referinta plata','expense reference'],
@@ -86,7 +86,7 @@ export function suggestMigrationTable(table){
 export function validateMigrationMapping(table,config){
  const errors=[],role=config?.role;
  if(!obj(config)||!MIGRATION_ROLES.includes(role))return {valid:false,errors:['Alege explicit rolul tabelului.']};
- if(role==='unknown')return {valid:false,errors:['Tabel necunoscut: păstrat separat, fără proiecție.']};
+ if(role==='unknown'){const mapped=obj(config.mapping)&&Object.values(config.mapping).some(v=>v!==null&&v!==undefined),targeted=obj(config.targets)&&Object.values(config.targets).some(Boolean);return {valid:!mapped&&!targeted,errors:mapped||targeted?['Rolul necunoscut nu acceptă mapări sau ținte.']:[]};}
  if(!Array.isArray(table?.headers)||!table.headers.length||!Array.isArray(table.rows)||!table.rows.length)return {valid:false,errors:['Tabelul nu are rânduri și antet utilizabil.']};
  const mapping=config.mapping,fields=MIGRATION_FIELDS[role];
  if(!obj(mapping)||Object.keys(mapping).some(k=>!fields.includes(k)))return {valid:false,errors:['Mapare nevalidă pentru rolul ales.']};
@@ -106,11 +106,12 @@ export function validateMigrationMapping(table,config){
  return {valid:!errors.length,errors:[...new Set(errors)]};
 }
 function assertTables(tables){
- if(!Array.isArray(tables)||tables.length<1||tables.length>100)throw Error('Lot de tabele invalid.');
+ if(!Array.isArray(tables)||tables.length<1||tables.length>20)throw Error('Lot de tabele invalid.');
  const ids=new Set();let total=0;
  for(const t of tables){
   if(!obj(t)||typeof t.id!=='string'||!t.id||t.id.length>128||ids.has(t.id)||!Array.isArray(t.headers)||t.headers.length>64||!Array.isArray(t.rows)||t.rows.length>500||t.rows.length&&!t.headers.length||t.headers.some(h=>typeof h!=='string'||h.length>160))throw Error('Structură tabel invalidă.');
-  ids.add(t.id);total+=t.rows.length;if(total>10000)throw Error('Lotul depășește limita de rânduri.');
+  if(new Set(t.headers.map(cleanHeader)).size!==t.headers.length||t.headers.some(h=>!cleanHeader(h)))throw Error('Antet duplicat sau invalid.');
+  ids.add(t.id);total+=t.rows.length;if(total>2000)throw Error('Lotul depășește limita de rânduri.');
   const records=new Set();
   for(const row of t.rows){
    if(!obj(row)||!Number.isInteger(row.record)||row.record<1||records.has(row.record)||!Array.isArray(row.cells)||row.cells.length!==t.headers.length||row.cells.some(c=>!obj(c)||!cellTypes.has(c.type)||typeof c.value!=='string'||c.value.length>1024||c.type==='blank'&&c.value!==''))throw Error('Structură celulă sau rând invalidă.');
@@ -155,7 +156,7 @@ export function previewMigration(tables,configs={},existing=[],pilot=false){
  if(!obj(configs))throw Error('Configurația lotului este invalidă.');
  const entries=new Map(),clientRaw=[],result=[],links=Object.fromEntries(Object.keys(MIGRATION_RELATION_LABELS).map(k=>[k,0])),roles=Object.fromEntries(MIGRATION_ROLES.map(k=>[k,0]));
  for(const t of tables){
-  const config=Object.hasOwn(configs,t.id)?configs[t.id]:{},validation=validateMigrationMapping(t,config),confirmed=config?.confirmed===true,valid=validation.valid,active=confirmed&&valid,ids=new Map();
+  const config=Object.hasOwn(configs,t.id)?configs[t.id]:{},validation=validateMigrationMapping(t,config),confirmed=config?.confirmed===true,valid=validation.valid,active=confirmed&&valid&&config.role!=='unknown',ids=new Map();
   if(active&&Number.isInteger(config.mapping.id))for(const row of t.rows){
    const key=exactRef(row.cells[config.mapping.id]);if(key===null)continue;
    const matches=ids.get(key)||[];matches.push(row.record);ids.set(key,matches);
@@ -175,6 +176,11 @@ export function previewMigration(tables,configs={},existing=[],pilot=false){
   const matches=e.ids.get(key)||[];
   if(matches.length===0)return targetResult('not_found',target);
   if(matches.length>1)return targetResult('ambiguous',target);
+  if(field==='invoice_ref'){
+   const invoiceRow=e.t.rows.find(r=>r.record===matches[0]),fromOwner=relation(entry,row,'client_ref'),toOwner=relation(e,invoiceRow,'client_ref');
+   if(fromOwner.status!=='resolved'||toOwner.status!=='resolved')return targetResult('scope_unverified',target);
+   if(fromOwner.target_table_id!==toOwner.target_table_id||fromOwner.target_row_index!==toOwner.target_row_index)return targetResult('scope_mismatch',target);
+  }
   return targetResult('resolved',target,matches[0]);
  }
  for(const entry of entries.values()){
