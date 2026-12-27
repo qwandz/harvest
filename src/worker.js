@@ -1,3 +1,4 @@
+import {parseBankMT940} from './bank-mt940.js';
 import {handleOnboarding} from './onboarding.js';
 import {documentData} from './document-integrity.js';
 import {handleManagementReport} from './management-report.js';
@@ -229,20 +230,33 @@ async function route(req,env){
  const bankAllocation=await handleBankAllocations(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit,sha,tokenFrom,now,uuid,sql});if(bankAllocation)return bankAllocation;
  if(p==='/api/bank/statements'&&m==='GET'){
   accountant(u);const c=await checkClient(env,u,url.searchParams.get('client'));
-  return json({statements:await all(env,'SELECT b.id,b.name,b.account,b.format,b.row_count,b.date_from,b.date_to,b.credit,b.debit,b.created_at,(SELECT count(*) FROM bank_links l WHERE l.statement_id=b.id) AS linked,(SELECT count(DISTINCT a.row_index) FROM bank_allocations a WHERE a.statement_id=b.id) AS allocated_rows FROM bank_statements b WHERE b.workspace_id=? AND b.client_id=? ORDER BY b.created_at DESC,b.id LIMIT 100',u.workspace_id,c.id)});
+  return json({statements:await all(env,'SELECT b.id,b.name,b.account,COALESCE(b.source_format,b.format) AS format,b.row_count,b.date_from,b.date_to,b.credit,b.debit,b.created_at,(SELECT count(*) FROM bank_links l WHERE l.statement_id=b.id) AS linked,(SELECT count(DISTINCT a.row_index) FROM bank_allocations a WHERE a.statement_id=b.id) AS allocated_rows FROM bank_statements b WHERE b.workspace_id=? AND b.client_id=? ORDER BY b.created_at DESC,b.id LIMIT 100',u.workspace_id,c.id)});
  }
  if(p==='/api/bank/statements'&&m==='POST'){
-  accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id);ok(b.confirm===true,'Confirmă firma, contul și faptul că extrasul este în RON.');
-  ok(typeof b.raw==='string'&&enc.encode(b.raw).length<=BANK_BYTES&&['csv','camt'].includes(b.format),'Extras invalid sau prea mare.');
-  let rows,account;try{if(b.format==='camt'){const parsed=parseBankCamt(b.raw);rows=parsed.rows;account=parsed.account}else{rows=parseBankCSV(b.raw,b.map??{});account=clean(b.account,64).toUpperCase();if(/^RO[0-9A-Z ]{22,30}$/.test(account))account=account.replace(/ /g,'')}}catch(e){throw err(400,e.message)}
-  ok(account&&/^[A-Z0-9 ._\-]{3,64}$/.test(account),'Introdu IBAN-ul sau un identificator unic al contului bancar.');
-  const signature=await sha(JSON.stringify(rows.map(r=>JSON.stringify(r)).sort())),start=rows.map(r=>r.date).sort()[0],end=rows.map(r=>r.date).sort().at(-1),totals=bankTotals(rows);
-  const existing=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND signature=?',u.workspace_id,c.id,account,signature);if(existing)return json({id:existing.id,duplicate:true});
-  const overlap=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND date_from<=? AND date_to>=? LIMIT 1',u.workspace_id,c.id,account,end,start);
-  if(overlap&&b.overlap!==true)throw err(409,'Există deja un extras pentru acest cont în perioada aleasă. Verifică suprapunerea; importă numai dacă tranzacțiile sunt diferite.');
-  const id=uuid();await reservePilot(env,u,{bank:1});await env.DB.batch([sql(env,'INSERT INTO bank_statements(id,workspace_id,client_id,user_id,account,name,format,signature,source,rows,row_count,date_from,date_to,credit,debit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(client_id,account,signature) DO NOTHING',id,u.workspace_id,c.id,u.id,account,clean(b.name)||'Extras',b.format,signature,b.raw,JSON.stringify(rows),rows.length,start,end,totals.credit,totals.debit),audit(env,u,'bank.imported',id)]);
-  const actual=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND signature=?',u.workspace_id,c.id,account,signature);
-  return json({id:actual.id,duplicate:actual.id!==id},201);
+  accountant(u);
+  const maxWire=2_000_000;ok((req.headers.get('Content-Type')||'').split(';')[0].trim()==='application/json','Cerere JSON necesară.');
+  if(Number(req.headers.get('Content-Length'))>maxWire)throw err(413,'Extras prea mare.');
+  const reader=req.body?.getReader();if(!reader)throw err(400,'Extras invalid.');let wire=0,rawBody='';const decoder=new TextDecoder('utf-8',{fatal:true});
+  try{for(;;){const {done,value}=await reader.read();if(done)break;wire+=value.byteLength;if(wire>maxWire){await reader.cancel();throw err(413,'Extras prea mare.');}rawBody+=decoder.decode(value,{stream:true});}rawBody+=decoder.decode()}catch(e){if(e.status)throw e;throw err(400,'Cerere invalidă.')}finally{reader.releaseLock()}
+  let b;try{b=JSON.parse(rawBody)}catch{throw err(400,'Cerere JSON invalidă.')}
+  ok(b&&typeof b==='object'&&!Array.isArray(b),'Extras invalid.');const c=await checkClient(env,u,b.client_id);ok(b.confirm===true,'Confirmă firma, contul și faptul că extrasul este în RON.');
+  ok(typeof b.raw==='string'&&enc.encode(b.raw).length<=BANK_BYTES&&['csv','camt','mt940'].includes(b.format),'Extras invalid sau prea mare.');
+  let rows,account,mt=null;try{
+   if(b.format==='camt'){const parsed=parseBankCamt(b.raw);rows=parsed.rows;account=parsed.account}
+   else if(b.format==='mt940'){mt=parseBankMT940(b.raw);rows=mt.rows;account=mt.account;if(b.account!==account)throw Error('Contul confirmat nu corespunde extrasului MT940.')}
+   else{rows=parseBankCSV(b.raw,b.map??{});account=clean(b.account,64).toUpperCase();if(/^RO[0-9A-Z ]{22,30}$/.test(account))account=account.replace(/ /g,'')}
+  }catch(e){throw err(400,e.message)}
+  ok(account&&/^[A-Z0-9 ._\\-]{3,64}$/.test(account),'Introdu IBAN-ul sau un identificator unic al contului bancar.');
+  const signature=await sha(JSON.stringify(rows.map(r=>JSON.stringify(r)).sort())),fingerprint=mt?await sha(mt.fingerprint):null,statementKey=mt?.statement_key||null,start=rows.map(r=>r.date).sort()[0],end=rows.map(r=>r.date).sort().at(-1),totals=bankTotals(rows);
+  const findExisting=()=>first(env,"SELECT id,signature,mt940_fingerprint,mt940_statement_key FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND (signature=? OR (? IS NOT NULL AND mt940_fingerprint=?) OR (? IS NOT NULL AND mt940_statement_key=?)) ORDER BY CASE WHEN signature=? OR mt940_fingerprint=? THEN 0 ELSE 1 END,id LIMIT 1",u.workspace_id,c.id,account,signature,fingerprint,fingerprint,statementKey,statementKey,signature,fingerprint);
+  const duplicate=existing=>{if(mt&&existing.signature!==signature&&existing.mt940_fingerprint!==fingerprint)throw err(409,'Același număr MT940 există deja cu alte tranzacții. Verifică extrasul anterior.');return json({id:existing.id,duplicate:true})};
+  const existing=await findExisting();if(existing)return duplicate(existing);
+  const overlap=()=>first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND date_from<=? AND date_to>=? LIMIT 1',u.workspace_id,c.id,account,end,start);
+  if(await overlap()&&b.overlap!==true)throw err(409,'Există deja un extras pentru acest cont în perioada aleasă. Verifică suprapunerea; importă numai dacă tranzacțiile sunt diferite.');
+  const id=uuid();await reservePilot(env,u,{bank:1});
+  await env.DB.batch([sql(env,"INSERT INTO bank_statements(id,workspace_id,client_id,user_id,account,name,format,signature,source,rows,row_count,date_from,date_to,credit,debit,source_format,mt940_statement_key,mt940_fingerprint) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE (?=1 OR NOT EXISTS(SELECT 1 FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND date_from<=? AND date_to>=?)) ON CONFLICT DO NOTHING",id,u.workspace_id,c.id,u.id,account,clean(b.name)||'Extras',mt?'csv':b.format,signature,b.raw,JSON.stringify(rows),rows.length,start,end,totals.credit,totals.debit,mt?'mt940':null,statementKey,fingerprint,b.overlap===true?1:0,u.workspace_id,c.id,account,end,start),sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM bank_statements WHERE id=? AND workspace_id=?)",uuid(),u.workspace_id,u.id,'bank.imported',id,mt?'mt940':'',id,u.workspace_id)]);
+  const actual=await findExisting();if(!actual)throw err(409,'Extrasul se suprapune cu un import nou. Verifică din nou perioada.');
+  if(actual.id!==id)return duplicate(actual);return json({id,duplicate:false},201);
  }
  const bm=p.match(/^\/api\/bank\/statements\/([a-f0-9-]+)(?:\/(original|csv|match))?$/);
  if(bm){
@@ -250,9 +264,9 @@ async function route(req,env){
   const c=await checkClient(env,u,st.client_id),rows=JSON.parse(st.rows),links=await all(env,'SELECT l.row_index,l.document_id,d.data,d.status FROM bank_links l JOIN documents d ON d.id=l.document_id AND d.workspace_id=? AND d.client_id=? WHERE l.statement_id=?',u.workspace_id,c.id,st.id);
   const mapped=Object.fromEntries(links.map(l=>[l.row_index,{id:l.document_id,number:JSON.parse(l.data).number,status:l.status}]));
   if(m==='DELETE'&&!bm[2]){const b=await body();ok(b.confirm===true,'Confirmă eliminarea extrasului.');const deleted=await first(env,'DELETE FROM bank_statements WHERE id=? AND workspace_id=? AND NOT EXISTS(SELECT 1 FROM bank_links WHERE statement_id=?) AND NOT EXISTS(SELECT 1 FROM bank_allocations WHERE statement_id=?) RETURNING id',st.id,u.workspace_id,st.id,st.id);if(!deleted)throw err(409,'Elimină toate asocierile înainte de a șterge extrasul.');await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'bank.removed',st.id,'');return json({ok:true})}
-  if(m==='GET'&&!bm[2]){const allocations=allocationsByRow(await readBankAllocations(env,u,{all},st.id));return json({statement:{id:st.id,name:st.name,account:st.account,format:st.format,client_id:st.client_id,date_from:st.date_from,date_to:st.date_to,credit:st.credit,debit:st.debit,rows,links:mapped,allocations}});}
+  if(m==='GET'&&!bm[2]){const allocations=allocationsByRow(await readBankAllocations(env,u,{all},st.id));return json({statement:{id:st.id,name:st.name,account:st.account,format:st.source_format||st.format,client_id:st.client_id,date_from:st.date_from,date_to:st.date_to,credit:st.credit,debit:st.debit,rows,links:mapped,allocations}});}
   if(m==='GET'&&(bm[2]==='original'||bm[2]==='csv')){
-   const original=bm[2]==='original',allocations=original?{}:allocationsByRow(await readBankAllocations(env,u,{all},st.id));return new Response(original?st.source:bankReviewCSV(rows,Object.fromEntries(links.map(l=>[l.row_index,l.document_id])),allocations),{headers:{'Content-Type':original?'application/octet-stream':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="'+(original?'extras.'+(st.format==='camt'?'xml':'csv'):'centralizator-bancar.csv')+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+   const original=bm[2]==='original',allocations=original?{}:allocationsByRow(await readBankAllocations(env,u,{all},st.id));return new Response(original?st.source:bankReviewCSV(rows,Object.fromEntries(links.map(l=>[l.row_index,l.document_id])),allocations),{headers:{'Content-Type':original?'application/octet-stream':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="'+(original?'extras.'+(st.source_format==='mt940'?'mt940':st.format==='camt'?'xml':'csv'):'centralizator-bancar.csv')+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
   }
   if(bm[2]==='match'){
    const b=m==='POST'?await body():null,indexText=String(m==='POST'?b.index:url.searchParams.get('index')??'');ok(/^\d+$/.test(indexText)&&Number(indexText)<rows.length,'Tranzacție invalidă.');const i=Number(indexText),row=rows[i];
