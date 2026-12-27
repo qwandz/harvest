@@ -1,0 +1,40 @@
+// Single source of truth for the accountant's navigation and workspaces.
+// Leaf routes remain the original app modules; action items open existing dialogs.
+export const WORKSPACE_SECTIONS=[
+ {id:'space-documents',title:'Documente și lună',icon:'doc',tone:'sage',description:'Colectare, verificare, solicitări și închidere lunară.',items:[
+ ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
+ ['work','calendar','Închidere lunară','Dosare, sarcini, solicitări și profiluri reutilizabile.'],
+ ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
+ ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
+ ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']
+ ]},
+ {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
+ ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
+ ['harvest-ai','sync','Harvest AI','Importă baze și liste de clienți; confirmă mapările.'],
+ ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
+ ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
+ ]},
+ {id:'space-finance',title:'Bancă și rapoarte',icon:'bank',tone:'blue',description:'Extrase, reconciliere, facturi și situații interne.',items:[
+ ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
+ ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
+ ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
+ ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.']
+ ]},
+ {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări comerciale, conturi și note de lucru.',items:[
+ ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog și destinatari.'],
+ ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
+ ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.']
+ ]},
+ {id:'space-integrations',title:'Integrări și cabinet',icon:'plug',tone:'mint',description:'Conectori, exporturi, echipă și securitate.',items:[
+ ['connections','shield','Conexiuni','Configurează accesul autorizat la furnizori.'],
+ ['connectors','plug','Ecosistem software','Conectori și cereri pentru programe contabile.'],
+ ['anaf','sync','ANAF / SPV','Flux e-Factura, cu autorizare și verificare.'],
+ ['exports','download','Export SAGA','Pregătește XML și centralizatoare pentru verificare.'],
+ ['audit','shield','Jurnal activitate','Consultă activitatea cabinetului, în mod privat.'],
+ ['!team-manager','users','Echipă','Invitații și permisiuni pe firme.'],
+ ['!account-security','shield','Securitate cont','Parolă, 2FA și sesiuni.']
+ ]}
+];
+export const routeAction=route=>route.startsWith('!')?route.slice(1):'nav:'+route;
+export const workspaceSection=route=>WORKSPACE_SECTIONS.find(g=>g.id===route||g.items.some(i=>i[0]===route));
+export const DASHBOARD_NAV=[['home','home','Panou principal'],...WORKSPACE_SECTIONS.flatMap(g=>[[g.id,g.icon,g.title],...g.items.filter(i=>!i[0].startsWith('!')).map(i=>i.slice(0,3))])];
