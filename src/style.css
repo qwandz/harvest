@@ -396,3 +396,6 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 #declaration-profiles-screen details summary{cursor:pointer;overflow-wrap:anywhere}
 #declaration-profiles-screen form>.btn{justify-self:start}
 @media(max-width:600px){.readiness-row{flex-direction:column;align-items:stretch}.readiness-actions{justify-content:flex-start;max-width:none}.readiness-details p{overflow-wrap:anywhere}#declaration-profiles-screen details .section{padding:10px 0}}
+
+/* Local migration file chooser: the native input stays keyboard-accessible. */
+.harvest-ai-file:has(.hm-file-input){position:relative}.harvest-ai-file .hm-file-input{position:absolute;width:1px;height:1px;padding:0;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.harvest-ai-file:has(.hm-file-input):focus-within{outline:3px solid #526f43;outline-offset:3px}
