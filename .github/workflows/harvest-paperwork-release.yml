@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Add photo first monthly paperwork and taxi Z review'
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Improve client camera button contrast'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
