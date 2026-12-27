@@ -8,6 +8,7 @@ export const PRICE_PLANS=Object.freeze([
 export const isPilot=u=>u?.access_mode==='pilot';
 export function pilotRestrictedPath(p,m){
  if(p==='/api/company-lookup')return true;
+ if(p.startsWith('/api/connectors/')&&m!=='GET')return true;
  if(p.startsWith('/api/anaf/')&&p!=='/api/anaf/status')return true;
  if(p.startsWith('/api/saga/')&&p!=='/api/saga/status')return true;
  return m!=='GET'&&/^\/api\/exports\/[a-f0-9-]+\/saga$/.test(p);

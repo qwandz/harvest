@@ -1,3 +1,6 @@
+import {validateRequest,mailtoRequest,relayReady,sendIntegrationRelay} from './integration-requests.js';
+import {archiveMatch,ARCHIVE_PAGE} from './archive.js';
+import {activeConnector,connectorCredentials,readConnector} from './connectors.js';
 import {getBnrRates} from './bnr.js';
 import {PILOT,isPilot,pilotRestrictedPath} from './plans.js';
 import {zSequenceWarnings} from './paperwork.js';
@@ -94,6 +97,7 @@ async function route(req,env){
  if(!p.startsWith('/api/')){const a=await env.ASSETS.fetch(req);const h=new Headers(a.headers);h.set('X-Content-Type-Options','nosniff');h.set('Referrer-Policy','no-referrer');h.set('X-Frame-Options','DENY');return new Response(a.body,{status:a.status,headers:h})}
  if(!['GET','HEAD'].includes(m)){const origin=req.headers.get('Origin');if(origin!==url.origin)throw err(403,'Origine nepermisă.');if(Number(req.headers.get('Content-Length'))>12_000_000)throw err(413,'Fișier prea mare.');}
  if(p==='/api/health')return json({status:'ok'});
+ if(p==='/api/integration-relay-key'&&m==='GET')return json({publicKey:env.HARVEST_RELAY_PUBLIC_KEY||null});
  const body=()=>req.json();
  if(p==='/api/setup'&&m==='GET')return json({needsSetup:!(await first(env,'SELECT id FROM workspaces LIMIT 1')),configured:!!env.BOOTSTRAP_SECRET});
  if(p==='/api/setup'&&m==='POST'){await limit(req,env,'setup');const b=await body();if(!env.BOOTSTRAP_SECRET||env.BOOTSTRAP_SECRET.length<24||!equal(String(b.secret??''),env.BOOTSTRAP_SECRET))throw err(403,'Cheie configurare invalidă.');if(await first(env,'SELECT id FROM workspaces LIMIT 1'))throw err(409,'Deja configurat.');ok(validEmail(email(b.email))&&passwordOk(b.password)&&clean(b.name)&&clean(b.workspace),'Nume, cabinet, email și parolă min. 12 caractere.');ok(validUsername(username(b.username)),usernameError);const u={id:uuid(),workspace_id:'harvest-owner',email:email(b.email),username:username(b.username),name:clean(b.name),role:'accountant',client_id:null};await env.DB.batch([sql(env,'INSERT INTO workspaces(id,name) VALUES(?,?)',u.workspace_id,clean(b.workspace)),sql(env,'INSERT INTO users(id,workspace_id,email,username,name,role,password_hash) VALUES(?,?,?,?,?,?,?)',u.id,u.workspace_id,u.email,u.username,u.name,u.role,await pwhash(b.password))]);return login(req,env,u)}
@@ -122,6 +126,68 @@ async function route(req,env){
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m))await reservePilot(env,u,{actions:1});
+ }
+ if(p==='/api/integration-requests'&&m==='GET'){
+  return json({requests:await all(env,'SELECT id,software,email_state,created_at FROM integration_requests WHERE workspace_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 30',u.workspace_id,u.id),emailReady:relayReady(env)});
+ }
+ if(p==='/api/integration-requests'&&m==='POST'){
+  await limit(req,env,'integration-request');ok(encryptionReady(env),'Solicitările securizate sunt momentan indisponibile.');
+  const b=await body(),requestKey=String(b.request_key??'');ok(/^[a-f0-9-]{36}$/.test(requestKey),'Identificator invalid.');
+  let payload;try{payload=validateRequest(b)}catch(e){throw err(400,e.message)}
+  let row=await first(env,'SELECT id,encrypted,email_state FROM integration_requests WHERE workspace_id=? AND user_id=? AND request_key=?',u.workspace_id,u.id,requestKey);
+  if(!row){
+   const id=uuid(),encrypted=await crypt(env,'encrypt',{workspace:u.workspace_id,user:u.id,payload});
+   row=await first(env,"INSERT INTO integration_requests(id,workspace_id,user_id,request_key,software,encrypted) SELECT ?,?,?,?,?,? WHERE (SELECT count(*) FROM integration_requests WHERE user_id=? AND created_at>=datetime('now','start of day'))<3 AND (SELECT count(*) FROM integration_requests WHERE created_at>=datetime('now','start of day'))<50 ON CONFLICT(workspace_id,user_id,request_key) DO NOTHING RETURNING id,encrypted,email_state",id,u.workspace_id,u.id,requestKey,payload.software,encrypted,u.id);
+   if(!row)row=await first(env,'SELECT id,encrypted,email_state FROM integration_requests WHERE workspace_id=? AND user_id=? AND request_key=?',u.workspace_id,u.id,requestKey);
+   if(!row)throw err(429,'Limita de solicitări a fost atinsă. Reîncearcă mâine.');
+  }
+  const saved=await crypt(env,'decrypt',row.encrypted);if(saved.workspace!==u.workspace_id||saved.user!==u.id)throw err(403,'Solicitare indisponibilă.');
+  if(row.email_state==='pending'&&relayReady(env)){
+    const lease=await first(env,"UPDATE integration_requests SET email_state='sending' WHERE id=? AND workspace_id=? AND user_id=? AND email_state='pending' RETURNING id",row.id,u.workspace_id,u.id);
+    if(lease){try{row.email_state=await sendIntegrationRelay(env,row.id,saved.payload)?'accepted':'pending'}catch{row.email_state='unknown'}await run(env,'UPDATE integration_requests SET email_state=? WHERE id=? AND workspace_id=? AND user_id=?',row.email_state,row.id,u.workspace_id,u.id)}
+    else row.email_state=(await first(env,'SELECT email_state FROM integration_requests WHERE id=? AND workspace_id=? AND user_id=?',row.id,u.workspace_id,u.id)).email_state;
+  }
+  return json({id:row.id,state:row.email_state,mailto:row.email_state==='accepted'||row.email_state==='sending'?null:mailtoRequest(row.id,saved.payload)});
+ }
+ const integrationDraft=p.match(/^\/api\/integration-requests\/([a-f0-9-]+)\/draft$/);
+ if(integrationDraft&&m==='GET'){
+  const row=await first(env,'SELECT id,encrypted,email_state FROM integration_requests WHERE id=? AND workspace_id=? AND user_id=?',integrationDraft[1],u.workspace_id,u.id);if(!row)throw err(404,'Solicitare indisponibilă.');
+  const saved=await crypt(env,'decrypt',row.encrypted);if(saved.workspace!==u.workspace_id||saved.user!==u.id)throw err(403,'Solicitare indisponibilă.');
+  return json({id:row.id,state:row.email_state,mailto:row.email_state==='accepted'||row.email_state==='sending'?null:mailtoRequest(row.id,saved.payload)});
+ }
+ if(p==='/api/connectors'&&m==='GET'){
+  accountant(u);return json({encryptionReady:encryptionReady(env),connections:await all(env,'SELECT client_id,provider,state,checked_at,updated_at FROM external_connections WHERE workspace_id=? ORDER BY client_id,provider',u.workspace_id)});
+ }
+ if(['/api/connectors/config','/api/connectors/check','/api/connectors/preview','/api/connectors/remove'].includes(p)&&m==='POST'){
+  accountant(u);if(isPilot(u))throw err(403,'Conectorii reali nu sunt disponibili în pilot. Nu introduce date reale.');
+  await limit(req,env,'external-connector');const b=await body(),provider=String(b.provider??''),c=await checkClient(env,u,b.client_id);ok(activeConnector(provider),'Conectorul nu este activ.');
+  if(p==='/api/connectors/config'){
+   ok(encryptionReady(env),'Criptarea cheilor nu este configurată.');
+   ok(b.confirm===true,'Confirmă că ai dreptul de acces la firma selectată.');
+   let credentials;try{credentials=connectorCredentials(provider,b)}catch(e){throw err(400,e.message)}
+   const revision=uuid(),encrypted=await crypt(env,'encrypt',{workspace:u.workspace_id,client:c.id,cui:c.cui,provider,credentials});
+   await env.DB.batch([sql(env,"INSERT INTO external_connections(workspace_id,client_id,provider,encrypted,revision) VALUES(?,?,?,?,?) ON CONFLICT(workspace_id,client_id,provider) DO UPDATE SET encrypted=excluded.encrypted,revision=excluded.revision,state='configured',checked_at=NULL,updated_at=CURRENT_TIMESTAMP",u.workspace_id,c.id,provider,encrypted,revision),audit(env,u,'connector.configured',c.id,provider)]);
+   return json({state:'configured',message:'Cheia a fost salvată criptat. Verifică accesul.'});
+  }
+  if(p==='/api/connectors/remove'){
+   await env.DB.batch([sql(env,'DELETE FROM external_connections WHERE workspace_id=? AND client_id=? AND provider=?',u.workspace_id,c.id,provider),audit(env,u,'connector.removed',c.id,provider)]);return json({ok:true});
+  }
+  const row=await first(env,'SELECT encrypted,revision,state FROM external_connections WHERE workspace_id=? AND client_id=? AND provider=?',u.workspace_id,c.id,provider);
+  if(!row)throw err(404,'Configurează conectorul acestei firme.');
+  if(p==='/api/connectors/preview'&&row.state!=='verified')throw err(409,'Verifică accesul înainte de previzualizare.');
+  let bundle;try{bundle=await crypt(env,'decrypt',row.encrypted)}catch{throw err(409,'Cheia nu poate fi decriptată. Configurează din nou.')}
+  if(bundle.workspace!==u.workspace_id||bundle.client!==c.id||bundle.cui!==c.cui||bundle.provider!==provider)throw err(409,'Configurarea nu corespunde firmei.');
+  let output;try{output=await readConnector(provider,bundle.credentials,c.cui,{preview:p.endsWith('/preview')});}
+  catch(e){
+   const updated=await first(env,"UPDATE external_connections SET state='failed',checked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND provider=? AND revision=? RETURNING revision",u.workspace_id,c.id,provider,row.revision);
+   if(!updated)throw err(409,'Configurarea s-a schimbat. Verifică din nou.');
+   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'connector.failed',c.id,provider);
+   throw err(502,e.httpStatus!==undefined?e.message:'Răspunsul conectorului nu a putut fi validat.');
+  }
+  const updated=await first(env,"UPDATE external_connections SET state='verified',checked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND provider=? AND revision=? RETURNING revision",u.workspace_id,c.id,provider,row.revision);
+  if(!updated)throw err(409,'Configurarea s-a schimbat. Încearcă din nou.');
+  await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
+  return json({state:'verified',...output});
  }
  if(p==='/api/bnr/rates'&&m==='GET'){accountant(u);return json(await getBnrRates(env.DB));}
  if(p==='/api/bank/statements'&&m==='GET'){
@@ -221,6 +287,22 @@ async function route(req,env){
  if(p==='/api/clients'&&m==='GET'){return json({clients:await all(env,'SELECT * FROM clients WHERE workspace_id=?'+(u.role==='client'?' AND id=?':'')+' ORDER BY name',u.workspace_id,...(u.role==='client'?[u.client_id]:[]))})}
  if(p==='/api/clients'&&m==='POST'){accountant(u);const b=await body(),c={id:uuid(),name:clean(b.name),cui:cui(b.cui),email:isPilot(u)?'':email(b.email)};ok(c.name&&/^\d{2,10}$/.test(c.cui)&&(!c.email||validEmail(c.email)),'Nume, CUI valid, email opțional.');if(await first(env,'SELECT id FROM clients WHERE workspace_id=? AND cui=?',u.workspace_id,c.cui))throw err(409,'CUI existent.');if(isPilot(u)){const saved=await first(env,'INSERT INTO clients(id,workspace_id,name,cui,email) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM clients WHERE workspace_id=?)<? RETURNING id',c.id,u.workspace_id,c.name,c.cui,c.email,u.workspace_id,PILOT.clients);if(!saved)throw err(429,'Pilotul include maximum '+PILOT.clients+' firme de test.');await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'client.created',c.id,'')}else await env.DB.batch([sql(env,'INSERT INTO clients(id,workspace_id,name,cui,email) VALUES(?,?,?,?,?)',c.id,u.workspace_id,c.name,c.cui,c.email),audit(env,u,'client.created',c.id)]);return json({client:c},201)}
  if(p==='/api/invite'&&m==='POST'){accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id),e=isPilot(u)?'client-'+c.id+'@example.invalid':email(b.email||c.email);ok(validEmail(e),'Email valid obligatoriu.');if(await first(env,'SELECT id FROM users WHERE email=?',e))throw err(409,'Acest email are deja un cont.');const code=rand();await env.DB.batch([...(isPilot(u)?[sql(env,'UPDATE invitations SET consumed=1 WHERE workspace_id=? AND client_id=? AND consumed=0',u.workspace_id,c.id)]:[]),sql(env,'INSERT INTO invitations(hash,workspace_id,client_id,email,expires) VALUES(?,?,?,?,?)',await sha(code),u.workspace_id,c.id,e,now()+86400*7),audit(env,u,'invite.generated',c.id)]);return json({link:url.origin+'/#invite='+code,expiresDays:7})}
+ if(p==='/api/archive'&&m==='GET'){
+  accountant(u);const q=url.searchParams,query=q.get('q')||'',client=q.get('client')||'',kind=q.get('kind')||'',status=q.get('status')||'',period=q.get('period')||'';
+  let match;try{match=archiveMatch(query,u.workspace_id)}catch(e){throw err(400,e.message)}
+  const terms=['d.workspace_id=?','c.workspace_id=d.workspace_id'],args=[u.workspace_id];
+  if(client){await checkClient(env,u,client);terms.push('d.client_id=?');args.push(client)}
+  if(kind){ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');terms.push('d.kind=?');args.push(kind)}
+  if(status){ok(['review','approved','exported','rejected'].includes(status),'Stare invalidă.');terms.push('d.status=?');args.push(status)}
+  if(period){ok(validPeriod(period),'Luna dosarului este invalidă.');terms.push('d.intake_period=?');args.push(period)}
+  if(match){terms.push('document_archive_fts MATCH ?');args.push(match)}
+  const before=q.get('before')||'',beforeId=q.get('before_id')||'';
+  if(before||beforeId){ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(before)&&/^[a-zA-Z0-9_-]{1,80}$/.test(beforeId),'Cursor invalid.');terms.push('(d.created_at<? OR (d.created_at=? AND d.id<?))');args.push(before,before,beforeId)}
+  const from=match?'document_archive_fts JOIN documents d ON d.rowid=document_archive_fts.rowid':'documents d';
+  const rows=await all(env,"SELECT d.id,d.client_id,c.name AS client_name,d.kind,d.name,d.status,d.source,d.created_at,d.intake_period,d.note,json_extract(d.data,'$.number') AS number,json_extract(d.data,'$.total') AS total,json_extract(d.data,'$.currency') AS currency FROM "+from+" JOIN clients c ON c.id=d.client_id WHERE "+terms.join(' AND ')+" ORDER BY d.created_at DESC,d.id DESC LIMIT ?",...args,ARCHIVE_PAGE+1);
+  const more=rows.length>ARCHIVE_PAGE,page=rows.slice(0,ARCHIVE_PAGE),last=page.at(-1);
+  return json({documents:page.map(({number,total,currency,...r})=>({...r,data:{number,total,currency}})),next:more?{before:last.created_at,before_id:last.id}:null});
+ }
  if(p==='/api/documents'&&m==='GET'){const id=url.searchParams.get('client');let args=[u.workspace_id],where='d.workspace_id=?';if(u.role==='client'||id){const c=await checkClient(env,u,u.role==='client'?u.client_id:id);where+=' AND d.client_id=?';args.push(c.id)}const ds=await all(env,'SELECT d.*,c.name AS client_name FROM documents d JOIN clients c ON c.id=d.client_id WHERE '+where+' ORDER BY d.created_at DESC LIMIT 300',...args);return json({documents:ds.map(d=>displayDoc(d,u))})}
  if(p==='/api/documents'&&m==='POST'){const f=await req.formData(),c=await checkClient(env,u,u.role==='client'?u.client_id:String(f.get('client_id'))),file=f.get('file'),kind=String(f.get('kind'));ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');ok(file instanceof File&&file.size>0&&file.size<=10_000_000,'Fișier necesar, maxim 10 MB.');const taskId=String(f.get('task_id')||'');let task=null;if(taskId){task=await first(env,"SELECT id,kind,period FROM workflow_tasks WHERE id=? AND client_id=? AND workspace_id=? AND kind IS NOT NULL AND status IN ('open','submitted')",taskId,c.id,u.workspace_id);if(!task)throw err(404,'Solicitare indisponibilă.');ok(task.kind===kind,'Tipul documentului nu corespunde solicitării.');}const requestedPeriod=String(f.get('period')||'');if(requestedPeriod)ok(validPeriod(requestedPeriod),'Luna dosarului invalidă.');if(task&&requestedPeriod&&requestedPeriod!==task.period)throw err(400,'Luna nu corespunde solicitării.');const intakePeriod=task?.period||requestedPeriod||null;const result=await addDoc(env,u,c,{intakePeriod,bytes:new Uint8Array(await file.arrayBuffer()),name:file.name,kind,rawText:String(f.get('raw_text')??'').slice(0,100000)});if(task){await env.DB.batch([sql(env,'INSERT INTO workflow_task_documents(task_id,document_id) VALUES(?,?) ON CONFLICT DO NOTHING',task.id,result.id),sql(env,"UPDATE workflow_tasks SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND status IN ('open','submitted')",task.id,u.workspace_id),audit(env,u,'task.documents_received',task.id)]);}return json(result,201)}
  const dm=p.match(/^\/api\/documents\/([a-f0-9-]+)(?:\/(file|approve|reject))?$/);

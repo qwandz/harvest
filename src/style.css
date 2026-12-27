@@ -118,3 +118,17 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 .bnr-rates b{font-size:clamp(17px,2.2vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#fff}
 .bnr-note{font-size:11px;color:#e3e7de;line-height:1.5}
 @media(max-width:380px){.bnr-panel{padding:11px 9px}.bnr-rates{gap:5px}.bnr-rates>div{padding:8px 5px}.bnr-rates b{font-size:16px}.bnr-title{letter-spacing:.2px}}
+
+/* Provider catalog and per-company verified connector controls. */
+.connector-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px;margin-top:20px}
+.connector-card{padding:22px;display:flex;flex-direction:column;gap:12px;margin:0;min-width:0}
+.connector-card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.connector-card h2{font-size:20px;line-height:1.25;overflow-wrap:anywhere}
+.connector-card .linktext{font-size:12px;align-self:flex-start}.connector-card .mini{overflow-wrap:anywhere}
+.connector-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;padding-top:8px}
+.connector-card .pill{white-space:normal}
+@media(max-width:1160px){.connector-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.connector-grid{grid-template-columns:1fr;gap:13px}.connector-card{padding:17px}.connector-actions .btn{flex:1;min-width:110px}}
+.archive-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px 13px;align-items:end}
+.archive-filters .field:first-child{grid-column:span 2}.archive-results{padding:0 22px;display:grid;gap:9px}.archive-results .task-main p{overflow-wrap:anywhere}.archive-pagination{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+@media(max-width:650px){.archive-filters{grid-template-columns:1fr 1fr}.archive-filters .field:first-child{grid-column:1/-1}.archive-results{padding:0 14px}.archive-pagination .btn{flex:1}}

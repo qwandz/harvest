@@ -1,5 +1,5 @@
 import { readFileSync, writeFileSync } from 'node:fs';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, generateKeyPairSync } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
 const DB_NAME='harvest-db', BUCKET='harvest-documents', WORKER='harvest';
@@ -71,6 +71,13 @@ async function main(){
  if(before.some(s=>!names.has(s.name)))throw Error('Un secret existent lipsește după publicare. Nu se generează înlocuitori.');
  const newSecrets={};
  if(!names.has('TOKEN_ENCRYPTION_KEY'))newSecrets.TOKEN_ENCRYPTION_KEY=randomBytes(48).toString('base64url');
+ // Generate the relay signing key in the secret-bearing deployment runner.
+ // Never print or commit the private key. The public key can be fetched by Sorted.
+ if(!names.has('HARVEST_RELAY_PRIVATE_KEY')&&!names.has('HARVEST_RELAY_PUBLIC_KEY')){
+  const {privateKey,publicKey}=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  newSecrets.HARVEST_RELAY_PRIVATE_KEY=privateKey.export({format:'der',type:'pkcs8'}).toString('base64');
+  newSecrets.HARVEST_RELAY_PUBLIC_KEY=publicKey.export({format:'der',type:'spki'}).toString('base64');
+ } else if(!names.has('HARVEST_RELAY_PRIVATE_KEY')||!names.has('HARVEST_RELAY_PUBLIC_KEY'))throw Error('Perechea de semnare Harvest este incompletă. Nu se rotește automat.');
  // Do not re-add a removed bootstrap secret on an already configured instance.
  const setup=await readSetup(p.url);
  if(setup.needsSetup===true&&!names.has('BOOTSTRAP_SECRET'))newSecrets.BOOTSTRAP_SECRET=bootstrap;

@@ -1,0 +1,35 @@
+# Harvest Conta — analiză concurențială și plan de dezvoltare
+**Verificat 27 decembrie 2026.** Obiectiv: sistem de lucru pentru cabinete de orice dimensiune și departamente financiare interne, interoperabil cu ERP și contabilitate existentă. Nu este încă un sistem complet de contabilitate; nu promite conformitate fiscală fără verificare contabilă, certificate și validarea pe date reale autorizate.
+
+## Produse comparate (surse oficiale)
+| Produs | Puncte forte documentate | Harvest: situație și pași |
+|---|---|---|
+| [SAGA C/WEB](https://www.sagasoft.ro/saga-c.php) | Partidă dublă, stocuri, salarii, SAF-T, e-Transport, import bancă și ridesharing | XML facturi și test SAGA WEB disponibile; import efectiv necesită confirmare. Rapoarte Z centralizate, nu note contabile. |
+| [SmartBill Conta](https://www.smartbill.ro/produse/conta) și [ManagerConta](https://www.smartbill.ro/produse/managerconta) | Preluare e-Factura, audit diferențe, declarații/recipise, plan de conturi, salarizare, rapoarte lunare | SPV/e-Factura parțial; importul/validarea contabilă, bilanțurile, declarațiile și auditul SPV sunt etape distincte. |
+| [Keez](https://app.keez.ro/help/client/mobile_app/contabilitate_mobil.html) | Portal mobil, documente căutabile, rapoarte, obligații fiscale și [Connect](https://app.keez.ro/help/client/web_app/connect.html) | Portal mobil, OCR, dosare lunare și solicitări; lipsesc chatul, publicarea rapoartelor/recipiselor și obligațiile aprobate; căutarea în întreaga arhivă este implementată. |
+| [NextUp ERP](https://nextup.ro/articole/ce-module-are-un-erp-si-cum-alegi-solutia-potrivita-pentru-afacerea-ta/) / [Nexus ERP](https://www.nexuserp.ro/program-de-contabilitate) | Multi-societate, operațiuni comerciale, proiecte, stocuri, producție, salarii, raportare și integrări | Separarea cabinetelor existentă; echipe, acces pe firme, centre de cost, rapoarte și importuri ERP trebuie dezvoltate. |
+
+## Interoperabilitate
+- ANAF e-Factura: XML UBL, arhive ZIP, citire SPV cu autorizarea certificatului; nu se trimit documente automat.
+- SAGA Desktop: XML; SAGA WEB: cheie și coadă de import; test per firmă.
+- FGO REST v2: [documentație](https://api.fgo.ro/docs), [OpenAPI](https://api.fgo.ro/docs/openapi/v2.json). Implementat acces per firmă, verificare dreptului facturi:citire și previzualizare facturi emise max. 25/30 zile. Importul contabil și sincronizarea rămân de validat.
+- Oblio: [API](https://www.oblio.eu/api/). Token OAuth din secret, verificare company CUI și citire nomenclator; previzualizare facturi max. 25/7 zile. Nu urmăm linkuri PDF furnizate din răspunsuri și nu salvăm date de client din listă.
+- SmartBill Facturare/Gestiune: [API v3](https://api.smartbill.ro/), [specificație](https://api.smartbill.ro/smartbill-api-spec.yaml). Test și previzualizare a nomenclatorului TVA cu token dedicat. Nu pretinde listare/import facturi neconfirmate.
+- SmartBill Conta: [API separat](https://api.smartbill.ro/conta/); login specific, rapoarte și balanță. În plan; nu solicităm parola generală a contabilului pentru o integrare nevalidată.
+- [Facturis Online](https://facturis-online.ro/apidoc/): API documentat, DBF/XML; în plan mapare și validare.
+- [WinMENTOR Enterprise REST](https://portal.winmentor.ro/wme/produse/web-rest-server/) și [format WinMENTOR](https://download.winmentor.ro/WinMentor/Documentatie/22_Structuri%20import%20din%20alte%20aplicatii/Facturi%20de%20intrare.pdf): în plan, punte locală securizată. Nu expune ERP-ul local la internet.
+- [Nexus](https://www.docs.nexuserp.ro/articol/citire-facturi-clienti/4340): Web API ERP, citire/scriere. În plan, conector local autorizat și mapare.
+- [CIEL](https://ciel.ro/wp-content/uploads/docs/Fisa_produs_CIEL_Conta_Standard_V7_EN.pdf): importuri/exporturi în fișiere, versiunea exactă trebuie verificată.
+- Fișiere neutre: UBL, PDF, CSV, CAMT deja disponibile. Formatele proprietare se adaugă doar după un exemplu validat și test cu software-ul destinat.
+
+## Ordinea de implementare
+1. **Interoperabilitate și portofoliu:** catalog conectori cu chei criptate per CUI, acces de citire explicit și diagnostic; API import cu mapare și deduplicare, identitate furnizor/document, original verificabil și audit. Căutare/indexare FTS5 documente, paginare și filtre implementate.
+2. **Cabinet profesional:** rol administrator / contabil / colaborator cu acces explicit pe firme, invitații și revocare, autentificare MFA, audit operațiuni, conversații per firmă, documente și rapoarte publicate, termene fiscale configurate și sume aprobate de contabil. Notificările fără servicii plătite pornesc în aplicație.
+3. **Financiar:** registru clienți/furnizori, facturi restante, încasări/plăți, asociere bancară parțială și multiple facturi, casa, plan de conturi, jurnal, balanță, centre de cost, valută istorică. Reconciliere verificată; nu se inventează sume sau solduri.
+4. **ERP și raportare:** gestiune/stocuri, intrări/ieșiri, amortizare, salarizare și pontaj; SAF-T/D406, D112 și celelalte declarații, e-TVA, e-Transport, recipise SPV. Implementare pe specificații oficiale actuale, testare cu Beni și validare înainte de depunere. Nicio declarație sau plată automată fără aprobarea explicită.
+5. **Producție comercială:** politici de acces și recuperare, testare securitate/izolare, GDPR, backup/restaurare, retenție, consum și monitorizare costuri. Pilotul rămâne numai pentru date fictive; nu activăm abonamente plătite fără decizie separată.
+
+Conectorii FGO/Oblio/SmartBill au logică de verificare și previzualizare bazată pe documentație și teste cu răspunsuri simulate. Conectarea reală necesită chei autorizate individual și, în funcție de furnizor, un abonament compatibil. Niciun conector nou nu emite, modifică, transmite sau șterge facturi.
+
+## Solicitări de integrare
+Formularul din Ecosistem software și portalul clientului oferă lista de produse, versiune și descriere. Cererea se salvează criptat, cu acces doar pentru expeditor. Destinatarul este fix: adrian@sorted.works. Relay-ul semnat Harvest → Sorted folosește infrastructura de email existentă, fără parole în browser și fără DNS schimbat; dacă relay-ul nu este verificat, formularul prezintă un draft de email explicit. Nu se transmit date de cabinet automat.
