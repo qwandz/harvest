@@ -1,3 +1,4 @@
+import {normalizeClientCui} from './client-import.js';
 import {readBoundedJSON} from './request-limits.js';
 import {accountingDay,validDueDate} from './workflow.js';
 
@@ -7,7 +8,7 @@ const KINDS=['expense','invoice','payment'],STATES=['pending','reviewed','reject
 const uuid=v=>typeof v==='string'&&v.length===36&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const fields=(v,allowed)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>allowed.includes(k));
 const raw=(v,max)=>typeof v==='string'&&v.length<=max&&v.trim().length>0&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(v);
-const cui=v=>typeof v==='string'&&/^(?:RO\s*)?\d{2,10}$/i.test(v.trim())?v.trim().replace(/^RO\s*/i,''):null;
+const cui=normalizeClientCui;
 const loc=v=>raw(v.file_name,160)&&raw(v.table_name,100)&&typeof v.file_sha256==='string'&&v.file_sha256.length===64&&/^[0-9a-f]{64}$/i.test(v.file_sha256)&&Number.isSafeInteger(v.record)&&v.record>0&&v.record<=100000000;
 export function historicalMinor(v){
  if(typeof v!=='string')return null;
@@ -58,6 +59,8 @@ export async function handleHistoricalStaging(req,env,u,h){
   h.ok(fields(b,['namespace','client_id','owner','rows','confirm'])&&b.confirm===true&&typeof b.namespace==='string'&&/^[a-z0-9][a-z0-9._-]{0,79}$/.test(b.namespace)&&b.namespace===b.namespace.trim()&&uuid(b.client_id)&&Array.isArray(b.rows)&&b.rows.length>=1&&b.rows.length<=lim.batch,'Confirmă importul istoric, firma, spațiul sursă și 1–50 rânduri.');
   const client=await h.checkClient(env,u,b.client_id),o=b.owner;
   h.ok(fields(o,['source_id','file_name','file_sha256','table_name','record','cui'])&&raw(o.source_id,160)&&loc(o)&&cui(o.cui)!==null&&cui(o.cui)===cui(client.cui),'Dovada firmei sursă trebuie să corespundă exact CUI-ului firmei selectate.');
+  const matching=(await h.all(env,'SELECT id,cui FROM clients WHERE workspace_id=?',u.workspace_id)).filter(v=>cui(v.cui)===cui(o.cui));
+  h.ok(matching.length===1&&matching[0].id===client.id,'CUI-ul sursă corespunde mai multor firme din cabinet sau nu poate fi identificat unic.');
   const inputs=b.rows.map(v=>{
    h.ok(fields(v,['kind','source_id','owner_ref','file_name','file_sha256','table_name','record','source_date','amount_text','currency','reference','invoice_ref'])&&KINDS.includes(v.kind)&&raw(v.source_id,160)&&v.owner_ref===o.source_id&&loc(v)&&validDueDate(v.source_date)&&v.source_date<=today&&historicalMinor(v.amount_text)!==null&&HISTORICAL_CURRENCIES.includes(v.currency)&&(!Object.hasOwn(v,'reference')||v.reference===''||raw(v.reference,160))&&(v.kind==='payment'?raw(v.invoice_ref,160):!Object.hasOwn(v,'invoice_ref')),'Rând sursă invalid: identificator, proveniență, dată, sumă, monedă sau legătură.');
    return {...v,id:h.uuid(),revision:h.uuid(),amount_minor:historicalMinor(v.amount_text)};
