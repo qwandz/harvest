@@ -50,6 +50,6 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 - [ ] Gestiune, jurnal, plan de conturi, balanță; apoi SAF-T/D406, salarizare, declarații, e-TVA și e-Transport doar cu specificații oficiale, teste și validarea contabilului.
 - [ ] Lansare: restaurare backup testată, retenție, GDPR, audit de izolare, monitorizare costuri, documentație și validare pe date autorizate înainte de abonamente.
 
-### Profiluri lunare proprii ale cabinetului (ramură de verificare)
+### Profiluri lunare proprii ale cabinetului
 - Liste private reutilizabile, maximum 10 active și 30 versiuni totale, cu maximum 12 elemente. Editarea creează o nouă versiune și arhivează precedenta atomic; elementele păstrate își conservă cheia și sarcinile existente rămân neschimbate. Aplicarea folosește previzualizarea și confirmarea lotului, inclusiv categoriile de cereri client opționale. Arhivarea blochează aplicarea fără a șterge date. Fără termene fiscale presupuse ori emailuri.
 - Următor: panou unificat de termene salvate, fără notificări externe; apoi rapoarte interne cu surse și limite explicite.

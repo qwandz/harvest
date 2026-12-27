@@ -58,7 +58,7 @@ test('bulk profile preview and creation are scoped, atomic, idempotent and prese
  await create({...profileInput,tasks:[{title:'Unic'},{title:'unic'}]},owner.cookie,400);
  await create(profileInput,client.cookie,403);await create(profileInput,staff.cookie,403);
  const profile=(await create(profileInput)).profile;
- assert.equal(profile.tasks.length,2);assert.notEqual(profile.tasks[0].key,profile.tasks[1].key);assert.equal(profile.tasks[1].optional,true);
+ assert.throws(()=>db.prepare('UPDATE cabinet_workflow_profiles SET label=? WHERE id=?').run('Mutat',profile.id),/cabinet_profile_immutable/);assert.equal(profile.tasks.length,2);assert.notEqual(profile.tasks[0].key,profile.tasks[1].key);assert.equal(profile.tasks[1].optional,true);
  assert.equal((await call('/tasks/profiles','GET',null,pilot.cookie)).profiles.length,0);
  await call('/tasks/profiles','GET',null,staff.cookie,403);await call('/tasks/profiles','GET',null,client.cookie,403);
  const cp={profile:profile.id,period:'2027-03',client_ids:[c1.id],task_keys:profile.tasks.map(t=>t.key),due_date:'2027-04-07'};
@@ -78,7 +78,7 @@ test('bulk profile preview and creation are scoped, atomic, idempotent and prese
  assert.equal((await commit({...editedPlan,confirm:true})).created,1);
  assert.equal((await commit({...editedPlan,confirm:true})).created,0);
  await call('/tasks/profiles/archive','POST',{id:edited.id,confirm:true},pilot.cookie,404);
- await call('/tasks/profiles/archive','POST',{id:edited.id,confirm:true},owner.cookie);
+ await call('/tasks/profiles/archive','POST',{id:edited.id,confirm:true},owner.cookie);assert.throws(()=>db.prepare('UPDATE cabinet_workflow_profiles SET archived_at=NULL WHERE id=?').run(edited.id),/cabinet_profile_immutable/);
  await preview(editedPlan,owner.cookie,409);
  const listed=(await call('/tasks/profiles','GET',null,owner.cookie)).profiles;assert.equal(listed.length,2);assert(listed.every(p=>p.archived_at));
  assert.equal(db.prepare("SELECT count(*) n FROM workflow_tasks WHERE period='2027-03'").get().n,3);

@@ -11,3 +11,8 @@ CREATE TABLE cabinet_workflow_profiles(
  archive_event TEXT
 );
 CREATE INDEX cabinet_profile_scope ON cabinet_workflow_profiles(workspace_id,archived_at,created_at);
+CREATE TRIGGER cabinet_profile_immutable BEFORE UPDATE OF id,workspace_id,label,tasks,previous_id,created_by,created_at ON cabinet_workflow_profiles
+BEGIN SELECT RAISE(ABORT,'cabinet_profile_immutable'); END;
+CREATE TRIGGER cabinet_profile_archive_once BEFORE UPDATE OF archived_at,archive_event ON cabinet_workflow_profiles
+WHEN OLD.archived_at IS NOT NULL AND (NEW.archived_at IS NOT OLD.archived_at OR NEW.archive_event IS NOT OLD.archive_event)
+BEGIN SELECT RAISE(ABORT,'cabinet_profile_immutable'); END;
