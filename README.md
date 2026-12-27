@@ -20,7 +20,7 @@ cp .dev.vars.example .dev.vars
 npm run migrate
 npm run dev
 ```
-Deschideți adresa afișată de Wrangler, introduceți cheia de configurare, creați primul cont de contabil cu minimum 12 caractere la parolă. Configurarea inițială poate fi efectuată o singură dată.
+Deschideți în privat adresa afișată de Wrangler, urmată de fragmentul `/#setup=<cheia-inițială>` (înlocuiți marcajul cu cheia reală); creați primul cont de contabil cu minimum 12 caractere la parolă. Nu partajați acest link. Configurarea inițială poate fi efectuată o singură dată.
 ```sh
 npm test
 ```
@@ -35,7 +35,7 @@ Testul `node test/integration.mjs` se rulează doar pe o bază locală nouă, fi
    - `CLOUDFLARE_API_TOKEN` — tokenul cu permisiunile limitate de mai sus.
    - `HARVEST_BOOTSTRAP_SECRET` — cheie aleatorie proprie de 32–128 caractere, pe care o păstrați într-un manager de parole pentru a configura primul cont de contabil. Nu o introduceți în discuții publice.
 3. În [Actions → Publică Harvest în Cloudflare](https://github.com/qwandz/harvest/actions/workflows/cloudflare-deploy.yml), alegeți **Run workflow**, ramura `main`, și bifați confirmarea creării resurselor UE. Acțiunea verifică testele, creează sau reutilizează numai D1 UE și R2 UE privat, aplică migrările, publică Worker-ul, generează o cheie de criptare unică dacă lipsește, configurează cheia inițială și verifică endpointul de sănătate. Adresa rezultată apare în rezumatul rulării.
-4. Deschideți adresa și creați contul de contabil cu cheia inițială. Folosiți doar date fictive sau anonimizate până la verificările de securitate și contabilitate. Revocarea tokenului după lansare elimină accesul GitHub la Cloudflare, dar nu oprește Worker-ul deja publicat.
+4. Deschideți linkul privat de activare: adresa publicată, urmată de `/#setup=<cheia-inițială>`. Cheia nu se stochează în cod și dispare din bara de adrese după citire. Creați contul de contabil. Folosiți doar date fictive sau anonimizate până la verificările de securitate și contabilitate. Revocarea tokenului după lansare elimină accesul GitHub la Cloudflare, dar nu oprește Worker-ul deja publicat.
 
 Fluxul se execută exclusiv la solicitare, din ramura principală, nu la fiecare commit sau pull request. Nu trimite cheile la ANAF/SAGA, nu șterge date, refuză resursele cu jurisdicție sau acces public neconform și nu suprascrie un Worker omonim cu alte legături. Prima execuție reală depinde de permisiunile contului. D1 și R2 oferă cote gratuite; utilizarea în afara cotelor poate avea costuri. Limitați volumul documentelor înainte de lansare.
 
