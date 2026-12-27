@@ -1,0 +1,266 @@
+// Only these event codes and static Romanian descriptions are public.
+export const AUDIT_CATEGORIES=Object.freeze({
+ "security": "Securitate cont",
+ "access": "Cabinet și acces",
+ "documents": "Documente și rapoarte",
+ "workflow": "Sarcini și dosare",
+ "bank": "Bancă și reconciliere",
+ "integrations": "Conexiuni externe",
+ "other": "Alte operațiuni"
+});
+export const AUDIT_CATALOG=Object.freeze({
+ "account.mfa_disabled": {
+  "label": "Autentificare 2FA dezactivată",
+  "category": "security"
+ },
+ "account.mfa_enabled": {
+  "label": "Autentificare 2FA activată",
+  "category": "security"
+ },
+ "account.mfa_recovery_rotated": {
+  "label": "Coduri de recuperare regenerate",
+  "category": "security"
+ },
+ "account.password_changed": {
+  "label": "Parolă schimbată",
+  "category": "security"
+ },
+ "account.sessions_revoked": {
+  "label": "Sesiuni revocate",
+  "category": "security"
+ },
+ "anaf.authorized": {
+  "label": "ANAF autorizat",
+  "category": "integrations"
+ },
+ "anaf.checked": {
+  "label": "Acces e-Factura verificat",
+  "category": "integrations"
+ },
+ "anaf.config_removed": {
+  "label": "Credențiale ANAF eliminate",
+  "category": "integrations"
+ },
+ "anaf.config_saved": {
+  "label": "Credențiale ANAF salvate",
+  "category": "integrations"
+ },
+ "anaf.disconnected": {
+  "label": "ANAF deconectat",
+  "category": "integrations"
+ },
+ "bank.allocation_created": {
+  "label": "Alocare bancară înregistrată",
+  "category": "bank"
+ },
+ "bank.allocation_removed": {
+  "label": "Alocare bancară eliminată",
+  "category": "bank"
+ },
+ "bank.imported": {
+  "label": "Extras bancar importat",
+  "category": "bank"
+ },
+ "bank.linked": {
+  "label": "Tranzacție asociată",
+  "category": "bank"
+ },
+ "bank.removed": {
+  "label": "Extras bancar eliminat",
+  "category": "bank"
+ },
+ "bank.unlinked": {
+  "label": "Asociere eliminată",
+  "category": "bank"
+ },
+ "client.created": {
+  "label": "Client adăugat",
+  "category": "access"
+ },
+ "connector.configured": {
+  "label": "Conector configurat",
+  "category": "integrations"
+ },
+ "connector.failed": {
+  "label": "Verificare conector eșuată",
+  "category": "integrations"
+ },
+ "connector.previewed": {
+  "label": "Previzualizare conector",
+  "category": "integrations"
+ },
+ "connector.removed": {
+  "label": "Conector eliminat",
+  "category": "integrations"
+ },
+ "connector.verified": {
+  "label": "Conector verificat",
+  "category": "integrations"
+ },
+ "document.approved": {
+  "label": "Document aprobat",
+  "category": "documents"
+ },
+ "document.edited": {
+  "label": "Document actualizat",
+  "category": "documents"
+ },
+ "document.received": {
+  "label": "Document primit",
+  "category": "documents"
+ },
+ "document.rejected": {
+  "label": "Corectură solicitată",
+  "category": "documents"
+ },
+ "export.created": {
+  "label": "Export generat",
+  "category": "documents"
+ },
+ "hub.message_sent": {
+  "label": "Mesaj trimis",
+  "category": "workflow"
+ },
+ "invite.generated": {
+  "label": "Invitație generată",
+  "category": "access"
+ },
+ "invite.revoked": {
+  "label": "Invitație revocată",
+  "category": "access"
+ },
+ "invoice_tracking.corrected": {
+  "label": "Urmărire corectată",
+  "category": "bank"
+ },
+ "invoice_tracking.created": {
+  "label": "Factură urmărită",
+  "category": "bank"
+ },
+ "invoice_tracking.payment_recorded": {
+  "label": "Încasare/plată înregistrată",
+  "category": "bank"
+ },
+ "invoice_tracking.payment_reversed": {
+  "label": "Încasare/plată stornată",
+  "category": "bank"
+ },
+ "obligation.acknowledged": {
+  "label": "Obligație citită de client",
+  "category": "workflow"
+ },
+ "obligation.created": {
+  "label": "Obligație comunicată",
+  "category": "workflow"
+ },
+ "obligation.state": {
+  "label": "Stare obligație actualizată",
+  "category": "workflow"
+ },
+ "paperwork.archive.download": {
+  "label": "Arhivă lunară descărcată",
+  "category": "documents"
+ },
+ "paperwork.submitted": {
+  "label": "Dosar lunar confirmat",
+  "category": "workflow"
+ },
+ "registry.checked": {
+  "label": "Registru ANAF verificat",
+  "category": "integrations"
+ },
+ "report.published": {
+  "label": "Raport publicat",
+  "category": "documents"
+ },
+ "report.reviewed_csv": {
+  "label": "CSV facturi verificate descărcat",
+  "category": "documents"
+ },
+ "report.revoked": {
+  "label": "Acces raport retras",
+  "category": "documents"
+ },
+ "saga.checked": {
+  "label": "Acces SAGA verificat",
+  "category": "integrations"
+ },
+ "saga.disconnected": {
+  "label": "SAGA deconectat",
+  "category": "integrations"
+ },
+ "saga.key_saved": {
+  "label": "Cheie SAGA salvată",
+  "category": "integrations"
+ },
+ "saga.queued": {
+  "label": "Lot trimis în SAGA",
+  "category": "integrations"
+ },
+ "saga.rejected": {
+  "label": "Lot respins de SAGA",
+  "category": "integrations"
+ },
+ "saga.unknown": {
+  "label": "Rezultat SAGA de verificat",
+  "category": "integrations"
+ },
+ "task.bulk_profile": {
+  "label": "Profil lunar pregătit în lot",
+  "category": "workflow"
+ },
+ "task.created": {
+  "label": "Sarcină creată",
+  "category": "workflow"
+ },
+ "task.documents_received": {
+  "label": "Documente primite pentru solicitare",
+  "category": "workflow"
+ },
+ "task.profile_archive": {
+  "label": "Profil lunar propriu arhivat",
+  "category": "workflow"
+ },
+ "task.profile_create": {
+  "label": "Profil lunar propriu salvat",
+  "category": "workflow"
+ },
+ "task.template": {
+  "label": "Listă lunară generată",
+  "category": "workflow"
+ },
+ "task.updated": {
+  "label": "Sarcină actualizată",
+  "category": "workflow"
+ },
+ "team.assigned": {
+  "label": "Firme atribuite colaboratorului",
+  "category": "access"
+ },
+ "team.disabled": {
+  "label": "Acces colaborator revocat",
+  "category": "access"
+ },
+ "team.document_downloaded": {
+  "label": "Original descărcat de colaborator",
+  "category": "documents"
+ },
+ "team.invite_revoked": {
+  "label": "Invitație colaborator revocată",
+  "category": "access"
+ },
+ "team.invited": {
+  "label": "Colaborator invitat",
+  "category": "access"
+ },
+ "team.joined": {
+  "label": "Colaborator activat",
+  "category": "access"
+ },
+ "workspace.registered": {
+  "label": "Cabinet pilot creat",
+  "category": "access"
+ }
+});
+export const AUDIT_ACTORS=Object.freeze({self:'Contul tău',accountant:'Contabil',client:'Client',collaborator:'Colaborator',unknown:'Cont indisponibil'});
+export function auditDescriptor(code){return Object.hasOwn(AUDIT_CATALOG,code)?{action:code,...AUDIT_CATALOG[code]}:{action:'other',label:'Operațiune neclasificată',category:'other'}}

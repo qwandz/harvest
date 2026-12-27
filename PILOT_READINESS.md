@@ -35,3 +35,6 @@
 Arhivele ZIP și XML sunt prevalidate conservator, limitate la dimensiuni/număr/structură, cu CRC și decompresie incrementală verificată. Testele sintetice refuză metadate contradictorii, căi, duplicate, compresie/structură adversarială și facturi multiple. Nu este validare criptografică a semnăturii sau a conformității fiscale. Rămân testarea independentă pe runtime-ul Cloudflare, fuzzing suplimentar, audit dependențe și scanare malware/fișiere înainte de acceptarea datelor reale.
 
 Test independent al parserului ZIP: Workerd nativ, 95 teste CI și D1/browser mobil-desktop; originalul ZIP ambiguu păstrat fără valori extrase.
+
+### Jurnal privat (ramură de verificare)
+Consultarea jurnalului expune exclusiv catalogul de acțiuni aprobat, moment UTC și rol/alias pseudonim; nu returnează detalii brute, ținte, identități, adrese sau credențiale. Interval limitat și paginare stabilă, criptată pentru sesiune. Aceasta nu este o garanție că toate operațiunile sunt înregistrate; retenția, accesul la logurile furnizorului, monitorizarea/alertarea și revizuirea juridică rămân sarcini operaționale. Nicio ștergere de jurnal.
