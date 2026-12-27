@@ -10,7 +10,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Add bank statement imports and assisted invoice reconciliation'
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Preserve bank document review workflow'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
