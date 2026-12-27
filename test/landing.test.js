@@ -16,9 +16,9 @@ test('reduced motion displays only the completed suffix and hides the cursor',()
 });
 test('public catalogue describes shipped workflow groups without advertising unverified commercial features',()=>{
  const html=PUBLIC_ROUTES.map(r=>landingHTML(()=>'',false,r)).join('');
- for(const label of ['Scanare din telefon','Calendar rapoarte Z','șabloane și termene','import CSV','Portal client și corecturi','Echipă și permisiuni','MT940','Reconciliere bancară flexibilă','Registru clienți și furnizori','Curs valutar BNR','Jurnal intern de numerar','Estimări comerciale non-fiscale','Catalog produse și servicii','Contracte și estimări repetate','exemplu fictiv fără salvare','uita mapările cabinetului','CSV UTF-8','Plan de conturi de lucru','Ciorne de note contabile','istoricul versiunilor','FGO și Oblio','CIEL','2FA opțional','jurnal de activitate','Stadiu pilot','nu se emit facturi','Conexiunile reale'])assert.ok(html.includes(label),label);
+ for(const label of ['Scanare din telefon','Calendar rapoarte Z','șabloane și termene','import CSV','Portal client și corecturi','Echipă și permisiuni','MT940','Reconciliere bancară flexibilă','Registru clienți și furnizori','Curs valutar BNR','Jurnal intern de numerar','Estimări comerciale non-fiscale','Catalog produse și servicii','Contracte și estimări repetate','exemplu fictiv fără salvare','uita mapările cabinetului','CSV UTF-8','Gestiune stocuri','Centre de cost și bugete','Plan de conturi de lucru','Ciorne de note contabile','istoricul versiunilor','FGO și Oblio','CIEL','2FA opțional','jurnal de activitate','Stadiu pilot','nu se emit facturi','Conexiunile reale'])assert.ok(html.includes(label),label);
  assert.equal((html.match(/class="market-feature-group"/g)||[]).length,5);
- assert.equal(FEATURE_GROUPS.reduce((n,g)=>n+g[3].length,0),25);
+ assert.equal(FEATURE_GROUPS.reduce((n,g)=>n+g[3].length,0),27);
  assert.match(html,/href="#inscriere"/);assert.match(landingHTML(()=>'',true),/href="#cabinet"/);
 });
 
