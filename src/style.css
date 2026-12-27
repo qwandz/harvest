@@ -381,3 +381,18 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 #grant-reviews-screen form .flex.mini{align-items:flex-start}
 #grant-reviews-screen form .flex.mini input{margin-top:4px;flex:none}
 @media(max-width:600px){#grant-reviews-screen .section{padding:14px}#grant-reviews-screen details .section{padding:10px 0}#grant-reviews-screen fieldset{padding:10px}}
+
+/* Cabinet-wide monthly readiness and declaration profiles. */
+.readiness-details{display:grid;gap:8px;margin-top:12px}
+.readiness-details p{margin:0;display:grid;gap:2px;font-size:13px}
+.readiness-details span{color:var(--muted,#687265);line-height:1.45}
+.readiness-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:7px;max-width:300px}
+#monthly-readiness-screen .work-toolbar,#declaration-queue-screen .work-toolbar,#declaration-profiles-screen .work-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;margin-bottom:14px}
+#monthly-readiness-screen input,#monthly-readiness-screen select,#declaration-queue-screen input,#declaration-queue-screen select,#declaration-profiles-screen input:not([type=checkbox]):not([type=hidden]),#declaration-profiles-screen select{border:1px solid #d6dfd0;background:#fffdf8;border-radius:12px;min-height:44px;padding:8px 11px;font:inherit;min-width:0;width:100%;color:inherit;box-sizing:border-box}
+#monthly-readiness-screen .monthly-stats,#declaration-queue-screen .monthly-stats{grid-template-columns:repeat(auto-fit,minmax(min(100%,135px),1fr))}
+#declaration-profiles-screen label:not(.flex){display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;min-width:0}
+#declaration-profiles-screen form{display:grid;gap:12px}
+#declaration-profiles-screen details.panel{margin:12px 0;padding:14px}
+#declaration-profiles-screen details summary{cursor:pointer;overflow-wrap:anywhere}
+#declaration-profiles-screen form>.btn{justify-self:start}
+@media(max-width:600px){.readiness-row{flex-direction:column;align-items:stretch}.readiness-actions{justify-content:flex-start;max-width:none}.readiness-details p{overflow-wrap:anywhere}#declaration-profiles-screen details .section{padding:10px 0}}
