@@ -40,7 +40,8 @@ CREATE TABLE historical_staging_versions (
 );
 CREATE TRIGGER historical_staging_insert BEFORE INSERT ON historical_staging WHEN
  NEW.created_by<>NEW.changed_by OR NEW.state<>'pending' OR NEW.reason<>''
- OR NOT EXISTS(SELECT 1 FROM clients WHERE id=NEW.client_id AND workspace_id=NEW.workspace_id AND cui=NEW.owner_cui)
+ OR NOT EXISTS(SELECT 1 FROM clients WHERE id=NEW.client_id AND workspace_id=NEW.workspace_id AND ltrim(CASE WHEN upper(substr(trim(cui),1,2))='RO' THEN ltrim(substr(trim(cui),3)) ELSE trim(cui) END,'0')=NEW.owner_cui)
+ OR (SELECT count(*) FROM clients WHERE workspace_id=NEW.workspace_id AND ltrim(CASE WHEN upper(substr(trim(cui),1,2))='RO' THEN ltrim(substr(trim(cui),3)) ELSE trim(cui) END,'0')=NEW.owner_cui)<>1
  OR NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.created_by AND workspace_id=NEW.workspace_id AND role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=NEW.created_by))
  OR (SELECT count(*) FROM historical_staging WHERE workspace_id=NEW.workspace_id)>=2000
  OR (NEW.kind='payment' AND NOT EXISTS(SELECT 1 FROM historical_staging i WHERE i.workspace_id=NEW.workspace_id AND i.client_id=NEW.client_id AND i.namespace=NEW.namespace AND i.owner_ref=NEW.owner_ref AND i.kind='invoice' AND i.source_id=NEW.invoice_ref AND i.state<>'rejected'))
