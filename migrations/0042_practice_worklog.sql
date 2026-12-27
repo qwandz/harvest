@@ -67,7 +67,8 @@ CREATE TRIGGER practice_log_update BEFORE UPDATE ON practice_logs WHEN
  OR NEW.created_by<>OLD.created_by OR NEW.created_at<>OLD.created_at OR NEW.revision=OLD.revision OR length(trim(NEW.reason))=0
  OR (NEW.archived_at IS NOT NULL AND (NEW.work_date<>OLD.work_date OR NEW.minutes<>OLD.minutes OR NEW.category<>OLD.category OR NEW.note<>OLD.note))
  OR NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.changed_by AND workspace_id=NEW.workspace_id AND role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=NEW.changed_by))
- OR (SELECT count(*) FROM practice_log_versions WHERE log_id=OLD.id)>=50
+ -- Keep the 50th historical slot available for a final archive.
+ OR (SELECT count(*) FROM practice_log_versions WHERE log_id=OLD.id)>=CASE WHEN NEW.archived_at IS NULL THEN 49 ELSE 50 END
 BEGIN SELECT RAISE(ABORT,'practice_guard'); END;
 CREATE TRIGGER practice_log_initial AFTER INSERT ON practice_logs BEGIN
  INSERT INTO practice_log_versions(log_id,revision,version_no,reason,snapshot) VALUES(NEW.id,NEW.revision,1,NEW.reason,
