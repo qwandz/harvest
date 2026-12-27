@@ -32,6 +32,7 @@ export const FEATURE_GROUPS=[
  ['calendar','Dosare, șabloane și termene','Planifică închiderea lunară cu profiluri Standard, Taxi, PFA și SRL sau liste proprii reutilizabile. Urmărește termenele stabilite de contabil și solicitările pe fiecare firmă.'],
  ['calendar','Dosar taxi și transport','Spațiu dedicat: rapoarte Z, sarcini lunare, acte, vehicule și declarații pentru firma selectată. Linkuri oficiale A4202 și F4109; fără presupuneri privind zilele lucrate.'],
  ['receipt','Calendar rapoarte Z','Vezi zilele cu rapoarte primite, verificările, duplicatele și totalul brut eligibil pe lună. Util pentru taxi, transport și alte activități cu bonuri fiscale.'],
+ ['check','Biroul de lucru zilnic','Acțiuni private între firme și perioade: verifică documente, solicitări și conversații necitite. Deschide sursa și pregătește ciorne de revenire fără trimitere automată.'],
  ['calendar','Prioritățile lunii','Centralizator privat pe firmă și lună: confirmări ale clienților, documente, corecturi, sarcini și declarații. Intră direct în dosar, arhivă sau portal și descarcă selecția CSV. Indicatorii privesc evidența salvată, nu certifică închiderea contabilă.'],
  ['search','Arhivă căutabilă și dosar ZIP','Găsește acte după firmă, perioadă, tip sau text; descarcă originalele și inventarul CSV în arhiva lunii, cu verificarea integrității și în limitele afișate.']
  ]],
