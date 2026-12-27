@@ -16,6 +16,7 @@ export const WORKSPACE_SECTIONS=[
  ]},
  {id:'space-finance',title:'Bancă și rapoarte',icon:'bank',tone:'blue',description:'Extrase, reconciliere, facturi și situații interne.',items:[
  ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
+ ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.']
