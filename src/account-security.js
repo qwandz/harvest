@@ -1,3 +1,4 @@
+import {factorClaim} from './mfa.js';
 // Account operations: API receives no credential or session IDs except the authenticated cookie.
 const publicId=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
 const readBody=async(req,h)=>{
@@ -16,14 +17,16 @@ export async function handleAccountSecurity(req,env,u,h){
  if(p==='/api/account/password'&&m==='POST'){
   await h.limit(req,env,'change-password-'+u.id);const b=await readBody(req,h);
   h.ok(h.passwordOk(b.current_password)&&h.passwordOk(b.new_password)&&b.new_password===b.password_confirmation&&b.new_password!==b.current_password&&b.confirm===true,'Introdu parola actuală și o parolă nouă distinctă, identică în ambele câmpuri (12–128 caractere).');
-  const old=await h.first(env,'SELECT password_hash FROM users WHERE id=? AND workspace_id=?',u.id,u.workspace_id);
+  const old=await h.first(env,'SELECT id,password_hash,mfa_revision,mfa_encrypted,mfa_last_step FROM users WHERE id=? AND workspace_id=?',u.id,u.workspace_id);
   if(!old||!h.equal(await h.pwhash(b.current_password,old.password_hash.split(':')[0]),old.password_hash))throw h.err(401,'Parola actuală este incorectă.');
+  const claim=old.mfa_encrypted?await factorClaim(env,old,b.mfa_code,h,current):null;
   const next=await h.pwhash(b.new_password),token=h.rand(),hash=await h.sha(token),expires=h.now()+43200;
   // Compare-and-swap password hash plus valid session, then revoke and rotate
   // credentials in one atomic D1 batch. Subsequent statements are guarded by
   // the unique new salted hash, not by assumptions about changes().
   await env.DB.batch([
-   h.sql(env,'UPDATE users SET password_hash=? WHERE id=? AND workspace_id=? AND password_hash=? AND EXISTS(SELECT 1 FROM sessions WHERE hash=? AND user_id=? AND expires>?)',next,u.id,u.workspace_id,old.password_hash,current,u.id,h.now()),
+   ...(claim?[claim]:[]),
+   h.sql(env,'UPDATE users SET password_hash=? WHERE id=? AND workspace_id=? AND password_hash=? AND mfa_revision=? AND EXISTS(SELECT 1 FROM sessions WHERE hash=? AND user_id=? AND expires>?)'+(claim?' AND changes()=1':''),next,u.id,u.workspace_id,old.password_hash,old.mfa_revision,current,u.id,h.now()),
    h.sql(env,'DELETE FROM sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND password_hash=?)',u.id,u.id,next),
    h.sql(env,'INSERT INTO sessions(hash,user_id,expires) SELECT ?,id,? FROM users WHERE id=? AND password_hash=?',hash,expires,u.id,next),
    h.sql(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,id,? FROM users WHERE id=? AND password_hash=?',h.uuid(),u.workspace_id,u.id,'account.password_changed','',u.id,next)
