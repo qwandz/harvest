@@ -35,8 +35,10 @@ export function commercialPrintHTML(row){
  .totals b{font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
  .totals .gross{border-top:1px solid #a1b09c;font-size:17px;font-weight:800}
  .note{margin-top:16px;font-size:12px;color:#465349;break-inside:avoid}
+ .summary{break-inside:avoid;page-break-inside:avoid}
+ .summary-mark{font-size:10pt;font-weight:800;color:#111;text-align:center;padding-bottom:5px}
  @media(max-width:540px){.paper{padding:12px;margin:0 6px 16px;border-radius:8px}.help{padding:12px}.meta h1{font-size:20px}table{font-size:11px}thead th{font-size:10px}th,td{padding:7px 3px}.banner{font-size:15px}}
- @page{size:A4 portrait;margin:15mm}
+ @page{size:A4 portrait;margin:15mm;@bottom-center{content:"CIORNĂ NON-FISCALĂ · ESTIMARE COMERCIALĂ PRIVATĂ";font-size:9pt;font-weight:800;color:#111}}
  @media print{
  :root{background:#fff;color:#111}
  .help{display:none!important}
@@ -47,18 +49,17 @@ export function commercialPrintHTML(row){
  tr{break-inside:avoid;page-break-inside:avoid}
  th,td{padding:6px 4px}
  .totals{max-width:65%}
- /* Every continued table page repeats the non-fiscal banner in its header.
-    Fixed print footer also marks pages containing only the summary. */
- .printmark{display:block;position:fixed;bottom:-10mm;left:0;right:0;font-size:9pt;font-weight:800;text-align:center;color:#111}
+ /* Each table page repeats the header. Summary-only pages have their own marking;
+    browser margin-box support adds a footer without overlapping content. */
  }
- @media screen{.printmark{display:none}}
+ @media screen{.summary-mark{display:none}}
  </style></head><body><div class="help"><b>Previzualizare privată.</b> Pentru imprimare sau salvare PDF locală, folosește comanda Imprimare din browser (de exemplu Ctrl+P / ⌘P). Nu este trimis nimic din Harvest.</div>
  <main class="paper"><table aria-label="Poziții estimate în RON"><colgroup><col class="idx"><col class="desc"><col class="sum"><col class="sum"><col class="sum"></colgroup>
  <thead><tr><th colspan="5" class="title"><div class="banner">CIORNĂ NON-FISCALĂ<small>Nu este factură emisă · Fără înregistrare contabilă</small></div>
  <div class="meta"><div class="eyebrow">ESTIMARE COMERCIALĂ PRIVATĂ · HARVEST CONTA</div><h1>${e(row.title)}</h1><p><strong>Firmă selectată:</strong> ${e(row.client_name)}</p><p><strong>Destinatar introdus:</strong> ${e(row.recipient)}</p><p><strong>Stare:</strong> ${row.archived_at?'Arhivată':'Ciornă salvată'} · RON</p></div></th></tr>
  <tr><th scope="col">Nr. crt.</th><th scope="col">Descriere</th><th scope="col" class="amount">Net RON</th><th scope="col" class="amount">Taxă introdusă</th><th scope="col" class="amount">Total RON</th></tr></thead>
- <tbody>${rows}</tbody></table><section class="totals" aria-label="Totaluri estimate"><div><span>Net introdus</span><b>${money(net)} RON</b></div><div><span>Taxă introdusă</span><b>${money(tax)} RON</b></div><div class="gross"><span>Total estimat</span><b>${money(net+tax)} RON</b></div></section>
- <p class="note">CIORNĂ NON-FISCALĂ. Taxa este introdusă manual, fără calcul sau validare fiscală. Acest document este o estimare, nu o factură, nu constituie înregistrare contabilă și nu a fost transmis prin Harvest.</p></main><div class="printmark" aria-hidden="true">CIORNĂ NON-FISCALĂ · ESTIMARE COMERCIALĂ PRIVATĂ</div></body></html>`;
+ <tbody>${rows}</tbody></table><div class="summary"><section class="totals" aria-label="Totaluri estimate"><p class="summary-mark">CIORNĂ NON-FISCALĂ</p><div><span>Net introdus</span><b>${money(net)} RON</b></div><div><span>Taxă introdusă</span><b>${money(tax)} RON</b></div><div class="gross"><span>Total estimat</span><b>${money(net+tax)} RON</b></div></section>
+ <p class="note">CIORNĂ NON-FISCALĂ. Taxa este introdusă manual, fără calcul sau validare fiscală. Acest document este o estimare, nu o factură, nu constituie înregistrare contabilă și nu a fost transmis prin Harvest.</p></div></main></body></html>`;
 }
 export async function commercialPrint(req,env,u,h,id){
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');

@@ -10,7 +10,7 @@ test('printable commercial preview escapes all text, exact minor units, print la
  const text='<img src=x onerror=alert(1)> & "quote" </style>',lines=Array.from({length:20},()=>({description:text,net:10,tax:2}));
  const html=commercialPrintHTML({title:text,recipient:text,client_name:text,lines:JSON.stringify(lines),archived_at:null});
  assert(!html.includes(text));assert(html.includes('&lt;img src=x onerror=alert(1)&gt; &amp; &quot;quote&quot; &lt;/style&gt;'));assert(!html.includes('<img'));assert(!html.includes('<script'));assert(!html.includes('window.print'));
- assert.equal((html.match(/class="description"/g)||[]).length,20);assert(html.includes('2,40 RON'));assert(html.includes('CIORNĂ NON-FISCALĂ'));assert(html.includes('@page{size:A4 portrait'));assert(html.includes('display:table-header-group'));assert(html.includes('position:fixed'));
+ assert.equal((html.match(/class="description"/g)||[]).length,20);assert(html.includes('2,40 RON'));assert(html.includes('CIORNĂ NON-FISCALĂ'));assert(html.includes('@page{size:A4 portrait'));assert(html.includes('display:table-header-group'));assert(html.includes('@bottom-center'));assert(html.includes('summary-mark'));assert(!html.includes('position:fixed'));
  assert.throws(()=>commercialPrintHTML({title:'Draft',recipient:'Recipient',client_name:'Firm',lines:JSON.stringify([{description:'Bad',net:1.5,tax:0}])}));assert.throws(()=>commercialPrintHTML({title:'Draft',recipient:'Recipient',client_name:'Firm',lines:JSON.stringify([{description:'Bad',net:-1,tax:0}])}));
 });
 test('private drafts support exact preview amounts, owner scope, CAS, audit, archive and lifetime cap',async()=>{
