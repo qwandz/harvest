@@ -28,7 +28,9 @@ export async function handleAuditView(req,env,u,h){
   const tail=await h.first(env,'SELECT COALESCE(MAX(rowid),0) AS snapshot FROM audit WHERE workspace_id=?',u.workspace_id);
   page={workspace:u.workspace_id,actor:u.id,filters,snapshot:Number(tail.snapshot),exp:h.now()+900,before:null,row:null};
  }
- const args=[JSON.stringify(codes),u.id,u.workspace_id,page.snapshot,from+' 00:00:00',to+' 23:59:59'],conditions=["a.workspace_id=?","a.rowid<=?","a.created_at BETWEEN ? AND ?","a.created_at GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9] [0-9][0-9]:[0-9][0-9]:[0-9][0-9]'","datetime(a.created_at,'+0 seconds')=a.created_at"];
+ // D1 bounds GLOB pattern complexity more strictly than desktop SQLite.
+ // The exact datetime round-trip plus length/prefix validates canonical UTC.
+ const args=[JSON.stringify(codes),u.id,u.workspace_id,page.snapshot,from+' 00:00:00',to+' 23:59:59'],conditions=["a.workspace_id=?","a.rowid<=?","a.created_at BETWEEN ? AND ?","length(a.created_at)=19 AND substr(a.created_at,1,2)='20'","datetime(a.created_at,'+0 seconds')=a.created_at"];
  if(action==='other'||action==='all'&&category==='other'){conditions.push('a.action NOT IN (SELECT value FROM json_each(?))');args.push(JSON.stringify(codes));}
  else if(action!=='all'){conditions.push('a.action=?');args.push(action);}
  else if(category!=='all'){conditions.push('a.action IN (SELECT value FROM json_each(?))');args.push(JSON.stringify(codes.filter(a=>AUDIT_CATALOG[a].category===category)));}
