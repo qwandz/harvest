@@ -21,7 +21,7 @@ test('official endpoints, empty list distinct from denial, read-only SAGA',async
  assert.deepEqual(checked,{verified:true,httpStatus:200,token:'synthetic-new-key',reauthorize:false});
 });
 test('accountant connection wizard: encrypted credentials, OAuth state, per-client checks and rotation',async()=>{
- const db=new DatabaseSync(':memory:');for(const n of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0004_monthly_work.sql','0005_connections.sql'])db.exec(migration(n));
+ const db=new DatabaseSync(':memory:');for(const n of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0004_monthly_work.sql','0005_connections.sql','0008_public_signup.sql'])db.exec(migration(n));
  const env={DB:adapter(db),TOKEN_ENCRYPTION_KEY:'synthetic-encryption-key-0000000000000000'},origin='https://example.invalid';
  const users=[['owner','w',null,'accountant','a'],['client','w','c1','client','b'],['other','other',null,'accountant','c']];
  for(const w of ['w','other'])db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);

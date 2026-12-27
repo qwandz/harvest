@@ -12,7 +12,7 @@ test('Romanian work day, calendar validation and closing progress',()=>{
  assert.deepEqual(summarizeTasks([{status:'open',kind:'z',due_date:'2026-12-01'},{status:'submitted',kind:'bank'},{status:'done'},{status:'cancelled',due_date:'2026-01-01'}],'2026-12-25'),{total:3,done:1,progress:33,waiting:1,submitted:1,overdue:1,open:2});
 });
 test('monthly work hub: repeatable template, private requests, linked upload, final review',async()=>{
- const db=new DatabaseSync(':memory:');for(const n of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0004_monthly_work.sql','0005_connections.sql','0006_bank.sql','0007_paperwork.sql'])db.exec(migration(n));
+ const db=new DatabaseSync(':memory:');for(const n of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0004_monthly_work.sql','0005_connections.sql','0006_bank.sql','0007_paperwork.sql','0008_public_signup.sql'])db.exec(migration(n));
  const origin='https://example.invalid',files=new Map(),env={DB:adapter(db),FILES:{put:async(k,v)=>files.set(k,v),delete:async k=>files.delete(k)}};
  const users=[['owner','w',null,'accountant','a'],['client-a','w','c1','client','b'],['client-b','w','c2','client','c'],['owner-other','other',null,'accountant','d']];
  for(const w of ['w','other'])db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);

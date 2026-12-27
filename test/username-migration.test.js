@@ -21,7 +21,7 @@ test('existing cabinet owner gets email prefix alias without changing password o
  db.prepare('INSERT INTO users(id,workspace_id,client_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?,?)').run('legacy','harvest-owner','client','legacy@example.invalid','Demo Client','client',stored);
  const token='a'.repeat(64),tokenHash=hex(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token)));
  db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').run(tokenHash,'owner',Math.floor(Date.now()/1000)+1200);
- db.exec(migration('0003_usernames.sql'));
+ db.exec(migration('0003_usernames.sql'));db.exec(migration('0008_public_signup.sql'));
  const migrated=db.prepare('SELECT username,password_hash FROM users WHERE id=?').get('owner');
  assert.equal(migrated.username,'demo');assert.equal(migrated.password_hash,stored);
  assert.throws(()=>db.prepare('UPDATE users SET username=? WHERE id=?').run('DEMO','legacy'),/UNIQUE/);
@@ -37,7 +37,7 @@ test('existing cabinet owner gets email prefix alias without changing password o
 });
 
 test('new invitations require unique usernames and permit username login',async()=>{
- const db=new DatabaseSync(':memory:');for(const file of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql'])db.exec(migration(file));
+ const db=new DatabaseSync(':memory:');for(const file of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0008_public_signup.sql'])db.exec(migration(file));
  const env={DB:adapter(db),BOOTSTRAP_SECRET:'synthetic-bootstrap-key-long-enough'},origin='https://example.invalid',password='synthetic-test-password-123';
  const post=(path,body,cookie)=>worker.fetch(new Request(origin+'/api'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json',...(cookie?{Cookie:cookie}:{})},body:JSON.stringify(body)}),env);
  const setup=await post('/setup',{secret:env.BOOTSTRAP_SECRET,name:'Demo Owner',workspace:'DEMO',username:'owner',email:'owner@example.invalid',password});

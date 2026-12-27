@@ -1,0 +1,61 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync,readdirSync} from 'node:fs';
+import worker from '../src/worker.js';
+import {PILOT,pilotRestrictedPath,PRICE_PLANS} from '../src/plans.js';
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{for(const statement of statements)await statement.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+test('public pilot registration creates isolated cabinet and client invite, blocks live keys and applies quotas',async()=>{
+ const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ const files=new Map(),env={DB:adapter(db),FILES:{put:async(k,v)=>files.set(k,v),get:async k=>({body:files.get(k)}),delete:async k=>files.delete(k)},BOOTSTRAP_SECRET:'synthetic-test-key-only-123456789',TOKEN_ENCRYPTION_KEY:'synthetic-only-01234567890123456789',ANAF_CLIENT_ID:'synthetic-private-client',ANAF_CLIENT_SECRET:'synthetic-private-secret',ANAF_REDIRECT_URI:'https://example.invalid/api/anaf/callback'};
+ const origin='https://example.invalid',pw='demo-password-test-42';
+ const signup=(username,workspace='Cabinet '+username)=>({username,workspace,name:'Demo Contabil',password:pw,password_confirmation:pw,pilot_ack:true});
+ const call=async(path,method='GET',data,session='',status=200,ip='192.0.2.1')=>{
+  const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,'CF-Connecting-IP':ip,...(session?{Cookie:session}:{}),...(data instanceof FormData?{}:{'Content-Type':'application/json'})},body:data instanceof FormData?data:data?JSON.stringify(data):undefined}),env);
+  assert.equal(r.status,status,path+': '+await r.clone().text());const j=await r.json();return{...j,cookie:r.headers.get('set-cookie')?.split(';')[0]};
+ };
+ await call('/register','POST',signup('blocked'),'',503);
+ const owner=await call('/setup','POST',{workspace:'Private cabinet',name:'Private Owner',username:'privateowner',email:'owner@example.invalid',secret:env.BOOTSTRAP_SECRET,password:pw});
+ const privateClient=(await call('/clients','POST',{name:'Private client',cui:'12345678'},owner.cookie,201)).client;
+ await call('/register','POST',signup('not-while-signed-in'),owner.cookie,409);
+ const a=await call('/register','POST',signup('trial-one'),'',200,'192.0.2.2');
+ const b=await call('/register','POST',signup('trial-two'),'',200,'192.0.2.3');
+ const aMe=await call('/me','GET',null,a.cookie),bMe=await call('/me','GET',null,b.cookie);
+ assert.notEqual(aMe.user.workspace_id,bMe.user.workspace_id);assert.equal(aMe.workspace.access_mode,'pilot');assert.equal(aMe.workspace.name,'Cabinet trial-one');
+ assert.equal((await call('/me','GET',null,owner.cookie)).workspace.access_mode,'private');
+ assert.deepEqual((await call('/clients','GET',null,a.cookie)).clients,[]);
+ assert.deepEqual((await call('/documents','GET',null,b.cookie)).documents,[]);
+ assert.equal((await call('/anaf/status','GET',null,a.cookie)).configured,false); // private server credentials not inherited
+ await call('/anaf/config','POST',{client_id:'not-real',client_secret:'not-real'},a.cookie,403);
+ await call('/saga/connect','POST',{key:'not-real'},a.cookie,403);
+ await call('/company-lookup','POST',{cui:'12345678'},a.cookie,403);
+ const ca=(await call('/clients','POST',{name:'Client demo',cui:'12345678',email:'someone@real.invalid'},a.cookie,201)).client;
+ assert.notEqual(ca.id,privateClient.id);assert.equal(ca.email,'');
+ await call('/invite','POST',{client_id:privateClient.id,email:'anywhere@example.invalid'},a.cookie,404);
+ const invite=await call('/invite','POST',{client_id:ca.id},a.cookie);
+ const code=new URL(invite.link).hash.split('=')[1];
+ const cl=await call('/invite/redeem','POST',{code,username:'client-demo-one',name:'Demo Driver',password:pw},'',200,'192.0.2.4');
+ assert.equal((await call('/me','GET',null,cl.cookie)).user.client_id,ca.id);
+ assert.equal((await call('/me','GET',null,cl.cookie)).workspace.access_mode,'pilot');
+ await call('/clients','POST',{name:'Invalid',cui:'11111111'},cl.cookie,403);
+ const fd=new FormData();fd.append('kind','z');fd.append('period','2026-12');fd.append('file',new File([Uint8Array.from([255,216,255,25])],'demo.jpg',{type:'image/jpeg'}));
+ const d=await call('/documents','POST',fd,cl.cookie,201);assert.equal(files.size,1);
+ await call('/documents/'+d.id,'GET',null,b.cookie,404);await call('/documents/'+d.id,'GET',null,owner.cookie,404);
+ assert.equal((await call('/documents','GET',null,a.cookie)).documents.length,1);
+ assert.equal((await call('/paperwork?period=2026-12','GET',null,a.cookie)).packets[0].z,1);
+ assert.deepEqual((await call('/paperwork?period=2026-12','GET',null,b.cookie)).packets,[]);
+ assert.equal(db.prepare('SELECT document_count,bytes_reserved FROM pilot_usage WHERE workspace_id=?').get(aMe.user.workspace_id).document_count,1);
+ db.prepare('UPDATE pilot_usage SET document_count=? WHERE workspace_id=?').run(PILOT.documents,aMe.user.workspace_id);
+ const fd2=new FormData();fd2.append('kind','z');fd2.append('file',new File([Uint8Array.from([255,216,255,26])],'demo2.jpg',{type:'image/jpeg'}));
+ await call('/documents','POST',fd2,cl.cookie,429);assert.equal(files.size,1);
+ for(let i=1;i<PILOT.clients;i++)await call('/clients','POST',{name:'Demo '+i,cui:String(10000000+i)},a.cookie,201);
+ await call('/clients','POST',{name:'Over quota',cui:'20000000'},a.cookie,429);
+ await call('/register','POST',signup('trial-one'),'',409,'192.0.2.9');
+ // Public signup cap is enforced by a conditional database insert.
+ for(let i=2;i<PILOT.workspaces;i++)db.prepare("INSERT INTO workspaces(id,name,access_mode) VALUES(?,?,'pilot')").run('fake-'+i,'Synthetic '+i);
+ await call('/register','POST',signup('capacity-test'),'',503,'192.0.2.10');
+ assert.equal(db.prepare("SELECT count(*) AS n FROM workspaces WHERE access_mode='pilot'").get().n,PILOT.workspaces);
+ assert.equal(db.prepare("SELECT count(*) AS n FROM users WHERE username='capacity-test'").get().n,0);
+ assert.equal((await call('/clients','GET',null,owner.cookie)).clients.length,1);
+ db.close();
+});
+test('price and pilot guard contract',()=>{assert.equal(PRICE_PLANS[0].price,50);assert.equal(PRICE_PLANS[0].clients,10);assert.equal(pilotRestrictedPath('/api/anaf/status','GET'),false);assert.equal(pilotRestrictedPath('/api/exports/aa11/saga','POST'),true)});
