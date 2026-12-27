@@ -15,6 +15,7 @@ export const WORKSPACE_SECTIONS=[
  ]},
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
+ ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă baze și liste de clienți; confirmă mapările.'],
  ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']

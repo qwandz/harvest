@@ -38,6 +38,7 @@ export const FEATURE_GROUPS=[
  ]],
  ['02','Cabinete, firme și clienți','Un spațiu de lucru comun, cu accesul potrivit fiecărui rol.',[
  ['users','Portofoliu de firme și import CSV / Harvest AI','Importă liste CSV, TSV, JSON, XLSX sau SQLite cu Harvest AI: propuneri de mapare, previzualizare, deduplicare și memorare opțională a mapărilor aprobate. Fișierul este citit local, nu transmis unui AI extern. Importă denumire, CUI și email opțional; confirmă fiecare lot. Exemplu fictiv fără salvare, ghid pentru exporturi din alte programe și control pentru uitarea mapărilor. Ghidul de pornire te ajută să configurezi prima lună.'],
+ ['clock','Planul cabinetului și jurnalul de timp','Planifică lunar serviciile și onorariile estimate private, înregistrează manual activitățile în minute și descarcă sinteze CSV; fără facturare, plăți sau pontaj salarial.'],
  ['message','Portal client și corecturi','Clienții își văd propriile dosare, trimit actele cerute, urmăresc documentele primite și primesc solicitări explicite de corectură, direct în browser.'],
  ['calendar','Comunicare și obligații','Mesaje private per firmă, obligații și termene comunicate de contabil, rapoarte PDF publicate în portal și calendar centralizat; fără depuneri sau plăți automate.'],
  ['doc','Noutăți fiscale și legislative','Consultă fluxurile publice ANAF, datele originale, starea fiecărei surse și legăturile către legislație, formulare și calendar. Marchează noutățile citite pe dispozitiv.'],
