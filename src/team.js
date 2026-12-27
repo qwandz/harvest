@@ -53,7 +53,11 @@ export async function handleTeam(req,env,u,h){
   if(file&&m==='GET'){
    const d=await h.first(env,'SELECT d.id,d.client_id,d.workspace_id,d.object_key,d.name,d.mime FROM documents d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? AND d.id=?',u.workspace_id,u.id,file[1]);
    if(!d||d.object_key!==d.workspace_id+'/'+d.client_id+'/'+d.id)throw h.err(404,'Document inexistent sau indisponibil.');
+   await h.limit(req,env,'team-document-download-'+u.id);
    const f=await env.FILES.get(d.object_key);if(!f)throw h.err(404,'Original indisponibil.');
+   const current=await h.sha(h.tokenFrom(req));
+   const recorded=await h.first(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM team_grants g JOIN team_members tm ON tm.user_id=g.user_id AND tm.workspace_id=g.workspace_id AND tm.active=1 JOIN sessions s ON s.user_id=g.user_id WHERE g.workspace_id=? AND g.user_id=? AND g.client_id=? AND s.hash=? AND s.expires>?) RETURNING id',h.uuid(),u.workspace_id,u.id,'team.document_downloaded',d.id,'',u.workspace_id,u.id,d.client_id,current,h.now());
+   if(!recorded){await f.body?.cancel?.().catch(()=>{});throw h.err(404,'Document inexistent sau indisponibil.');}
    return new Response(f.body,{headers:{'Content-Type':'application/octet-stream','Content-Disposition':"attachment; filename*=UTF-8''"+encodeURIComponent(d.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox'}});
   }
   return null; // Known self-only routes handled before this dispatcher.
@@ -70,7 +74,7 @@ export async function handleTeam(req,env,u,h){
   return h.json({members:members.map(x=>({...x,grants:grants.filter(g=>g.user_id===x.id)})),invitations:invitations.map(x=>({...x,grants:invitationGrants.filter(g=>g.invitation_id===x.id)})),max_staff:u.access_mode==='pilot'?3:100});
  }
  if(m!=='POST'||p==='/api/team')return h.json({error:'Metodă neacceptată.'},405);
- const b=await body(req,h);h.ok(b.confirm===true,'Confirmă operațiunea.');
+ await h.limit(req,env,'team-manage-'+u.id);const b=await body(req,h);h.ok(b.confirm===true,'Confirmă operațiunea.');
  if(p==='/api/team/invite'){
   await h.limit(req,env,'team-invite-'+u.workspace_id);
   const clients=await validatedClients(env,u,b.client_ids,h,true),pilot=u.access_mode==='pilot',id=h.uuid(),token=h.rand(),hash=await h.sha(token),email=pilot?'staff-'+id+'@example.invalid':h.email(b.email);

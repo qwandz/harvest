@@ -44,7 +44,7 @@ test('team invite and scoped read-only staff access, owner assignment, disable, 
  assert.deepEqual((await call('/staff/clients','GET',null,staff.cookie)).clients.map(x=>x.id),[c1.id]);
  assert.deepEqual((await call('/staff/documents?client='+c1.id,'GET',null,staff.cookie)).rows.map(x=>x.id),[d1]);
  assert.equal((await call('/staff/tasks?client='+c1.id,'GET',null,staff.cookie)).rows[0].title,'Test sarcină A');
- assert.equal((await call('/staff/documents/'+d1+'/file','GET',null,staff.cookie)).file.byteLength,4);
+ assert.equal((await call('/staff/documents/'+d1+'/file','GET',null,staff.cookie)).file.byteLength,4);assert.equal(db.prepare("SELECT count(*) AS n FROM audit WHERE action='team.document_downloaded' AND target=? AND user_id=?").get(d1,staffUser.id).n,1);
  for(const c of [c2,c3]){await call('/staff/documents?client='+c.id,'GET',null,staff.cookie,404);await call('/staff/tasks?client='+c.id,'GET',null,staff.cookie,404)}
  for(const d of [d2,d3])await call('/staff/documents/'+d+'/file','GET',null,staff.cookie,404);
  for(const path of ['/clients','/documents','/documents/'+d1,'/documents/'+d1+'/file','/tasks','/paperwork','/exports','/archive','/invoice-tracker','/bank/statements','/connectors','/anaf/status','/saga/status','/integrations/status','/audit','/team','/invite/list?client='+c1.id,'/hub/messages?client='+c1.id,'/hub/reports?client='+c1.id,'/integration-requests','/bnr/rates','/staff/clients/','/unknown-future-route'])await call(path,'GET',null,staff.cookie,403);
