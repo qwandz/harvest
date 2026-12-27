@@ -5,7 +5,7 @@ test('Harvest Conta wordplay continues the name rather than adding a separate ta
  assert.equal(HERO_SUFFIX,'bilitate fără hârtii.');
  assert.equal(HERO_COMPLETE,'Harvest contabilitate fără hârtii.');
  const markup=landingHTML(()=>'',false);
- assert.match(markup,/class="wordplay-live"[^>]*><span class="wordplay-harvest">Harvest <\/span><em>conta<span id="market-type-text">bilitate fără hârtii\.<\/span>/);
+ assert.match(markup,/class="wordplay-live"[^>]*><strong class="wordplay-brand">Harvest conta<\/strong><span class="wordplay-suffix"><span id="market-type-text">bilitate fără hârtii\.<\/span>/);
  assert.match(markup,/aria-label="Harvest contabilitate fără hârtii\."/);
  assert.match(markup,/#inscriere/);
 });

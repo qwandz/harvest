@@ -68,3 +68,7 @@
 .market-section-head h2,.market-final h2{line-height:1.13;letter-spacing:-.045em}
 .market-hero h1.market-wordplay{line-height:1.12}
 .signup-intro h1{letter-spacing:-.045em;line-height:1.12}
+
+/* The fixed brand is deliberately distinct from the typed continuation. */
+.market-wordplay .wordplay-brand{font-weight:800;color:#24262b;white-space:nowrap}
+.market-wordplay .wordplay-suffix{font-weight:550;color:#526f43}
