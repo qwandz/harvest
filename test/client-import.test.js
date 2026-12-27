@@ -84,5 +84,22 @@ test('Harvest AI learns only explicitly confirmed successful batches, cabinet is
   const client=await call('/invite/redeem','POST',{code:new URL(i.link).hash.split('=')[1],username:'aiclient',name:'Synthetic client',password});
   await call('/clients/import-hints','GET',null,client.cookie,403);
   await call('/clients/import-hints','GET',null,'',401);
+  // Reset requires owner confirmation and never affects a different cabinet or client records.
+  await call('/clients/import','POST',{rows:[{name:'Peer synthetic',cui:'45678901'}],confirm:true,confirm_learning:true,learn:hints},peer.cookie,201);
+  const before=db.prepare('SELECT count(*) n FROM clients WHERE workspace_id=?').get(ownerMe.workspace_id).n;
+  await call('/clients/import-hints/reset','POST',{confirm:false},owner.cookie,400);
+  await call('/clients/import-hints/reset','POST',{confirm:true,workspace_id:'other'},owner.cookie,400);
+  await call('/clients/import-hints/reset','POST',{confirm:true},client.cookie,403);
+  await call('/clients/import-hints/reset','POST',{confirm:true},'',401);
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,120);
+  assert.equal((await call('/clients/import-hints/reset','POST',{confirm:true},owner.cookie)).learned_total,0);
+  assert.equal((await call('/clients/import-hints','GET',null,peer.cookie)).hints.length,2);
+  assert.equal(db.prepare('SELECT count(*) n FROM clients WHERE workspace_id=?').get(ownerMe.workspace_id).n,before);
+  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE workspace_id=? AND action='harvest_ai.hints_reset'").get(ownerMe.workspace_id).n,1);
+  await call('/clients/import-hints/reset','POST',{confirm:true},owner.cookie);
+  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE workspace_id=? AND action='harvest_ai.hints_reset'").get(ownerMe.workspace_id).n,1);
+  await call('/clients/import','POST',{rows:[{name:'New learning',cui:'98765432'}],confirm:true,confirm_learning:true,learn:hints},owner.cookie,201);
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,2);
+
  }finally{db.close()}
 });

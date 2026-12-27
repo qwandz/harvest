@@ -16,6 +16,22 @@ export async function handleClientImport(req,env,u,h){
   const hints=await h.all(env,'SELECT fingerprint,field,confirmations FROM harvest_ai_hints WHERE workspace_id=? ORDER BY updated_at DESC,fingerprint LIMIT ?',u.workspace_id,AI_LEARN_LIMIT);
   return h.json({hints,limit:AI_LEARN_LIMIT});
  }
+ if(p==='/api/clients/import-hints/reset'){
+  h.accountant(u);if(req.method!=='POST')return h.json({error:'Metodă neacceptată.'},405);
+  await h.limit(req,env,'ai-hints-reset-'+u.workspace_id);
+  const b=await readBody(req,h);
+  h.ok(b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===1&&b.confirm===true,'Confirmă uitarea mapărilor cabinetului.');
+  const current=await h.sha(h.tokenFrom(req));
+  const condition="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))";
+  const args=[current,u.id,h.now(),u.workspace_id];
+  await env.DB.batch([
+   h.sql(env,'DELETE FROM harvest_ai_hints WHERE workspace_id=? AND '+condition,u.workspace_id,...args),
+   h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?, 'harvest_ai.hints_reset',NULL,'' WHERE changes()>0",h.uuid(),u.workspace_id,u.id)
+  ]);
+  if(!await h.first(env,'SELECT 1 AS active WHERE '+condition,...args))throw h.err(409,'Sesiunea s-a modificat. Reautentifică-te.');
+  const remaining=await h.first(env,'SELECT count(*) n FROM harvest_ai_hints WHERE workspace_id=?',u.workspace_id);
+  return h.json({learned_total:remaining.n});
+ }
  if(p!=='/api/clients/import')return null;
  h.accountant(u);if(req.method!=='POST')return h.json({error:'Metodă neacceptată.'},405);
  await h.limit(req,env,'client-import-'+u.workspace_id);

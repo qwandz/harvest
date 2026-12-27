@@ -9,6 +9,7 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'harvest_ai.hints_reset':{label:'Mapări Harvest AI uitate',category:'access'},
  'contract.created':{label:'Fișă de contract creată',category:'documents'},
  'contract.updated':{label:'Fișă de contract modificată',category:'documents'},
  'contract.archived':{label:'Fișă de contract arhivată',category:'documents'},
