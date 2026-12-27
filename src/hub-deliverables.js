@@ -1,3 +1,4 @@
+import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 import {validPeriod,validDueDate} from './workflow.js';
 
 const REPORT_KINDS=new Set(['balanta','jurnal','declaratie','recipisa','situatie','altul']);
@@ -80,7 +81,7 @@ export async function handleHubDeliverables(req,env,u,h){
  }
  if(path==='/api/hub/obligations'&&method==='POST'){
   accountant(u);await limit(req,env,'hub-obligation-create');
-  const b=await req.json(),client=await findClient(b?.client_id),title=boundedText(b?.title,160),category=boundedText(b?.category,80),reference=boundedText(b?.reference,500,true),cents=obligationCents(b?.amount);
+  const b=await readBoundedJSON(req,err,REQUEST_LIMITS.auth),client=await findClient(b?.client_id),title=boundedText(b?.title,160),category=boundedText(b?.category,80),reference=boundedText(b?.reference,500,true),cents=obligationCents(b?.amount);
   ok(b?.confirm===true,'Confirmați suma și termenul verificate de contabil.');
   ok(title&&category&&reference!==null,'Completați titlul și categoria. Referința poate avea cel mult 500 de caractere.');
   ok(validPeriod(b.period)&&validDueDate(b.due_date),'Perioadă sau dată scadentă invalidă.');
@@ -93,7 +94,7 @@ export async function handleHubDeliverables(req,env,u,h){
   const [,id,action]=obligationRoute;
   if(action==='state'){
    accountant(u);await limit(req,env,'hub-obligation-state');
-   const b=await req.json(),row=await findObligation(id);
+   const b=await readBoundedJSON(req,err,REQUEST_LIMITS.auth),row=await findObligation(id);
    ok(b?.confirm===true&&OBLIGATION_STATES.has(b?.state),'Confirmați schimbarea stării.');
    if(row.state===b.state)return json({id,state:row.state,confirmed_at:row.confirmed_at});
    const stamp=b.state==='paid'?new Date().toISOString():null;
@@ -103,7 +104,7 @@ export async function handleHubDeliverables(req,env,u,h){
   }
   if(u.role!=='client')throw err(403,'Doar clientul confirmă vizualizarea.');
   await limit(req,env,'hub-obligation-ack');
-  const b=await req.json(),row=await findObligation(id);
+  const b=await readBoundedJSON(req,err,REQUEST_LIMITS.auth),row=await findObligation(id);
   ok(b?.confirm===true,'Confirmați că ați citit obligația, nu plata.');
   if(row.state==='withdrawn')throw err(409,'Obligația a fost retrasă.');
   if(row.acknowledged_at)return json({id,acknowledged_at:row.acknowledged_at});
@@ -147,7 +148,7 @@ export async function handleHubDeliverables(req,env,u,h){
   }
   if(action==='revoke'&&method==='POST'){
    accountant(u);await limit(req,env,'hub-report-revoke');
-   const b=await req.json(),row=await findReport(id);
+   const b=await readBoundedJSON(req,err,REQUEST_LIMITS.auth),row=await findReport(id);
    ok(b?.confirm===true,'Confirmați retragerea accesului clientului.');
    if(row.state==='revoked')return json({id,state:'revoked'});
    await env.DB.batch([sql(env,"UPDATE hub_reports SET state='revoked',revoked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND id=?",u.workspace_id,row.client_id,id),audit(env,u,'report.revoked',id,'')]);

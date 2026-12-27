@@ -1,3 +1,4 @@
+import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 import {newSeed,validStep,makeRecoveryCodes,normalizeRecovery,recoveryHash} from './totp.js';
 const credentialSQL='SELECT id,workspace_id,password_hash,mfa_revision,mfa_encrypted,mfa_last_step FROM users WHERE id=? AND workspace_id=?';
 const sessionExists='EXISTS(SELECT 1 FROM sessions WHERE hash=? AND user_id=? AND expires>?)';
@@ -30,7 +31,7 @@ export async function loginWithMfa(req,env,u,code,h){
  if(!await h.first(env,'SELECT hash FROM sessions WHERE hash=? AND user_id=?',hash,u.id))throw h.err(401,'Cod invalid, expirat sau deja utilizat.');
  return h.json({user:{id:u.id,name:u.name,username:u.username,email:u.email,role:u.role,client_id:u.client_id}},200,{'Set-Cookie':h.cookie(req,token)});
 }
-const body=async(req,h)=>{h.ok((req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()==='application/json','Cerere JSON necesară.');let b;try{b=await req.json()}catch{throw h.err(400,'Cerere JSON invalidă.')}h.ok(b&&typeof b==='object'&&!Array.isArray(b),'Cerere invalidă.');return b};
+const body=(req,h)=>readBoundedJSON(req,h.err,REQUEST_LIMITS.auth);
 async function rotate(h,env,u,revision){const token=h.rand(),hash=await h.sha(token);return {token,hash,statements:[h.sql(env,'DELETE FROM sessions WHERE user_id=? AND EXISTS(SELECT 1 FROM users WHERE id=? AND mfa_revision=?)',u.id,u.id,revision),h.sql(env,'INSERT INTO sessions(hash,user_id,expires) SELECT ?,id,? FROM users WHERE id=? AND mfa_revision=?',hash,h.now()+43200,u.id,revision)]}}
 async function recoveryStatements(h,env,u,revision){const codes=makeRecoveryCodes(),statements=[];for(const code of codes){const hash=await recoveryHash(h,u.id,code);statements.push(h.sql(env,'INSERT INTO mfa_recovery(user_id,revision,hash) SELECT id,?,? FROM users WHERE id=? AND mfa_revision=?',revision,hash,u.id,revision))}return {codes,statements}}
 export async function handleMfa(req,env,u,h){

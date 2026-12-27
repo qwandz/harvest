@@ -576,7 +576,7 @@ function bindUpload(f){
   item.error='';const {file,kind}=item;if(file.size>10_000_000){item.error='Fișier peste 10 MB';continue}
   let rawText='';status.textContent='Document '+(i+1)+'/'+current.length+' · '+(quick?'Trimitere…':'Citire locală…');
   if(reader&&(/\.(pdf|jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)||file.type.startsWith('image/'))){try{rawText=await reader.read(file,progress=>status.textContent='Document '+(i+1)+'/'+current.length+' · Citire '+progress+'%',{contrast:kind==='z'||kind==='receipt'});if(!rawText.trim())unread++}catch{unread++;status.textContent='Citire indisponibilă. Se trimite originalul.';}}
-  const data=new FormData();data.append('file',file);data.append('kind',kind);data.append('client_id',target);data.append('raw_text',rawText);data.append('period',period);if(request?.kind===kind)data.append('task_id',request.id);
+  const data=new FormData();data.append('file',file);data.append('kind',kind);data.append('client_id',target);data.append('raw_text',rawText.slice(0,100000));data.append('period',period);if(request?.kind===kind)data.append('task_id',request.id);
   try{const r=await api('/documents',{method:'POST',body:data});if(r.duplicate)duplicates++;else sent++;if(item.preview)URL.revokeObjectURL(item.preview);queue.splice(queue.indexOf(item),1)}catch(x){item.error=x.message}
  }
  }finally{try{await reader?.close()}catch{}sending=false;busy(f,false);update()}
