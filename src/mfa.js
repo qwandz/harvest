@@ -4,6 +4,11 @@ const sessionExists='EXISTS(SELECT 1 FROM sessions WHERE hash=? AND user_id=? AN
 const audit=(h,env,u,action,revision)=>h.sql(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,id,? FROM users WHERE id=? AND mfa_revision=?',h.uuid(),u.workspace_id,u.id,action,'',u.id,revision);
 export async function factorClaim(env,u,code,h,current=null){
  if(!u.mfa_encrypted)return null;
+ // Shared account-level limit, regardless of client IP. The regular IP-level
+ // limits remain in place as well. Count attempts before factor verification.
+ const key=await h.sha('mfa-factor-user|'+u.id),window=Math.floor(h.now()/900);
+ const rate=await h.first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count',key,window);
+ if(rate.count>20)throw h.err(429,'Prea multe încercări de verificare. Reîncearcă peste 15 minute.');
  if(!h.encryptionReady(env))throw h.err(503,'Autentificarea în doi pași este temporar indisponibilă.');
  const payload=await h.crypt(env,'decrypt',u.mfa_encrypted);
  if(payload.user!==u.id)throw h.err(503,'Factorul de autentificare nu poate fi verificat.');
