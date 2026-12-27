@@ -105,7 +105,7 @@ function parseJSON(bytes){
 async function parseWorkbook(bytes,readXlsx){
  if(typeof readXlsx!=='function')fail('Citirea foilor Excel nu este disponibilă.');
  try{await preflightSpreadsheet(bytes)}catch(e){if(String(e?.message).includes('formule'))fail('XLSX conține formule. Salvează doar valori înainte de import.');fail('XLSX invalid, complex sau peste limite. Exportă foi simple cu valori, fără formule ori legături externe.')}
- let sheets;try{sheets=await readXlsx(bytes)}catch{fail('XLSX nu poate fi citit. Exportă o copie simplă cu valori.')}
+ let sheets;try{sheets=await readXlsx(bytes,{trim:false})}catch{fail('XLSX nu poate fi citit. Exportă o copie simplă cu valori.')}
  if(!Array.isArray(sheets)||!sheets.length||sheets.length>MIGRATION_LIMITS.tables)fail('XLSX trebuie să conțină între 1 și 20 de foi.');
  return sheets.map(({sheet,data})=>{
   if(!Array.isArray(data)||data.some(r=>!Array.isArray(r)))fail('Foaie XLSX cu structură invalidă.');
