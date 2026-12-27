@@ -87,3 +87,19 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 .filter-chip.active{background:#f3e1d9;color:#933e30;border-color:#e4c1b4}
 .client-progress>div{background:linear-gradient(90deg,#d58c76,#b94d39)}
 .client-progress{background:#e9e5e2}
+
+/* Harvest green is reserved for actions; retain coral branding and status colours. */
+:root{--harvest-action:#4b6748;--harvest-action-hover:#375333;--harvest-action-edge:#8da581;--harvest-action-soft:#edf3e8}
+.btn:not(.secondary):not(.danger):not(.glass),
+.btn.lime,.client-capture-actions .btn.lime,
+.marketing .btn:not(.secondary),.login .authbox .btn:not(.secondary),
+.market-primary,.market-audience .market-primary,.market-final .market-primary,
+.phone-action,.capture-choice:first-child{background:var(--harvest-action);color:#fff;border-color:var(--harvest-action-edge)}
+.btn:not(.secondary):not(.danger):not(.glass):hover:not(:disabled),
+.btn.lime:hover,.client-capture-actions .btn.lime:hover,
+.marketing .btn:not(.secondary):hover:not(:disabled),.login .authbox .btn:not(.secondary):hover:not(:disabled),
+.market-primary:hover,.market-audience .market-primary:hover,.market-final .market-primary:hover,
+.capture-choice:first-child:hover{background:var(--harvest-action-hover);color:#fff;border-color:var(--harvest-action-edge)}
+.client-capture-actions .btn.lime:focus-visible{background:var(--harvest-action);color:white;border-color:var(--harvest-action-edge)}
+.btn.secondary,.marketing .btn.secondary,.market-secondary,.capture-choice:not(:first-child){color:var(--harvest-action);border-color:var(--harvest-action-edge)}
+.btn.secondary:hover:not(:disabled),.marketing .btn.secondary:hover:not(:disabled),.market-secondary:hover,.capture-choice:not(:first-child):hover{background:var(--harvest-action-soft);color:var(--harvest-action-hover)}
