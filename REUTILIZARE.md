@@ -17,3 +17,11 @@ Harvest folosește biblioteci verificate pentru componentele generice; logica de
 | OCR avansat | [PaddleOCR (Apache 2.0)](https://github.com/PaddlePaddle/PaddleOCR) | Evaluare ulterioară pe poze dificile; rulează Python/model pe hardware propriu sau serviciu separat, deci gratuitatea codului nu înseamnă găzduire gratuită. |
 
 Nu introducem secrete sau documente reale în teste. Pentru facturi românești, prioritatea rămâne XML-ul ANAF, nu OCR. Pentru Z, cerem originalul A4200 când este disponibil; nu fabricăm documente fiscale.
+
+## Reconciliere bancară
+- [Papa Parse (MIT)](https://github.com/mholt/PapaParse), versiunea 5.5.3: integrat pentru citire CSV în browser și pe Worker (același parser pentru previzualizare și validare), maparea coloanelor, separatori locali, export cu protecție împotriva formulelor.
+- [fast-xml-parser](https://github.com/NaturalIntelligence/fast-xml-parser): reutilizat pentru extrase ISO 20022 camt.053, un singur IBAN RON, intrări individuale contabilizate. Intrările grupate/stornate și valutele străine nu sunt importate automat.
+- [Actual Budget](https://github.com/actualbudget/actual): model de flux (previzualizare, import, evitarea dublurilor, reconciliere); nu integrăm serverul separat de buget personal. Dublurile identice de extras sunt omise, suprapunerile cer confirmare explicită; nu deduplicăm tranzacții doar după sumă.
+- [ERPNext](https://github.com/frappe/erpnext) (GPL-3.0) și [Libre Accounting](https://github.com/libre-accounting/libre-accounting) (fork GPLv3): soluții contabile complete, nu pachete Cloudflare Worker; [Akaunting](https://github.com/akaunting/akaunting) are acum licență BSL, cu restricții de utilizare. Nu copiem cod din aceste produse și nu înlocuim SAGA. Pentru Harvest preferăm componente mici, licențe compatibile și procesare în contul existent.
+
+Asocierile sunt sugestii pentru facturi RON aprobate/exportate, validate manual, fără a modifica statutul de plată al facturii sau a trimite operațiuni la SAGA. Centralizatorul CSV este pentru verificare, nu import contabil SAGA. Originalele încărcate de clienți rămân în R2; sursa textuală a extrasului importat este stocată privat în D1 și disponibilă în UTF-8. Limite: 500 KB, 500 rânduri, fără plăți parțiale sau grupate, fără acces direct la bancă, fără validare de sold.

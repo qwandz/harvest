@@ -1,3 +1,4 @@
+import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatch,bankReviewCSV,BANK_BYTES} from './bank.js';
 import {ANAF_BASE,ANAF_HELLO,authorizeUrl,callbackUrl,validCredential,exchangeAnaf,readAnafMessages,checkSagaRead} from './integrations.js';
 import {validPeriod,validDueDate,workflowTemplate,accountingDay} from './workflow.js';
 import {parseUBL,decodeInvoiceZip,blankDocument,extractText,validateInvoice,validateZ,duplicateKey,sagaXML,zSummaryCSV,cui} from './documents.js';
@@ -35,9 +36,10 @@ const displayDoc=(d,u)=>{const v={id:d.id,client_id:d.client_id,client_name:d.cl
 async function limit(req,env,which){const ip=req.headers.get('CF-Connecting-IP')||'local';const key=await sha(which+'|'+ip);const window=Math.floor(now()/900);const r=await first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count',key,window);if(r.count>30)throw err(429,'Prea multe încercări. Reîncercați peste 15 minute.')}
 function mimeOf(b){if(b[0]===255&&b[1]===216)return 'image/jpeg';if(b[0]===137&&b[1]===80&&b[2]===78&&b[3]===71)return 'image/png';if(dec.decode(b.slice(0,5))==='%PDF-')return 'application/pdf';if(b[0]===80&&b[1]===75&&b[2]===3&&b[3]===4)return 'application/zip';if(dec.decode(b.slice(0,200)).trim().startsWith('<'))return 'application/xml';if(dec.decode(b.slice(0,4))==='RIFF'&&dec.decode(b.slice(8,12))==='WEBP')return 'image/webp';throw err(415,'Folosiți PDF, JPEG, PNG, WebP, XML sau arhivă ANAF ZIP.')}
 async function addDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId=null,anafUploadId=null}){
- const mime=mimeOf(bytes),hash=await sha(bytes),existing=await first(env,'SELECT id FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);if(existing)return {id:existing.id,duplicate:true};
+ const bankCSV=kind==='bank'&&/\.csv$/i.test(name),bankXML=kind==='bank'&&/\.xml$/i.test(name);if(bankCSV||bankXML)ok(bytes.length<=BANK_BYTES,'Extras CSV/XML: maxim 500 KB.');const mime=bankCSV?'text/csv':mimeOf(bytes);if(bankXML)ok(mime==='application/xml','Extras XML invalid.');const hash=await sha(bytes),existing=await first(env,'SELECT id FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);if(existing)return {id:existing.id,duplicate:true};
  let d=blankDocument(kind,c);
- if(mime==='application/xml'||mime==='application/zip'){try{d=mime==='application/xml'?parseUBL(dec.decode(bytes)):decodeInvoiceZip(bytes).data;kind='invoice';if(cui(d.buyer.cui)!==cui(c.cui)&&cui(d.seller.cui)!==cui(c.cui))throw err(400,'Factura nu aparține acestui client.');}catch(e){if(e.status)throw e;d.flags.push('Fișier XML neinterpretat: '+clean(e.message));}}
+ if(bankCSV||bankXML){d.flags.push('Extras structurat: deschideți în Bancă pentru import și verificare.');}
+ else if(mime==='application/xml'||mime==='application/zip'){try{d=mime==='application/xml'?parseUBL(dec.decode(bytes)):decodeInvoiceZip(bytes).data;kind='invoice';if(cui(d.buyer.cui)!==cui(c.cui)&&cui(d.seller.cui)!==cui(c.cui))throw err(400,'Factura nu aparține acestui client.');}catch(e){if(e.status)throw e;d.flags.push('Fișier XML neinterpretat: '+clean(e.message));}}
  else if(rawText)d=extractText(rawText,kind,c);
  if(anafId){d.anafDownloadId=String(anafId);d.anafUploadId=String(anafUploadId??'')}
  for(const line of d.lines??[]){const map=await first(env,'SELECT account,deduction FROM mappings WHERE client_id=? AND supplier_cui=? AND description=?',c.id,cui(d.seller?.cui),line.description?.toLowerCase().trim()??'');if(map){line.account=map.account;line.deduction=map.deduction??'';}}
@@ -86,6 +88,47 @@ async function route(req,env){
  const u=await me(req,env);if(!u)throw err(401,'Autentificare necesară.');
  if(p==='/api/me')return json({user:u,workspace:await first(env,'SELECT name FROM workspaces WHERE id=?',u.workspace_id)});
  if(p==='/api/logout'&&m==='POST'){await run(env,'DELETE FROM sessions WHERE hash=?',await sha(tokenFrom(req)));return json({ok:true},200,{'Set-Cookie':cookie(req,'',0)})}
+ if(p==='/api/bank/statements'&&m==='GET'){
+  accountant(u);const c=await checkClient(env,u,url.searchParams.get('client'));
+  return json({statements:await all(env,'SELECT b.id,b.name,b.account,b.format,b.row_count,b.date_from,b.date_to,b.credit,b.debit,b.created_at,(SELECT count(*) FROM bank_links l WHERE l.statement_id=b.id) AS linked FROM bank_statements b WHERE b.workspace_id=? AND b.client_id=? ORDER BY b.created_at DESC,b.id LIMIT 100',u.workspace_id,c.id)});
+ }
+ if(p==='/api/bank/statements'&&m==='POST'){
+  accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id);ok(b.confirm===true,'Confirmă firma, contul și faptul că extrasul este în RON.');
+  ok(typeof b.raw==='string'&&enc.encode(b.raw).length<=BANK_BYTES&&['csv','camt'].includes(b.format),'Extras invalid sau prea mare.');
+  let rows,account;try{if(b.format==='camt'){const parsed=parseBankCamt(b.raw);rows=parsed.rows;account=parsed.account}else{rows=parseBankCSV(b.raw,b.map??{});account=clean(b.account,64).toUpperCase();if(/^RO[0-9A-Z ]{22,30}$/.test(account))account=account.replace(/ /g,'')}}catch(e){throw err(400,e.message)}
+  ok(account&&/^[A-Z0-9 ._\-]{3,64}$/.test(account),'Introdu IBAN-ul sau un identificator unic al contului bancar.');
+  const signature=await sha(JSON.stringify(rows.map(r=>JSON.stringify(r)).sort())),start=rows.map(r=>r.date).sort()[0],end=rows.map(r=>r.date).sort().at(-1),totals=bankTotals(rows);
+  const existing=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND signature=?',u.workspace_id,c.id,account,signature);if(existing)return json({id:existing.id,duplicate:true});
+  const overlap=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND date_from<=? AND date_to>=? LIMIT 1',u.workspace_id,c.id,account,end,start);
+  if(overlap&&b.overlap!==true)throw err(409,'Există deja un extras pentru acest cont în perioada aleasă. Verifică suprapunerea; importă numai dacă tranzacțiile sunt diferite.');
+  const id=uuid();await env.DB.batch([sql(env,'INSERT INTO bank_statements(id,workspace_id,client_id,user_id,account,name,format,signature,source,rows,row_count,date_from,date_to,credit,debit) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(client_id,account,signature) DO NOTHING',id,u.workspace_id,c.id,u.id,account,clean(b.name)||'Extras',b.format,signature,b.raw,JSON.stringify(rows),rows.length,start,end,totals.credit,totals.debit),audit(env,u,'bank.imported',id)]);
+  const actual=await first(env,'SELECT id FROM bank_statements WHERE workspace_id=? AND client_id=? AND account=? AND signature=?',u.workspace_id,c.id,account,signature);
+  return json({id:actual.id,duplicate:actual.id!==id},201);
+ }
+ const bm=p.match(/^\/api\/bank\/statements\/([a-f0-9-]+)(?:\/(original|csv|match))?$/);
+ if(bm){
+  accountant(u);const st=await first(env,'SELECT * FROM bank_statements WHERE workspace_id=? AND id=?',u.workspace_id,bm[1]);if(!st)throw err(404,'Extras inexistent.');
+  const c=await checkClient(env,u,st.client_id),rows=JSON.parse(st.rows),links=await all(env,'SELECT l.row_index,l.document_id,d.data,d.status FROM bank_links l JOIN documents d ON d.id=l.document_id AND d.workspace_id=? AND d.client_id=? WHERE l.statement_id=?',u.workspace_id,c.id,st.id);
+  const mapped=Object.fromEntries(links.map(l=>[l.row_index,{id:l.document_id,number:JSON.parse(l.data).number,status:l.status}]));
+  if(m==='DELETE'&&!bm[2]){const b=await body();ok(b.confirm===true,'Confirmă eliminarea extrasului.');const deleted=await first(env,'DELETE FROM bank_statements WHERE id=? AND workspace_id=? AND NOT EXISTS(SELECT 1 FROM bank_links WHERE statement_id=?) RETURNING id',st.id,u.workspace_id,st.id);if(!deleted)throw err(409,'Elimină toate asocierile înainte de a șterge extrasul.');await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'bank.removed',st.id,'');return json({ok:true})}
+  if(m==='GET'&&!bm[2])return json({statement:{id:st.id,name:st.name,account:st.account,format:st.format,client_id:st.client_id,date_from:st.date_from,date_to:st.date_to,credit:st.credit,debit:st.debit,rows,links:mapped}});
+  if(m==='GET'&&(bm[2]==='original'||bm[2]==='csv')){
+   const original=bm[2]==='original';return new Response(original?st.source:bankReviewCSV(rows,Object.fromEntries(links.map(l=>[l.row_index,l.document_id]))),{headers:{'Content-Type':original?'application/octet-stream':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="'+(original?'extras.'+(st.format==='camt'?'xml':'csv'):'centralizator-bancar.csv')+'"','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+  }
+  if(bm[2]==='match'){
+   const b=m==='POST'?await body():null,indexText=String(m==='POST'?b.index:url.searchParams.get('index')??'');ok(/^\d+$/.test(indexText)&&Number(indexText)<rows.length,'Tranzacție invalidă.');const i=Number(indexText),row=rows[i];
+   if(m==='GET'){
+    const candidates=await all(env,"SELECT d.id,d.data FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.kind='invoice' AND d.status IN ('approved','exported') AND json_valid(d.data) AND json_extract(d.data,'$.currency')='RON' AND round(coalesce(json_extract(d.data,'$.payable'),json_extract(d.data,'$.total'))*100)=? AND json_extract(d.data,'$.date') BETWEEN date(?,'-180 days') AND ? AND NOT EXISTS(SELECT 1 FROM bank_links l WHERE l.document_id=d.id AND (l.statement_id!=? OR l.row_index!=?)) LIMIT 200",u.workspace_id,c.id,Math.abs(row.cents),row.date,row.date,st.id,i);
+    return json({candidates:candidates.map(d=>({id:d.id,data:JSON.parse(d.data)})).filter(d=>matchBankInvoice(row,d.data,c.cui)).map(d=>({id:d.id,number:d.data.number,date:d.data.date,party:row.cents>0?d.data.buyer?.name:d.data.seller?.name,reference:bankReferenceMatch(row,d.data)})).sort((a,b)=>Number(b.reference)-Number(a.reference)||b.date.localeCompare(a.date)).slice(0,30)});
+   }
+   if(m==='POST'){
+    if(b.document_id===null){await env.DB.batch([sql(env,'DELETE FROM bank_links WHERE statement_id=? AND row_index=?',st.id,i),audit(env,u,'bank.unlinked',st.id,String(i))]);return json({ok:true})}
+    ok(b.confirm===true,'Confirmă asocierea manuală.');const d=await checkDoc(env,u,b.document_id);ok(d.client_id===c.id&&d.kind==='invoice'&&['approved','exported'].includes(d.status)&&matchBankInvoice(row,JSON.parse(d.data),c.cui),'Factura nu corespunde tranzacției.');
+    const used=await first(env,'SELECT statement_id,row_index FROM bank_links WHERE document_id=?',d.id);if(used&&(used.statement_id!==st.id||used.row_index!==i))throw err(409,'Factura este deja asociată altei tranzacții.');
+    await env.DB.batch([sql(env,'INSERT INTO bank_links(statement_id,row_index,document_id,user_id) VALUES(?,?,?,?) ON CONFLICT(statement_id,row_index) DO UPDATE SET document_id=excluded.document_id,user_id=excluded.user_id,created_at=CURRENT_TIMESTAMP',st.id,i,d.id,u.id),audit(env,u,'bank.linked',st.id,String(i))]);return json({ok:true});
+   }
+  }
+ }
  if(p==='/api/tasks'&&m==='GET'){
   const period=url.searchParams.get('period'),active=url.searchParams.get('active')==='1';if(period!==null)ok(validPeriod(period),'Perioadă invalidă.');
   if(u.role==='accountant')ok(period||active,'Alegeți luna de lucru.');
@@ -127,7 +170,7 @@ async function route(req,env){
  if(p==='/api/documents'&&m==='POST'){const f=await req.formData(),c=await checkClient(env,u,u.role==='client'?u.client_id:String(f.get('client_id'))),file=f.get('file'),kind=String(f.get('kind'));ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');ok(file instanceof File&&file.size>0&&file.size<=10_000_000,'Fișier necesar, maxim 10 MB.');const taskId=String(f.get('task_id')||'');let task=null;if(taskId){task=await first(env,"SELECT id,kind FROM workflow_tasks WHERE id=? AND client_id=? AND workspace_id=? AND kind IS NOT NULL AND status IN ('open','submitted')",taskId,c.id,u.workspace_id);if(!task)throw err(404,'Solicitare indisponibilă.');ok(task.kind===kind,'Tipul documentului nu corespunde solicitării.');}const result=await addDoc(env,u,c,{bytes:new Uint8Array(await file.arrayBuffer()),name:file.name,kind,rawText:String(f.get('raw_text')??'').slice(0,100000)});if(task){await env.DB.batch([sql(env,'INSERT INTO workflow_task_documents(task_id,document_id) VALUES(?,?) ON CONFLICT DO NOTHING',task.id,result.id),sql(env,"UPDATE workflow_tasks SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND status IN ('open','submitted')",task.id,u.workspace_id),audit(env,u,'task.documents_received',task.id)]);}return json(result,201)}
  const dm=p.match(/^\/api\/documents\/([a-f0-9-]+)(?:\/(file|approve|reject))?$/);
  if(dm){const d=await checkDoc(env,u,dm[1]),op=dm[2];if(op==='file'&&m==='GET'){const f=await env.FILES.get(d.object_key);if(!f)throw err(404,'Original indisponibil.');return new Response(f.body,{headers:{'Content-Type':d.mime,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(d.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
- if(m==='GET')return json({document:displayDoc(d,u)});accountant(u);if(d.status==='exported')throw err(409,'Document exportat; nu modificați fără proces de corecție.');
+ if(m==='GET')return json({document:displayDoc(d,u)});accountant(u);if(d.status==='exported')throw err(409,'Document exportat; nu modificați fără proces de corecție.');if(d.kind==='invoice'&&await first(env,'SELECT statement_id FROM bank_links WHERE document_id=?',d.id))throw err(409,'Factura este asociată unui extras. Elimină asocierea în Bancă înainte de a modifica factura.');
  if(op==='reject'&&m==='POST'){const b=await body();await env.DB.batch([sql(env,"UPDATE documents SET status='rejected',note=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND status!='exported'",clean(b.note,1000),d.id),audit(env,u,'document.rejected',d.id)]);return json({ok:true})}
  if(m==='PATCH'||op==='approve'&&m==='POST'){const b=await body(),data=b.data;ok(data&&typeof data==='object'&&!Array.isArray(data)&&JSON.stringify(data).length<180000,'Date invalide.');const c=await checkClient(env,u,d.client_id);const dup=duplicateKey(data),approve=op==='approve';
  if(approve){const issues=d.kind==='invoice'?validateInvoice(data,c):d.kind==='z'?validateZ(data):[];if(issues.length)throw err(400,issues.join(' '));if(dup&&d.kind==='invoice'&&await first(env,"SELECT id FROM documents WHERE client_id=? AND duplicate_key=? AND id<>? AND status IN ('approved','exported')",c.id,dup,d.id))throw err(409,'Factură duplicată. Verificați înainte de aprobare.');ok(b.confirm===true,'Confirmați verificarea originalului.');}
