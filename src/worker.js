@@ -1,3 +1,4 @@
+import {handlePracticeWorklog} from './practice-worklog.js';
 import {handleDailyReview} from './daily-review.js';
 import {handleMonthlyReadiness} from './monthly-readiness.js';
 import {handleDeclarationQueue} from './declaration-queue.js';
@@ -176,6 +177,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
+ const practiceWorklog=await handlePracticeWorklog(req,env,u,helpers);if(practiceWorklog)return practiceWorklog;
  const dailyReview=await handleDailyReview(req,env,u,helpers);if(dailyReview)return dailyReview;
  const monthlyReadiness=await handleMonthlyReadiness(req,env,u,helpers);if(monthlyReadiness)return monthlyReadiness;
  const declarationQueue=await handleDeclarationQueue(req,env,u,helpers);if(declarationQueue)return declarationQueue;
