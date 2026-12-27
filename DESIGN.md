@@ -5,7 +5,7 @@
 - [shadcn-admin](https://github.com/satnaing/shadcn-admin) — inspirație pentru panouri spațioase și ierarhie vizuală, navigare compactă, filtre explicite.
 - [Tremor Dashboard OSS](https://github.com/tremorlabs/template-dashboard-oss) — model pentru indicatori, priorități și vizualizarea progresului. Graficul Harvest este calculat exclusiv din datele reale returnate de API, fără date demonstrative în producție.
 - [Lucide Static](https://github.com/lucide-icons/lucide) — reutilizat direct prin importuri SVG individuale; ISC/MIT. Simbolul vegetal al brandului rămâne propriu.
-- Fontsource: Manrope și Fraunces (SIL Open Font License), găzduite local, inclusiv caracterele românești. Nicio cerere la furnizor extern de fonturi.
+- Fontsource: Manrope, inclusiv titlurile cu greutate 800 (SIL Open Font License), găzduite local, inclusiv caracterele românești. Nicio cerere la furnizor extern de fonturi.
 - Licențele componentelor utilizate sunt în `public/third-party-notices.txt`.
 
 ## Logică și priorități
