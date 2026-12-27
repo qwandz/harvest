@@ -21,7 +21,7 @@ export const WORKSPACE_SECTIONS=[
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.']
  ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări comerciale, conturi și note de lucru.',items:[
- ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog și destinatari.'],
+ ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
  ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.']
  ]},

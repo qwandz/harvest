@@ -2,6 +2,7 @@ import {handleJournalDrafts} from './journal-drafts.js';
 import {handleWorkAccounts} from './work-accounts.js';
 import {handleCommercialRecipients} from './commercial-recipients.js';
 import {handleCommercialCatalog} from './commercial-catalog.js';
+import {handleCommercialContracts} from './commercial-contracts.js';
 import {handleCommercialDrafts} from './commercial-drafts.js';
 import {handleRequestTriage} from './request-triage.js';
 import {handleClientChecklist} from './client-checklist.js';
@@ -167,6 +168,7 @@ async function route(req,env){
  const workAccounts=await handleWorkAccounts(req,env,u,helpers);if(workAccounts)return workAccounts;
  const recipients=await handleCommercialRecipients(req,env,u,helpers);if(recipients)return recipients;
  const catalog=await handleCommercialCatalog(req,env,u,helpers);if(catalog)return catalog;
+ const contracts=await handleCommercialContracts(req,env,u,helpers);if(contracts)return contracts;
  const commercial=await handleCommercialDrafts(req,env,u,helpers);if(commercial)return commercial;
  const triage=await handleRequestTriage(req,env,u,helpers);if(triage)return triage;
  const clientChecklist=await handleClientChecklist(req,env,u,helpers);if(clientChecklist)return clientChecklist;
