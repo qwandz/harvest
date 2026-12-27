@@ -70,6 +70,13 @@ export function bankReferenceMatch(row,d){
  const key=norm(d.number);return key.length>=3&&(' '+norm(row.description+' '+row.reference)+' ').includes(' '+key+' ');
 }
 export function bankTotals(rows){return rows.reduce((a,r)=>{if(r.cents>0)a.credit+=r.cents;else a.debit-=r.cents;return a},{credit:0,debit:0})}
-export function bankReviewCSV(rows,links={}){
- return '\uFEFF'+Papa.unparse({fields:['Data','Descriere','Referință','Încasări RON','Plăți RON','Factură confirmată (ID Harvest)'],data:rows.map((r,i)=>[r.date,r.description,r.reference,r.cents>0?(r.cents/100).toFixed(2):'',r.cents<0?(-r.cents/100).toFixed(2):'',links[i]??''])},{delimiter:';',escapeFormulae:true});
+export function bankReviewCSV(rows,links={},allocations={}){
+ const split=Object.keys(allocations).length>0,fields=['Data','Descriere','Referință','Încasări RON','Plăți RON','Factură confirmată (ID Harvest)'];
+ if(split)fields.push('Alocări (ID Harvest : RON)','Total alocat înregistrat RON','Rămas nealocat RON (numai alocări actuale)','Stare alocare');
+ const data=rows.map((r,i)=>{
+  const out=[r.date,r.description,r.reference,r.cents>0?(r.cents/100).toFixed(2):'',r.cents<0?(-r.cents/100).toFixed(2):'',links[i]??''];
+  if(split){const a=allocations[i]||[],sum=a.reduce((n,x)=>n+x.amount_cents,0),stale=a.some(x=>x.stale);out.push(a.map(x=>x.document_id+' : '+(x.amount_cents/100).toFixed(2)+(x.stale?' (de reverificat)':'')).join(' | '),a.length?(sum/100).toFixed(2):'',a.length&&!stale?((Math.abs(r.cents)-sum)/100).toFixed(2):'',!a.length?'':stale?'DE REVERIFICAT':sum===Math.abs(r.cents)?'Integral alocat':'Parțial alocat')}
+  return out;
+ });
+ return '\uFEFF'+Papa.unparse({fields,data},{delimiter:';',escapeFormulae:true});
 }
