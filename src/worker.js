@@ -1,3 +1,4 @@
+import {handleSortedCabinet,handleSortedBridge} from './sorted-bridge.js';
 import {handleJournalDrafts} from './journal-drafts.js';
 import {handleWorkAccounts} from './work-accounts.js';
 import {handleCommercialRecipients} from './commercial-recipients.js';
@@ -126,6 +127,7 @@ async function registryGate(env){const gate=await first(env,'INSERT INTO login_a
 async function route(req,env){
  const url=new URL(req.url),p=url.pathname,m=req.method;
  if(!p.startsWith('/api/')){const a=await env.ASSETS.fetch(req);const h=new Headers(a.headers);h.set('X-Content-Type-Options','nosniff');h.set('Referrer-Policy','no-referrer');h.set('X-Frame-Options','DENY');return new Response(a.body,{status:a.status,headers:h})}
+ if(p.startsWith('/api/sorted-bridge/v1/'))return handleSortedBridge(req,env,{sha,now,limit,first,all,sql,uuid,err,ok,json});
  if(!['GET','HEAD'].includes(m)){const origin=req.headers.get('Origin');if(origin!==url.origin)throw err(403,'Origine nepermisă.');if(Number(req.headers.get('Content-Length'))>12_000_000)throw err(413,'Fișier prea mare.');}
  if(p==='/api/health')return json({status:'ok'});
  if(p==='/api/integration-relay-key'&&m==='GET')return json({publicKey:env.HARVEST_RELAY_PUBLIC_KEY||null});
@@ -163,8 +165,9 @@ async function route(req,env){
  if(u.role==='collaborator')throw err(403,'Acces nepermis colaboratorului.');
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
-  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview')await reservePilot(env,u,{actions:1});
+  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
+ const sortedCabinet=await handleSortedCabinet(req,env,u,helpers);if(sortedCabinet)return sortedCabinet;
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
  const journalDrafts=await handleJournalDrafts(req,env,u,helpers);if(journalDrafts)return journalDrafts;
