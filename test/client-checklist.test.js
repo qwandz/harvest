@@ -40,6 +40,13 @@ test('client checklist month and links are scoped, explicit corrections separate
  assert.deepEqual((await checklist('2026-11')).requests.map(t=>t.id),['old']);
  await checklist(period,'a',403);await checklist(period,'c',403);await checklist(period,'',401);await checklist('2026-13','b',400);await call('/client/checklist?period='+period+'&client=c2','b','GET',null,400);
  assert.equal((await checklist(period,'e')).packet.total,1);assert.equal((await checklist(period,'d')).packet.total,1);
+ const triage=(query='',who='a',status=200,method='GET')=>call('/request-triage?period='+period+query,who,method,null,status);
+ const snapshot=await triage();assert.equal(snapshot.matched,5);assert.equal(snapshot.filtered,5);assert.equal(snapshot.counts.waiting,2);assert.equal(snapshot.counts.unavailable,1);assert.equal(snapshot.counts.closed,1);assert.equal(snapshot.counts.correction,1);
+ const row=snapshot.rows.find(x=>x.id==='submitted');assert.equal(row.total,3);assert.equal(row.verified,1);assert.equal(row.state,'unavailable');assert.deepEqual(new Set(row.documents.map(x=>x.id)),new Set(['aa1','aa2','aa5']));
+ assert.equal((await triage('&client=c2')).matched,1);assert.equal((await triage('&state=correction')).filtered,1);assert.equal((await triage('&state=correction')).matched,5);
+ for(const forbidden of ['INTERNAL-TASK-NOTE','INTERNAL-DOC-NOTE','PRIVATE-OCR-VALUES','12345','aa8','aa9','Retake photo'])assert(!JSON.stringify(snapshot).includes(forbidden),forbidden);
+ await triage('','b',403);await triage('','c',403);await triage('','d',403);await triage('','',401);await triage('&page=20','a',400);await triage('&state=bogus','a',400);await triage('','a',405,'POST');
+ assert.equal((await call('/request-triage?period='+period+'&client=c3','a','GET',null,404)).error!==undefined,true);
  const old=await call('/tasks','b');assert(!('note' in old.tasks[0]));assert(!('template_key' in old.tasks[0]));
  const oldDoc=(await call('/documents/aa2')).document;assert(!('note' in oldDoc));assert(!('data' in oldDoc));assert(!('raw_text' in oldDoc));
  await call('/documents/aa6/reject','a','POST',{note:'Explicit client correction'});assert.equal(db.prepare("SELECT note FROM documents WHERE id='aa6'").get().note,'INTERNAL-DOC-NOTE');assert.equal((await checklist()).documents.find(x=>x.id==='aa6').correction_message,'Explicit client correction');
@@ -53,5 +60,6 @@ test('client checklist month and links are scoped, explicit corrections separate
  for(let i=0;i<CLIENT_CHECKLIST_LIMITS.requests;i++)task('extra-'+i,'z');
  for(let i=0;i<CLIENT_CHECKLIST_LIMITS.documents;i++)doc('extra-doc-'+i,'z','review');
  const bounded=await checklist();assert.equal(bounded.requests.length,CLIENT_CHECKLIST_LIMITS.requests);assert.equal(bounded.documents.length,CLIENT_CHECKLIST_LIMITS.documents);assert(bounded.requests_truncated);assert(bounded.documents_truncated);assert(bounded.packet.total>bounded.documents.length);
+ const page0=await triage(),page1=await triage('&page=1');assert.equal(page0.rows.length,25);assert.equal(page0.next,1);assert.equal(page1.page,1);assert(!page1.rows.some(x=>page0.rows.some(y=>y.id===x.id)));for(let i=0;i<400;i++)task('triage-cap-'+i,'z');const cap=await triage();assert(cap.over_limit);assert(cap.matched>500);assert(!('rows' in cap));assert(!('counts' in cap));
  }finally{db.close()}
 });
