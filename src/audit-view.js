@@ -35,11 +35,11 @@ export async function handleAuditView(req,env,u,h){
  if(page.before!==null){conditions.push('(a.created_at<? OR (a.created_at=? AND a.rowid<?))');args.push(page.before,page.before,page.row);}
  // No audit detail/target, names, usernames, emails, session hashes or IPs
  // are selected. Cross-workspace or broken actor references yield unknown.
- const rows=await h.all(env,\`SELECT a.rowid AS cursor_row,a.created_at,CASE WHEN a.action IN (SELECT value FROM json_each(?)) THEN a.action ELSE 'other' END AS action,
+ const rows=await h.all(env,`SELECT a.rowid AS cursor_row,a.created_at,CASE WHEN a.action IN (SELECT value FROM json_each(?)) THEN a.action ELSE 'other' END AS action,
  CASE WHEN u.id IS NULL THEN 'unknown' WHEN u.id=? THEN 'self' WHEN tm.user_id IS NOT NULL THEN 'collaborator' WHEN u.role IN ('accountant','client') THEN u.role ELSE 'unknown' END AS actor,
  CASE WHEN length(u.id)<=128 THEN u.id END AS pseudonym_source
  FROM audit a LEFT JOIN users u ON u.id=a.user_id AND u.workspace_id=a.workspace_id LEFT JOIN team_members tm ON tm.user_id=u.id AND tm.workspace_id=u.workspace_id
- WHERE \${conditions.join(' AND ')} ORDER BY a.created_at DESC,a.rowid DESC LIMIT \${AUDIT_PAGE+1}\`,...args);
+ WHERE ${conditions.join(' AND ')} ORDER BY a.created_at DESC,a.rowid DESC LIMIT ${AUDIT_PAGE+1}`,...args);
  const selected=rows.slice(0,AUDIT_PAGE),events=[],refs=new Map();
  for(const r of selected){let actor_ref=null;if(r.actor!=='self'&&r.actor!=='unknown'&&r.pseudonym_source){if(!refs.has(r.pseudonym_source))refs.set(r.pseudonym_source,(await h.sha('audit-actor-v1:'+u.workspace_id+':'+r.pseudonym_source)).slice(0,12));actor_ref=refs.get(r.pseudonym_source)}
   events.push({created_at:r.created_at,...auditDescriptor(r.action),actor:r.actor,actor_ref});
