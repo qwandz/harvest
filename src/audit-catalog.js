@@ -9,6 +9,11 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'practice.plan_created':{label:'Plan lunar cabinet creat',category:'workflow'},
+ 'practice.plan_updated':{label:'Plan lunar cabinet modificat',category:'workflow'},
+ 'practice.log_created':{label:'Timpul cabinetului înregistrat',category:'workflow'},
+ 'practice.log_corrected':{label:'Înregistrare de timp corectată',category:'workflow'},
+ 'practice.log_archived':{label:'Înregistrare de timp arhivată',category:'workflow'},
  'declaration.profile_created':{label:'Profil de declarație creat',category:'workflow'},
  'declaration.profile_updated':{label:'Profil de declarație actualizat',category:'workflow'},
  'declaration.profile_archived':{label:'Profil de declarație arhivat',category:'workflow'},
