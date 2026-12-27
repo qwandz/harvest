@@ -30,6 +30,7 @@ export const WORKSPACE_SECTIONS=[
  ]},
  {id:'space-integrations',title:'Integrări și cabinet',icon:'plug',tone:'mint',description:'Conectori, exporturi, echipă și securitate.',items:[
  ['connections','shield','Conexiuni','Configurează accesul autorizat la furnizori.'],
+ ['sorted-cabinet','plug','Sorted · gestiune','Conectează o firmă la Sorted și verifică instantanee de stoc.'],
  ['connectors','plug','Ecosistem software','Conectori și cereri pentru programe contabile.'],
  ['anaf','sync','ANAF / SPV','Flux e-Factura, cu autorizare și verificare.'],
  ['exports','download','Export SAGA','Pregătește XML și centralizatoare pentru verificare.'],
