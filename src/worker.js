@@ -1,3 +1,4 @@
+import {getBnrRates} from './bnr.js';
 import {PILOT,isPilot,pilotRestrictedPath} from './plans.js';
 import {zSequenceWarnings} from './paperwork.js';
 import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatch,bankReviewCSV,BANK_BYTES} from './bank.js';
@@ -122,6 +123,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m))await reservePilot(env,u,{actions:1});
  }
+ if(p==='/api/bnr/rates'&&m==='GET'){accountant(u);return json(await getBnrRates(env.DB));}
  if(p==='/api/bank/statements'&&m==='GET'){
   accountant(u);const c=await checkClient(env,u,url.searchParams.get('client'));
   return json({statements:await all(env,'SELECT b.id,b.name,b.account,b.format,b.row_count,b.date_from,b.date_to,b.credit,b.debit,b.created_at,(SELECT count(*) FROM bank_links l WHERE l.statement_id=b.id) AS linked FROM bank_statements b WHERE b.workspace_id=? AND b.client_id=? ORDER BY b.created_at DESC,b.id LIMIT 100',u.workspace_id,c.id)});

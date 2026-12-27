@@ -106,3 +106,15 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 
 /* Bold, modern headings without the former serif face. */
 .welcome h1,.client-welcome h1,.cover h1,.authbox h1{font-weight:800;letter-spacing:-.045em;line-height:1.12}
+
+/* Official dated reference rates in the accountant's welcome card. */
+.bnr-panel{margin:16px 0 15px;max-width:515px;display:grid;gap:9px;padding:13px 14px;background:#ffffff0e;border:1px solid #ffffff29;border-radius:14px;color:#f9faf7}
+.bnr-title{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:10px;font-weight:800;letter-spacing:.8px;color:#d9e6cc}
+.bnr-title>span{display:flex;align-items:center;gap:6px}.bnr-title svg{width:15px;height:15px;flex:none}
+.bnr-title a{color:#e5eee0;font-size:11px;letter-spacing:0;font-weight:650;text-underline-offset:3px}
+.bnr-rates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.bnr-rates>div{background:#ffffff10;padding:9px 8px;border-radius:8px;display:grid;gap:4px;min-width:0}
+.bnr-rates span{font-size:10px;font-weight:750;color:#d9e6cc;letter-spacing:.1px}
+.bnr-rates b{font-size:clamp(17px,2.2vw,24px);font-weight:800;line-height:1.2;letter-spacing:-.035em;font-variant-numeric:tabular-nums;color:#fff}
+.bnr-note{font-size:11px;color:#e3e7de;line-height:1.5}
+@media(max-width:380px){.bnr-panel{padding:11px 9px}.bnr-rates{gap:5px}.bnr-rates>div{padding:8px 5px}.bnr-rates b{font-size:16px}.bnr-title{letter-spacing:.2px}}

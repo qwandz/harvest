@@ -24,3 +24,6 @@ SPV general (recipise, fișă fiscală, documente) are servicii separate cu cert
 
 ## Verificare
 `npm test`: contracte și scenarii simulate pentru autorizare, revocare locală, separare între cabinete, acces pe CUI și rotația tokenurilor. `node scripts/probe-integrations.mjs <URL Harvest>`: verificare HTTP fără credențiale; un răspuns 401/403 confirmă doar o barieră de autentificare, nu accesul contului. Testul real pe fiecare firmă se face după autorizarea contabilului în Conexiuni. Nu se efectuează importuri de probă cu date reale.
+
+### Referință valutară BNR
+Panoul contabilului afișează EUR, USD și GBP față de RON, cu **data exactă a publicării** din fișierul oficial zilnic al BNR, `https://curs.bnr.ro/nbrfxrates.xml` (subdomeniul indicat de BNR în informarea din 6 august 2026). Cache comun fără date de cabinet, actualizat la cerere cel mult o dată la 30 de minute; la eroare se păstrează ultima publicație identificată sau se afișează indisponibilitatea. Nu se fac conversii contabile, nu se modifică documentele și nu sunt necesare credențiale terțe.
