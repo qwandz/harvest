@@ -1,3 +1,4 @@
+import {handleCommercialCatalog} from './commercial-catalog.js';
 import {handleCommercialDrafts} from './commercial-drafts.js';
 import {handleRequestTriage} from './request-triage.js';
 import {handleClientChecklist} from './client-checklist.js';
@@ -159,6 +160,7 @@ async function route(req,env){
  }
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
+ const catalog=await handleCommercialCatalog(req,env,u,helpers);if(catalog)return catalog;
  const commercial=await handleCommercialDrafts(req,env,u,helpers);if(commercial)return commercial;
  const triage=await handleRequestTriage(req,env,u,helpers);if(triage)return triage;
  const clientChecklist=await handleClientChecklist(req,env,u,helpers);if(clientChecklist)return clientChecklist;
