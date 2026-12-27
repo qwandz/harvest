@@ -23,6 +23,7 @@ export const WORKSPACE_SECTIONS=[
  ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
+ ['partner-aging','clock','Scadențe și fișe parteneri','Diferențe pe monedă, urmărire manuală și reconciliere separată.'],
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.']
  ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, stocuri, bugete, conturi și note de lucru.',items:[
