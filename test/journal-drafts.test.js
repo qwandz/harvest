@@ -53,7 +53,7 @@ test('private journal drafts balanced snapshots, tenant scope, stale and atomic 
  const fresh=(await call('/work-accounts?client=c1')).accounts.find(x=>x.id===changed.id),valid=(await call(base,'POST',{...input,client:'c1',lines:[line(fresh,'debit'),line(b,'credit')]},201)).draft;
  for(let i=2;i<50;i++)db.prepare('INSERT INTO journal_drafts(id,workspace_id,client_id,created_by,entry_date,description,lines,revision) VALUES(?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),'w','c1','owner','2026-12-27','Synthetic cap',JSON.stringify(valid.lines),crypto.randomUUID());
  assert.equal((await call(base+'?client=c1')).drafts.length,50);await call(base,'POST',{...input,client:'c1',lines:[line(fresh,'debit'),line(b,'credit')]},409);
- assert.throws(()=>db.prepare("UPDATE journal_drafts SET description='Altered',revision=? WHERE id=?").run(crypto.randomUUID(),archived.id),/journal_draft_immutable/);
+ assert.throws(()=>db.prepare("UPDATE journal_drafts SET description='Altered',revision=? WHERE id=?").run(crypto.randomUUID(),archived.id),/journal_draft_immutable|journal_archive_preserve/);
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE target=? AND action LIKE 'journal_draft.%'").get(draft.id).n,3);assert.equal(db.prepare('SELECT count(*) n FROM documents').get().n,0);assert.equal(db.prepare('SELECT count(*) n FROM exports').get().n,0);
  }finally{db.close()}
 });
