@@ -1,3 +1,4 @@
+import {handleReminders} from './reminders.js';
 import {allocationConflict} from './bank-allocation.js';
 import {handleBankAllocations,readBankAllocations,allocationsByRow} from './bank-allocation-api.js';
 import {handleCounterparty} from './counterparty-api.js';
@@ -146,6 +147,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview')await reservePilot(env,u,{actions:1});
  }
+ const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const counterparties=await handleCounterparty(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(counterparties)return counterparties;
  if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
