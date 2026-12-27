@@ -143,3 +143,5 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ### Scan comparativ și fișe de contract / modele de estimări
 - Matricea cu surse oficiale și repo/licențe consultate este în MARKET_GAPS.md. Prioritatea actuală este planificarea comercială: fișă de contract privată per firmă cu partener, referință și date declarate, periodicitate informativă și dată de verificare introdusă manual; model opțional fixat atomic la revizia unei ciorne active din aceeași firmă. Copierea unui model sau unei ciorne salvate deschide editorul existent și necesită previzualizare/confirmare; nu se modifică sursa, nu se emite/transmite și nu există programare automată. Limită 50 incluzând arhivate, CAS, audit, date sintetice. Restul diferențelor sunt prioritizate în matrice, fără afirmații de paritate sau conformitate.
+
+- Verificare independentă pe D1 local și browser 390/1440: creare, modificare, copiere model după arhivarea sursei, previzualizare și confirmare ciornă separată cu sume exacte, arhivare fișă; notificările temporare nu mai blochează butoanele. Numai date sintetice.

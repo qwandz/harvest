@@ -57,7 +57,7 @@ const isAccountant=()=>S.user?.role==='accountant';
 const pilotUser=()=>S.workspace?.access_mode==='pilot'||S.user?.access_mode==='pilot';
 const pilotBanner=()=>pilotUser()?'<div class="pilot-banner"><strong>Cabinet pilot · gratuit</strong>Testează doar cu date fictive sau anonimizate. '+PILOT.clients+' firme, '+PILOT.documents+' documente și 75 MB în total; conexiunile reale ANAF/SAGA și plățile nu sunt active. <a href="#prezentare">Vezi prezentarea</a>.</div>':'';
 const fmt=x=>x===null||x===undefined||!Number.isFinite(Number(x))?'—':new Intl.NumberFormat('ro-RO',{style:'currency',currency:'RON'}).format(Number(x));
-const toast=m=>{toastEl.textContent=m;toastEl.classList.add('show');setTimeout(()=>toastEl.classList.remove('show'),4200)};
+let toastTimer;const toast=m=>{clearTimeout(toastTimer);toastEl.textContent=m;toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),4200)};
 const date=x=>x?new Date(x.replace(' ','T')).toLocaleDateString('ro-RO'):'—';
 const badge=s=>'<span class="pill '+(statuses[s]?.[1]??'gray')+'">'+esc(statuses[s]?.[0]??s)+'</span>';
 const documentBadge=d=>d.data_issue?'<span class="pill red">Date indisponibile</span>':badge(d.status);
