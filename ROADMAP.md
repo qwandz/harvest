@@ -36,7 +36,7 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ## Agenda operațională pentru lansare (ordine de execuție)
 - [x] Flux documente mobile, dosare, OCR, export SAGA, bancă, mesaje, obligații, rapoarte, portofoliu, arhivă și încasări/plăți urmărite.
-- [x] Schimbarea parolei cu verificarea parolei actuale, rotația sesiunii, revocarea sesiunilor și invitațiilor individuale în cadrul firmei; implementate în ramura securitate, lansare după verificare.
+- [x] Schimbarea parolei cu verificarea parolei actuale, rotația sesiunii, revocarea sesiunilor și invitațiilor individuale în cadrul firmei; implementate și verificate cu date sintetice pe mobil și desktop.
 - [ ] MFA opțional (TOTP conform RFC 6238, coduri de recuperare unice, limitare încercări, confirmarea parolei pentru dezactivare); recuperarea publică a contului numai după verificarea identității.
 - [ ] Echipe: roluri cu acces explicit per firmă; audit complet al tuturor rutelor înainte de activarea colaboratorilor.
 - [ ] Onboarding rapid pentru cabinet și client, import de nomenclator din CSV, ghid demonstrativ fără date reale.
