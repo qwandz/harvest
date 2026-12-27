@@ -3,8 +3,11 @@
 export const WORKSPACE_SECTIONS=[
  {id:'space-documents',title:'Documente și lună',icon:'doc',tone:'sage',description:'Colectare, verificare, solicitări și închidere lunară.',items:[
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
+ ['monthly-readiness','calendar','Prioritățile lunii','Centralizator pe firme: documente, sarcini, declarații și termene salvate.'],
  ['work','calendar','Închidere lunară','Dosare, sarcini, solicitări și profiluri reutilizabile.'],
  ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
+ ['declaration-queue','clock','Coada declarațiilor','Termene salvate, recipise așteptate și corecturi din toate firmele.'],
+ ['declaration-profiles','calendar','Profiluri de declarații','Aplicabilitate și periodicitate verificate, pregătirea unei fișe confirmate.'],
  ['declaration-work','calendar','Declarații și recipise','Planificare pe firmă și perioadă, evidență de depunere și recipisă.'],
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
  ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']

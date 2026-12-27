@@ -1,3 +1,6 @@
+import {handleMonthlyReadiness} from './monthly-readiness.js';
+import {handleDeclarationQueue} from './declaration-queue.js';
+import {handleDeclarationProfiles} from './declaration-profiles.js';
 import {handleGrantReviews} from './grant-reviews.js';
 import {handleDeclarationRegister} from './declaration-register.js';
 import {handleAssetRegister} from './asset-register.js';
@@ -169,8 +172,11 @@ async function route(req,env){
  if(u.role==='collaborator')throw err(403,'Acces nepermis colaboratorului.');
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
-  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
+  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
+ const monthlyReadiness=await handleMonthlyReadiness(req,env,u,helpers);if(monthlyReadiness)return monthlyReadiness;
+ const declarationQueue=await handleDeclarationQueue(req,env,u,helpers);if(declarationQueue)return declarationQueue;
+ const declarationProfiles=await handleDeclarationProfiles(req,env,u,helpers);if(declarationProfiles)return declarationProfiles;
  const declarationRegister=await handleDeclarationRegister(req,env,u,helpers);if(declarationRegister)return declarationRegister;
  const grantReviewResult=await handleGrantReviews(req,env,u,helpers);if(grantReviewResult)return grantReviewResult;
  const assetRegister=await handleAssetRegister(req,env,u,helpers);if(assetRegister)return assetRegister;

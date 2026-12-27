@@ -1,0 +1,35 @@
+import {DECLARATION_QUEUE_SCOPES,DECLARATION_QUEUE_FILTERS} from './declaration-queue.js';
+import {DECLARATION_STATES} from './declaration-forms.js';
+import {csvCell} from './reviewed-invoice-csv.js';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const opts=(entries,selected)=>entries.map(([k,v])=>'<option value="'+esc(k)+'" '+(k===selected?'selected':'')+'>'+esc(v)+'</option>').join('');
+const unavailable=r=>[r.state!=='planned'&&r.state!=='not_required'&&!r.declaration_available?'Declarație indisponibilă':'',['accepted','rejected'].includes(r.state)&&!r.receipt_available?'Recipisă indisponibilă':''].filter(Boolean);
+const dateLabels=r=>[r.is_overdue?'Termen salvat depășit':'',r.is_due_today?'Termen salvat astăzi':'',r.state==='submitted'?'Recipisă de verificat':'',...unavailable(r)].filter(Boolean);
+export function declarationQueueCSV(data){
+ const header=['Firmă','CUI','Formular','Denumire','Perioadă raportare','Variantă','Luna de lucru','Termen salvat','Stare manuală','Atenționări','Selecție de la','Selecție până la','Filtru','Data consultării','Listă limitată'];
+ const rows=(data?.rows||[]).map(r=>[r.client_name,r.cui,r.form_code,r.title,r.report_period,r.variant,r.work_month,r.due_date,DECLARATION_STATES[r.state],dateLabels(r).join('; '),data.from,data.month,DECLARATION_QUEUE_FILTERS[data.filter],data.today,data.truncated?'Da — rezultate parțiale':'Nu']);
+ return '\uFEFF'+[header,...rows].map(row=>row.map(csvCell).join(';')).join('\r\n')+'\r\n';
+}
+export function declarationQueueHTML(data,{month=data?.month||'',scope=data?.scope||'month',filter=data?.filter||'all',client=data?.client||'',clients=[]}={}){
+ const list=data?.rows||[],s=data?.summary;
+ const form='<form id="declaration-queue-filter" class="section"><div class="work-toolbar"><div class="field"><label for="declaration-queue-month">Luna până la</label><input id="declaration-queue-month" type="month" name="month" value="'+esc(month)+'" min="2000-01" max="2099-12" required></div><div class="field"><label for="declaration-queue-scope">Interval</label><select id="declaration-queue-scope" name="scope">'+opts(Object.entries(DECLARATION_QUEUE_SCOPES),scope)+'</select></div><div class="field"><label for="declaration-queue-client">Firmă</label><select id="declaration-queue-client" name="client">'+opts([['','Toate firmele'],...clients.map(c=>[String(c.id),c.name||c.id])],client)+'</select></div><div class="field"><label for="declaration-queue-status">Stare</label><select id="declaration-queue-status" name="filter">'+opts(Object.entries(DECLARATION_QUEUE_FILTERS),filter)+'</select></div></div><p class="error" role="alert" data-declaration-queue-error></p><button class="btn secondary" type="submit">Aplică filtrele / Actualizează</button></form>';
+ const metrics=s?'<p class="mini">Indicatorii descriu doar fișele afișate pentru filtrele curente; categoriile se pot suprapune.</p><div class="monthly-stats cash-metrics">'+[[s.total,'Fișe afișate'],[s.overdue,'Termene salvate depășite'],[s.due_today,'Termene salvate astăzi'],[s.awaiting_receipt,'Recipise de verificat'],[s.correction,'Corecturi'],[s.evidence_issue,'Fișiere indisponibile'],[s.completed,'Stări încheiate manual']].map(([n,t])=>'<div><b>'+esc(n)+'</b><span>'+t+'</span></div>').join('')+'</div>':'';
+ const cards=list.map(r=>'<article class="task-row"><div class="task-main"><span class="pill '+(r.state==='accepted'?'green':r.is_overdue||r.state==='rejected'||r.evidence_issue?'amber':'')+'">'+esc(DECLARATION_STATES[r.state]||r.state)+'</span><h3>'+esc(r.client_name+' · '+r.form_code+' · '+r.title)+'</h3><p class="mini">'+esc('Raportare '+r.report_period+' · '+r.variant+' · Luna de lucru '+r.work_month+' · Termen salvat '+r.due_date)+'</p><div class="flex">'+dateLabels(r).map(x=>'<span class="pill amber">'+esc(x)+'</span>').join('')+'</div></div><div class="task-controls"><button class="btn secondary small" type="button" data-declaration-queue-open="'+esc(r.id)+'">Deschide fișa</button></div></article>').join('');
+ return '<section class="panel"><header class="panelhead"><div><h2>Fișe de lucru din cabinet</h2><p class="mini">Planificare, termene salvate și recipise, în toate firmele. Nu este o evidență fiscală verificată la ANAF.</p></div></header>'+form+'<div class="section"><p class="notice">Termenele și stările sunt cele confirmate de contabil. Un termen salvat depășit nu dovedește o întârziere legală. Fișele cu depunere declarată, dar fără recipisă confirmată, se afișează separat. Lipsa unei fișe nu înseamnă lipsa obligației. Fișierele asociate nu sunt validate fiscal.</p>'+(data?'<p class="mini">Interval: '+esc(data.from)+' – '+esc(data.month)+' · Astăzi (România): '+esc(data.today)+'</p>':'<p class="empty">Datele nu au fost încă încărcate.</p>')+(data?.truncated?'<p class="notice warn" role="status">Listă parțială: primele '+esc(data.cap)+' fișe prioritizate. Restrânge selecția după firmă, lună sau stare. Indicatorii și CSV-ul sunt parțiali.</p>':'')+metrics+(list.length?'<button class="btn secondary" type="button" data-declaration-queue-csv>Descarcă CSV '+(data.truncated?'parțial':'al listei')+'</button>':'')+'</div><div class="task-list">'+(cards||(data?'<p class="empty">Nicio fișă salvată nu corespunde filtrelor. Nu înseamnă că firma nu are obligații fiscale.</p>':''))+'</div><div class="section flex"><a class="btn secondary small" href="https://www.anaf.ro/declaratii/" target="_blank" rel="noopener noreferrer">Formulare oficiale ANAF</a><a class="btn secondary small" href="https://stare.anaf.ro/StareD112" target="_blank" rel="noopener noreferrer">Verifică recipisa la ANAF</a></div></section>';
+}
+export function bindDeclarationQueue({root=document,data,onChange,onOpen,onError=()=>{}}){
+ const form=root.querySelector('#declaration-queue-filter');
+ if(form)form.onsubmit=async e=>{
+  e.preventDefault();const values=Object.fromEntries(new FormData(form));const controls=[...form.elements].filter(x=>!x.disabled);controls.forEach(x=>x.disabled=true);
+  const err=form.querySelector('[data-declaration-queue-error]');err.textContent='';
+  try{await onChange(values)}catch(x){if(form.isConnected)err.textContent=x.message;else onError(x.message)}finally{if(form.isConnected)controls.forEach(x=>x.disabled=false)}
+ };
+ for(const b of root.querySelectorAll('[data-declaration-queue-open]'))b.onclick=async()=>{
+  const row=data?.rows?.find(r=>r.id===b.dataset.declarationQueueOpen);if(!row)return;b.disabled=true;
+  try{await onOpen(row.client_id,row.work_month,row.id)}catch(e){onError(e.message)}finally{if(b.isConnected)b.disabled=false}
+ };
+ const download=root.querySelector('[data-declaration-queue-csv]');
+ if(download&&data?.rows?.length)download.onclick=()=>{
+  const url=URL.createObjectURL(new Blob([declarationQueueCSV(data)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='harvest-declaratii-'+data.month+(data.truncated?'-partial':'')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ };
+}
