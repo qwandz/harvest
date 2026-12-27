@@ -126,3 +126,6 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ### Site public multipagină
 - Prezentare principală concisă, 5 pagini dedicate de produs pentru cele 23 funcționalități, pagini separate pentru flux, public, prețuri și întrebări, plus catalog și înscriere. Rute publice navigabile direct și prin istoricul browserului, compatibile cu linkurile publice existente. Meniu adaptabil cu submeniu de produs, stare activă, navigare tastatură, footer cu linkuri, accente sage/auriu/albastru pal, animații discrete cu respectarea preferinței pentru mișcare redusă. Păstrează identitatea și jocul de cuvinte, limitele pilotului, prețurile propuse și fluxurile de autentificare; niciun acces suplimentar la date.
+
+### Navigare cont și prezentare
+- Avatar accesibil în antet și profilul din bara laterală deschid meniul contului: panou principal, securitate, prezentare și deconectare. Portalurile de client și colaborator păstrează aceleași acțiuni, fără extinderea permisiunilor. Scurtătură permanent vizibilă către panou în antetul public pentru sesiuni autentificate, inclusiv pe mobil. Verificat cu sesiuni sintetice D1 reale, închidere meniu, acces securitate și revocare server la deconectare; fără modificări backend.
