@@ -42,6 +42,7 @@ export const FEATURE_GROUPS=[
  ['03','Bancă, încasări și rapoarte','Urmărește fluxul documentelor și al sumelor, cu sursele la vedere.',[
  ['bank','Import de extrase bancare','Încarcă CSV, camt.053 sau MT940 în variantele RON acceptate, previzualizează tranzacțiile și verifică duplicatele. Nu conectează contul bancar și nu inițiază transferuri.'],
  ['sync','Reconciliere bancară flexibilă','Asociază manual tranzacții cu facturi aprobate, integral sau parțial, inclusiv mai multe alocări. Verifică diferențele și urmărește asocierea pe surse.'],
+ ['receipt','Jurnal intern de numerar','Introdu soldul inițial și mișcările RON pentru fiecare firmă și lună. Urmărește totaluri exacte, soldul calculat și corecțiile păstrate în istoric. Nu este registru de casă oficial și nu efectuează plăți.'],
  ['receipt','Încasări și plăți','Urmărește facturi aprobate, scadențe, plăți parțiale și valori rămase în moneda facturii; înregistrează manual, fără a efectua plăți.'],
  ['users','Registru clienți și furnizori','Consultă partenerii documentați în facturi verificate și totalurile brute eligibile pe monedă, cu linkuri către surse.'],
  ['doc','Rapoarte interne și export CSV','Situații documentare și totaluri brute ale facturilor eligibile pe perioadă, firmă și monedă. Descarcă CSV pentru consultare; nu reprezintă profit, balanță sau TVA de plată.'],

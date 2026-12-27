@@ -323,3 +323,5 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 @media(prefers-reduced-motion:reduce){.dashboard-home *,.workspace-hub *,.workspace-nav-chevron{animation:none!important;transition:none!important}}
 
 #harvest-ai-result{scroll-margin-top:20px}.ai-source-guide{border-top:1px solid var(--border,#dedfd5);margin-top:18px;padding-top:14px}.ai-source-guide summary{font-weight:750;cursor:pointer;color:#44563b;margin-bottom:10px}.ai-source-guide .flex{gap:8px;flex-wrap:wrap}#ai-reset-hints{margin:12px 0 4px}
+
+.cash-metrics{margin:0 0 16px}.cash-metrics div{min-width:0}.cash-metrics div:nth-child(2){background:#e6eee0;border-color:#d0ddc9}.cash-metrics div:nth-child(3){background:#f4ebd9;border-color:#eadfc6}.cash-metrics div:nth-child(4){background:#eae9f3;border-color:#dad9e8}.cash-metrics b{font-size:clamp(15px,4vw,25px);overflow-wrap:anywhere;line-height:1.15}.cash-metrics b small{font-size:11px;font-weight:650;white-space:nowrap}.cash-metrics span{margin-top:5px}

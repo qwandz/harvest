@@ -9,6 +9,10 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'cashbook.opened':{label:'Jurnal de numerar deschis',category:'bank'},
+ 'cashbook.opening_updated':{label:'Sold inițial declarat modificat',category:'bank'},
+ 'cashbook.entry_added':{label:'Operațiune de numerar adăugată',category:'bank'},
+ 'cashbook.corrected':{label:'Operațiune de numerar corectată',category:'bank'},
  'harvest_ai.hints_reset':{label:'Mapări Harvest AI uitate',category:'access'},
  'contract.created':{label:'Fișă de contract creată',category:'documents'},
  'contract.updated':{label:'Fișă de contract modificată',category:'documents'},
