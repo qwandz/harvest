@@ -1,0 +1,73 @@
+import test from 'node:test';import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';import worker from '../src/worker.js';import {allowedStaffRoute} from '../src/team.js';
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{for(const s of statements)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+test('team routes deny legacy methods, encoded or suffixed paths, and unknown future endpoints by default',()=>{
+ for(const p of ['/api/staff/clients/','/api/staff/clients%2f','/api/staff/documents/x/file','/api/staff/documents/aa/file/','/api/future-feature','/api/documents'])assert.equal(allowedStaffRoute(p,'GET'),false);
+ assert.equal(allowedStaffRoute('/api/staff/documents/aaa-1/file','GET'),true);
+ assert.equal(allowedStaffRoute('/api/staff/clients','POST'),false);assert.equal(allowedStaffRoute('/api/me','POST'),false);
+});
+test('team invite and scoped read-only staff access, owner assignment, disable, tenant/role negative coverage and pilot limits',async()=>{
+ const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ const files=new Map(),env={DB:adapter(db),BOOTSTRAP_SECRET:'synthetic-setup-team-secret-12345678',TOKEN_ENCRYPTION_KEY:'synthetic-only-guard-team-key-12345',FILES:{put:async(k,v)=>files.set(k,v),get:async k=>files.has(k)?{body:files.get(k)}:null,delete:async k=>files.delete(k)}},origin='https://example.invalid',password='synthetic-team-password-42';
+ const call=async(path,method='GET',data,session='',status=200,orig=origin)=>{
+  const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:orig,'CF-Connecting-IP':'192.0.2.44',Cookie:session,...(data instanceof FormData?{}:{'Content-Type':'application/json'})},body:data instanceof FormData?data:data?JSON.stringify(data):undefined}),env);
+  assert.equal(r.status,status,path+' '+(r.status===status?'':await r.clone().text()));
+  if(r.headers.get('content-type')==='application/octet-stream')return {file:await r.arrayBuffer()};
+  return {...await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]};
+ };
+ const owner=await call('/setup','POST',{workspace:'Synthetic cabinet',name:'Test Owner',username:'testowner',email:'owner@example.invalid',secret:env.BOOTSTRAP_SECRET,password});
+ const pilot=await call('/register','POST',{username:'trial-test',workspace:'Test pilot',name:'Test Pilot',password,password_confirmation:password,pilot_ack:true});
+ const c1=(await call('/clients','POST',{name:'Client A',cui:'12345678'},owner.cookie,201)).client,c2=(await call('/clients','POST',{name:'Client B',cui:'12345679'},owner.cookie,201)).client,c3=(await call('/clients','POST',{name:'Alte date',cui:'12345678'},pilot.cookie,201)).client;
+ const doc=async(c,user)=>{const fd=new FormData();fd.append('client_id',c.id);fd.append('kind','z');fd.append('period','2026-12');fd.append('file',new File([Uint8Array.from([255,216,255,9])],'demo.jpg',{type:'image/jpeg'}));return (await call('/documents','POST',fd,user,201)).id};
+ const d1=await doc(c1,owner.cookie),d2=await doc(c2,owner.cookie),d3=await doc(c3,pilot.cookie);
+ const owners=(await call('/me','GET',null,owner.cookie)).user;
+ db.prepare('INSERT INTO workflow_tasks(id,workspace_id,client_id,period,title,created_by) VALUES(?,?,?,?,?,?)').run('task-synthetic-a',owners.workspace_id,c1.id,'2026-12','Test sarcină A',owners.id);
+ const ordinary=await call('/invite','POST',{client_id:c2.id,email:'ordinary-client@example.invalid'},owner.cookie);
+ const ordinaryClient=await call('/invite/redeem','POST',{code:new URL(ordinary.link).hash.split('=')[1],username:'ordinaryclient',name:'Client normal',password});
+ await call('/team','GET',null,ordinaryClient.cookie,403);await call('/staff/clients','GET',null,ordinaryClient.cookie,403);
+ const invite=async(email,clients,session,status=201)=>call('/team/invite','POST',{email,client_ids:clients,confirm:true},session,status);
+ await invite('team-test@example.invalid',[c3.id],owner.cookie,404);
+ const i=await invite('staff-test@example.invalid',[c1.id],owner.cookie);
+ const revocable=await invite('staff-revoked@example.invalid',[c2.id],owner.cookie);
+ const team=await call('/team','GET',null,owner.cookie);assert.equal(team.invitations.length,2);assert(!JSON.stringify(team).includes(new URL(i.link).hash.split('=')[1]));
+ const revId=team.invitations.find(x=>x.email==='staff-revoked@example.invalid').id;
+ await call('/team/invite/revoke','POST',{invitation_id:revId,confirm:true},pilot.cookie,404);
+ await call('/team/invite/revoke','POST',{invitation_id:revId,confirm:true},owner.cookie,200);
+ const redeem=async(invite,alias,status=200)=>call('/team/redeem','POST',{code:new URL(invite.link).hash.split('=')[1],username:alias,name:'Test Colaborator',password,password_confirmation:password},'',status);
+ await redeem(revocable,'revokedstaff',400);
+ const staff=await redeem(i,'teststaff');assert.equal(staff.user.role,'collaborator');
+ await redeem(i,'otherstaff',400);
+ const staffUser=(await call('/me','GET',null,staff.cookie)).user;
+ assert.equal(staffUser.role,'collaborator');
+ assert.deepEqual({...db.prepare('SELECT role,client_id FROM users WHERE id=?').get(staffUser.id)},{role:'client',client_id:null});
+ assert.throws(()=>db.prepare('DELETE FROM team_members WHERE user_id=?').run(staffUser.id),/immutable/);
+ assert.deepEqual((await call('/staff/clients','GET',null,staff.cookie)).clients.map(x=>x.id),[c1.id]);
+ assert.deepEqual((await call('/staff/documents?client='+c1.id,'GET',null,staff.cookie)).rows.map(x=>x.id),[d1]);
+ assert.equal((await call('/staff/tasks?client='+c1.id,'GET',null,staff.cookie)).rows[0].title,'Test sarcină A');
+ assert.equal((await call('/staff/documents/'+d1+'/file','GET',null,staff.cookie)).file.byteLength,4);
+ for(const c of [c2,c3]){await call('/staff/documents?client='+c.id,'GET',null,staff.cookie,404);await call('/staff/tasks?client='+c.id,'GET',null,staff.cookie,404)}
+ for(const d of [d2,d3])await call('/staff/documents/'+d+'/file','GET',null,staff.cookie,404);
+ for(const path of ['/clients','/documents','/documents/'+d1,'/documents/'+d1+'/file','/tasks','/paperwork','/exports','/archive','/invoice-tracker','/bank/statements','/connectors','/anaf/status','/saga/status','/integrations/status','/audit','/team','/invite/list?client='+c1.id,'/hub/messages?client='+c1.id,'/hub/reports?client='+c1.id,'/integration-requests','/bnr/rates','/staff/clients/','/unknown-future-route'])await call(path,'GET',null,staff.cookie,403);
+ for(const path of ['/clients','/documents','/documents/'+d1+'/approve','/tasks','/paperwork/submit','/paperwork/archive','/exports','/anaf/sync','/saga/connect','/team/invite','/team/assign','/team/disable','/invite','/invite/revoke','/staff/documents','/staff/clients','/staff/documents/'+d1+'/file'])await call(path,'POST',{},staff.cookie,403);
+ await call('/account/sessions','GET',null,staff.cookie);await call('/mfa/status','GET',null,staff.cookie);
+ const member=(await call('/team','GET',null,owner.cookie)).members[0];
+ await call('/team/assign','POST',{user_id:member.id,revision:member.revision,client_ids:[c3.id],confirm:true},owner.cookie,404);
+ await call('/team/assign','POST',{user_id:member.id,revision:member.revision,client_ids:[c2.id],confirm:true},pilot.cookie,404);
+ await call('/team/assign','POST',{user_id:member.id,revision:member.revision,client_ids:[c2.id],confirm:true},owner.cookie,403,'https://wrong.invalid');
+ await call('/team/assign','POST',{user_id:member.id,revision:member.revision,client_ids:[c2.id],confirm:true},owner.cookie);
+ assert.deepEqual((await call('/staff/clients','GET',null,staff.cookie)).clients.map(x=>x.id),[c2.id]);
+ await call('/staff/documents/'+d1+'/file','GET',null,staff.cookie,404);
+ await call('/staff/documents/'+d2+'/file','GET',null,staff.cookie);
+ await call('/team/assign','POST',{user_id:member.id,revision:member.revision,client_ids:[c1.id],confirm:true},owner.cookie,409);
+ const updated=(await call('/team','GET',null,owner.cookie)).members[0];
+ await call('/team/disable','POST',{user_id:updated.id,revision:updated.revision,confirm:true},owner.cookie);
+ await call('/me','GET',null,staff.cookie,401);await call('/staff/clients','GET',null,staff.cookie,401);
+ await call('/login','POST',{username:'teststaff',password},'',401);
+ assert.equal(db.prepare('SELECT active FROM team_members WHERE user_id=?').get(staffUser.id).active,0);
+ // Pilot hard cap: at most three occupied/pending slots, invitations are synthetic.
+ const p1=await invite('ignored@example.invalid',[c3.id],pilot.cookie);await invite('ignored@example.invalid',[c3.id],pilot.cookie);await invite('ignored@example.invalid',[c3.id],pilot.cookie);
+ await invite('ignored@example.invalid',[c3.id],pilot.cookie,409);
+ const ps=await redeem(p1,'pilotstaff');assert.equal(ps.user.role,'collaborator');await invite('ignored@example.invalid',[c3.id],pilot.cookie,409);
+ assert.equal((await call('/staff/clients','GET',null,ps.cookie)).clients[0].id,c3.id);
+ assert.equal((await call('/me','GET',null,owner.cookie)).user.role,'accountant');assert.equal((await call('/me','GET',null,ordinaryClient.cookie)).user.role,'client');db.close();
+});
