@@ -1,0 +1,47 @@
+name: Verify Harvest deployment binding metadata
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/harvest-landing-verify.yml']
+permissions:
+  contents: read
+concurrency:
+  group: harvest-cloudflare
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Verify Harvest landing deployment metadata')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Compare current and verified prior Worker secret binding names only
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          import {resolveAccountId,cloudflareAPI} from './scripts/cloudflare.mjs';
+          const token=process.env.CLOUDFLARE_API_TOKEN;
+          const accountId=await resolveAccountId({accountId:process.env.CLOUDFLARE_ACCOUNT_ID,token});
+          const call=await cloudflareAPI({accountId,token});
+          const root='/workers/scripts/harvest';
+          const [list,settings,prior,current,deployment]=await Promise.all([
+            call(root+'/secrets'),call(root+'/settings'),
+            call(root+'/versions/528c580e-4a96-4914-be36-e3da86a8d99e'),
+            call(root+'/versions/b5029062-5ede-483a-b3a4-247b583df21b'),
+            call(root+'/deployments')
+          ]);
+          const names=rows=>new Set(rows.filter(x=>x.type==='secret_text'||x.type==='secret_key').map(x=>x.name));
+          const previous=names(prior.resources.bindings),now=names(current.resources.bindings),live=names(list),configured=names(settings.bindings);
+          const expected=['TOKEN_ENCRYPTION_KEY','HARVEST_RELAY_PRIVATE_KEY','HARVEST_RELAY_PUBLIC_KEY'];
+          console.log('Prior/current/list/settings counts:',previous.size,now.size,live.size,configured.size);
+          console.log('Previous version secret continuity:',[...previous].every(k=>now.has(k)&&live.has(k)&&configured.has(k)));
+          console.log('Missing previously configured bindings:',[...previous].filter(k=>!(now.has(k)&&live.has(k)&&configured.has(k))).length);
+          console.log('Required bindings present:',expected.every(k=>now.has(k)&&live.has(k)&&configured.has(k)));
+          const ds=Array.isArray(deployment)?deployment:deployment.deployments;console.log('Current release serves all traffic:',ds?.[0]?.versions?.length===1&&ds[0].versions[0].version_id==='b5029062-5ede-483a-b3a4-247b583df21b');
+          if(![...previous].every(k=>now.has(k)&&live.has(k)&&configured.has(k))||!expected.every(k=>now.has(k)&&live.has(k)&&configured.has(k)))process.exitCode=1;
+          JS
