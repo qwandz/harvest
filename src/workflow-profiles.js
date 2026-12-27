@@ -23,9 +23,9 @@ export const WORKFLOW_PROFILES=[
   {key:'srl_other_review',title:'Verifică documentele de gestiune sau personal, numai dacă sunt aplicabile',kind:null},
   ...commonRequests,request('request_other_srl','Trimite alte documente de gestiune aplicabile cerute pentru verificare','other')]}
 ];
-export function selectedBulkProfile(b){
+export function selectedBulkProfile(b,custom=null){
  if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>['profile','client_ids','task_keys','period','due_date','confirm'].includes(k)))throw Error('Cerere invalidă.');
- const profile=WORKFLOW_PROFILES.find(p=>p.id===b.profile);
+ const profile=WORKFLOW_PROFILES.find(p=>p.id===b.profile)||(custom?.id===b.profile&&!custom.archived_at?custom:null);
  if(!profile)throw Error('Alege un profil orientativ disponibil.');
  if(!validPeriod(b.period))throw Error('Perioadă contabilă invalidă.');
  const due_date=b.due_date==null||b.due_date===''?null:b.due_date;
