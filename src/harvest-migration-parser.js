@@ -61,7 +61,7 @@ function parseDelimited(bytes,name,format,encoding){
  if(format==='tsv')opts.delimiter='\t';
  const p=Papa.parse(text,opts);
  // A one-column CSV is valid even though there is no delimiter to guess.
- if(p.errors.some(e=>e.code!=='UndetectableDelimiter')||p.errors.length&&p.data.some(r=>r.length!==1)||![';',',','\t','|'].includes(p.meta.delimiter))fail('Fișier delimitat invalid; verifică separatorul, ghilimelele și antetul.');
+ if(p.errors.some(e=>e.code!=='UndetectableDelimiter')||p.errors.length&&(p.data.some(r=>r.length!==1)||/[,;\t|]/.test(text))||![';',',','\t','|'].includes(p.meta.delimiter))fail('Fișier delimitat invalid; verifică separatorul, ghilimelele și antetul.');
  const all=p.data.slice();
  // Trailing completely blank records do not change earlier source ordinals.
  while(all.length>1&&rowBlank(all.at(-1)))all.pop();
