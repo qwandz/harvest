@@ -72,3 +72,19 @@
 /* The fixed brand is deliberately distinct from the typed continuation. */
 .market-wordplay .wordplay-brand{font-weight:800;color:#24262b;white-space:nowrap}
 .market-wordplay .wordplay-suffix{font-weight:550;color:#526f43}
+
+/* Full feature catalogue: keep existing brand and cards, group modules by workflow. */
+.market-feature-group + .market-feature-group{margin-top:42px}
+.market-feature-heading{display:flex;align-items:flex-start;gap:14px;margin:0 0 17px;padding-bottom:13px;border-bottom:1px solid #dfe7dc}
+.market-feature-heading>span{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:#e1ead6;color:#425d35;font-size:14px;font-weight:850}
+.market-feature-heading h3{font-size:clamp(19px,2.4vw,26px);font-weight:800;letter-spacing:-.035em;margin:0 0 3px;line-height:1.25}
+.market-feature-heading p{font-size:14px;margin:0;line-height:1.5}
+.market-feature-grid h4{color:var(--m-deep);font-size:19px;line-height:1.35;letter-spacing:-.035em;font-weight:800;margin:16px 0 8px}
+.market-feature-grid article p{margin:0;font-size:14px;line-height:1.6}
+@media(max-width:460px){.market-feature-group + .market-feature-group{margin-top:30px}.market-feature-heading{gap:10px}.market-feature-heading>span{width:33px;height:33px;border-radius:9px}.market-feature-grid h4{font-size:17px;margin-top:12px}}
+@media(min-width:1001px){
+ .market-feature-group .market-feature-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
+ .market-feature-group .market-feature-grid article{grid-column:span 2}
+ .market-feature-group .market-feature-grid:has(>article:nth-child(4):last-child) article{grid-column:span 3}
+ .market-feature-group .market-feature-grid:has(>article:nth-child(5):last-child) article:nth-last-child(-n+2){grid-column:span 3}
+}
