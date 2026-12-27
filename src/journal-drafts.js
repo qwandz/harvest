@@ -1,7 +1,7 @@
 import {readBoundedJSON} from './request-limits.js';
 import {decimalBani} from './commercial-drafts.js';
 import {validDueDate} from './workflow.js';
-export const JOURNAL_LIMITS={drafts:50,lines:20};
+export const JOURNAL_LIMITS={drafts:50,lines:20,versions:20};
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const clean=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=180&&!/[\u0000-\u001f\u007f]/.test(x)?x.trim():null;
 export function journalInput(b){
@@ -23,6 +23,13 @@ function projection(r){
 export async function handleJournalDrafts(req,env,u,h){
  const url=new URL(req.url),base='/api/journal-drafts',p=url.pathname,m=req.method;
  if(p!==base&&!p.startsWith(base+'/'))return null;h.accountant(u);
+ const history=p.match(/^\/api\/journal-drafts\/([a-f0-9-]{36})\/history$/);if(history){
+  if(m!=='GET')throw h.err(405,'Metodă nepermisă.');if(url.search)throw h.err(400,'Parametri nevalizi.');
+  const draft=await h.first(env,'SELECT d.id FROM journal_drafts d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id WHERE d.id=? AND d.workspace_id=?',history[1],u.workspace_id);if(!draft)throw h.err(404,'Ciornă inexistentă.');
+  const rows=await h.all(env,'SELECT v.version_no,v.event,v.entry_date,v.description,v.lines,v.saved_at,v.archived_at FROM journal_draft_versions v JOIN journal_drafts d ON d.id=v.draft_id WHERE v.draft_id=? AND d.workspace_id=? ORDER BY v.version_no DESC LIMIT 21',draft.id,u.workspace_id);
+  const versions=rows.map(r=>{const data=projection(r);return {version_no:r.version_no,event:r.event,saved_at:r.saved_at,archived_at:r.archived_at,entry_date:r.entry_date,description:r.description,lines:data.lines.map(({code,name,side,amount})=>({code,name,side,amount})),totals:data.totals};});
+  return h.json({versions,edit_limit:JOURNAL_LIMITS.versions,archive_reserved:true});
+ }
  const match=p.match(/^\/api\/journal-drafts\/([a-f0-9-]{36})(\/archive)?$/),id=match?.[1],archive=!!match?.[2];
  if(p!==base&&!id)throw h.err(404,'Ciornă inexistentă.');
  const keys=[...url.searchParams.keys()];
@@ -57,7 +64,8 @@ export async function handleJournalDrafts(req,env,u,h){
  }
  }
  }catch(e){
- const msg=String(e.message);if(msg.includes('journal_draft_limit'))throw h.err(409,'Maximum 50 de ciorne per firmă, inclusiv arhivate.');
+ const msg=String(e.message);if(msg.includes('journal_version_limit'))throw h.err(409,'Limita de 20 versiuni salvate a fost atinsă. Ciorna poate fi consultată și arhivată, dar nu mai poate fi modificată.');
+ if(msg.includes('journal_draft_limit'))throw h.err(409,'Maximum 50 de ciorne per firmă, inclusiv arhivate.');
  if(msg.includes('journal_account_stale'))throw h.err(409,'Un cont de lucru a fost modificat între timp. Reîncarcă lista și verifică ciorna.');
  if(msg.includes('journal_balance_invalid'))throw h.err(400,'Pozițiile nu sunt echilibrate sau sunt invalide.');throw e;
  }

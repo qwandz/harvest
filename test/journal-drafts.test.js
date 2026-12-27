@@ -50,10 +50,39 @@ test('private journal drafts balanced snapshots, tenant scope, stale and atomic 
  await call(base,'POST',{...input,client:'c1',lines:[line(changed,'debit'),line(b,'credit')]},409);env.DB.batch=originalBatch;
  assert.equal(db.prepare('SELECT count(*) n FROM journal_drafts').get().n,1);assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action='journal_draft.created'").get().n,1);
  const archived=(await call(base+'/'+draft.id+'/archive','POST',{revision:edited.revision,confirm:true})).draft;assert(archived.archived_at);assert.deepEqual(archived.lines,saved.lines);await call(base+'/'+draft.id,'PATCH',{...input,revision:archived.revision},409);
+ const historyPath=base+'/'+draft.id+'/history',history=(await call(historyPath)).versions;
+ assert.deepEqual(history.map(v=>v.event),['archived','edited','created']);assert.deepEqual(history.map(v=>v.version_no),[3,2,1]);assert.equal(history[2].description,'Synthetic journal draft');assert.equal(history[1].description,'Edited');assert.equal(history[2].lines[0].code,'100');assert.deepEqual(history[0].totals,{debit:30,credit:30});assert(!('account_id' in history[0].lines[0]));assert(!('revision' in history[0]));assert(!('user_id' in history[0]));
+ await call(historyPath,'GET',null,403,'b');await call(historyPath,'GET',null,403,'c');await call(historyPath,'GET',null,404,'d');await call(historyPath,'GET',null,401,'');await call(historyPath,'POST',{},405);await call(historyPath+'?other=1','GET',null,400);
+ assert.throws(()=>db.prepare("UPDATE journal_draft_versions SET description='Tamper' WHERE draft_id=?").run(draft.id),/journal_version_immutable/);
+ assert.throws(()=>db.prepare("DELETE FROM journal_draft_versions WHERE draft_id=?").run(draft.id),/journal_version_immutable/);
+ assert.throws(()=>db.prepare("DELETE FROM journal_drafts WHERE id=?").run(draft.id),/journal_version_immutable/);
+ assert.throws(()=>db.prepare("INSERT OR REPLACE INTO journal_draft_versions SELECT * FROM journal_draft_versions WHERE draft_id=? AND version_no=1").run(draft.id),/journal_version_insert_guard/);
  const fresh=(await call('/work-accounts?client=c1')).accounts.find(x=>x.id===changed.id),valid=(await call(base,'POST',{...input,client:'c1',lines:[line(fresh,'debit'),line(b,'credit')]},201)).draft;
+ let latest=valid;for(let i=2;i<=20;i++){latest=(await call(base+'/'+valid.id,'PATCH',{...input,description:'Version '+i,lines:[line(fresh,'debit'),line(b,'credit')],revision:latest.revision})).draft;}
+ const limitPath=base+'/'+valid.id+'/history';assert.equal((await call(limitPath)).versions.length,20);
+ await call(base+'/'+valid.id,'PATCH',{...input,lines:[line(fresh,'debit'),line(b,'credit')],revision:latest.revision},409);
+ await call(base+'/'+valid.id+'/archive','POST',{revision:latest.revision,confirm:true});
+ const max=(await call(limitPath)).versions;assert.equal(max.length,21);assert.equal(max[0].event,'archived');assert.equal(max[0].description,'Version 20');assert.equal(max[20].event,'created');
  for(let i=2;i<50;i++)db.prepare('INSERT INTO journal_drafts(id,workspace_id,client_id,created_by,entry_date,description,lines,revision) VALUES(?,?,?,?,?,?,?,?)').run(crypto.randomUUID(),'w','c1','owner','2026-12-27','Synthetic cap',JSON.stringify(valid.lines),crypto.randomUUID());
  assert.equal((await call(base+'?client=c1')).drafts.length,50);await call(base,'POST',{...input,client:'c1',lines:[line(fresh,'debit'),line(b,'credit')]},409);
  assert.throws(()=>db.prepare("UPDATE journal_drafts SET description='Altered',revision=? WHERE id=?").run(crypto.randomUUID(),archived.id),/journal_draft_immutable|journal_archive_preserve/);
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE target=? AND action LIKE 'journal_draft.%'").get(draft.id).n,3);assert.equal(db.prepare('SELECT count(*) n FROM documents').get().n,0);assert.equal(db.prepare('SELECT count(*) n FROM exports').get().n,0);
+ }finally{db.close()}
+});
+test('journal version migration preserves only current baseline including archived drafts',()=>{
+ const db=new DatabaseSync(':memory:');try{
+ for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort().filter(n=>n<'0029_journal_versions.sql'))db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run('w','Synthetic');
+ db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run('c','w','Synthetic','12345678');
+ db.prepare("INSERT INTO users(id,workspace_id,email,name,username,role,password_hash) VALUES(?,?,?,?,?,'accountant','unused')").run('u','w','synthetic@example.invalid','Synthetic','synthetic');
+ const account=crypto.randomUUID(),revision=crypto.randomUUID();db.prepare('INSERT INTO work_accounts(id,workspace_id,client_id,created_by,name,code,revision) VALUES(?,?,?,?,?,?,?)').run(account,'w','c','u','Work','100',revision);
+ const lines=JSON.stringify(['debit','credit'].map(side=>({account_id:account,account_revision:revision,code:'100',name:'Work',side,amount:100})));
+ const insert=id=>db.prepare('INSERT INTO journal_drafts(id,workspace_id,client_id,created_by,entry_date,description,lines,revision) VALUES(?,?,?,?,?,?,?,?)').run(id,'w','c','u','2026-12-27','Original',lines,crypto.randomUUID());insert('d1');insert('d2');
+ db.prepare("UPDATE journal_drafts SET description='Current only',revision=?,updated_at='2026-12-27 08:00:00' WHERE id='d1'").run(crypto.randomUUID());
+ db.prepare("UPDATE journal_drafts SET archived_at='2026-12-27 08:15:00',revision=?,updated_at='2026-12-27 08:15:00' WHERE id='d2'").run(crypto.randomUUID());
+ db.exec(readFileSync(new URL('../migrations/0029_journal_versions.sql',import.meta.url),'utf8'));
+ const versions=db.prepare('SELECT * FROM journal_draft_versions ORDER BY draft_id').all();assert.equal(versions.length,2);assert.equal(versions[0].event,'baseline');assert.equal(versions[0].description,'Current only');assert.equal(versions[0].saved_at,'2026-12-27 08:00:00');assert.equal(versions[1].archived_at,'2026-12-27 08:15:00');
+ db.prepare("UPDATE journal_drafts SET description='After migration',revision=? WHERE id='d1'").run(crypto.randomUUID());
+ assert.deepEqual(db.prepare("SELECT event FROM journal_draft_versions WHERE draft_id='d1' ORDER BY version_no").all().map(v=>v.event),['baseline','edited']);
  }finally{db.close()}
 });
