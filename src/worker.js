@@ -1,3 +1,5 @@
+import {handleHubMessages} from './hub-messages.js';
+import {handleHubDeliverables} from './hub-deliverables.js';
 import {validateRequest,mailtoRequest,relayReady,sendIntegrationRelay} from './integration-requests.js';
 import {archiveMatch,ARCHIVE_PAGE} from './archive.js';
 import {activeConnector,connectorCredentials,readConnector} from './connectors.js';
@@ -126,6 +128,11 @@ async function route(req,env){
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m))await reservePilot(env,u,{actions:1});
+ }
+ if(p.startsWith('/api/hub/')){
+  const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
+  const response=await handleHubMessages(req,env,u,helpers)||await handleHubDeliverables(req,env,u,helpers);
+  if(response)return response;
  }
  if(p==='/api/integration-requests'&&m==='GET'){
   return json({requests:await all(env,'SELECT id,software,email_state,created_at FROM integration_requests WHERE workspace_id=? AND user_id=? ORDER BY created_at DESC,id DESC LIMIT 30',u.workspace_id,u.id),emailReady:relayReady(env)});
