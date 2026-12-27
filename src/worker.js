@@ -1,3 +1,4 @@
+import {handleGrantReviews} from './grant-reviews.js';
 import {handleDeclarationRegister} from './declaration-register.js';
 import {handleAssetRegister} from './asset-register.js';
 import {handleSortedCabinet,handleSortedBridge} from './sorted-bridge.js';
@@ -36,6 +37,7 @@ import {validateRequest,mailtoRequest,relayReady,sendIntegrationRelay} from './i
 import {archiveMatch,ARCHIVE_PAGE} from './archive.js';
 import {activeConnector,connectorCredentials,readConnector} from './connectors.js';
 import {getBnrRates} from './bnr.js';
+import {getFiscalNews,getGrantPage,GRANT_CATEGORIES} from './public-intelligence.js';
 import {PILOT,isPilot,pilotRestrictedPath} from './plans.js';
 import {zSequenceWarnings} from './paperwork.js';
 import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatch,bankReviewCSV,BANK_BYTES} from './bank.js';
@@ -170,6 +172,7 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const declarationRegister=await handleDeclarationRegister(req,env,u,helpers);if(declarationRegister)return declarationRegister;
+ const grantReviewResult=await handleGrantReviews(req,env,u,helpers);if(grantReviewResult)return grantReviewResult;
  const assetRegister=await handleAssetRegister(req,env,u,helpers);if(assetRegister)return assetRegister;
  const sortedCabinet=await handleSortedCabinet(req,env,u,helpers);if(sortedCabinet)return sortedCabinet;
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
@@ -259,6 +262,8 @@ async function route(req,env){
   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
   return json({state:'verified',...output});
  }
+ if(p==='/api/fiscal-news'&&m==='GET'){accountant(u);return json(await getFiscalNews(env.DB));}
+ if(p==='/api/grants'&&m==='GET'){accountant(u);const category=url.searchParams.get('category')||'all',page=Number(url.searchParams.get('page')||1);ok(GRANT_CATEGORIES.some(c=>c.id===category)&&Number.isInteger(page)&&page>=1&&page<=100,'Filtru sau pagină invalidă.');return json(await getGrantPage(env.DB,{category,page}));}
  if(p==='/api/bnr/rates'&&m==='GET'){accountant(u);return json(await getBnrRates(env.DB));}
  const bankAllocation=await handleBankAllocations(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit,sha,tokenFrom,now,uuid,sql});if(bankAllocation)return bankAllocation;
  if(p==='/api/bank/statements'&&m==='GET'){
