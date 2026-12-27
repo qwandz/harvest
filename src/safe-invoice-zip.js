@@ -15,20 +15,20 @@ function safeName(bytes,flags){
  if(!/^[\p{L}\p{N}_][\p{L}\p{N}_. -]*\.xml$/iu.test(name)||name.includes('..')||name!==name.trim())fail();
  return name;
 }
-export function inspectInvoiceZip(bytes){
- if(!(bytes instanceof Uint8Array)||bytes.length<22||bytes.length>ZIP_LIMITS.compressed)fail();
+export function inspectBoundedZip(bytes,{limits=ZIP_LIMITS,namePolicy=safeName,centralBytes=8192}={}){
+ if(!(bytes instanceof Uint8Array)||bytes.length<22||bytes.length>limits.compressed)fail();
  const v=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength),n=bytes.length,u16=p=>{if(p<0||p+2>n)fail();return v.getUint16(p,true)},u32=p=>{if(p<0||p+4>n)fail();return v.getUint32(p,true)};
  let e=-1;for(let p=n-22;p>=Math.max(0,n-22-1024);p--)if(u32(p)===0x06054b50&&p+22+u16(p+20)===n){if(e!==-1)fail();e=p;}
  if(e<0||u16(e+4)!==0||u16(e+6)!==0)fail();
  const count=u16(e+10),offset=u32(e+16),length=u32(e+12);
- if(!count||count>ZIP_LIMITS.entries||u16(e+8)!==count||length>8192||offset+length!==e||offset===0)fail();
+ if(!count||count>limits.entries||u16(e+8)!==count||length>centralBytes||offset+length!==e||offset===0)fail();
  const names=new Set(),entries=[];let total=0,p=offset;
  for(let i=0;i<count;i++){
   if(p+46>e||u32(p)!==0x02014b50)fail();
   const needed=u16(p+6),flags=u16(p+8),method=u16(p+10),crc=u32(p+16),compressed=u32(p+20),size=u32(p+24),nameLength=u16(p+28),extra=u16(p+30),comment=u16(p+32),disk=u16(p+34),attrs=u32(p+38),local=u32(p+42),end=p+46+nameLength+extra+comment,unixType=(attrs>>>16)&0xf000;
-  if(needed>20||disk||flags&~0x080e||![0,8].includes(method)||(method===0&&(flags&6)!==0)||!size||size>ZIP_LIMITS.entry||!compressed||compressed>ZIP_LIMITS.compressed||size>compressed*ZIP_LIMITS.ratio||(method===0&&compressed!==size)||comment>256||end>e||(attrs&0x10)!==0||![0,0x8000].includes(unixType))fail();
-  total+=size;if(total>ZIP_LIMITS.total)fail();
-  const nameBytes=bytes.subarray(p+46,p+46+nameLength),name=safeName(nameBytes,flags),key=name.normalize('NFKC').toLowerCase();if(names.has(key))fail();names.add(key);
+  if(needed>20||disk||flags&~0x080e||![0,8].includes(method)||(method===0&&(flags&6)!==0)||!size||size>limits.entry||!compressed||compressed>limits.compressed||size>compressed*limits.ratio||(method===0&&compressed!==size)||comment>256||end>e||(attrs&0x10)!==0||![0,0x8000].includes(unixType))fail();
+  total+=size;if(total>limits.total)fail();
+  const nameBytes=bytes.subarray(p+46,p+46+nameLength),name=namePolicy(nameBytes,flags),key=name.normalize('NFKC').toLowerCase();if(names.has(key))fail();names.add(key);
   checkExtra(bytes,p+46+nameLength,extra);
   if(local+30>offset||u32(local)!==0x04034b50||u16(local+4)!==needed||u16(local+6)!==flags||u16(local+8)!==method)fail();
   const localCrc=u32(local+14),localCompressed=u32(local+18),localSize=u32(local+22),localName=u16(local+26),localExtra=u16(local+28),dataStart=local+30+localName+localExtra,dataEnd=dataStart+compressed;
@@ -47,6 +47,7 @@ export function inspectInvoiceZip(bytes){
  let end=0;for(const x of [...entries].sort((a,b)=>a.local-b.local)){if(x.local!==end)fail();end=x.recordEnd}if(end!==offset)fail();
  return entries;
 }
+export function inspectInvoiceZip(bytes){return inspectBoundedZip(bytes);}
 async function inflateExact(data,size){
  // Native Workers Compression Streams support deflate-raw and reject
  // trailing bytes. Supply small compressed chunks and never accept more
@@ -58,8 +59,8 @@ async function inflateExact(data,size){
  catch{fail()}finally{reader.releaseLock()}
  if(written!==size)fail();return output;
 }
-export async function readInvoiceMembers(bytes){
- const entries=inspectInvoiceZip(bytes),result=[];
+export async function readBoundedZipMembers(bytes,policy){
+ const entries=inspectBoundedZip(bytes,policy),result=[];
  for(const e of entries){
   const compressed=bytes.subarray(e.dataStart,e.dataEnd),data=e.method===0?compressed:await inflateExact(compressed,e.size);
   if(data.length!==e.size||zipCRC32(data)!==e.crc)fail();
@@ -68,3 +69,5 @@ export async function readInvoiceMembers(bytes){
  }
  return result;
 }
+
+export async function readInvoiceMembers(bytes){return readBoundedZipMembers(bytes);}

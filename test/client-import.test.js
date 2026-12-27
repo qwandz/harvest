@@ -54,3 +54,35 @@ test('atomic CSV bulk import revalidates quota, normalized duplicates, roles and
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action='client.created' AND detail='bulk_import'").get().n,12);
  db.close();
 });
+
+test('Harvest AI learns only explicitly confirmed successful batches, cabinet isolated and bounded',async()=>{
+ const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ const env={DB:adapter(db),BOOTSTRAP_SECRET:'synthetic-bootstrap-ai-123456789'},origin='https://example.invalid',password='synthetic-ai-password-42';
+ const call=async(path,method='GET',data,session='',status=200)=>{const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,'CF-Connecting-IP':'192.0.2.54',Cookie:session,'Content-Type':'application/json'},body:data?JSON.stringify(data):undefined}),env);assert.equal(r.status,status,path+' '+(r.status===status?'':await r.clone().text()));return {...await r.json(),cookie:r.headers.get('set-cookie')?.split(';')[0]}};
+ try{
+  const owner=await call('/setup','POST',{workspace:'Synthetic AI',name:'Test Owner',username:'aiowner',email:'aiowner@example.invalid',secret:env.BOOTSTRAP_SECRET,password});
+  const peer=await call('/register','POST',{username:'aipeer',workspace:'Test Peer',name:'Test Peer',password,password_confirmation:password,pilot_ack:true});
+  const ownerMe=(await call('/me','GET',null,owner.cookie)).user;
+  const hints=[{fingerprint:'a'.repeat(64),field:'name'},{fingerprint:'b'.repeat(64),field:'cui'}];
+  let rows=[{name:'Synthetic',cui:'12345678'}];const inp={rows,confirm:true,learn:hints};
+  await call('/clients/import','POST',inp,owner.cookie,400);
+  await call('/clients/import','POST',{...inp,confirm_learning:true,learn:[{fingerprint:'raw header',field:'name'}]},owner.cookie,400);
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,0);
+  const saved=await call('/clients/import','POST',{...inp,confirm_learning:true},owner.cookie,201);assert.equal(saved.imported,1);assert.equal(saved.learned_total,2);
+  const result=await call('/clients/import-hints','GET',null,owner.cookie);assert.equal(result.hints.length,2);assert.equal(result.hints[0].confirmations,1);
+  assert.equal((await call('/clients/import-hints','GET',null,peer.cookie)).hints.length,0);
+  await call('/clients/import','POST',{...inp,confirm_learning:true,learn:[{fingerprint:'c'.repeat(64),field:'name'}]},owner.cookie,409);
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,2);
+  await call('/clients/import','POST',{rows:[{name:'Second',cui:'23456789'}],confirm:true,confirm_learning:true,learn:hints},owner.cookie,201);
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints[0].confirmations,2);
+  for(let i=0;i<118;i++)db.prepare('INSERT INTO harvest_ai_hints(workspace_id,fingerprint,field) VALUES(?,?,?)').run(ownerMe.workspace_id,i.toString(16).padStart(64,'0'),'name');
+  assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,120);
+  const capped=await call('/clients/import','POST',{rows:[{name:'Third',cui:'34567890'}],confirm:true,confirm_learning:true,learn:[{fingerprint:'d'.repeat(64),field:'name'}]},owner.cookie,201);
+  assert.equal(capped.imported,1);assert.equal(capped.learned_total,120);
+  const clientId=db.prepare('SELECT id FROM clients WHERE workspace_id=? LIMIT 1').get(ownerMe.workspace_id).id;
+  const i=await call('/invite','POST',{client_id:clientId,email:'aiclient@example.invalid'},owner.cookie);
+  const client=await call('/invite/redeem','POST',{code:new URL(i.link).hash.split('=')[1],username:'aiclient',name:'Synthetic client',password});
+  await call('/clients/import-hints','GET',null,client.cookie,403);
+  await call('/clients/import-hints','GET',null,'',401);
+ }finally{db.close()}
+});
