@@ -5,6 +5,7 @@ export const WORKSPACE_SECTIONS=[
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
  ['work','calendar','Închidere lunară','Dosare, sarcini, solicitări și profiluri reutilizabile.'],
  ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
+ ['declaration-work','calendar','Declarații și recipise','Planificare pe firmă și perioadă, evidență de depunere și recipisă.'],
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
  ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']
  ]},
@@ -24,9 +25,13 @@ export const WORKSPACE_SECTIONS=[
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, stocuri, bugete, conturi și note de lucru.',items:[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],
+ ['work-assets','doc','Bunuri și vehicule','Fișe de bunuri, termene de service, inspecții și istoric.'],
  ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
  ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.']
+ ]},
+ {id:'space-taxi',title:'Taxi și transport',icon:'receipt',tone:'gold',description:'Rapoarte Z, dosare, vehicule, formulare AMEF și declarații.',items:[
+ ['taxi-desk','receipt','Dosar taxi','Alege firma și luna: documente, rapoarte Z, vehicule și declarații.']
  ]},
  {id:'space-integrations',title:'Integrări și cabinet',icon:'plug',tone:'mint',description:'Conectori, exporturi, echipă și securitate.',items:[
  ['connections','shield','Conexiuni','Configurează accesul autorizat la furnizori.'],
