@@ -210,3 +210,18 @@
  .market-dropdown a small{line-height:1.35}
  .market-mobile-actions .market-button{justify-self:stretch}
 }
+
+/* A signed-in visitor always has a cabinet shortcut, even with mobile menu closed. */
+.market-dashboard-shortcut{display:none}
+@media(max-width:1150px){
+ .market-dashboard-shortcut{display:inline-flex;align-items:center;justify-content:center;margin-left:auto;min-height:38px;padding:8px 10px;border:1px solid #bdd4a7;border-radius:10px;background:#c6dcb0;color:#293c26;text-decoration:none;font-weight:800;font-size:12px;white-space:nowrap}
+ .market-dashboard-shortcut:focus-visible{outline:3px solid #6b9856;outline-offset:3px}
+ .market-menu-ready .market-dashboard-shortcut+.market-menu-toggle{margin-left:0}
+}
+@media(max-width:460px){
+ .market-nav:has(.market-dashboard-shortcut){gap:7px}
+ .market-nav:has(.market-dashboard-shortcut) .market-logo{gap:5px}
+ .market-nav:has(.market-dashboard-shortcut) .market-menu-toggle{padding:10px}
+ .market-nav:has(.market-dashboard-shortcut) .market-menu-toggle>span:last-child{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .market-dashboard-shortcut{font-size:11px;padding:8px 9px}
+}
