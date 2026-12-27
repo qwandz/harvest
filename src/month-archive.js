@@ -25,8 +25,8 @@ function csvCell(value){
  return '"'+s.replaceAll('"','""')+'"';
 }
 function manifest(c,period,rows){
- const header=['Client','CUI / CIF','Luna dosarului','ID document','Tip','Stare','Sursă','Nume original','Fișier în arhivă','Data primirii','Data documentului','Număr document','Total extras (neverificat)','Monedă','Dimensiune (octeți)','SHA-256'];
- return '\uFEFF'+[header,...rows.map(({row,path,size})=>[c.name,c.cui,period,row.id,kinds[row.kind]||row.kind,statuses[row.status]||row.status,sources[row.source]||row.source,row.name,path,row.created_at,row.document_date,row.number,row.total,row.currency,size,row.sha256])].map(x=>x.map(csvCell).join(';')).join('\r\n')+'\r\n';
+ const header=['Client','CUI / CIF','Luna dosarului','ID document','Tip','Stare','Sursă','Nume original','Fișier în arhivă','Data primirii','Data documentului','Număr document','Total extras (neverificat)','Monedă','Dimensiune (octeți)','SHA-256','Integritatea metadatelor'];
+ return '\uFEFF'+[header,...rows.map(({row,path,size})=>[c.name,c.cui,period,row.id,kinds[row.kind]||row.kind,statuses[row.status]||row.status,sources[row.source]||row.source,row.name,path,row.created_at,row.document_date,row.number,row.total,row.currency,size,row.sha256,row.invalid_data?'Date indisponibile':'JSON lizibil'])].map(x=>x.map(csvCell).join(';')).join('\r\n')+'\r\n';
 }
 async function boundedBody(req,max,err){
  if(!req.body||Number(req.headers.get('Content-Length')||0)>max)throw err(400,'Cererea de arhivă este invalidă.');
@@ -65,11 +65,11 @@ export async function handleMonthArchive(req,env,u,h){
  // Match the monthly dossier exactly; an explicit intake month takes priority
  // over OCR date, with the same fallback for historical unassigned documents.
  const rows=await h.all(env,`SELECT d.id,d.workspace_id,d.client_id,d.kind,d.status,d.source,d.name,d.mime,d.object_key,d.sha256,d.created_at,
- substr(json_extract(d.data,'$.date'),1,24) AS document_date,substr(json_extract(d.data,'$.number'),1,240) AS number,
- substr(json_extract(d.data,'$.total'),1,40) AS total,substr(json_extract(d.data,'$.currency'),1,16) AS currency
+ substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,24) AS document_date,substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.number') END,1,240) AS number,
+ substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.total') END,1,40) AS total,substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.currency') END,1,16) AS currency,CASE WHEN json_valid(d.data) THEN json_type(d.data)<>'object' ELSE 1 END AS invalid_data
  FROM documents d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id
- WHERE d.workspace_id=? AND d.client_id=? AND (d.intake_period=? OR (d.intake_period IS NULL AND substr(json_extract(d.data,'$.date'),1,7)=?))
- ORDER BY COALESCE(json_extract(d.data,'$.date'),''),d.created_at,d.id LIMIT ?`,u.workspace_id,c.id,p,p,MONTH_ARCHIVE_LIMITS.count+1);
+ WHERE d.workspace_id=? AND d.client_id=? AND (d.intake_period=? OR (d.intake_period IS NULL AND substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,7)=?))
+ ORDER BY COALESCE(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,''),d.created_at,d.id LIMIT ?`,u.workspace_id,c.id,p,p,MONTH_ARCHIVE_LIMITS.count+1);
  if(!rows.length)throw h.err(404,'Nu există documente în dosarul selectat.');
  if(rows.length>MONTH_ARCHIVE_LIMITS.count)throw h.err(413,'Dosarul conține peste 100 de documente. Descarcă originalele individual.');
  const entries=Object.create(null),inventory=[];let total=0;

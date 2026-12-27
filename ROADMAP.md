@@ -60,3 +60,8 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 ### Rapoarte interne de gestiune (verificat D1 și browser mobil/desktop)
 - Situația curentă a documentelor atribuite explicit dosarului lunar (tip/stare), separat de totalul brut al facturilor aprobate/exportate după data emiterii, pe firmă și monedă. Excluderi documentate pentru părți neclare, numere lipsă, identitate repetată, tip special/credit, monede sau precizie nesuportate și valori lipsă. Nicio compensație a creditelor, conversie valutară, cifră de afaceri, profit, TVA datorat sau registru contabil. Maximum 500 facturi în interval, fără totaluri parțiale; documentele sursă sunt consultabile. Doar contabilul.
 - Următor: ghid de pornire pentru cabinet (date demonstrative exclusiv în mediu de test, fără modificarea portofoliului real) și operațiuni de pregătire a importurilor conforme formatelor documentate.
+
+### Ghid de pornire și metadate vechi ilizibile (ramură de verificare)
+- Ghid privat pentru contabil: starea reală a 2FA, firmelor, conturilor client și invitațiilor valabile, documentelor primite și aprobate cu JSON lizibil, planificarea lunii. Butoane către fluxurile existente, fără date demonstrative create automat sau emailuri.
+- Documentele cu JSON vechi invalid rămân accesibile prin original, sunt marcate «Date indisponibile», excluse din starea de finalizare și blocate la editare/aprobare/export până la o procedură distinctă de recuperare. Listele, dosarele, arhiva și portalul nu sunt blocate de un singur document corupt. Nicio schimbare a datelor/stării existente.
+- Următor: fluxuri de pregătire a importurilor și exporturilor pe baza formatelor oficial documentate, cu validare și previzualizare.
