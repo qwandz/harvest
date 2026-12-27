@@ -2,7 +2,7 @@
 // https://web.sagasoft.ro/DocumentatieAPI
 import {cui} from './documents.js';
 export const SAGA_IMPORT='https://web.sagasoft.ro/api/v20260225/Import';
-export async function submitSagaBatch({key,company,filename,xml,fetcher=fetch}){
+export async function submitSagaBatch({key,company,filename,xml,fetcher=(u,o)=>fetch(u,o)}){
  if(typeof key!=='string'||key.length<10||!/^\d{2,10}$/.test(cui(company)))throw Error('Cheie / CUI invalid.');
  const form=new FormData();form.append('file',new Blob([xml],{type:'application/xml'}),filename);form.append('importAutomat','false');
  const r=await fetcher(SAGA_IMPORT,{method:'POST',headers:{Authorization:'Bearer '+key,'X-Saga-Cod-Fiscal':cui(company)},body:form,redirect:'error',signal:AbortSignal.timeout(25000)});
