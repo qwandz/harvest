@@ -26,6 +26,7 @@ import {handleManagementReport} from './management-report.js';
 import {handleReminders} from './reminders.js';
 import {allocationConflict} from './bank-allocation.js';
 import {handleBankAllocations,readBankAllocations,allocationsByRow} from './bank-allocation-api.js';
+import {handlePartnerAging} from './partner-aging-api.js';
 import {handleCounterparty} from './counterparty-api.js';
 import {handleBulkWorkflow} from './workflow-bulk-api.js';
 import {handleClientImport} from './client-import-api.js';
@@ -196,6 +197,7 @@ async function route(req,env){
  const clientChecklist=await handleClientChecklist(req,env,u,helpers);if(clientChecklist)return clientChecklist;
  const zEvidence=await handleZEvidence(req,env,u,helpers);if(zEvidence)return zEvidence;
  const management=await handleManagementReport(req,env,u,{...helpers,audit});if(management)return management;
+ const aging=await handlePartnerAging(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(aging)return aging;
  const counterparties=await handleCounterparty(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(counterparties)return counterparties;
  if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};

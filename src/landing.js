@@ -48,6 +48,7 @@ export const FEATURE_GROUPS=[
  ['sync','Reconciliere bancară flexibilă','Asociază manual tranzacții cu facturi aprobate, integral sau parțial, inclusiv mai multe alocări. Verifică diferențele și urmărește asocierea pe surse.'],
  ['receipt','Jurnal intern de numerar','Introdu soldul inițial și mișcările RON pentru fiecare firmă și lună. Urmărește totaluri exacte, soldul calculat și corecțiile păstrate în istoric. Nu este registru de casă oficial și nu efectuează plăți.'],
  ['receipt','Încasări și plăți','Urmărește facturi aprobate, scadențe, plăți parțiale și valori rămase în moneda facturii; înregistrează manual, fără a efectua plăți.'],
+ ['clock','Scadențe și fișe parteneri','Consultă diferențele înregistrate pe intervale de scadență, monedă și partener; urmărirea manuală rămâne separată de reconcilierea indicativă.'],
  ['users','Registru clienți și furnizori','Consultă partenerii documentați în facturi verificate și totalurile brute eligibile pe monedă, cu linkuri către surse.'],
  ['doc','Rapoarte interne și export CSV','Situații documentare și totaluri brute ale facturilor eligibile pe perioadă, firmă și monedă. Descarcă CSV pentru consultare; nu reprezintă profit, balanță sau TVA de plată.'],
  ['bank','Curs valutar BNR','Bandă animată discretă în partea de sus a cabinetului, cu EUR, USD și GBP, data reală de publicare, oprire animație și sursă oficială BNR; fără conversie automată.']
