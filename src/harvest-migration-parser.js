@@ -57,15 +57,23 @@ function buildTable(name,format,header,rawRows,{strictWidth=false,firstRecord=2}
 }
 function decode(bytes,encoding){try{return new TextDecoder(encoding,{fatal:true}).decode(bytes).replace(/^\uFEFF/,'')}catch{fail('Codificare invalidă. Folosește UTF-8; pentru CSV/TSV poți selecta Windows-1250.')}}
 function parseDelimited(bytes,name,format,encoding){
- const text=decode(bytes,encoding),opts={skipEmptyLines:false,dynamicTyping:false,delimitersToGuess:[';',',','\t','|']};
- if(format==='tsv')opts.delimiter='\t';
- const p=Papa.parse(text,opts);
- // A one-column CSV is valid even though there is no delimiter to guess.
- if(p.errors.some(e=>e.code!=='UndetectableDelimiter')||p.errors.length&&(p.data.some(r=>r.length!==1)||/[,;\t|]/.test(text))||![';',',','\t','|'].includes(p.meta.delimiter))fail('Fișier delimitat invalid; verifică separatorul, ghilimelele și antetul.');
- const all=p.data.slice();
- // Trailing completely blank records do not change earlier source ordinals.
- while(all.length>1&&rowBlank(all.at(-1)))all.pop();
- if(!all.length||rowBlank(all[0]))fail('Prima înregistrare trebuie să conțină antetul.');
+ const text=decode(bytes,encoding),delimiters=format==='tsv'?['\t']:[';',',','\t','|'],candidates=[],single=[];
+ let sawMultiple=false;
+ // Explicitly test column structure instead of relying on an average-width
+ // delimiter guess: a short two-column CSV ending with a newline is valid,
+ // and Romanian decimal commas inside semicolon exports are not separators.
+ for(const delimiter of delimiters){
+  const parsed=Papa.parse(text,{skipEmptyLines:false,dynamicTyping:false,delimiter}),all=parsed.data.slice();
+  while(all.length>1&&rowBlank(all.at(-1)))all.pop();
+  if(all.some(r=>!rowBlank(r)&&r.length>1))sawMultiple=true;
+  if(parsed.errors.length||!all.length||rowBlank(all[0]))continue;
+  const width=all[0].length;
+  if(all.some((r,i)=>i>0&&!rowBlank(r)&&r.length!==width))continue;
+  if(width>1)candidates.push(all);else single.push(all);
+ }
+ if(candidates.length>1)fail('Separator ambiguu: exportă din nou fișierul cu antet și separator unic.');
+ const all=candidates[0]||(!sawMultiple&&single[0]);
+ if(!all)fail('Fișier delimitat invalid; verifică separatorul, ghilimelele și antetul.');
  return [buildTable(name,format,all[0],all.slice(1),{strictWidth:true})];
 }
 
