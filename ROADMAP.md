@@ -38,7 +38,8 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 - [x] Flux documente mobile, dosare, OCR, export SAGA, bancă, mesaje, obligații, rapoarte, portofoliu, arhivă și încasări/plăți urmărite.
 - [x] Schimbarea parolei cu verificarea parolei actuale, rotația sesiunii, revocarea sesiunilor și invitațiilor individuale în cadrul firmei; implementate și verificate cu date sintetice pe mobil și desktop.
 - [x] MFA opțional: [TOTP RFC 6238](https://www.rfc-editor.org/info/rfc6238/), secrete criptate, coduri de recuperare unice, prevenire reutilizare, reautentificare și rotație sesiuni; testat cu D1 local pe mobil și desktop. Recuperarea publică a contului numai după verificarea identității.
-- [ ] Echipe: roluri cu acces explicit per firmă; audit complet al tuturor rutelor înainte de activarea colaboratorilor.
+- [x] Echipe: invitații private, atribuiri pe firme, consultarea documentelor originale și sarcinilor, revocare imediată; colaboratorul nu poate accesa rutele contabile generale. Pilot: 3 conturi/invitații în așteptare cumulat, 12 invitații emise în total. Revocarea contului este permanentă; descărcările sunt auditate. Testat pe D1 local, mobil și desktop.
+- [ ] Extinderea drepturilor de lucru ale colaboratorilor doar după audit și teste explicite pentru fiecare rută de scriere.
 - [ ] Onboarding rapid pentru cabinet și client, import de nomenclator din CSV, ghid demonstrativ fără date reale.
 - [ ] Închidere lunară: șabloane configurabile, acțiuni în lot, memento-uri în aplicație, exporturi delimitate și urmărite.
 - [ ] Registru clienți/furnizori, asociere bancară parțială și tranzacții multiple; reconciliere manual validată, monede separate.

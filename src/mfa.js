@@ -26,7 +26,7 @@ export async function loginWithMfa(req,env,u,code,h){
  if(!code)throw h.err(401,'Introdu codul din aplicația de autentificare sau un cod de recuperare.');
  const claim=await factorClaim(env,u,code,h);if(!claim)throw h.err(409,'Factorul de autentificare s-a modificat.');
  const token=h.rand(),hash=await h.sha(token);
- await env.DB.batch([claim,h.sql(env,'INSERT INTO sessions(hash,user_id,expires) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND mfa_revision=? AND changes()=1',hash,h.now()+43200,u.id,u.password_hash,u.mfa_revision)]);
+ await env.DB.batch([claim,h.sql(env,'INSERT INTO sessions(hash,user_id,expires) SELECT ?,id,? FROM users WHERE id=? AND password_hash=? AND mfa_revision=? AND changes()=1 AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=users.id AND active=0)',hash,h.now()+43200,u.id,u.password_hash,u.mfa_revision)]);
  if(!await h.first(env,'SELECT hash FROM sessions WHERE hash=? AND user_id=?',hash,u.id))throw h.err(401,'Cod invalid, expirat sau deja utilizat.');
  return h.json({user:{id:u.id,name:u.name,username:u.username,email:u.email,role:u.role,client_id:u.client_id}},200,{'Set-Cookie':h.cookie(req,token)});
 }
