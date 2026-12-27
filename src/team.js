@@ -44,7 +44,7 @@ export async function handleTeam(req,env,u,h){
   if((p==='/api/staff/documents'||p==='/api/staff/tasks')&&m==='GET'){
    const c=await granted(env,u,url.searchParams.get('client'),h),after=url.searchParams.get('after')||'';
    h.ok(after.length<=80,'Cursor invalid.');
-   const documents=p.endsWith('/documents'),cols=documents?'d.id,d.name,d.kind,d.status,d.created_at,d.intake_period':'d.id,d.period,d.title,d.kind,d.due_date,d.status';
+   const documents=p.endsWith('/documents'),cols=documents?"d.id,d.name,d.kind,d.status,d.created_at,d.intake_period,CASE WHEN json_valid(d.data) THEN CASE WHEN json_type(d.data)<>'object' THEN 'invalid_json' END ELSE 'invalid_json' END AS data_issue":'d.id,d.period,d.title,d.kind,d.due_date,d.status';
    const source=documents?'documents':'workflow_tasks';
    const rows=await h.all(env,'SELECT '+cols+' FROM '+source+' d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? AND c.id=? AND d.id>? ORDER BY d.id LIMIT 101',...scopeArgs(u,c.id),after);
    return h.json({rows:rows.slice(0,100),next:rows.length>100?rows[99].id:null});
