@@ -48,6 +48,18 @@ export async function provision(call,config){
  const out=structuredClone(config);out.d1_databases[0].database_id=db.uuid;out.workers_dev=true;out.preview_urls=false;out.keep_vars=true;
  return {config:out,url:'https://'+WORKER+'.'+sub.subdomain+'.workers.dev',existing:!!existing};
 }
+// The secrets-list API can briefly lag a successful deployment. Retry read-only
+// metadata checks; never replace a binding that existed before deployment.
+export async function verifySecretContinuity(call,before,{attempts=6,wait=()=>new Promise(r=>setTimeout(r,3000))}={}){
+ for(let i=0;i<attempts;i++){
+  const after=await call('/workers/scripts/'+WORKER+'/secrets');
+  if(!Array.isArray(after))throw Error('Secretele Worker nu pot fi verificate după publicare.');
+  const names=new Set(after.map(s=>s.name));
+  if(before.every(s=>names.has(s.name)))return names;
+  if(i+1<attempts)await wait();
+ }
+ throw Error('Un secret existent lipsește după publicare. Nu se generează înlocuitori.');
+}
 const wrangler=(args,input)=>{const {HARVEST_BOOTSTRAP_SECRET:_unused,...childEnv}=process.env;const r=spawnSync('node',['node_modules/wrangler/bin/wrangler.js',...args],{stdio:input===undefined?'inherit':['pipe','inherit','inherit'],input,env:{...childEnv,WRANGLER_SEND_METRICS:'false'}});if(r.status!==0)throw Error('Wrangler a eșuat la operațiunea '+args[0]+'.');};
 async function readSetup(url){for(let i=0;i<10;i++){try{const r=await fetch(url+'/api/setup',{signal:AbortSignal.timeout(10000)});if(r.ok){const j=await r.json();if(typeof j.needsSetup==='boolean')return j}}catch{}await new Promise(r=>setTimeout(r,3000))}throw Error('Verificarea configurării a eșuat.')}
 async function verify(url){for(let i=0;i<8;i++){try{const h=await fetch(url+'/api/health',{signal:AbortSignal.timeout(10000)});const s=await fetch(url+'/api/setup',{signal:AbortSignal.timeout(10000)});if(h.ok&&s.ok&&(await h.json()).status==='ok'){let state=await s.json();if(state.needsSetup===false||state.configured===true)return state;}}catch{}await new Promise(r=>setTimeout(r,3000))}throw Error('Worker-ul a fost publicat, dar verificarea de configurare nu a reușit. Verificați URL-ul din Cloudflare.');}
@@ -65,10 +77,7 @@ async function main(){
  if(!Array.isArray(before))throw Error('Secretele Worker nu pot fi verificate.');
  // Upload build. Account-level billing is never enabled by this script.
  wrangler(['deploy',...args]);
- const after=await call('/workers/scripts/'+WORKER+'/secrets');
- if(!Array.isArray(after))throw Error('Secretele Worker nu pot fi verificate după publicare.');
- const names=new Set(after.map(s=>s.name));
- if(before.some(s=>!names.has(s.name)))throw Error('Un secret existent lipsește după publicare. Nu se generează înlocuitori.');
+ const names=await verifySecretContinuity(call,before);
  const newSecrets={};
  if(!names.has('TOKEN_ENCRYPTION_KEY'))newSecrets.TOKEN_ENCRYPTION_KEY=randomBytes(48).toString('base64url');
  // Generate the relay signing key in the secret-bearing deployment runner.
