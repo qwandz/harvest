@@ -9,6 +9,9 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'contract.created':{label:'Fișă de contract creată',category:'documents'},
+ 'contract.updated':{label:'Fișă de contract modificată',category:'documents'},
+ 'contract.archived':{label:'Fișă de contract arhivată',category:'documents'},
  'journal_draft.created':{label:'Ciornă notă contabilă creată',category:'documents'},
  'journal_draft.updated':{label:'Ciornă notă contabilă modificată',category:'documents'},
  'journal_draft.archived':{label:'Ciornă notă contabilă arhivată',category:'documents'},

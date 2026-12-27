@@ -49,6 +49,7 @@ export const FEATURE_GROUPS=[
  ]],
  ['04','Instrumente comerciale și contabile','Pregătește documente și note de lucru înainte de validarea contabilă.',[
  ['doc','Estimări comerciale non-fiscale','Compune ciorne de estimări în RON, cu poziții și valori introduse de tine, previzualizare și confirmare. Imprimă în format A4 sau salvează PDF din browser; nu sunt facturi fiscale.'],
+ ['calendar','Contracte și estimări repetate','Organizează fișe de contract și date de verificare introduse manual. Fixează un model de estimare reutilizabil, copiază în ciornă nouă și confirmă. Fără emitere sau execuție automată.'],
  ['receipt','Catalog produse și servicii','Salvează produse și servicii cu valori opționale într-un catalog privat, iar destinatarii într-o agendă separată. Copiază detaliile într-o estimare, fără a schimba ciornele deja salvate.'],
  ['doc','Plan de conturi de lucru','Definește propriile coduri, denumiri și clasificări orientative pe firmă. Nu este preîncărcat un plan de conturi oficial și nu calculează solduri.'],
  ['check','Ciorne de note contabile','Pregătește note nepostate cu debit și credit echilibrate exact, verifică pozițiile și consultă istoricul versiunilor salvate. Fără postare în registrul contabil.']
