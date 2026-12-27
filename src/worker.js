@@ -1,3 +1,4 @@
+import {validPeriod,validDueDate,workflowTemplate} from './workflow.js';
 import {parseUBL,decodeInvoiceZip,blankDocument,extractText,validateInvoice,validateZ,duplicateKey,sagaXML,zSummaryCSV,cui} from './documents.js';
 import {submitSagaBatch} from './saga.js';
 import {lookupCompany,SPV_MAX_DAYS,parseSpvDateTime} from './anaf-registry.js';
@@ -64,12 +65,45 @@ async function route(req,env){
  const u=await me(req,env);if(!u)throw err(401,'Autentificare necesară.');
  if(p==='/api/me')return json({user:u,workspace:await first(env,'SELECT name FROM workspaces WHERE id=?',u.workspace_id)});
  if(p==='/api/logout'&&m==='POST'){await run(env,'DELETE FROM sessions WHERE hash=?',await sha(tokenFrom(req)));return json({ok:true},200,{'Set-Cookie':cookie(req,'',0)})}
+ if(p==='/api/tasks'&&m==='GET'){
+  const period=url.searchParams.get('period'),active=url.searchParams.get('active')==='1';if(period!==null)ok(validPeriod(period),'Perioadă invalidă.');
+  if(u.role==='accountant')ok(period||active,'Alegeți luna de lucru.');
+  const args=[u.workspace_id];let where='t.workspace_id=?';
+  if(u.role==='client'){where+=' AND t.client_id=? AND t.kind IS NOT NULL AND t.status!=\'cancelled\'';args.push(u.client_id)}
+  if(period){where+=' AND t.period=?';args.push(period)}
+  else where+=" AND t.status IN ('open','submitted')";
+  const tasks=await all(env,'SELECT t.id,t.client_id,t.period,t.title,t.note,t.kind,t.due_date,t.status,t.template_key,t.created_at,t.updated_at,c.name AS client_name,(SELECT count(*) FROM workflow_task_documents td WHERE td.task_id=t.id) AS document_count FROM workflow_tasks t JOIN clients c ON c.id=t.client_id AND c.workspace_id=t.workspace_id WHERE '+where+' ORDER BY CASE t.status WHEN \'submitted\' THEN 0 WHEN \'open\' THEN 1 ELSE 2 END, COALESCE(t.due_date,\'9999-12-31\'), c.name,t.created_at',...args);
+  return json({tasks});
+ }
+ if(p==='/api/tasks'&&m==='POST'){
+  accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id),title=clean(b.title,160),note=clean(b.note,1000),kind=b.kind||null,due=b.due_date||null;
+  ok(validPeriod(b.period)&&title&&(!kind||['invoice','receipt','z','bank','other'].includes(kind))&&(!due||validDueDate(due)),'Completați perioada, titlul și un termen valid.');
+  const id=uuid();await env.DB.batch([sql(env,'INSERT INTO workflow_tasks(id,workspace_id,client_id,period,title,note,kind,due_date,created_by) VALUES(?,?,?,?,?,?,?,?,?)',id,u.workspace_id,c.id,b.period,title,note,kind,due,u.id),audit(env,u,'task.created',id)]);return json({id},201);
+ }
+ if(p==='/api/tasks/template'&&m==='POST'){
+  accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id);ok(validPeriod(b.period),'Perioadă invalidă.');
+  await env.DB.batch([...workflowTemplate.map(([key,title])=>sql(env,'INSERT INTO workflow_tasks(id,workspace_id,client_id,period,title,template_key,created_by) VALUES(?,?,?,?,?,?,?) ON CONFLICT(client_id,period,template_key) DO NOTHING',uuid(),u.workspace_id,c.id,b.period,title,key,u.id)),audit(env,u,'task.template',c.id,b.period)]);
+  return json({ok:true});
+ }
+ const tdm=p.match(/^\/api\/tasks\/([a-f0-9-]+)\/documents$/);
+ if(tdm&&m==='GET'){accountant(u);const t=await first(env,'SELECT id,client_id FROM workflow_tasks WHERE id=? AND workspace_id=?',tdm[1],u.workspace_id);if(!t)throw err(404,'Solicitare inexistentă.');return json({documents:await all(env,'SELECT d.id,d.name,d.kind,d.status,d.created_at,c.name AS client_name FROM workflow_task_documents td JOIN documents d ON d.id=td.document_id JOIN clients c ON c.id=d.client_id WHERE td.task_id=? AND d.workspace_id=? AND d.client_id=? ORDER BY d.created_at DESC',t.id,u.workspace_id,t.client_id)});}
+ const tm=p.match(/^\/api\/tasks\/([a-f0-9-]+)$/);
+ if(tm&&m==='PATCH'){
+  accountant(u);const t=await first(env,'SELECT id,client_id,status FROM workflow_tasks WHERE workspace_id=? AND id=?',u.workspace_id,tm[1]);if(!t)throw err(404,'Sarcină inexistentă.');
+  await checkClient(env,u,t.client_id);const b=await body();
+  if(b.status!==undefined)ok(['open','done','cancelled'].includes(b.status),'Stare invalidă.');
+  if(b.due_date!==undefined)ok(b.due_date===null||validDueDate(b.due_date),'Termen invalid.');
+  if(b.status===undefined&&b.due_date===undefined)throw err(400,'Nicio modificare.');
+  const sets=[],args=[];if(b.status!==undefined){sets.push('status=?');args.push(b.status)}if(b.due_date!==undefined){sets.push('due_date=?');args.push(b.due_date)}
+  await env.DB.batch([sql(env,'UPDATE workflow_tasks SET '+sets.join(',')+',updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND id=?',...args,u.workspace_id,t.id),audit(env,u,'task.updated',t.id,b.status||'termen')]);
+  return json({ok:true});
+ }
  if(p==='/api/company-lookup'&&m==='POST'){accountant(u);await limit(req,env,'companylookup');const b=await body();ok(/^\d{2,10}$/.test(cui(b.cui)),'CUI invalid.');const gate=await first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=1,window=excluded.window WHERE login_attempts.window<=excluded.window-1000 RETURNING count','anaf-registry-global',Date.now());if(!gate)throw err(429,'Așteptați o secundă înainte de o nouă căutare ANAF.');try{const company=await lookupCompany(b.cui);if(!company)throw err(404,'CUI negăsit în registrul ANAF.');return json({company});}catch(e){if(e.status)throw e;throw err(502,'Registrul ANAF indisponibil. Completați datele manual.');}}
  if(p==='/api/clients'&&m==='GET'){return json({clients:await all(env,'SELECT * FROM clients WHERE workspace_id=?'+(u.role==='client'?' AND id=?':'')+' ORDER BY name',u.workspace_id,...(u.role==='client'?[u.client_id]:[]))})}
  if(p==='/api/clients'&&m==='POST'){accountant(u);const b=await body(),c={id:uuid(),name:clean(b.name),cui:cui(b.cui),email:email(b.email)};ok(c.name&&/^\d{2,10}$/.test(c.cui)&&(!c.email||validEmail(c.email)),'Nume, CUI valid, email opțional.');if(await first(env,'SELECT id FROM clients WHERE workspace_id=? AND cui=?',u.workspace_id,c.cui))throw err(409,'CUI existent.');await env.DB.batch([sql(env,'INSERT INTO clients(id,workspace_id,name,cui,email) VALUES(?,?,?,?,?)',c.id,u.workspace_id,c.name,c.cui,c.email),audit(env,u,'client.created',c.id)]);return json({client:c},201)}
  if(p==='/api/invite'&&m==='POST'){accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id),e=email(b.email||c.email);ok(validEmail(e),'Email valid obligatoriu.');if(await first(env,'SELECT id FROM users WHERE email=?',e))throw err(409,'Acest email are deja un cont.');const code=rand();await env.DB.batch([sql(env,'INSERT INTO invitations(hash,workspace_id,client_id,email,expires) VALUES(?,?,?,?,?)',await sha(code),u.workspace_id,c.id,e,now()+86400*7),audit(env,u,'invite.generated',c.id)]);return json({link:url.origin+'/#invite='+code,expiresDays:7})}
  if(p==='/api/documents'&&m==='GET'){const id=url.searchParams.get('client');let args=[u.workspace_id],where='d.workspace_id=?';if(u.role==='client'||id){const c=await checkClient(env,u,u.role==='client'?u.client_id:id);where+=' AND d.client_id=?';args.push(c.id)}const ds=await all(env,'SELECT d.*,c.name AS client_name FROM documents d JOIN clients c ON c.id=d.client_id WHERE '+where+' ORDER BY d.created_at DESC LIMIT 300',...args);return json({documents:ds.map(d=>displayDoc(d,u))})}
- if(p==='/api/documents'&&m==='POST'){const f=await req.formData(),c=await checkClient(env,u,u.role==='client'?u.client_id:String(f.get('client_id'))),file=f.get('file'),kind=String(f.get('kind'));ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');ok(file instanceof File&&file.size>0&&file.size<=10_000_000,'Fișier necesar, maxim 10 MB.');return json(await addDoc(env,u,c,{bytes:new Uint8Array(await file.arrayBuffer()),name:file.name,kind,rawText:String(f.get('raw_text')??'').slice(0,100000)}),201)}
+ if(p==='/api/documents'&&m==='POST'){const f=await req.formData(),c=await checkClient(env,u,u.role==='client'?u.client_id:String(f.get('client_id'))),file=f.get('file'),kind=String(f.get('kind'));ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');ok(file instanceof File&&file.size>0&&file.size<=10_000_000,'Fișier necesar, maxim 10 MB.');const taskId=String(f.get('task_id')||'');let task=null;if(taskId){task=await first(env,"SELECT id,kind FROM workflow_tasks WHERE id=? AND client_id=? AND workspace_id=? AND kind IS NOT NULL AND status IN ('open','submitted')",taskId,c.id,u.workspace_id);if(!task)throw err(404,'Solicitare indisponibilă.');ok(task.kind===kind,'Tipul documentului nu corespunde solicitării.');}const result=await addDoc(env,u,c,{bytes:new Uint8Array(await file.arrayBuffer()),name:file.name,kind,rawText:String(f.get('raw_text')??'').slice(0,100000)});if(task){await env.DB.batch([sql(env,'INSERT INTO workflow_task_documents(task_id,document_id) VALUES(?,?) ON CONFLICT DO NOTHING',task.id,result.id),sql(env,"UPDATE workflow_tasks SET status='submitted',updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND status IN ('open','submitted')",task.id,u.workspace_id),audit(env,u,'task.documents_received',task.id)]);}return json(result,201)}
  const dm=p.match(/^\/api\/documents\/([a-f0-9-]+)(?:\/(file|approve|reject))?$/);
  if(dm){const d=await checkDoc(env,u,dm[1]),op=dm[2];if(op==='file'&&m==='GET'){const f=await env.FILES.get(d.object_key);if(!f)throw err(404,'Original indisponibil.');return new Response(f.body,{headers:{'Content-Type':d.mime,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(d.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
  if(m==='GET')return json({document:displayDoc(d,u)});accountant(u);if(d.status==='exported')throw err(409,'Document exportat; nu modificați fără proces de corecție.');

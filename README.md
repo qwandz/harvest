@@ -80,3 +80,7 @@ Versiune inițială, nu software contabil complet sau certificat. Testați mai �
 
 ## Componente reutilizate
 Vezi [REUTILIZARE.md](REUTILIZARE.md).
+
+## Închidere lunară și solicitări
+
+Alege perioada contabilă în pagina **Închidere lunară**, generează lista internă orientativă pe client și completează termenele verificate în calendarul fiscal oficial ANAF. Nu sunt calculate automat obligații sau termene fiscale. Solicitările cu tip de document apar exclusiv în portalul firmei selectate; încărcările sunt legate de solicitare, iar contabilul verifică originalele și marchează finalizarea. Dosarul lunar nu înlocuiește declarațiile fiscale sau validarea din SAGA. Panoul principal evidențiază termenele depășite și apropiate din toate perioadele.

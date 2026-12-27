@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {accountingDay,validPeriod,validDueDate,summarizeTasks,workflowTemplate} from '../src/workflow.js';
+import worker from '../src/worker.js';
+const migration=name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8');
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{for(const statement of statements)await statement.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+test('Romanian work day, calendar validation and closing progress',()=>{
+ assert.equal(accountingDay(new Date('2026-12-31T22:30:00Z')),'2027-01-01');
+ assert.equal(validPeriod('2026-12'),true);assert.equal(validPeriod('2026-13'),false);assert.equal(validDueDate('2027-02-29'),false);assert.equal(validDueDate('2028-02-29'),true);
+ assert.deepEqual(summarizeTasks([{status:'open',kind:'z',due_date:'2026-12-01'},{status:'submitted',kind:'bank'},{status:'done'},{status:'cancelled',due_date:'2026-01-01'}],'2026-12-25'),{total:3,done:1,progress:33,waiting:1,submitted:1,overdue:1,open:2});
+});
+test('monthly work hub: repeatable template, private requests, linked upload, final review',async()=>{
+ const db=new DatabaseSync(':memory:');for(const n of ['0001_init.sql','0002_saga_web.sql','0003_usernames.sql','0004_monthly_work.sql'])db.exec(migration(n));
+ const origin='https://example.invalid',files=new Map(),env={DB:adapter(db),FILES:{put:async(k,v)=>files.set(k,v),delete:async k=>files.delete(k)}};
+ const users=[['owner','w',null,'accountant','a'],['client-a','w','c1','client','b'],['client-b','w','c2','client','c'],['owner-other','other',null,'accountant','d']];
+ for(const w of ['w','other'])db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);
+ for(const [id,w,cui] of [['c1','w','12345678'],['c2','w','87654321'],['c3','other','12345678']])db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run(id,w,id,cui);
+ for(const [id,w,clientId,role,char] of users){db.prepare('INSERT INTO users(id,workspace_id,client_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?,?)').run(id,w,clientId,id+'@example.invalid',id,role,'not-used');const token=char.repeat(64);const h=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))).toString('hex');db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').run(h,id,Math.floor(Date.now()/1000)+3600);}
+ const call=async(path,who='a',method='GET',body,expected=200)=>{const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,Cookie:'harvest_session='+who.repeat(64),...(body instanceof FormData?{}:{'Content-Type':'application/json'})},body:body instanceof FormData?body:body?JSON.stringify(body):undefined}),env);const j=await r.json();assert.equal(r.status,expected,path+': '+JSON.stringify(j));return j};
+ const period='2026-12';
+ await call('/tasks/template','a','POST',{client_id:'c1',period});await call('/tasks/template','a','POST',{client_id:'c1',period});
+ let all=(await call('/tasks?period='+period)).tasks;assert.equal(all.length,workflowTemplate.length);
+ assert.equal((await call('/tasks','b')).tasks.length,0);
+ await call('/tasks/template','b','POST',{client_id:'c1',period},403);
+ await call('/tasks','a','POST',{client_id:'c3',period,title:'other'},404);
+ await call('/tasks','a','POST',{client_id:'c1',period,title:'Bad date',due_date:'2027-02-30'},400);
+ const task=(await call('/tasks','a','POST',{client_id:'c1',period,title:'Extras bancar decembrie',note:'Trimite toate extrasele',kind:'bank',due_date:'2027-01-08'},201)).id;
+ const other=(await call('/tasks','a','POST',{client_id:'c2',period,title:'Raport Z',kind:'z'},201)).id;
+ assert.deepEqual((await call('/tasks','b')).tasks.map(t=>t.id),[task]);
+ assert.deepEqual((await call('/tasks','c')).tasks.map(t=>t.id),[other]);
+ assert.equal((await call('/tasks?period='+period,'d')).tasks.length,0);
+ assert.equal((await call('/tasks?active=1')).tasks.length,workflowTemplate.length+2);
+ assert.equal((await call('/tasks?active=1','b')).tasks.length,1);
+ await call('/tasks/'+task,'b','PATCH',{status:'done'},403);
+ await call('/tasks/'+task,'d','PATCH',{status:'done'},404);
+ const attachment=(taskId,kind='bank')=>{const fd=new FormData();fd.append('kind',kind);fd.append('task_id',taskId);fd.append('file',new File(['%PDF-1.4 synthetic bank statement'],'demo.pdf',{type:'application/pdf'}));return fd};
+ await call('/documents','c','POST',attachment(task),404);
+ await call('/documents','b','POST',attachment(task,'z'),400);
+ assert.equal(files.size,0);
+ const uploaded=await call('/documents','b','POST',attachment(task),201);
+ const duplicate=await call('/documents','b','POST',attachment(task),201);assert.equal(duplicate.duplicate,true);assert.equal(files.size,1);
+ const submitted=(await call('/tasks','b')).tasks[0];assert.equal(submitted.status,'submitted');assert.equal(submitted.document_count,1);
+ assert.equal((await call('/tasks/'+task+'/documents')).documents[0].id,uploaded.id);
+ await call('/tasks/'+task+'/documents','b','GET',null,403);
+ await call('/tasks/'+task,'a','PATCH',{status:'done'});
+ assert.equal((await call('/tasks','b')).tasks.length,0);
+ await call('/documents','b','POST',attachment(task),404);
+ await call('/tasks/'+task,'a','PATCH',{status:'open',due_date:null});
+ assert.equal((await call('/tasks','b')).tasks[0].due_date,null);
+ db.close();
+});
