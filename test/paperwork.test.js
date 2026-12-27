@@ -1,3 +1,4 @@
+import {zipSync,strToU8} from 'fflate';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
@@ -44,5 +45,21 @@ test('monthly packets: client photos, explicit month, confirmation, additions, p
  assert.equal((await call('/documents/'+invoice,'b')).document.intake_period,'2026-12');
  // Native report archives are kept, without generating or pretending to validate A4202.
  const native=new FormData();native.append('kind','other');native.append('period','2026-12');native.append('file',new File(['<native>test</native>'],'A4202.xml',{type:'application/xml'}));const original=await call('/documents','b','POST',native,201);assert.equal((await call('/documents/'+original.id)).document.kind,'other');
+ // Valid synthetic UBL ZIP is extracted, but an ambiguous/corrupted ZIP or
+ // XML never becomes partially trusted. Exact original upload remains stored.
+ const xml=readFileSync(new URL('./sample-invoice.xml',import.meta.url),'utf8');
+ const goodZip=zipSync({'invoice.xml':strToU8(xml),'signature.xml':strToU8('<Signature/>')});
+ const attach=(bytes,name,mime)=>{const form=new FormData();form.append('kind','invoice');form.append('file',new File([bytes],name,{type:mime}));form.append('period','2026-12');return form};
+ const valid=(await call('/documents','b','POST',attach(goodZip,'valid.zip','application/zip'),201)).id;
+ assert.equal((await call('/documents/'+valid)).document.data.total,121);
+ const badZip=zipSync({'invoice.xml':strToU8(xml),'other.xml':strToU8(xml)});
+ const bad=(await call('/documents','b','POST',attach(badZip,'ambiguous.zip','application/zip'),201)).id;
+ const result=(await call('/documents/'+bad)).document;assert.equal(result.status,'review');assert.equal(result.data.total,null);assert.equal(result.data.extraction,'manual');assert.match(result.data.flags[0],/neinterpretat/);
+ const key=db.prepare('SELECT object_key FROM documents WHERE id=?').get(bad).object_key;assert.deepEqual(files.get(key),badZip);
+ await call('/documents/'+bad+'/approve','a','POST',{data:result.data,confirm:true},400);
+ const wrongXML=xml.replace('<cbc:ID>DEMO-001</cbc:ID>','<cbc:ID>FAKE</cbc:ID><cbc:ID>SECOND</cbc:ID>');
+ const bytes=new TextEncoder().encode(wrongXML),badXml=(await call('/documents','b','POST',attach(bytes,'ambiguous.xml','application/xml'),201)).id;
+ const manual=(await call('/documents/'+badXml)).document;assert.equal(manual.data.total,null);assert.equal(manual.status,'review');assert.deepEqual(files.get(db.prepare('SELECT object_key FROM documents WHERE id=?').get(badXml).object_key),bytes);
+ await call('/documents/'+bad,'d','GET',undefined,404);
  db.close();
 });

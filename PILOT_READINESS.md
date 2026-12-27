@@ -30,3 +30,8 @@
 - [ ] Release: revizuiește diff și SHA, CI cu teste + build, teste sintetice D1 local cu toate migrările și mobil/desktop, verificări negative, rollback compatibil; publicarea necesită aprobare distinctă. Nu rula deploy din această ramură.
 
 **Decizie:** rămâne pilot tehnic. Nicio afirmație de conformitate completă, zero cost garantat sau pregătire comercială.
+
+## Următorul control implementat în ramura de verificare
+Arhivele ZIP și XML sunt prevalidate conservator, limitate la dimensiuni/număr/structură, cu CRC și decompresie incrementală verificată. Testele sintetice refuză metadate contradictorii, căi, duplicate, compresie/structură adversarială și facturi multiple. Nu este validare criptografică a semnăturii sau a conformității fiscale. Rămân testarea independentă pe runtime-ul Cloudflare, fuzzing suplimentar, audit dependențe și scanare malware/fișiere înainte de acceptarea datelor reale.
+
+Test independent al parserului ZIP: Workerd nativ, 95 teste CI și D1/browser mobil-desktop; originalul ZIP ambiguu păstrat fără valori extrase.
