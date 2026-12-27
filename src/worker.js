@@ -1,3 +1,4 @@
+import {handleZEvidence} from './z-evidence.js';
 import {handleAuditView} from './audit-view.js';
 import {REQUEST_LIMITS,readBoundedBytes,readBoundedJSON,readDocumentUpload} from './request-limits.js';
 import {parseBankMT940} from './bank-mt940.js';
@@ -155,6 +156,7 @@ async function route(req,env){
  }
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
+ const zEvidence=await handleZEvidence(req,env,u,helpers);if(zEvidence)return zEvidence;
  const management=await handleManagementReport(req,env,u,{...helpers,audit});if(management)return management;
  const counterparties=await handleCounterparty(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(counterparties)return counterparties;
  if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
