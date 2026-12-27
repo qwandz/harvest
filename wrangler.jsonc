@@ -27,5 +27,8 @@
   ],
   "vars": {
     "APP_MODE": "production"
-  }
+  },
+  "compatibility_flags": [
+    "fetch_redirect_error"
+  ]
 }

@@ -10,3 +10,8 @@ test('ANAF notFound JSON is distinct from outage or wrong endpoint',async()=>{
 test('ANAF request identifies Harvest and requests JSON',async()=>{
  await lookupCompany('1234',{date:'2026-12-27',fetcher:async(_,o)=>{assert.equal(o.headers.Accept,'application/json');assert.match(o.headers['User-Agent'],/Harvest Conta/);return new Response(JSON.stringify({found:[],notFound:[1234]}));}});
 });
+test('Cloudflare enables fail-closed redirect behavior for all upstream requests',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const config=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));
+ assert.ok(config.compatibility_flags.includes('fetch_redirect_error'));
+});
