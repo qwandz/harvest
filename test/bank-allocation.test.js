@@ -72,7 +72,7 @@ test('split/partial reconciliation guards row and invoice totals, legacy conflic
  await call(route,'POST',{index:1,remove_id:a3.id,reason:'Corecție verificată',confirm:true});
  assert.equal((await get(0)).blocked_stale,false);
  await call(route,'POST',payload(0,'aa1',100,7000),'a',409); // stale preview revision
- await call(route,'POST',payload(0,'aa1',100,7000,'changed'));
+ await call(route,'POST',payload(0,'aa1',100,7000,'changed'),'a',201);
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action='bank.allocation_removed'").get().n,2);
  assert.equal(db.prepare('SELECT count(*) n FROM invoice_tracking_payments').get().n,0);
  assert.throws(()=>db.prepare("DELETE FROM bank_statements WHERE id='aaa-1'").run(),/bank_allocation_legacy_conflict/);
