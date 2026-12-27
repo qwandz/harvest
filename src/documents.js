@@ -13,11 +13,13 @@ export function parseUBL(xml){
  const parsed=parser.parse(xml), inv=parsed.Invoice;
  if(!inv)throw Error('Doar UBL Invoice este acceptat automat. Notele de credit/CII necesită verificare manuală.');
  const seller=party(inv.AccountingSupplierParty),buyer=party(inv.AccountingCustomerParty);
- const lines=asList(inv.InvoiceLine).map(l=>({description:val(l.Item?.Name??l.Item?.Description),quantity:money(val(l.InvoicedQuantity)),unit:val(l.InvoicedQuantity?.['@_unitCode'])||'BUC',unitPrice:money(val(l.Price?.PriceAmount)),net:money(val(l.LineExtensionAmount)),vatRate:money(val(l.Item?.ClassifiedTaxCategory?.Percent)),vat:null,account:'',deduction:''}));
+ const sourceLines=asList(inv.InvoiceLine);if(sourceLines.length>200)throw Error('Factura depășește 200 linii; păstrați originalul pentru verificare manuală.');
+ const lines=sourceLines.map(l=>({description:val(l.Item?.Name??l.Item?.Description),quantity:money(val(l.InvoicedQuantity)),unit:val(l.InvoicedQuantity?.['@_unitCode'])||'BUC',unitPrice:money(val(l.Price?.PriceAmount)),net:money(val(l.LineExtensionAmount)),vatRate:money(val(l.Item?.ClassifiedTaxCategory?.Percent)),vat:null,account:'',deduction:''}));
  // Derive a line VAT only as a review suggestion; document-level allowances/charges require accountant review.
  for(const l of lines)if(l.net!==null&&l.vatRate!==null)l.vat=Math.round(l.net*l.vatRate)/100;
  const tax=asList(inv.TaxTotal)[0];
- return {number:val(inv.ID),date:val(inv.IssueDate),due:val(inv.DueDate),currency:val(inv.DocumentCurrencyCode)||'RON',seller,buyer,net:money(val(inv.LegalMonetaryTotal?.TaxExclusiveAmount)),vat:money(val(tax?.TaxAmount)),total:money(val(inv.LegalMonetaryTotal?.TaxInclusiveAmount)),payable:money(val(inv.LegalMonetaryTotal?.PayableAmount)),lines,reverse:null,cashVAT:null,flags:[...(inv.AllowanceCharge?['Ajustări la nivel de document: verificați liniile.']:[]),...((val(inv.InvoiceTypeCode)&&val(inv.InvoiceTypeCode)!=='380')?['Tip factură special: verificați manual.']:[])],extraction:'ubl'};
+ const result={number:val(inv.ID),date:val(inv.IssueDate),due:val(inv.DueDate),currency:val(inv.DocumentCurrencyCode)||'RON',seller,buyer,net:money(val(inv.LegalMonetaryTotal?.TaxExclusiveAmount)),vat:money(val(tax?.TaxAmount)),total:money(val(inv.LegalMonetaryTotal?.TaxInclusiveAmount)),payable:money(val(inv.LegalMonetaryTotal?.PayableAmount)),lines,reverse:null,cashVAT:null,flags:[...(inv.AllowanceCharge?['Ajustări la nivel de document: verificați liniile.']:[]),...((val(inv.InvoiceTypeCode)&&val(inv.InvoiceTypeCode)!=='380')?['Tip factură special: verificați manual.']:[])],extraction:'ubl'};
+ if(JSON.stringify(result).length>180000)throw Error('Datele facturii sunt prea mari; păstrați originalul pentru verificare manuală.');return result;
 }
 export function decodeInvoiceZip(bytes){
  let total=0,count=0;const files=unzipSync(bytes,{filter:f=>{if(!f.name.toLowerCase().endsWith('.xml')||f.originalSize>5_000_000||count>=5||total+f.originalSize>8_000_000)return false;count++;total+=f.originalSize;return true;}});

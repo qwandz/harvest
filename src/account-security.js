@@ -1,11 +1,8 @@
+import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 import {factorClaim} from './mfa.js';
 // Account operations: API receives no credential or session IDs except the authenticated cookie.
 const publicId=x=>typeof x==='string'&&/^[a-f0-9]{32}$/.test(x);
-const readBody=async(req,h)=>{
- h.ok((req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()==='application/json','Cerere JSON necesară.');
- let body;try{body=await req.json()}catch{throw h.err(400,'Cerere JSON invalidă.')}
- h.ok(body&&typeof body==='object'&&!Array.isArray(body),'Cerere invalidă.');return body;
-};
+const readBody=(req,h)=>readBoundedJSON(req,h.err,REQUEST_LIMITS.auth);
 export async function handleAccountSecurity(req,env,u,h){
  const p=new URL(req.url).pathname,m=req.method;
  if(!['/api/account/sessions','/api/account/password','/api/account/sessions/revoke','/api/invite/list','/api/invite/revoke'].includes(p))return null;

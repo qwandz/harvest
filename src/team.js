@@ -1,10 +1,11 @@
+import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 // Fail-closed collaborator access. Never dispatch collaborators to legacy
 // accountant/client routes. Account/MFA helpers authorize self-only operations.
 const self=new Set(['GET /api/me','POST /api/logout','GET /api/account/sessions','POST /api/account/password','POST /api/account/sessions/revoke','GET /api/mfa/status','POST /api/mfa/start','POST /api/mfa/enable','POST /api/mfa/disable','POST /api/mfa/recovery']);
 const staffReads=new Set(['GET /api/staff/clients','GET /api/staff/documents','GET /api/staff/tasks']);
 const filePattern=/^\/api\/staff\/documents\/([a-f0-9-]+)\/file$/;
 export function allowedStaffRoute(p,m){return self.has(m+' '+p)||staffReads.has(m+' '+p)||(m==='GET'&&filePattern.test(p))}
-const body=async(req,h)=>{h.ok((req.headers.get('Content-Type')||'').split(';')[0].trim().toLowerCase()==='application/json','Cerere JSON necesară.');let b;try{b=await req.json()}catch{throw h.err(400,'Cerere JSON invalidă.')}h.ok(b&&typeof b==='object'&&!Array.isArray(b),'Cerere invalidă.');return b};
+const body=(req,h)=>readBoundedJSON(req,h.err,REQUEST_LIMITS.auth);
 const grantSQL='JOIN team_grants g ON g.client_id=c.id AND g.workspace_id=c.workspace_id JOIN team_members tm ON tm.user_id=g.user_id AND tm.workspace_id=g.workspace_id AND tm.active=1';
 const scopeArgs=(u,client)=>[u.workspace_id,u.id,client];
 async function granted(env,u,client,h){
