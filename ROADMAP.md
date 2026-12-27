@@ -33,3 +33,15 @@ Conectorii FGO/Oblio/SmartBill au logică de verificare și previzualizare bazat
 
 ## Solicitări de integrare
 Formularul din Ecosistem software și portalul clientului oferă lista de produse, versiune și descriere. Cererea se salvează criptat, cu acces doar pentru expeditor. Destinatarul este fix: adrian@sorted.works. Relay-ul semnat Harvest → Sorted folosește infrastructura de email existentă, fără parole în browser și fără DNS schimbat; dacă relay-ul nu este verificat, formularul prezintă un draft de email explicit. Nu se transmit date de cabinet automat.
+
+## Agenda operațională pentru lansare (ordine de execuție)
+- [x] Flux documente mobile, dosare, OCR, export SAGA, bancă, mesaje, obligații, rapoarte, portofoliu, arhivă și încasări/plăți urmărite.
+- [x] Schimbarea parolei cu verificarea parolei actuale, rotația sesiunii, revocarea sesiunilor și invitațiilor individuale în cadrul firmei; implementate în ramura securitate, lansare după verificare.
+- [ ] MFA opțional (TOTP conform RFC 6238, coduri de recuperare unice, limitare încercări, confirmarea parolei pentru dezactivare); recuperarea publică a contului numai după verificarea identității.
+- [ ] Echipe: roluri cu acces explicit per firmă; audit complet al tuturor rutelor înainte de activarea colaboratorilor.
+- [ ] Onboarding rapid pentru cabinet și client, import de nomenclator din CSV, ghid demonstrativ fără date reale.
+- [ ] Închidere lunară: șabloane configurabile, acțiuni în lot, memento-uri în aplicație, exporturi delimitate și urmărite.
+- [ ] Registru clienți/furnizori, asociere bancară parțială și tranzacții multiple; reconciliere manual validată, monede separate.
+- [ ] Conectori și importuri conform API oficial, mapare verificată, deduplicare și proveniență; nicio transmitere sau scriere automată.
+- [ ] Gestiune, jurnal, plan de conturi, balanță; apoi SAF-T/D406, salarizare, declarații, e-TVA și e-Transport doar cu specificații oficiale, teste și validarea contabilului.
+- [ ] Lansare: restaurare backup testată, retenție, GDPR, audit de izolare, monitorizare costuri, documentație și validare pe date autorizate înainte de abonamente.
