@@ -9,6 +9,10 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'grant.review_created':{label:'Analiză finanțare creată',category:'workflow'},
+ 'grant.review_updated':{label:'Cerințe finanțare verificate manual',category:'workflow'},
+ 'grant.review_archived':{label:'Analiză finanțare arhivată',category:'workflow'},
+ 'grant.feedback_saved':{label:'Preferință finanțări actualizată',category:'workflow'},
  'declaration.created':{label:'Fișă declarație creată',category:'workflow'},
  'declaration.updated':{label:'Stare declarație confirmată manual',category:'workflow'},
  'asset.created':{label:'Bun înregistrat',category:'documents'},

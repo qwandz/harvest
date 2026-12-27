@@ -327,3 +327,57 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 .cash-metrics{margin:0 0 16px}.cash-metrics div{min-width:0}.cash-metrics div:nth-child(2){background:#e6eee0;border-color:#d0ddc9}.cash-metrics div:nth-child(3){background:#f4ebd9;border-color:#eadfc6}.cash-metrics div:nth-child(4){background:#eae9f3;border-color:#dad9e8}.cash-metrics b{font-size:clamp(15px,4vw,25px);overflow-wrap:anywhere;line-height:1.15}.cash-metrics b small{font-size:11px;font-weight:650;white-space:nowrap}.cash-metrics span{margin-top:5px}
 
 .cost-progress{width:100%;height:10px;appearance:none;display:block;margin:14px 0;border:0;border-radius:99px;overflow:hidden;background:#e8e9e2;accent-color:#88a777}.cost-progress::-webkit-progress-bar{background:#e8e9e2}.cost-progress::-webkit-progress-value{background:#88a777;border-radius:99px}.cost-progress::-moz-progress-bar{background:#88a777;border-radius:99px}.cost-progress.over{accent-color:#bc903a}.cost-progress.over::-webkit-progress-value{background:#bc903a}.cost-progress.over::-moz-progress-bar{background:#bc903a}
+
+/* BNR rail: fixed label/date, uninterrupted rate loop; no invented live tick or up/down signal. */
+.bnr-ticker{display:flex;gap:12px;align-items:center;margin:-10px 0 20px;padding:8px 12px;min-width:0;background:#e6ecdf;border:1px solid #d2dec9;border-radius:14px;color:#344733;font-size:12px;font-weight:700}
+.bnr-ticker-label{display:flex;align-items:center;gap:6px;white-space:nowrap;color:#334930;text-decoration:none;font-weight:850;letter-spacing:.04em}.bnr-ticker-label:hover{text-decoration:underline}.bnr-ticker-dot{width:8px;height:8px;background:#729961;border-radius:50%;box-shadow:0 0 0 3px #cfe0c7}
+.bnr-ticker-values{flex:1;display:flex;min-width:0;align-items:center;gap:10px}.bnr-ticker-date{flex:none;font-size:11px;color:#4f6350;white-space:nowrap}
+.bnr-ticker-viewport{flex:1;min-width:0;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 12px,#000 calc(100% - 12px),transparent)}
+.bnr-ticker-track{width:max-content;min-width:200%;display:flex;animation:bnr-roll 25s linear infinite;will-change:transform}
+.bnr-ticker-group{display:flex;flex:1 0 auto;justify-content:space-around;gap:30px;padding-inline:16px;white-space:nowrap}
+.bnr-ticker-rate{display:inline-flex;align-items:baseline;gap:9px;font-variant-numeric:tabular-nums}.bnr-ticker-rate span{font-size:11px;letter-spacing:.06em;color:#51674d}.bnr-ticker-rate b{font-size:15px;color:#273b29;font-weight:850}.bnr-ticker-rate i{font-size:8px;color:#739365;font-style:normal}
+.bnr-ticker-pause{flex:none;border:1px solid #c1d2b9;border-radius:9px;background:#f5f7f0;color:#385234;font-weight:850;font-size:15px;width:32px;height:32px;cursor:pointer}
+@keyframes bnr-roll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+.bnr-ticker-viewport:hover .bnr-ticker-track,.bnr-ticker-viewport:focus .bnr-ticker-track{animation-play-state:paused}
+.bnr-ticker.is-paused .bnr-ticker-viewport{overflow-x:auto;mask-image:none}.bnr-ticker.is-paused .bnr-ticker-track{animation:none;min-width:100%;will-change:auto}.bnr-ticker.is-paused .bnr-ticker-copy{display:none}
+.bnr-ticker-empty{font-weight:650;font-size:12px;color:#566451;flex:1}
+@media(max-width:600px){.bnr-ticker{margin:-6px 0 16px;gap:9px;padding:7px 9px}.bnr-ticker-values{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:3px 6px}.bnr-ticker-date{grid-column:1/-1;font-size:10px}.bnr-ticker-pause{width:29px;height:27px;font-size:12px}.bnr-ticker-group{gap:22px;padding-inline:10px}.bnr-ticker-rate b{font-size:14px}}
+@media(prefers-reduced-motion:reduce){.bnr-ticker-track{animation:none;min-width:100%;will-change:auto}.bnr-ticker-copy,.bnr-ticker-pause{display:none}.bnr-ticker-viewport{overflow-x:auto;mask-image:none}}
+
+/* Fiscal briefing & funding discovery */
+.intel-header{padding:clamp(20px,4vw,36px);background:linear-gradient(135deg,#e0ebd7,#f6f4ec);border:1px solid #d9e1d0;border-radius:24px;margin:0 0 20px;overflow-wrap:anywhere}
+.intel-header h1{font-size:clamp(27px,4vw,42px);line-height:1.16;margin:8px 0}
+.intel-header p{max-width:720px;line-height:1.65;margin:8px 0 18px}
+.intel-source-row{display:flex;gap:9px;flex-wrap:wrap;margin:0 0 16px}
+.intel-source{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:10px 12px;border-radius:14px;background:var(--surface,#fff);border:1px solid #dfe5d9;font-size:13px}
+.intel-filter{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.intel-filter label{font-weight:700;font-size:13px}
+.intel-filter select,.intel-filter input{min-width:0;max-width:100%;flex:1 1 160px}
+.intel-entry{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;border-top:1px solid #e2e5df;padding:20px;min-width:0}
+.intel-entry>div{min-width:0;overflow-wrap:anywhere}
+.intel-entry h3{font-size:17px;margin:6px 0 8px;line-height:1.5}
+.intel-entry p{margin:.3rem 0 .8rem;font-size:14px;color:#565d53}
+.intel-unread{border-left:4px solid #86a56e;background:#f5f8f0}
+.intel-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+.intel-actions a,.intel-directory a{color:#365b32;font-weight:750;text-decoration:underline}
+.intel-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;padding:16px}
+.intel-directory article{padding:17px;background:#f7f8f4;border:1px solid #e0e5dc;border-radius:16px;overflow-wrap:anywhere}
+.intel-directory h3{margin:0 0 8px;font-size:16px}
+.intel-directory p{font-size:13px;line-height:1.55;margin:0 0 10px}
+.intel-news-shortcut{display:flex;align-items:center;gap:7px;color:#324532;background:#ebf1e5;border:1px solid #d5e0ce;padding:8px 12px;border-radius:999px;font-size:12px;font-weight:750;white-space:nowrap;cursor:pointer}
+.intel-news-shortcut svg{width:14px;height:14px}
+@media(max-width:600px){.intel-entry{padding:15px;flex-wrap:wrap}.intel-filter{display:grid;grid-template-columns:minmax(0,1fr)}.intel-news-shortcut{padding:7px 9px}.intel-news-shortcut span.intel-news-label{display:none}}
+/* Keep form controls consistent with the rest of the cabinet. */
+.intel-filter input,.intel-filter select,#grant-reviews-screen input:not([type=checkbox]):not([type=hidden]),#grant-reviews-screen select{border:1px solid #d6dfd0;background:#fffdf8;color:#282e2a;border-radius:12px;padding:12px 13px;font:inherit;min-height:44px;width:100%;outline-offset:3px;box-sizing:border-box}
+#grant-reviews-screen label:not(.flex){display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;min-width:0}
+#grant-reviews-screen form{display:grid;gap:13px}
+#grant-reviews-screen .work-toolbar{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px;align-items:end}
+#grant-reviews-screen fieldset{border:1px solid #e1e6db;border-radius:15px;padding:14px;min-width:0}
+#grant-reviews-screen legend{font-size:13px;font-weight:780;padding:0 6px;color:#445643;max-width:100%;overflow-wrap:anywhere}
+#grant-reviews-screen summary{cursor:pointer;line-height:1.55;overflow-wrap:anywhere}
+#grant-reviews-screen details.panel{margin:12px 0;padding:14px}
+#grant-reviews-screen .section{min-width:0}
+#grant-reviews-screen form>.btn{justify-self:start}
+#grant-reviews-screen form .flex.mini{align-items:flex-start}
+#grant-reviews-screen form .flex.mini input{margin-top:4px;flex:none}
+@media(max-width:600px){#grant-reviews-screen .section{padding:14px}#grant-reviews-screen details .section{padding:10px 0}#grant-reviews-screen fieldset{padding:10px}}
