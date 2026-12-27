@@ -1,0 +1,15 @@
+export function dashboardSummary(docs,clients){
+ const counts={review:0,approved:0,exported:0,rejected:0};let ready=0;
+ for(const doc of docs){if(Object.hasOwn(counts,doc.status))counts[doc.status]++;
+  if(doc.status==='approved'&&doc.kind==='invoice'&&String(doc.data?.currency||'').toUpperCase()==='RON')ready++;
+ }
+ const total=docs.length;
+ return {...counts,ready,total,clients:clients.length,completed:counts.approved+counts.exported,completion:total?Math.round((counts.approved+counts.exported)/total*100):0,capped:total>=300};
+}
+export function workflowNext(s){
+ if(!s.clients)return {action:'client-add',label:'Adaugă primul client',description:'Caută firma după CUI, salveaz-o și trimite-i invitația.'};
+ if(s.review)return {action:'filter:review',label:'Verifică documentele primite',description:'Deschide documentele în așteptare și confirmă datele extrase.'};
+ if(s.ready)return {action:'nav:exports',label:'Pregătește exportul SAGA',description:'Alege clientul și generează XML pentru facturile RON aprobate.'};
+ if(s.rejected)return {action:'filter:rejected',label:'Urmărește corecturile',description:'Verifică documentele pentru care ai solicitat corecturi.'};
+ return {action:'upload',label:'Colectează documente',description:'Încarcă documente sau invită clienții să le trimită direct.'};
+}
