@@ -58,3 +58,9 @@ test('real XLSX multi-sheet parser retains text whitespace, sparse row lineage, 
  await assert.rejects(()=>parseMigrationBatch([{name:'external.xlsx',bytes:workbook(clients,invoices,{'xl/externalLinks/externalLink1.xml':'<externalLink/>'})}],'utf-8',{readXlsx}));
  await assert.rejects(()=>parseMigrationBatch([{name:'sparse.xlsx',bytes:workbook(clients.replace('r="A3"','r="XFD1048576"'),invoices)}],'utf-8',{readXlsx}));
 });
+
+test('short two-column CSV with trailing newline parses, ambiguous delimiters do not',async()=>{
+ const r=await parseMigrationBatch([f('necunoscut.csv','cod;descriere\nX01;Valoare\n'),f('sume.csv','cod;valoare\nX01;25,50\n')]);
+ assert.equal(r.stats.rows,2);assert.equal(r.tables[0].rows[0].cells[1].value,'Valoare');assert.equal(r.tables[1].rows[0].cells[1].value,'25,50');
+ await assert.rejects(()=>parseMigrationBatch([f('ambiguu.csv','a;b,c\n1;2,3')]),/ambiguu/);
+});
