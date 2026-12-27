@@ -1,3 +1,4 @@
+import {handleRequestTriage} from './request-triage.js';
 import {handleClientChecklist} from './client-checklist.js';
 import {handleZEvidence} from './z-evidence.js';
 import {handleAuditView} from './audit-view.js';
@@ -157,6 +158,7 @@ async function route(req,env){
  }
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
+ const triage=await handleRequestTriage(req,env,u,helpers);if(triage)return triage;
  const clientChecklist=await handleClientChecklist(req,env,u,helpers);if(clientChecklist)return clientChecklist;
  const zEvidence=await handleZEvidence(req,env,u,helpers);if(zEvidence)return zEvidence;
  const management=await handleManagementReport(req,env,u,{...helpers,audit});if(management)return management;
