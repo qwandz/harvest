@@ -1,0 +1,14 @@
+import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';
+import {summarizeAging,ageBucket} from '../src/partner-aging.js';import {agingHTML,agingCSV} from '../src/partner-aging-ui.js';
+const today='2026-12-27',sha=s=>createHash('sha256').update(s).digest('hex');
+function row(id,extra={},doc={}){const data=JSON.stringify({number:id,date:'2026-01-01',due:'2026-12-01',seller:{name:'Fictiv',country:'RO',cui:'12345678'},buyer:{name:'<Demo>',country:'RO',cui:'23456789'},currency:'RON',total:'100.25',...doc});return {id,data,status:'approved',revision:1,direction:'incoming',basis:'total',amount_cents:10025,currency:'RON',source_hash:sha(data),due_date:'2026-12-01',paid_cents:25,...extra}}
+test('Calendar boundaries are civil dates in days, not time-zone or hour guesses',()=>{for(const [d,b] of [['2026-12-28','current'],['2026-12-27','current'],['2026-12-26','1-30'],['2026-11-27','1-30'],['2026-11-26','31-60'],['2026-10-28','31-60'],['2026-10-27','61-90'],['2026-09-28','61-90'],['2026-09-27','91+']])assert.equal(ageBucket(d,today),b,d);assert.equal(ageBucket('2026-02-30',today),null)});
+test('Only exact evidence; no cross-source or cross-currency netting; clear reconciliation and credit exclusions',async()=>{
+ const bank=row('bank',{revision:null,alloc_count:1,bank_cents:4000,bank_invoice_cents:10025,bank_basis:'total',bank_direction:'incoming'});bank.bank_hash=sha(bank.data);
+ const result=await summarizeAging([row('manual'),row('eur',{currency:'EUR'},{currency:'EUR'}),bank,row('overlap',{alloc_count:1}),row('legacy',{legacy_count:1}),row('stale',{source_hash:'wrong'}),row('credit',{}, {creditNote:true}),row('untracked',{revision:null}),row('due',{due_date:null}),row('duplicate',{}, {number:'dup'}),row('duplicate2',{}, {number:'DUP'}),row('future',{}, {date:'2026-12-28'}),row('mismatch',{direction:'outgoing'}),row('zero',{paid_cents:10025})],'12345678',today);
+ assert.equal(result.totals.length,3);assert.equal(result.totals.find(t=>t.source==='manual'&&t.currency==='RON').remaining_cents,10000);assert.equal(result.totals.find(t=>t.source==='manual'&&t.currency==='RON').open,1);
+ assert.equal(result.totals.find(t=>t.source==='bank').remaining_cents,6025);assert.equal(result.totals.find(t=>t.currency==='EUR').remaining_cents,10000);
+ assert.deepEqual(result.excluded.map(x=>x.reason),['overlap','legacy','source','credit','untracked','due','duplicate','duplicate','date','stale']);
+ const g=result.groups[0],html=agingHTML([{id:'aa',name:'Fictiv'}],{client:'aa',data:{...result,client:{name:'Fictiv'},today},selected:g.key,query:'',page:0,showExcluded:true});assert.match(html,/&lt;Demo&gt;/);assert.doesNotMatch(html,/<Demo>/);assert.match(html,/Ciornă privată/);assert.match(html,/Alocări bancare/);
+ const csv=agingCSV({...g,names:['=HYPERLINK("x")']},today);assert.match(csv,/'=HYPERLINK/);assert.match(csv,/unități minore/);
+});
