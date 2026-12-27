@@ -1,3 +1,5 @@
+import {extractZFields,zIdentity} from './paperwork.js';
+import {validDueDate} from './workflow.js';
 import { XMLParser, XMLValidator } from 'fast-xml-parser';
 import { unzipSync, strFromU8 } from 'fflate';
 const parser=new XMLParser({removeNSPrefix:true,ignoreAttributes:false,parseTagValue:false,trimValues:true,processEntities:true});
@@ -23,11 +25,12 @@ export function decodeInvoiceZip(bytes){
  throw Error('Arhiva nu conține o factură UBL acceptată.');
 }
 export function blankDocument(kind,client){
- return {number:'',date:'',due:'',currency:'RON',seller:{name:'',cui:''},buyer:{name:client?.name||'',cui:client?.cui||''},net:null,vat:null,total:null,payable:null,lines:[],reverse:null,cashVAT:null,cash:null,card:null,other:null,flags:[],extraction:'manual',kind};
+ return {number:'',date:'',due:'',currency:'RON',seller:{name:'',cui:''},buyer:{name:client?.name||'',cui:client?.cui||''},net:null,vat:null,total:null,payable:null,lines:[],reverse:null,cashVAT:null,cash:null,card:null,other:null,device:'',zMode:'standard',km:null,passengerKm:null,trips:null,zWarning:'',flags:[],extraction:'manual',kind};
 }
 // OCR never manufactures financial values. Extract only labelled values; leave ambiguous fields blank.
 export function extractText(text,kind,client){
  const d=blankDocument(kind,client),t=String(text??'');
+ if(kind==='z')return {...d,...extractZFields(t),extraction:'ocr'};
  const get=(re)=>t.match(re)?.[1]?.trim()??'';
  const amount=(re)=>{let v=get(re);if(!v)return null;v=v.replace(/\s/g,'');if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');return money(v)};
  const m=t.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})\b/);if(m)d.date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
@@ -56,12 +59,23 @@ export function validateInvoice(d,client){
  return issues;
 }
 export function validateZ(d){
- const issues=[];if(!d.number||!/^\d{4}-\d{2}-\d{2}$/.test(d.date??''))issues.push('Număr raport Z și dată obligatorii.');
- if(![d.total,d.cash,d.card,d.other,d.net,d.vat].every(x=>typeof x==='number'&&Number.isFinite(x)&&x>=0))issues.push('Confirmați manual total, bază, TVA, numerar, card și alte încasări (zero dacă lipsesc).');
+ const issues=[];if(!String(d.number??'').trim()||!validDueDate(d.date))issues.push('Număr raport Z și dată validă obligatorii.');
+ if(d.zWarning==='multiple'||d.zWarning==='x')issues.push('Verificați dacă documentul este un singur raport Z fiscal; solicitați corectură dacă nu este.');
+ if(d.currency!=='RON')issues.push('Raportul necesită verificare în RON.');
+ const nonneg=x=>typeof x==='number'&&Number.isFinite(x)&&x>=0&&x<=1e9;
+ if(d.zMode==='taxi'){
+  if(!nonneg(d.total))issues.push('Confirmați totalul încasat.');
+  for(const x of [d.net,d.vat,d.cash,d.card,d.other,d.km,d.passengerKm,d.trips])if(x!=null&&!nonneg(x))issues.push('Câmp numeric invalid.');
+  if(d.km!=null&&d.passengerKm!=null&&d.passengerKm>d.km)issues.push('Km cu călători depășesc km totali.');
+  if(d.trips!=null&&!Number.isInteger(d.trips))issues.push('Numărul curselor trebuie să fie întreg.');
+  if(d.net!=null&&d.vat!=null&&nonneg(d.total)&&Math.abs(d.total-d.net-d.vat)>.02)issues.push('Baza și TVA nu se reconciliază.');
+  if([d.cash,d.card,d.other].every(nonneg)&&nonneg(d.total)&&Math.abs(d.total-d.cash-d.card-d.other)>.02)issues.push('Mijloacele de plată nu se reconciliază.');
+ }else if(![d.total,d.cash,d.card,d.other,d.net,d.vat].every(nonneg))issues.push('Confirmați manual total, bază, TVA, numerar, card și alte încasări (zero dacă este confirmat).');
  else if(Math.abs(d.total-d.cash-d.card-d.other)>.02||Math.abs(d.total-d.net-d.vat)>.02)issues.push('Totalul raportului nu se reconciliază.');
+ if(d.device&&!zIdentity(d))issues.push('Verificați seria fiscală și numărul numeric Z.');
  return issues;
 }
-export const duplicateKey=d=>[cui(d.seller?.cui),d.number?.trim().toUpperCase(),d.date].every(Boolean)?[cui(d.seller.cui),d.number.trim().toUpperCase(),d.date].join('|'):null;
+export const duplicateKey=d=>d.kind==='z'?zIdentity(d):[cui(d.seller?.cui),d.number?.trim().toUpperCase(),d.date].every(Boolean)?[cui(d.seller.cui),d.number.trim().toUpperCase(),d.date].join('|'):null;
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&apos;');
 const tag=(t,v)=>'<'+t+'>'+esc(v)+'</'+t+'>';
 const date=x=>x?.split('-').reverse().join('.')??'';
@@ -78,7 +92,7 @@ export function sagaXML(docs,client){
 
 export function zSummaryCSV(docs){
  const safe=v=>{let s=String(v??'');if(/^[=+@-]|^[\t\r]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';};
- const cols=['Client','CUI','Data','Nr raport Z','Baza RON','TVA RON','Total RON','Numerar RON','Card RON','Alte incasari RON','Observatii'];
- const rows=docs.map(x=>[x.client_name,x.client_cui,x.data.date,x.data.number,x.data.net,x.data.vat,x.data.total,x.data.cash,x.data.card,x.data.other,x.note].map(safe).join(';'));
+ const cols=['Client','CUI','Data','Nr raport Z','Serie fiscală','Tip Z','Curse','Km total','Km cu călători','Baza RON','TVA RON','Total RON','Numerar RON','Card RON','Alte incasari RON','Observatii'];
+ const rows=docs.map(x=>[x.client_name,x.client_cui,x.data.date,x.data.number,x.data.device,x.data.zMode,x.data.trips,x.data.km,x.data.passengerKm,x.data.net,x.data.vat,x.data.total,x.data.cash,x.data.card,x.data.other,x.note].map(safe).join(';'));
  return '\ufeff'+cols.map(safe).join(';')+'\r\n'+rows.join('\r\n');
 }

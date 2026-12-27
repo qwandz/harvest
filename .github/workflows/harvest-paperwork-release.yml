@@ -1,0 +1,38 @@
+name: Harvest monthly paperwork release
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/harvest-paperwork-release.yml']
+permissions:
+  contents: read
+concurrency:
+  group: harvest-cloudflare
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && github.event.head_commit.message == 'Add photo first monthly paperwork and taxi Z review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Configurează resursele UE, publică și verifică
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HARVEST_BOOTSTRAP_SECRET: ${{ secrets.HARVEST_BOOTSTRAP_SECRET }}
+          CI: 'true'
+        run: node scripts/cloudflare.mjs
+      - name: Verify private paperwork routes
+        run: |
+          for path in 'paperwork?period=2026-12' 'paperwork/documents?period=2026-12&client=synthetic'; do
+            status="$(curl -sS -o /dev/null -w '%{http_code}' "https://harvest.harvestconta.workers.dev/api/$path")"
+            test "$status" = 401
+            echo "Paperwork endpoint: unauthenticated request rejected (HTTP 401)"
+          done
