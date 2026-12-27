@@ -9,6 +9,15 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'cost.centre_created':{label:'Centru de cost creat',category:'documents'},
+ 'cost.budget_created':{label:'Buget lunar creat',category:'documents'},
+ 'cost.budget_updated':{label:'Buget lunar modificat',category:'documents'},
+ 'cost.expense_added':{label:'Cheltuială internă adăugată',category:'documents'},
+ 'cost.corrected':{label:'Cheltuială internă corectată',category:'documents'},
+ 'stock.product_created':{label:'Articol de stoc creat',category:'documents'},
+ 'stock.location_created':{label:'Gestiune de lucru creată',category:'documents'},
+ 'stock.move_added':{label:'Mișcare de stoc adăugată',category:'documents'},
+ 'stock.corrected':{label:'Mișcare de stoc corectată',category:'documents'},
  'cashbook.opened':{label:'Jurnal de numerar deschis',category:'bank'},
  'cashbook.opening_updated':{label:'Sold inițial declarat modificat',category:'bank'},
  'cashbook.entry_added':{label:'Operațiune de numerar adăugată',category:'bank'},

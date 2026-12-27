@@ -28,7 +28,7 @@ test('one dashboard focus uses saved overdue tasks, invalid documents and action
  focus=dashboardFocus(dashboardSummary([],client),[],[],day);assert.equal(focus.next.action,'upload');
 });
 test('navigation groups retain every existing accountant module and modal action without duplicates',()=>{
- const leaf=['home','harvest-ai','work','documents','clients','hub','bank','cashbook','tracker','counterparties','management','z-evidence','commercial','work-accounts','journal-drafts','archive','connections','connectors','anaf','exports','audit'];
+ const leaf=['home','harvest-ai','work','documents','clients','hub','bank','cashbook','tracker','counterparties','management','z-evidence','commercial','cost-centres','stock-work','work-accounts','journal-drafts','archive','connections','connectors','anaf','exports','audit'];
  const routes=DASHBOARD_NAV.map(x=>x[0]);assert.equal(WORKSPACE_SECTIONS.length,5);assert.equal(new Set(routes).size,routes.length);
  for(const r of leaf){assert.ok(routes.includes(r),r);if(r!=='home')assert.ok(workspaceSection(r),r);}
  for(const r of ['reminders-open','onboarding-open','team-manager','account-security'])assert.ok(WORKSPACE_SECTIONS.some(g=>g.items.some(([id])=>routeAction(id)===r)));
