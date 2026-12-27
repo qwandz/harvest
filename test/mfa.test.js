@@ -50,6 +50,11 @@ test('opt-in MFA guards sign-in, revokes old sessions, encrypts seed, rejects re
  assert.equal(regenerated.recovery_codes.length,8);
  await call('/me','GET',null,changed.cookie,401);
  await call('/login','POST',{username:'testowner',password:newPassword,mfa_code:enabled.recovery_codes[3]},'',401);
+ const uid=db.prepare("SELECT id FROM users WHERE username='testowner'").get().id;
+ const rateKey=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('mfa-factor-user|'+uid))).toString('hex');
+ db.prepare('UPDATE login_attempts SET count=20 WHERE key=?').run(rateKey);
+ await call('/mfa/disable','POST',{password:newPassword,confirm:true,code:regenerated.recovery_codes[0]},regenerated.cookie,429);
+ db.prepare('DELETE FROM login_attempts WHERE key=?').run(rateKey);
  const off=await call('/mfa/disable','POST',{password:newPassword,confirm:true,code:regenerated.recovery_codes[0]},regenerated.cookie);
  assert.equal(off.enabled,false);assert.equal(db.prepare('SELECT count(*) n FROM mfa_recovery').get().n,0);
  assert.equal((await call('/mfa/status','GET',null,off.cookie)).enabled,false);
