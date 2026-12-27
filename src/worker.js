@@ -1,3 +1,4 @@
+import {handleJournalDrafts} from './journal-drafts.js';
 import {handleWorkAccounts} from './work-accounts.js';
 import {handleCommercialRecipients} from './commercial-recipients.js';
 import {handleCommercialCatalog} from './commercial-catalog.js';
@@ -162,6 +163,7 @@ async function route(req,env){
  }
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
+ const journalDrafts=await handleJournalDrafts(req,env,u,helpers);if(journalDrafts)return journalDrafts;
  const workAccounts=await handleWorkAccounts(req,env,u,helpers);if(workAccounts)return workAccounts;
  const recipients=await handleCommercialRecipients(req,env,u,helpers);if(recipients)return recipients;
  const catalog=await handleCommercialCatalog(req,env,u,helpers);if(catalog)return catalog;

@@ -1,0 +1,67 @@
+import {readBoundedJSON} from './request-limits.js';
+import {decimalBani} from './commercial-drafts.js';
+import {validDueDate} from './workflow.js';
+export const JOURNAL_LIMITS={drafts:50,lines:20};
+const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
+const clean=x=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=180&&!/[\u0000-\u001f\u007f]/.test(x)?x.trim():null;
+export function journalInput(b){
+ if(!b||typeof b!=='object'||Array.isArray(b)||!Object.keys(b).every(k=>['client','revision','entry_date','description','lines','confirm'].includes(k))||b.confirm!==true)throw Error('Confirmă salvarea ciornei.');
+ const description=clean(b.description);if(!description||!validDueDate(b.entry_date)||!Array.isArray(b.lines)||b.lines.length<2||b.lines.length>JOURNAL_LIMITS.lines)throw Error('Completează data, descrierea și 2–20 poziții.');
+ let debit=0,credit=0;
+ const lines=b.lines.map(l=>{
+  if(!l||typeof l!=='object'||Array.isArray(l)||Object.keys(l).some(k=>!['account_id','account_revision','side','amount'].includes(k))||!uuid(l.account_id)||!uuid(l.account_revision)||!['debit','credit'].includes(l.side))throw Error('Alege un cont de lucru activ și tipul Debit / Credit.');
+  const amount=decimalBani(l.amount);if(amount<=0)throw Error('Fiecare sumă trebuie să fie strict pozitivă.');
+  if(l.side==='debit')debit+=amount;else credit+=amount;return {account_id:l.account_id,account_revision:l.account_revision,side:l.side,amount};
+ });
+ if(debit!==credit)throw Error('Totalul Debit trebuie să fie egal cu totalul Credit.');
+ return {entry_date:b.entry_date,description,lines,totals:{debit,credit}};
+}
+function projection(r){
+ const lines=JSON.parse(r.lines),totals={debit:0,credit:0};for(const l of lines)totals[l.side]+=l.amount;
+ return {id:r.id,client_id:r.client_id,entry_date:r.entry_date,description:r.description,lines,revision:r.revision,created_at:r.created_at,updated_at:r.updated_at,archived_at:r.archived_at,totals};
+}
+export async function handleJournalDrafts(req,env,u,h){
+ const url=new URL(req.url),base='/api/journal-drafts',p=url.pathname,m=req.method;
+ if(p!==base&&!p.startsWith(base+'/'))return null;h.accountant(u);
+ const match=p.match(/^\/api\/journal-drafts\/([a-f0-9-]{36})(\/archive)?$/),id=match?.[1],archive=!!match?.[2];
+ if(p!==base&&!id)throw h.err(404,'Ciornă inexistentă.');
+ const keys=[...url.searchParams.keys()];
+ if(p===base&&m==='GET'){
+ const client=url.searchParams.get('client');h.ok(keys.length===1&&keys[0]==='client'&&client,'Alege firma.');await h.checkClient(env,u,client);
+ return h.json({drafts:(await h.all(env,'SELECT * FROM journal_drafts WHERE workspace_id=? AND client_id=? ORDER BY entry_date DESC,id DESC LIMIT 50',u.workspace_id,client)).map(projection),limits:JOURNAL_LIMITS});
+ }
+ if(keys.length)throw h.err(400,'Parametri nevalizi.');
+ if(!((p===base&&m==='POST')||(id&&!archive&&m==='PATCH')||(id&&archive&&m==='POST')))throw h.err(405,'Metodă nepermisă.');
+ const b=await readBoundedJSON(req,h.err,16_384),revision=h.uuid();
+ let row;if(id){row=await h.first(env,'SELECT * FROM journal_drafts WHERE id=? AND workspace_id=?',id,u.workspace_id);if(!row)throw h.err(404,'Ciornă inexistentă.');if(row.archived_at||b?.revision!==row.revision)throw h.err(409,'Ciorna a fost modificată sau arhivată. Reîncarcă lista.');}
+ const audit=(action,target)=>h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,action,target);
+ try{
+ if(archive){
+ h.ok(b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).every(k=>['revision','confirm'].includes(k))&&b.confirm===true,'Confirmă arhivarea.');
+ await env.DB.batch([h.sql(env,'UPDATE journal_drafts SET archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,revision=? WHERE id=? AND workspace_id=? AND revision=? AND archived_at IS NULL',revision,id,u.workspace_id,row.revision),audit('journal_draft.archived',id)]);
+ }else{
+ let input;try{input=journalInput(b)}catch(e){throw h.err(400,e.message)}
+ h.ok(id?!Object.hasOwn(b,'client'):typeof b.client==='string'&&!Object.hasOwn(b,'revision'),'Alege firma; firma unei ciorne nu se poate schimba.');
+ const client=id?row.client_id:(await h.checkClient(env,u,b.client)).id;
+ // Read only active accounts of the selected firm, and verify the
+ // exact same revisions, codes and names again atomically via D1 triggers.
+ const accounts=await h.all(env,'SELECT id,code,name,revision FROM work_accounts WHERE workspace_id=? AND client_id=? AND archived_at IS NULL LIMIT 200',u.workspace_id,client),byId=new Map(accounts.map(a=>[a.id,a]));
+ const lines=input.lines.map(l=>{const a=byId.get(l.account_id);if(!a||a.revision!==l.account_revision)throw h.err(409,'Un cont de lucru este indisponibil sau a fost modificat. Reîncarcă lista și verifică din nou ciorna.');return {...l,code:a.code,name:a.name};});
+ const values=[input.entry_date,input.description,JSON.stringify(lines),revision];
+ if(id){
+ await env.DB.batch([h.sql(env,'UPDATE journal_drafts SET entry_date=?,description=?,lines=?,revision=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND archived_at IS NULL',...values,id,u.workspace_id,row.revision),audit('journal_draft.updated',id)]);
+ }else{
+ const newId=h.uuid();
+ await env.DB.batch([h.sql(env,'INSERT INTO journal_drafts(id,workspace_id,client_id,created_by,entry_date,description,lines,revision) VALUES(?,?,?,?,?,?,?,?)',newId,u.workspace_id,client,u.id,...values),audit('journal_draft.created',newId)]);
+ return h.json({draft:projection(await h.first(env,'SELECT * FROM journal_drafts WHERE id=? AND workspace_id=?',newId,u.workspace_id))},201);
+ }
+ }
+ }catch(e){
+ const msg=String(e.message);if(msg.includes('journal_draft_limit'))throw h.err(409,'Maximum 50 de ciorne per firmă, inclusiv arhivate.');
+ if(msg.includes('journal_account_stale'))throw h.err(409,'Un cont de lucru a fost modificat între timp. Reîncarcă lista și verifică ciorna.');
+ if(msg.includes('journal_balance_invalid'))throw h.err(400,'Pozițiile nu sunt echilibrate sau sunt invalide.');throw e;
+ }
+ const current=await h.first(env,'SELECT * FROM journal_drafts WHERE id=? AND workspace_id=?',id,u.workspace_id);
+ if(current?.revision!==revision)throw h.err(409,'Ciorna a fost modificată între timp. Reîncarcă lista.');
+ return h.json({draft:projection(current)});
+}

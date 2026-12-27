@@ -1,0 +1,19 @@
+CREATE TABLE journal_drafts (
+ id TEXT PRIMARY KEY, workspace_id TEXT NOT NULL REFERENCES workspaces(id), client_id TEXT NOT NULL REFERENCES clients(id),
+ created_by TEXT NOT NULL REFERENCES users(id), entry_date TEXT NOT NULL, description TEXT NOT NULL,
+ lines TEXT NOT NULL CHECK(json_valid(lines) AND json_type(lines)='array' AND json_array_length(lines) BETWEEN 2 AND 20),
+ revision TEXT NOT NULL, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, archived_at TEXT
+);
+CREATE INDEX journal_drafts_scope ON journal_drafts(workspace_id,client_id,entry_date DESC,id DESC);
+CREATE TRIGGER journal_drafts_cap BEFORE INSERT ON journal_drafts WHEN (SELECT count(*) FROM journal_drafts WHERE workspace_id=NEW.workspace_id AND client_id=NEW.client_id)>=50
+BEGIN SELECT RAISE(ABORT,'journal_draft_limit'); END;
+CREATE TRIGGER journal_drafts_scope BEFORE INSERT ON journal_drafts WHEN NOT EXISTS(SELECT 1 FROM clients WHERE id=NEW.client_id AND workspace_id=NEW.workspace_id)
+BEGIN SELECT RAISE(ABORT,'journal_draft_scope'); END;
+CREATE TRIGGER journal_drafts_immutable BEFORE UPDATE ON journal_drafts WHEN OLD.archived_at IS NOT NULL OR NEW.id<>OLD.id OR NEW.workspace_id<>OLD.workspace_id OR NEW.client_id<>OLD.client_id OR NEW.created_by<>OLD.created_by OR NEW.created_at<>OLD.created_at OR NEW.revision=OLD.revision
+BEGIN SELECT RAISE(ABORT,'journal_draft_immutable'); END;
+CREATE TRIGGER journal_drafts_insert_validate BEFORE INSERT ON journal_drafts BEGIN SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(NEW.lines) j WHERE json_type(j.value)<>'object' OR coalesce(json_type(j.value,'$.amount'),'')<>'integer' OR json_extract(j.value,'$.amount') NOT BETWEEN 1 AND 9999999999 OR coalesce(json_extract(j.value,'$.side'),'') NOT IN ('debit','credit')) OR (SELECT coalesce(sum(CASE json_extract(value,'$.side') WHEN 'debit' THEN json_extract(value,'$.amount') ELSE -json_extract(value,'$.amount') END),1) FROM json_each(NEW.lines))<>0 THEN RAISE(ABORT,'journal_balance_invalid') END;
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(NEW.lines) j WHERE NOT EXISTS(SELECT 1 FROM work_accounts a WHERE a.workspace_id=NEW.workspace_id AND a.client_id=NEW.client_id AND a.archived_at IS NULL AND a.id=json_extract(j.value,'$.account_id') AND a.revision=json_extract(j.value,'$.account_revision') AND a.code=json_extract(j.value,'$.code') COLLATE BINARY AND a.name=json_extract(j.value,'$.name'))) THEN RAISE(ABORT,'journal_account_stale') END; END;
+CREATE TRIGGER journal_drafts_update_validate BEFORE UPDATE ON journal_drafts WHEN NEW.archived_at IS NULL BEGIN SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(NEW.lines) j WHERE json_type(j.value)<>'object' OR coalesce(json_type(j.value,'$.amount'),'')<>'integer' OR json_extract(j.value,'$.amount') NOT BETWEEN 1 AND 9999999999 OR coalesce(json_extract(j.value,'$.side'),'') NOT IN ('debit','credit')) OR (SELECT coalesce(sum(CASE json_extract(value,'$.side') WHEN 'debit' THEN json_extract(value,'$.amount') ELSE -json_extract(value,'$.amount') END),1) FROM json_each(NEW.lines))<>0 THEN RAISE(ABORT,'journal_balance_invalid') END;
+ SELECT CASE WHEN EXISTS(SELECT 1 FROM json_each(NEW.lines) j WHERE NOT EXISTS(SELECT 1 FROM work_accounts a WHERE a.workspace_id=NEW.workspace_id AND a.client_id=NEW.client_id AND a.archived_at IS NULL AND a.id=json_extract(j.value,'$.account_id') AND a.revision=json_extract(j.value,'$.account_revision') AND a.code=json_extract(j.value,'$.code') COLLATE BINARY AND a.name=json_extract(j.value,'$.name'))) THEN RAISE(ABORT,'journal_account_stale') END; END;
+CREATE TRIGGER journal_drafts_archive_preserve BEFORE UPDATE ON journal_drafts WHEN NEW.archived_at IS NOT NULL AND (NEW.lines<>OLD.lines OR NEW.entry_date<>OLD.entry_date OR NEW.description<>OLD.description)
+BEGIN SELECT RAISE(ABORT,'journal_archive_preserve'); END;
