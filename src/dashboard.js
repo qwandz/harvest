@@ -13,3 +13,6 @@ export function workflowNext(s){
  if(s.rejected)return {action:'filter:rejected',label:'Urmărește corecturile',description:'Verifică documentele pentru care ai solicitat corecturi.'};
  return {action:'upload',label:'Colectează documente',description:'Încarcă documente sau invită clienții să le trimită direct.'};
 }
+
+// Romanian account names are entered as family name followed by given names.
+export function greetingName(fullName){const parts=String(fullName||'').trim().split(/\s+/).filter(Boolean);return parts[1]||parts[0]||'contabil';}
