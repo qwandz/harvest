@@ -1,3 +1,4 @@
+import {commercialPrint} from './commercial-print.js';
 import {readBoundedJSON} from './request-limits.js';
 export const COMMERCIAL_LIMITS={drafts:50,lines:20};
 const clean=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.trim().length<=n&&!/[\u0000-\u001f\u007f]/.test(x)?x.trim():null;
@@ -20,6 +21,7 @@ function projection(row){
 export async function handleCommercialDrafts(req,env,u,h){
  const url=new URL(req.url),base='/api/commercial-drafts',p=url.pathname,m=req.method;
  if(p!==base&&!p.startsWith(base+'/'))return null;h.accountant(u);
+ const printable=p.match(/^\/api\/commercial-drafts\/([a-f0-9-]{36})\/print$/);if(printable)return commercialPrint(req,env,u,h,printable[1]);
  const match=p.match(/^\/api\/commercial-drafts\/([a-f0-9-]{36})(\/archive)?$/),id=match?.[1],archive=!!match?.[2];
  if(p!==base&&!id)throw h.err(404,'Ciornă inexistentă.');
  const keys=[...url.searchParams.keys()];
