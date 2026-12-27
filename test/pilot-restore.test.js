@@ -52,7 +52,7 @@ test('synthetic paired database and exact-key original/export backup restores sc
  src.exec("INSERT INTO team_invite_grants(invitation_id,client_id) VALUES('team-invite','c');");
  const objects=new Map();
  const doc=(id,w,c,u,kind,status,data,correction=null)=>{
-  const key=w+'/'+c+'/originals/'+id+'.pdf',bytes=Buffer.from('%PDF-1.4 synthetic '+id+' only');objects.set(key,bytes);
+  const key=w+'/'+c+'/'+id,bytes=Buffer.from('%PDF-1.4 synthetic '+id+' only');objects.set(key,bytes);
   src.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,data,status,intake_period,client_correction) VALUES(?,?,?,?,'upload',?,?,'application/pdf',?,?,?,?,'2026-12',?)").run(id,w,c,u,kind,id+'.pdf',key,sha(bytes),JSON.stringify(data),status,correction);
  };
  doc('d','w','c','u','invoice','approved',{currency:'RON',total:10});
@@ -90,7 +90,7 @@ test('synthetic paired database and exact-key original/export backup restores sc
  // Restored Worker access is exercised only against synthetic cookie/session hashes and object model.
  const env={DB:adapter(restored),FILES:{get:async key=>{try{return {body:readFileSync(objectPath(restoredObjects,key))}}catch{return null}}}},origin='https://example.invalid';
  const get=async(path,token,status=200)=>{const response=await worker.fetch(new Request(origin+'/api'+path,{headers:{Origin:origin,...(token?{Cookie:'harvest_session='+token.repeat(64)}:{})}}),env);assert.equal(response.status,status,path);return response};
- assert.deepEqual(Buffer.from(await (await get('/documents/d/file','a')).arrayBuffer()),objects.get('w/c/originals/d.pdf'));
+ assert.deepEqual(Buffer.from(await (await get('/documents/d/file','a')).arrayBuffer()),objects.get('w/c/d'));
  assert.deepEqual(Buffer.from(await (await get('/exports/e','a')).arrayBuffer()),objects.get(exportKey));
  await get('/documents/aa3/file','a',404);await get('/documents/d/file','d',404);await get('/documents/aa2/file','b',404);await get('/documents/d/file','',401);
  await get('/staff/documents/d/file','c');await get('/staff/documents/aa2/file','c',404);await get('/documents/d/file','c',403);
