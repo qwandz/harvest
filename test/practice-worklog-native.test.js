@@ -11,8 +11,9 @@ test('native D1 private practice ledger: exact plans, work, history, caps and sc
  try{
   const db=await mf.getD1Database('DB'),env={DB:db,BOOTSTRAP_SECRET:'practice-synthetic-secret-12345678'},origin='http://127.0.0.1:8141',password='Synthetic-practice-password-42';
   for(const name of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())await db.batch(unstable_splitSqlQuery(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).map(s=>db.prepare(s)));
+  let requestNo=0;
   const call=async(path,{method='GET',body,cookie,code=200}={})=>{
-   const headers={Origin:origin,'CF-Connecting-IP':'192.0.2.75'};if(cookie)headers.Cookie=cookie;if(body!==undefined){headers['Content-Type']='application/json';body=JSON.stringify(body)}
+   const headers={Origin:origin,'CF-Connecting-IP':'192.0.2.'+(++requestNo)};if(cookie)headers.Cookie=cookie;if(body!==undefined){headers['Content-Type']='application/json';body=JSON.stringify(body)}
    const res=await worker.fetch(new Request(origin+'/api'+path,{method,headers,body}),env);
    if(code!==null)assert.equal(res.status,code,path+' '+(res.status===code?'':await res.clone().text()));return res;
   };
