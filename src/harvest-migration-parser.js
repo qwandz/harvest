@@ -144,13 +144,13 @@ export async function parseMigrationBatch(files,encoding='utf-8',dependencies={}
  const bytes=input.reduce((n,f)=>n+f.bytes.length,0);if(bytes>lim.bytes)fail('Selecția depășește 6 MB. Împarte exporturile în loturi mai mici.');
  const tables=[];let rows=0;
  for(let i=0;i<input.length;i++){
-  const f=input[i];let parsed;
+  const f=input[i];const digest=await crypto.subtle.digest('SHA-256',f.bytes),file_sha256=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');let parsed;
   if(f.format==='xlsx')parsed=await parseWorkbook(f.bytes,dependencies.readXlsx);
   else if(f.format==='json')parsed=parseJSON(f.bytes);
   else parsed=parseDelimited(f.bytes,f.name,f.format,encoding);
   for(let j=0;j<parsed.length;j++){
    const t=parsed[j];rows+=t.rows.length;if(tables.length>=lim.tables||rows>lim.rows)fail('Selecția depășește 20 de tabele sau 2.000 de înregistrări. Nu s-a păstrat un rezultat parțial.');
-   tables.push({...t,id:'f'+i+'-t'+j,file_index:i,file_name:f.name});
+   tables.push({...t,id:'f'+i+'-t'+j,file_index:i,file_name:f.name,file_sha256});
   }
  }
  return {tables,stats:{files:input.length,tables:tables.length,rows,bytes}};
