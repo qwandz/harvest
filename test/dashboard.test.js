@@ -14,3 +14,23 @@ test('empty cabinet prioritizes adding a client rather than fake data',()=>{
 test('Romanian greeting uses given name after family name',()=>{assert.equal(greetingName('Ionescu Andrei'),'Andrei');assert.equal(greetingName('  Ionescu   Ana Maria  '),'Ana');assert.equal(greetingName('Ioana'),'Ioana');assert.equal(greetingName(''),'contabil')});
 
 test('damaged rows are not counted as ready or completed',()=>{const s=dashboardSummary([{status:'approved',kind:'invoice',data_issue:'invalid_json',data:null},{status:'exported',data_issue:'invalid_json'},{status:'review'}],[{}]);assert.equal(s.invalid,2);assert.equal(s.completed,0);assert.equal(s.ready,0);assert.equal(workflowNext(s).action,'filter:invalid')});
+
+import {dashboardFocus} from '../src/dashboard.js';
+import {DASHBOARD_NAV,WORKSPACE_SECTIONS,workspaceSection,routeAction} from '../src/workspace-navigation.js';
+test('one dashboard focus uses saved overdue tasks, invalid documents and actionable next steps',()=>{
+ const day='2026-12-27',client=[{}],due=[{status:'open',due_date:'2026-12-26',kind:'invoice'},{status:'done',due_date:'2026-12-25'},{status:'submitted',due_date:'2026-12-27'}];
+ let focus=dashboardFocus(dashboardSummary([],[]),[],[],day);assert.equal(focus.next.action,'nav:harvest-ai');
+ focus=dashboardFocus(dashboardSummary([{status:'approved',data_issue:'bad'}],client),due,[],day);assert.equal(focus.next.action,'filter:invalid');
+ focus=dashboardFocus(dashboardSummary([{status:'review'}],client),due,[],day);assert.equal(focus.overdue,1);assert.equal(focus.next.action,'reminders-open:overdue');
+ focus=dashboardFocus(dashboardSummary([{status:'review'}],client),[],[],day);assert.equal(focus.next.action,'filter:review');
+ focus=dashboardFocus(dashboardSummary([],client),[],[{status:'submitted'}],day);assert.equal(focus.next.action,'nav:work');
+ focus=dashboardFocus(dashboardSummary([{status:'approved',kind:'invoice',data:{currency:'RON'}}],client),[],[],day);assert.equal(focus.next.action,'nav:exports');
+ focus=dashboardFocus(dashboardSummary([],client),[],[],day);assert.equal(focus.next.action,'upload');
+});
+test('navigation groups retain every existing accountant module and modal action without duplicates',()=>{
+ const leaf=['home','harvest-ai','work','documents','clients','hub','bank','tracker','counterparties','management','z-evidence','commercial','work-accounts','journal-drafts','archive','connections','connectors','anaf','exports','audit'];
+ const routes=DASHBOARD_NAV.map(x=>x[0]);assert.equal(WORKSPACE_SECTIONS.length,5);assert.equal(new Set(routes).size,routes.length);
+ for(const r of leaf){assert.ok(routes.includes(r),r);if(r!=='home')assert.ok(workspaceSection(r),r);}
+ for(const r of ['reminders-open','onboarding-open','team-manager','account-security'])assert.ok(WORKSPACE_SECTIONS.some(g=>g.items.some(([id])=>routeAction(id)===r)));
+ for(const g of WORKSPACE_SECTIONS){assert.equal(workspaceSection(g.id),g);assert.ok(routes.includes(g.id));}
+});
