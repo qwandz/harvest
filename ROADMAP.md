@@ -54,5 +54,5 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 - Liste private reutilizabile, maximum 10 active și 30 versiuni totale, cu maximum 12 elemente. Editarea creează o nouă versiune și arhivează precedenta atomic; elementele păstrate își conservă cheia și sarcinile existente rămân neschimbate. Aplicarea folosește previzualizarea și confirmarea lotului, inclusiv categoriile de cereri client opționale. Arhivarea blochează aplicarea fără a șterge date. Fără termene fiscale presupuse ori emailuri.
 - Următor: panou unificat de termene salvate, fără notificări externe; apoi rapoarte interne cu surse și limite explicite.
 
-### Calendar unificat de termene salvate (ramură de verificare)
+### Calendar unificat de termene salvate (verificat D1 și browser mobil/desktop)
 - Sarcini active și obligații comunicate de contabil, filtrare firmă/tip și interval, ordonare deterministă cu paginare de 25. Numere exacte pentru filtre, data Europe/Bucharest; clientul vede exclusiv propriile solicitări și obligații, colaboratorul nu are acces. Link la dosarul sursă și indicatori de termen. Fără notificări externe sau scadențe fiscale calculate; scadențele facturilor rămân în registrul de încasări și plăți până la verificarea eficientă a amprentei sursei.
