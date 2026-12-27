@@ -44,7 +44,8 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 - [ ] Ghid demonstrativ interactiv fără date reale, șabloane pentru onboarding și pregătirea primei luni.
 - [x] Închidere lunară : profiluri orientative Standard, Taxi/transport, PFA servicii, SRL general, selecție explicită de până la 20 firme și elemente interne/solicitări către clienți, termen manual opțional, previzualizare pe firmă, generare atomică idempotentă și audit. Sarcinile existente nu se redeschid și nu se modifică. Fără termene fiscale presupuse sau emailuri automate. Testat pe D1 local, mobil și desktop.
 - [ ] Șabloane personalizate per cabinet, memento-uri în aplicație, exporturi delimitate și urmărite.
-- [ ] Registru clienți/furnizori, asociere bancară parțială și tranzacții multiple; reconciliere manual validată, monede separate.
+- [x] Registru clienți/furnizori (ramură de verificare): din facturile aprobate/exportate ale unei firme, data emiterii, interval maximum 31 de zile și 500 documente, identități documentate, sume brute exacte per monedă, facturi ambigue și valori negative/lipsă/nesuportate excluse și semnalate. Linkuri la documente; nu pretinde solduri, cifră de afaceri, profit sau compensare note de credit. Lansare după verificare.
+- [ ] Asociere bancară parțială și tranzacții multiple; reconciliere manual validată, monede separate.
 - [ ] Conectori și importuri conform API oficial, mapare verificată, deduplicare și proveniență; nicio transmitere sau scriere automată.
 - [ ] Gestiune, jurnal, plan de conturi, balanță; apoi SAF-T/D406, salarizare, declarații, e-TVA și e-Transport doar cu specificații oficiale, teste și validarea contabilului.
 - [ ] Lansare: restaurare backup testată, retenție, GDPR, audit de izolare, monitorizare costuri, documentație și validare pe date autorizate înainte de abonamente.

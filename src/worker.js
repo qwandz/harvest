@@ -1,3 +1,4 @@
+import {handleCounterparty} from './counterparty-api.js';
 import {handleBulkWorkflow} from './workflow-bulk-api.js';
 import {handleClientImport} from './client-import-api.js';
 import {allowedStaffRoute,handleTeam,redeemTeam} from './team.js';
@@ -143,6 +144,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview')await reservePilot(env,u,{actions:1});
  }
+ const counterparties=await handleCounterparty(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(counterparties)return counterparties;
  if(p.startsWith('/api/invoice-tracker')||p==='/api/paperwork/archive'){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
   const response=await handleInvoiceTracker(req,env,u,helpers)||await handleMonthArchive(req,env,u,helpers);if(response)return response;
