@@ -9,7 +9,7 @@ export function allocationSource(row,data,clientCui){
  if(normalize(party?.cui)!==own||(party?.country&&String(party.country).toUpperCase()!=='RO'))return null;
  // Prefer the documented payable amount when present; an invalid payable
  // value must not silently fall back to gross. Positive exact cents only.
- if(data.creditNote===true||String(data.invoiceTypeCode??'')==='381'||invoiceCents(data.total)===null)return null;
+ if((data.creditNote===true||data.creditNote===1)||String(data.invoiceTypeCode??'')==='381'||invoiceCents(data.total)===null)return null;
  const basis=data.payable!==null&&data.payable!==undefined&&data.payable!==''?'payable':'total',invoice_cents=invoiceCents(data[basis]);
  if(invoice_cents===null)return null;
  return {direction,basis,invoice_cents};

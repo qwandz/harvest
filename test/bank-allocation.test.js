@@ -4,7 +4,7 @@ test('allocation source requires exact positive RON payable/gross, dates and doc
  const row={date:'2026-12-10',cents:-10000},d={date:'2026-12-01',currency:'RON',total:100,payable:70.25,seller:{cui:'87654321'},buyer:{cui:'RO12345678'}};
  assert.deepEqual(allocationSource(row,d,'12345678'),{direction:'outgoing',basis:'payable',invoice_cents:7025});
  assert.equal(allocationSource(row,{...d,payable:1.001},'12345678'),null);assert.equal(allocationSource(row,{...d,payable:-1},'12345678'),null);assert.equal(allocationSource(row,{...d,total:-10,payable:10},'12345678'),null);
- assert.equal(allocationSource(row,{...d,currency:'EUR'},'12345678'),null);
+ assert.equal(allocationSource(row,{...d,currency:'EUR'},'12345678'),null);assert.equal(allocationSource(row,{...d,creditNote:1},'12345678'),null);
  assert.equal(allocationSource({...row,cents:10000},d,'12345678'),null);
  assert.equal(allocationSource(row,{...d,date:'2026-12-11'},'12345678'),null);
  assert.equal(allocationSource(row,{...d,payable:null},'12345678').invoice_cents,10000);
