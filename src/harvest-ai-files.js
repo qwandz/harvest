@@ -56,6 +56,7 @@ export async function parseImporterFile(bytes,filename,encoding,dependencies={})
  const ext=filename.split('.').pop().toLowerCase();
  if(ext==='xlsx'){if(!dependencies.readXlsx)throw Error('Citirea foilor Excel nu este disponibilă.');return readXlsxClients(bytes,dependencies.readXlsx);}
  if(['db','sqlite','sqlite3'].includes(ext)){if(!dependencies.SQL)throw Error('Citirea SQLite nu este disponibilă.');return readSQLiteClients(bytes,dependencies.SQL);}
+ if(ext==='xls')throw Error('Fișier XLS vechi: deschide-l local în Excel sau LibreOffice Calc și salvează o copie XLSX sau CSV UTF-8. Nu schimba doar extensia și nu folosi un convertor online.');
  if(!['csv','tsv','txt','json'].includes(ext))throw Error('Format necunoscut. Exportă lista de clienți în CSV, TSV, JSON, XLSX sau SQLite. Nu încărca parole, backupuri proprietare sau scripturi SQL.');
  let text;try{text=new TextDecoder(ext==='json'?'utf-8':encoding==='windows-1250'?'windows-1250':'utf-8',{fatal:true}).decode(bytes)}catch{throw Error('Codificare invalidă. Încearcă UTF-8 sau Windows-1250.')}
  return ext==='json'?readJSONClients(text):readDelimitedClients(text,filename);

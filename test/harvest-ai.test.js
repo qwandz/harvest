@@ -2,7 +2,7 @@ import test from 'node:test';import assert from 'node:assert/strict';
 import {zipSync,strToU8} from 'fflate';
 import readXlsx from 'read-excel-file/universal-single-thread';
 import initSqlJs from 'sql.js';
-import {readDelimitedClients,readJSONClients,normalizeTable,suggestClientMapping,mappedClientRows,learningHints,headerFingerprint,validateMapping} from '../src/harvest-ai.js';
+import {readDelimitedClients,readJSONClients,normalizeTable,suggestClientMapping,mappedClientRows,learningHints,headerFingerprint,validateMapping,SAGA_SAMPLE_CSV} from '../src/harvest-ai.js';
 import {parseImporterFile,preflightSpreadsheet,readSQLiteClients} from '../src/harvest-ai-files.js';
 const enc=s=>new TextEncoder().encode(s);
 test('Harvest AI suggests Romanian/English headers, learns approved aliases, never guesses ambiguous sensitive fields',async()=>{
@@ -51,4 +51,12 @@ test('read-only SQLite source is recognized, ordinary tables extracted, views no
  const bytes=db.export(),before=bytes.slice();db.close();const tables=await readSQLiteClients(bytes,SQL);
  assert.equal(tables.length,1);assert.equal(tables[0].name,'clients');assert.deepEqual(tables[0].rows[0],['Synthetic SRL','12345678','example@example.invalid']);assert.deepEqual(bytes,before);
  await assert.rejects(()=>readSQLiteClients(enc('invalid'),SQL),/SQLite/);
+});
+
+test('fictional portfolio sample is valid and local XLS guidance is explicit',async()=>{
+ const [t]=await parseImporterFile(enc(SAGA_SAMPLE_CSV),'harvest-exemplu-fictiv.csv','utf-8');
+ const s=await suggestClientMapping(t);assert.deepEqual(s.mapping,{name:0,cui:1,email:null});
+ const rows=mappedClientRows(t,s.mapping,[],true);assert.equal(rows.length,2);assert(rows.every(r=>!r.errors.length));assert.equal(rows[0].name,'Firmă Test A SRL');assert.equal(rows[1].cui,'23456789');
+ assert(mappedClientRows(t,s.mapping,rows,true).every(r=>r.errors.some(e=>e.includes('existent'))));
+ await assert.rejects(()=>parseImporterFile(enc('old workbook'),'portfolio.xls','utf-8'),/Excel sau LibreOffice.*CSV UTF-8/);
 });

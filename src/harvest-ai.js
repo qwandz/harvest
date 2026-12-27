@@ -5,6 +5,8 @@ export const AI_IMPORT_LIMITS=Object.freeze({bytes:2_000_000,rows:500,columns:64
 export const AI_FIELDS=Object.freeze(['name','cui','email']);
 export const AI_FIELD_LABELS=Object.freeze({name:'Denumire firmă',cui:'CUI / CIF',email:'Email (opțional)'});
 export const AI_LEARN_LIMIT=120;
+// Synthetic placeholders for a local preview, not verified company identifiers.
+export const SAGA_SAMPLE_CSV='\uFEFFDenumire;Cod fiscal\r\nFirmă Test A SRL;12345678\r\nFirmă Test B PFA;RO23456789\r\n';
 export const normalizeAIHeader=v=>String(v??'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/([a-z0-9])([A-Z])/g,'$1 $2').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim().slice(0,160);
 const aliases={
  name:['denumire','denumire firma','denumire societate','denumire client','nume firma','nume client','nume','firma','societate','client','partener','company','company name','business name','customer','customer name','client name','legal name','name','raison sociale','companyname','numefirma','denumirefirma'],
