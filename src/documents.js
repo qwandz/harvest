@@ -1,30 +1,36 @@
 import {extractZFields,zIdentity} from './paperwork.js';
 import {validDueDate} from './workflow.js';
-import { XMLParser, XMLValidator } from 'fast-xml-parser';
-import { unzipSync, strFromU8 } from 'fflate';
-const parser=new XMLParser({removeNSPrefix:true,ignoreAttributes:false,parseTagValue:false,trimValues:true,processEntities:true});
+import { XMLParser } from 'fast-xml-parser';
+import {readInvoiceMembers} from './safe-invoice-zip.js';
+import {inspectInvoiceXML,XML_LIMITS} from './safe-invoice-xml.js';
+const parser=new XMLParser({removeNSPrefix:true,ignoreAttributes:false,parseTagValue:false,trimValues:true,maxNestedTags:XML_LIMITS.depth,processEntities:{enabled:true,maxEntitySize:16,maxExpansionDepth:1,maxTotalExpansions:XML_LIMITS.entities,maxExpandedLength:XML_LIMITS.bytes,maxEntityCount:1}});
 const asList=x=>Array.isArray(x)?x:x?[x]:[];
 const val=x=>String(typeof x==='object'&&x!==null?x['#text']??'':x??'');
 export const cui=x=>String(x??'').toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,'');
 export const money=x=>{if(x===''||x===null||x===undefined)return null;const n=Number(String(x).replace(/\s/g,'').replace(',','.'));return Number.isFinite(n)?n:null};
 const party=x=>{const p=x?.Party??{};return {name:val(p.PartyLegalEntity?.RegistrationName??p.PartyName?.Name),cui:val(p.PartyTaxScheme?.CompanyID??p.PartyLegalEntity?.CompanyID??p.PartyIdentification?.ID),address:val(p.PostalAddress?.StreetName),city:val(p.PostalAddress?.CityName),country:val(p.PostalAddress?.Country?.IdentificationCode),county:val(p.PostalAddress?.CountrySubentity)}};
-export function parseUBL(xml){
- if(typeof xml!=='string'||xml.length>5_000_000||/<!DOCTYPE|<!ENTITY/i.test(xml)||XMLValidator.validate(xml)!==true)throw Error('XML invalid sau nesuportat.');
+export function parseUBL(xml){return parseInspectedUBL(xml,inspectInvoiceXML(xml));}
+function parseInspectedUBL(xml,inspected){
+ if(!inspected.isInvoice)throw Error('Doar UBL Invoice este acceptat automat; verificați originalul manual.');
  const parsed=parser.parse(xml), inv=parsed.Invoice;
  if(!inv)throw Error('Doar UBL Invoice este acceptat automat. Notele de credit/CII necesită verificare manuală.');
  const seller=party(inv.AccountingSupplierParty),buyer=party(inv.AccountingCustomerParty);
- const sourceLines=asList(inv.InvoiceLine);if(sourceLines.length>200)throw Error('Factura depășește 200 linii; păstrați originalul pentru verificare manuală.');
+ const sourceLines=asList(inv.InvoiceLine);if(!sourceLines.length)throw Error('Factura nu conține linii UBL utilizabile.');if(sourceLines.length>200)throw Error('Factura depășește 200 linii; păstrați originalul pentru verificare manuală.');
  const lines=sourceLines.map(l=>({description:val(l.Item?.Name??l.Item?.Description),quantity:money(val(l.InvoicedQuantity)),unit:val(l.InvoicedQuantity?.['@_unitCode'])||'BUC',unitPrice:money(val(l.Price?.PriceAmount)),net:money(val(l.LineExtensionAmount)),vatRate:money(val(l.Item?.ClassifiedTaxCategory?.Percent)),vat:null,account:'',deduction:''}));
  // Derive a line VAT only as a review suggestion; document-level allowances/charges require accountant review.
  for(const l of lines)if(l.net!==null&&l.vatRate!==null)l.vat=Math.round(l.net*l.vatRate)/100;
  const tax=asList(inv.TaxTotal)[0];
- const result={number:val(inv.ID),date:val(inv.IssueDate),due:val(inv.DueDate),currency:val(inv.DocumentCurrencyCode)||'RON',seller,buyer,net:money(val(inv.LegalMonetaryTotal?.TaxExclusiveAmount)),vat:money(val(tax?.TaxAmount)),total:money(val(inv.LegalMonetaryTotal?.TaxInclusiveAmount)),payable:money(val(inv.LegalMonetaryTotal?.PayableAmount)),lines,reverse:null,cashVAT:null,flags:[...(inv.AllowanceCharge?['Ajustări la nivel de document: verificați liniile.']:[]),...((val(inv.InvoiceTypeCode)&&val(inv.InvoiceTypeCode)!=='380')?['Tip factură special: verificați manual.']:[])],extraction:'ubl'};
+ const result={number:val(inv.ID),date:val(inv.IssueDate),due:val(inv.DueDate),currency:val(inv.DocumentCurrencyCode),seller,buyer,net:money(val(inv.LegalMonetaryTotal?.TaxExclusiveAmount)),vat:money(val(tax?.TaxAmount)),total:money(val(inv.LegalMonetaryTotal?.TaxInclusiveAmount)),payable:money(val(inv.LegalMonetaryTotal?.PayableAmount)),lines,reverse:null,cashVAT:null,flags:[...(inv.AllowanceCharge?['Ajustări la nivel de document: verificați liniile.']:[]),...((val(inv.InvoiceTypeCode)&&val(inv.InvoiceTypeCode)!=='380')?['Tip factură special: verificați manual.']:[])],extraction:'ubl'};
+ if(!result.number||!validDueDate(result.date)||!result.seller.name||!result.seller.cui||!result.buyer.name||!result.buyer.cui||!/^[A-Z]{3}$/.test(result.currency)||[result.total,result.net,result.vat].some(x=>x==null))throw Error('Date esențiale UBL lipsă sau invalide; verificați originalul manual.');
  if(JSON.stringify(result).length>180000)throw Error('Datele facturii sunt prea mari; păstrați originalul pentru verificare manuală.');return result;
 }
-export function decodeInvoiceZip(bytes){
- let total=0,count=0;const files=unzipSync(bytes,{filter:f=>{if(!f.name.toLowerCase().endsWith('.xml')||f.originalSize>5_000_000||count>=5||total+f.originalSize>8_000_000)return false;count++;total+=f.originalSize;return true;}});
- for(const [name,content] of Object.entries(files)){try{return {name,text:strFromU8(content),data:parseUBL(strFromU8(content))}}catch{}}
- throw Error('Arhiva nu conține o factură UBL acceptată.');
+export async function decodeInvoiceZip(bytes){
+ const members=await readInvoiceMembers(bytes);let invoice=null,signatures=0;
+ // Every member has passed ZIP structural and CRC checks. Reject ambiguous
+ // or unexpected XML members instead of returning the first parseable invoice.
+ for(const member of members){const root=inspectInvoiceXML(member.text);if(root.isInvoice){if(invoice)throw Error('Arhiva conține mai multe facturi.');invoice={...member,root};}else if(root.isSignature){if(++signatures>1)throw Error('Arhiva conține mai multe semnături.');}else throw Error('Arhiva conține un XML nesuportat sau un mesaj de eroare.');}
+ if(!invoice)throw Error('Arhiva nu conține o factură UBL acceptată.');
+ return {name:invoice.name,text:invoice.text,data:parseInspectedUBL(invoice.text,invoice.root)};
 }
 export function blankDocument(kind,client){
  return {number:'',date:'',due:'',currency:'RON',seller:{name:'',cui:''},buyer:{name:client?.name||'',cui:client?.cui||''},net:null,vat:null,total:null,payable:null,lines:[],reverse:null,cashVAT:null,cash:null,card:null,other:null,device:'',zMode:'standard',km:null,passengerKm:null,trips:null,zWarning:'',flags:[],extraction:'manual',kind};
