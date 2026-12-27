@@ -1,3 +1,5 @@
+import {handleDeclarationRegister} from './declaration-register.js';
+import {handleAssetRegister} from './asset-register.js';
 import {handleSortedCabinet,handleSortedBridge} from './sorted-bridge.js';
 import {handleJournalDrafts} from './journal-drafts.js';
 import {handleWorkAccounts} from './work-accounts.js';
@@ -167,6 +169,8 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
+ const declarationRegister=await handleDeclarationRegister(req,env,u,helpers);if(declarationRegister)return declarationRegister;
+ const assetRegister=await handleAssetRegister(req,env,u,helpers);if(assetRegister)return assetRegister;
  const sortedCabinet=await handleSortedCabinet(req,env,u,helpers);if(sortedCabinet)return sortedCabinet;
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
