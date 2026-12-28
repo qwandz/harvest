@@ -1,0 +1,32 @@
+name: Harvest workspace presets release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/harvest-workspace-presets-release.yml'
+permissions:
+  contents: read
+concurrency:
+  group: harvest-cloudflare
+  cancel-in-progress: false
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main' && startsWith(github.event.head_commit.message, 'Add three reversible workspace presets for smarter onboarding')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Configurează resursele UE, publică și verifică
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          HARVEST_BOOTSTRAP_SECRET: ${{ secrets.HARVEST_BOOTSTRAP_SECRET }}
+          CI: 'true'
+        run: node scripts/cloudflare.mjs
