@@ -51,10 +51,17 @@ body{background:radial-gradient(ellipse at 100% 5%,#d8e5c1 0,transparent 45%),ra
 .bnr-ticker-label,.bnr-ticker-date,.bnr-ticker-rate span,.bnr-ticker-rate b,.bnr-ticker-rate i,.bnr-ticker-empty{color:#264d23}
 .bnr-ticker-dot{background:#32642e;box-shadow:0 0 0 3px #b1cc91}
 .bnr-ticker-pause{background:#fffdf6;border-color:#32642e;color:#264d23}
-.grant-empty-state{background:linear-gradient(135deg,#fffdf6,#e5f0d4);border-color:#a9bc90;padding:clamp(20px,4vw,32px);display:grid;gap:12px;max-width:850px}
-.grant-empty-state h2,.grant-empty-state p{margin:0}
+.grant-empty-state{background:linear-gradient(135deg,#fffdf6,#e5f0d4);border:1px solid #a9bc90;border-radius:20px;padding:clamp(18px,3.5vw,28px);display:grid;gap:10px;max-width:850px}
+.grant-empty-state h3,.grant-empty-state p{margin:0}
 .grant-empty-state p{color:#405147;max-width:65ch}
 .grant-empty-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .grant-empty-actions .btn{min-height:44px}
 @media(max-width:767px){.grant-empty-actions .btn{width:100%}}
 /* Only colors changed; existing reduced-motion rules remain authoritative. */
+.market-final{background:linear-gradient(120deg,#25382b,#416037)}
+.market-audience .market-primary,.market-final .market-primary{border-color:#bfd79c}
+.market-audience .market-primary:hover,.market-final .market-primary:hover{border-color:#bfd79c}
+.market-audience :focus-visible,.market-final :focus-visible,.sidebar :focus-visible,.clientbar :focus-visible{outline-color:#e4f2c7}
+
+.grant-prep-empty>details{margin-top:14px}
+.grant-empty-state .grant-portfolio-actions>.btn{min-height:44px}
