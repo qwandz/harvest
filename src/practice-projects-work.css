@@ -1,0 +1,8 @@
+/* Isolated private project worksheets. */
+.practice-projects-work .project-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.practice-projects-work .project-template-line,.practice-projects-work .project-instance{border:1px solid var(--line,#d9e2db);border-radius:12px;padding:12px;margin:10px 0;overflow-wrap:anywhere;min-width:0}
+.practice-projects-work .project-actions{display:flex;flex-wrap:wrap;gap:6px}
+.practice-projects-work .task-row{align-items:flex-start;flex-wrap:wrap}
+.practice-projects-work .task-main{min-width:0;overflow-wrap:anywhere;flex:1 1 240px}
+.practice-projects-work details{overflow-wrap:anywhere}
+@media(max-width:580px){.practice-projects-work .project-fields{grid-template-columns:minmax(0,1fr)}.practice-projects-work .project-actions{width:100%}.practice-projects-work .task-main{flex-basis:100%}}
