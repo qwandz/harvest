@@ -1,5 +1,7 @@
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
+import {handlePayrollInputs} from './payroll-inputs.js';
+import {handlePayrollEvidence} from './payroll-evidence.js';
 import {handleTeamResponsibilities} from './team-responsibilities.js';
 import {handleTeamCapacity} from './team-capacity.js';
 import {handleRecoveryIntegrity} from './recovery-integrity.js';
@@ -206,6 +208,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const payrollInputs=await handlePayrollInputs(req,env,u,helpers);if(payrollInputs)return payrollInputs;
+ const payrollEvidence=await handlePayrollEvidence(req,env,u,helpers);if(payrollEvidence)return payrollEvidence;
  const teamResponsibilities=await handleTeamResponsibilities(req,env,u,helpers);if(teamResponsibilities)return teamResponsibilities;
  const teamCapacity=await handleTeamCapacity(req,env,u,helpers);if(teamCapacity)return teamCapacity;
  const recoveryIntegrity=await handleRecoveryIntegrity(req,env,u,helpers);if(recoveryIntegrity)return recoveryIntegrity;

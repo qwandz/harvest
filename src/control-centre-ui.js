@@ -15,7 +15,7 @@ export const CONTROL_CATEGORIES=Object.freeze({
 });
 const order=Object.keys(CONTROL_CATEGORIES);
 const SOURCE_LABELS={task:'Sarcină',declaration:'Fișă declarație',obligation:'Obligație salvată'};
-const ACTIONS=new Set(['team-firm-responsibilities','team-task-responsibilities','recovery-integrity','saft-source','historical-ledger','quality','prepare','work','profiles','declarations','documents','messages','task','declaration','obligation','daily','monthly','queue','clients','upload','unassigned','anaf','import','focus-deadlines','z','bank','payroll']);
+const ACTIONS=new Set(['payroll-handoff','team-firm-responsibilities','team-task-responsibilities','recovery-integrity','saft-source','historical-ledger','quality','prepare','work','profiles','declarations','documents','messages','task','declaration','obligation','daily','monthly','queue','clients','upload','unassigned','anaf','import','focus-deadlines','z','bank','payroll']);
 const EVIDENCE=['docs_invalid','docs_rejected','decl_problem'];
 const WORK=['tasks_open','requests_waiting','requests_received','docs_review','decl_open','decl_receipt','deadline_today','deadline_week','unread_messages'];
 export function controlAttention(r){
@@ -103,7 +103,7 @@ function domains(r,p){
  return section('ANAF / e-Factura',labels([['Documente locale din sursă',nr(r.anaf_docs)],['Ultima stare',ana],['Moment salvat (UTC)',r.anaf_checked_at||'Nesalvat']])+note('O verificare salvată nu confirmă acceptarea sau completitudinea SPV.'),act('anaf','Deschide ANAF',r.id,p))+
  section('Rapoarte Z / AMEF',labels([['Documente Z observate',nr(r.z_docs)],['De verificat în evidență',nr(r.z_review)]])+note('Doar observații locale; nu confirmă transmiterea AMEF sau lipsa obligației.'),act('z','Deschide rapoartele Z',r.id,p))+
  section('Bancă',labels([['Acte bancare observate',nr(r.bank_docs)],['De verificat în evidență',nr(r.bank_review)]])+note('Nu este confirmare de reconciliere sau sold bancar.'),act('bank','Deschide banca',r.id,p))+
- section('D112 / salarizare',labels([['Fișe D112 locale',nr(r.d112_records)],['Profile D112 salvate',nr(r.d112_profiles)]])+note('Nu executăm salarizarea sau transmiterea REGES și nu confirmăm depunerea D112.'),act('payroll','Deschide sursa D112',r.id,p));
+ section('D112 / salarizare',labels([['Fișe D112 locale',nr(r.d112_records)],['Profile D112 salvate',nr(r.d112_profiles)]])+note('Nu executăm salarizarea sau transmiterea REGES și nu confirmăm depunerea D112.'),act('payroll','Deschide sursa D112',r.id,p)+act('payroll-handoff','Dosar input salarial',r.id,p));
 }
 function firmDetails(r,p){
  return '<div class="cc-detail-grid">'+
