@@ -30,6 +30,7 @@ import {handleMonthlyReadiness} from './monthly-readiness.js';
 import {handleDeclarationQueue} from './declaration-queue.js';
 import {handleDeclarationProfiles} from './declaration-profiles.js';
 import {handleGrantReviews} from './grant-reviews.js';
+import {handleGrantMatch} from './grant-match-evidence.js';
 import {handleDeclarationRegister} from './declaration-register.js';
 import {handleAssetRegister} from './asset-register.js';
 import {handleSortedCabinet,handleSortedBridge} from './sorted-bridge.js';
@@ -320,6 +321,7 @@ async function route(req,env){
  const declarationQueue=await handleDeclarationQueue(req,env,u,helpers);if(declarationQueue)return declarationQueue;
  const declarationProfiles=await handleDeclarationProfiles(req,env,u,helpers);if(declarationProfiles)return declarationProfiles;
  const declarationRegister=await handleDeclarationRegister(req,env,u,helpers);if(declarationRegister)return declarationRegister;
+ const grantMatch=await handleGrantMatch(req,env,u,helpers);if(grantMatch)return grantMatch;
  const grantReviewResult=await handleGrantReviews(req,env,u,helpers);if(grantReviewResult)return grantReviewResult;
  const assetRegister=await handleAssetRegister(req,env,u,helpers);if(assetRegister)return assetRegister;
  const sortedCabinet=await handleSortedCabinet(req,env,u,helpers);if(sortedCabinet)return sortedCabinet;
