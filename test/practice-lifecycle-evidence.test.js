@@ -41,6 +41,7 @@ test('native D1: private lifecycle evidence, owner isolation, immutable revision
   const post=(p,body,status=201,u=owner)=>call(p,{method:'POST',body,status,u});
   const payload=(mode,data,firm=a)=>({client:firm,mode,data,confirm:true});
   const before=async()=>Object.fromEntries(await Promise.all(['documents','bank_statements','bank_links','bank_allocations','invoice_tracking','journal_drafts','declaration_work','anaf_connections','team_members','commercial_contracts'].map(async t=>[t,(await db.prepare('SELECT count(*) n FROM '+t).first()).n])));
+  await sql(env,'INSERT INTO team_members(user_id,workspace_id,active,revision) VALUES(?,?,?,?)',staff.id,staff.workspace_id,1,'synthetic').run();
   const counts=await before(),docs=(await call('/documents'+query)).data;
   assert.deepEqual(docs.documents.map(d=>d.id),[doc]);assert.equal(docs.documents[0].source_hash,digest);assert.ok(!JSON.stringify(docs).includes('PRIVATE'));
   await call(query+'&mode=engagements',{u:null,status:401});await call(query+'&mode=engagements',{u:peer,status:404});await call(query+'&mode=engagements',{u:client,status:403});await call(query+'&mode=engagements',{u:staff,status:403});
@@ -50,6 +51,13 @@ test('native D1: private lifecycle evidence, owner isolation, immutable revision
   await post('',payload('engagements',{...engagement,source_document_id:pendingDoc,source_hash:pendingDigest}),409);
   await post('',payload('engagements',{...engagement,source_document_id:doc,source_hash:'f'.repeat(64)}),409);
   const data={...engagement,source_document_id:doc,source_hash:digest};
+  // Race after the source stamp has been read, immediately before atomic INSERT.
+  env.DB={prepare:db.prepare.bind(db),batch:async stmts=>{
+   await db.prepare("UPDATE documents SET data=? WHERE id=?").bind('{"description":"Synthetic concurrent change"}',doc).run();
+   return db.batch(stmts);
+  }};
+  await post('',payload('engagements',data),409);env.DB=db;
+  assert.equal((await call(query+'&mode=engagements')).data.records.length,0);
   const agreement=(await post('',payload('engagements',data))).data.record;
   assert.equal(agreement.revision,1);assert.equal(agreement.data.service_scope,data.service_scope);assert.equal(agreement.source_stale,false);assert.ok(!JSON.stringify(agreement).includes('PRIVATE'));
   await post('',payload('engagements',data),409);
@@ -82,6 +90,14 @@ test('native D1: private lifecycle evidence, owner isolation, immutable revision
   assert.ok((await db.prepare("SELECT detail FROM audit WHERE action LIKE 'practice_lifecycle_evidence.%'").all()).results.every(r=>r.detail===''));
   await assert.rejects(sql(env,'UPDATE practice_lifecycle_evidence SET reference=? WHERE id=?','Tamper',agreement.id).run(),/practice_lifecycle_evidence_immutable/);
   await assert.rejects(sql(env,'DELETE FROM practice_lifecycle_evidence WHERE id=?',agreement.id).run(),/practice_lifecycle_evidence_immutable/);
+  // Race after live preflight but before insert. SQL clock and role guard reject writes.
+  env.DB={prepare:db.prepare.bind(db),batch:async stmts=>{
+   await db.prepare("UPDATE sessions SET expires=? WHERE user_id=?").bind(now()-1,owner.id).run();
+   return db.batch(stmts);
+  }};
+  await post('',payload('runbooks',{...runbook,reference:'RACING-SESSION'}),409);env.DB=db;
+  await sql(env,'UPDATE sessions SET expires=? WHERE user_id=?',now()+3600,owner.id).run();
+  assert.equal((await call(query+'&mode=runbooks')).data.records.some(x=>x.data.reference==='RACING-SESSION'),false);
   await sql(env,'UPDATE sessions SET expires=? WHERE user_id=?',now()-1,owner.id).run();
   h.now=()=>now()-100;
   await post('',payload('runbooks',{...runbook,reference:'EXPIRED-SESSION'}),403);
