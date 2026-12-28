@@ -1,6 +1,7 @@
 // Private reporting desk. All statuses describe saved evidence or bounded
 // inspection only; no official validation, filing, tax computation or acceptance.
 import {DECLARATION_STATES} from './declaration-forms.js';
+import {saftSourceIssueLabel} from './saft-source-ui.js';
 const BASE='/fiscal-dossier';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const show=v=>v==null||v===''?'Necunoscut':esc(v);
@@ -72,14 +73,39 @@ function documentPanel(c){
  (available?'<form data-fd-form="inspect">'+checkBox('Confirm inspecția acestui original asociat, în revizia afișată. Înțeleg că nu este validare oficială sau verificarea semnăturii.')+'<button class="btn" type="submit">Inspectează originalul</button></form>':actions(btn('open-record','Verifică asocierea în registru'))));
 }
 function savedInspectionHTML(r,role){const item=role==='declaration'?r.inspection:r.receipt_inspection;if(!item)return '';return '<article class="fd-ref"><h4>Ultima inspecție consemnată</h4>'+badge(item.metadata_current?'Metadate salvate concordante · original nereverificat':'Context modificat ori necunoscut',!item.metadata_current)+details([['Consemnată la',item.created_at],['Rezultat structural salvat',RESULT_STATUS[item.result?.status]],['ID original salvat',item.document_id,true],['SHA-256 original salvat',item.source_sha256,true]])+note('Aceasta este observația anterioară. Octeții originali nu au fost verificați prin simpla încărcare a dosarului. Reinspectează originalul pentru o observație curentă.')+'</article>'; }
-function issueText(i){return typeof i==='string'?i:i&&typeof i.message==='string'?i.message:i?.code||'Diagnostic neclasificat';}
+const ISSUE_LABELS={
+ 'malformed-xml':'XML nevalid sau în afara structurii acceptate local.',
+ 'unsafe-xml':'Sintaxă XML nesuportată în subsetul local (declarații, instrucțiuni sau entități).',
+ 'xml-limit':'XML peste limita locală de dimensiune ori complexitate.',
+ 'unsupported-form':'Elementul rădăcină și spațiul de nume nu corespund unui profil ANAF acoperit.',
+ 'schema-hint-conflict':'Indiciul de schemă din XML nu include spațiul de nume recunoscut.',
+ 'period-missing-or-malformed':'Anul sau luna raportării lipsesc ori sunt nevalide.',
+ 'period-outside-profile':'Perioada de raportare este în afara intervalului documentat pentru profilul structural.',
+ 'period-applicability-unknown':'Versiunea exactă de schemă aplicabilă acestei perioade nu este stabilită. Consultă documentația oficială.',
+ 'personal-identifier-unsupported':'Identificatorul fiscal de persoană fizică, cu 13 cifre, nu este acoperit de acest control destinat firmelor.',
+ 'company-identifier-missing-or-malformed':'Identificatorul fiscal explicit al firmei lipsește, este ambiguu sau nevalid.',
+ 'expected-form-mismatch':'Formularul recunoscut diferă de formularul fișei selectate.',
+ 'expected-period-mismatch':'Perioada explicită din sursă diferă de perioada de raportare salvată.',
+ 'expected-cui-mismatch':'Identificatorul fiscal explicit din sursă diferă de identificatorul firmei selectate.',
+ 'invalid-expected-context':'Contextul selectat nu poate fi comparat structural.',
+ pdf_container:'Antet PDF prezent; formularul, XML-ul încorporat, semnătura și recipisa nu au fost inspectate.',
+ pdf_header:'Antetul PDF lipsește.',
+ receipt_not_interpreted:'Originalul XML a fost verificat ca octeți; starea recipisei, semnătura și conținutul nu sunt interpretate.',
+ saft_source:'Structura sursei SAF-T nu a putut fi inspectată local.',
+ profile_not_supported:'Formularul are referință oficială, dar nu are profil structural local verificat.',
+ encoding:'Sursa XML nu este UTF-8 valid.',
+ period_not_comparable:'Perioada fișei nu este o lună calendaristică; echivalența nu este dedusă.'
+};
+function issueText(i,saft=false){const code=typeof i==='string'?i:i?.code;return typeof code==='string'&&Object.hasOwn(ISSUE_LABELS,code)?ISSUE_LABELS[code]:saft?saftSourceIssueLabel(code):'Diagnostic structural local neclasificat.';}
 function inspectionHTML(c){
  const x=c.inspection,r=c.record;if(!inspectionMatch(x,r,c.role))return '';
  const result=x.result||{},orig=x.original||{},profile=result.profile||{};
  const diags=Array.isArray(result.issues)?result.issues:[];
+ const basis={'XSD header':'Antet din schema XSD publicată','ANAF annex header':'Antet din anexa ANAF publicată','XSD header (historical)':'Antet din schema XSD istorică publicată'};
+ const profileRef=profile.form?'<article class="fd-ref"><h4>Interval documentat al profilului structural</h4>'+details([['Început documentat',profile.publishedFrom||'Necunoscut · verifică sursa'],['Sfârșit documentat',profile.publishedThrough||'Necunoscut · verifică sursa'],['Baza profilului',basis[profile.evidence]||'Referință de verificat']])+note((result.form==='D112'?'Același spațiu de nume poate fi folosit pentru mai multe revizii XSD. ':'')+'Intervalul descrie profilul structural, nu dovedește versiunea exactă XSD, aplicabilitatea sau validarea pentru fișa curentă.')+actions((Array.isArray(profile.sources)?profile.sources:[]).slice(0,4).map((url,i)=>safeLink(url,i===0?'Pagina oficială a formularului':'Referința publicată '+(i+1))).join(''))+'</article>':'';
  return panel('Rezultatul inspecției locale','Verificare structurală limitată · nu validare oficială.',badge(RESULT_STATUS[result.status]||'Rezultat structural neclasificat',result.status!=='recognized')+note('XSD / Soft J / DUK neexecutat de Harvest. Un rezultat fără diagnostice locale nu înseamnă că fișierul este valid, complet, depus sau acceptat.')+
  '<div class="fd-grid"><article class="fd-ref"><h4>Identificatori observați</h4>'+details([['Formular recunoscut',result.form],['Profil / spațiu de nume',typeof profile==='string'?profile:profile.namespace],['Versiune spațiu de nume',profile.namespaceVersion],['Perioadă raportare observată',result.period],['CUI observat',result.cui]])+'</article><article class="fd-ref"><h4>Original și revizie</h4>'+details([['Document',orig.document_id,true],['Revizie',x.revision,true],['Tip',humanMime(orig.mime)],['Octeți',orig.size],['SHA-256',orig.sha256,true]])+'</article></div>'+
- (diags.length?'<h4>Diagnostice locale</h4><ul class="fd-issues">'+diags.map(i=>'<li>'+esc(issueText(i))+'</li>').join('')+'</ul>':empty('Niciun diagnostic local raportat. Nu este dovadă de validare.'))+
+ profileRef+(diags.length?'<h4>Diagnostice locale</h4><ul class="fd-issues">'+diags.map(i=>'<li>'+esc(issueText(i,!!result.saft))+'</li>').join('')+'</ul>':empty('Niciun diagnostic local raportat. Nu este dovadă de validare.'))+
  (result.saft?'<article class="fd-ref"><h4>Metadate SAF-T observate</h4>'+details([['CUI comparabil',result.saft.company_match===true?'Concordant literal':result.saft.company_match===false?'Diferit':'Necunoscut'],['Perioadă comparabilă',result.saft.period_match===true?'Concordant literal':result.saft.period_match===false?'Diferită':'Necunoscută'],['Segment',result.saft.metadata?.segment_index],['Total segmente declarat',result.saft.metadata?.total_segments],['Versiune declarată',result.saft.metadata?.audit_file_version]])+note('Comparație structurală limitată, nu verificarea completitudinii sau validității SAF-T.')+'</article>':'')+
  (c.role==='declaration'&&validSeal(orig)?actions(btn('stage:external','Consemnează rezultatul validatorului extern',{primary:true})):''));
 }
