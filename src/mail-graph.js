@@ -4,7 +4,7 @@ export const MAIL_GRAPH_LIMITS={messages:25,attachments:20,attachmentBytes:50000
 const L=MAIL_GRAPH_LIMITS,enc=new TextEncoder(),dec=new TextDecoder(),uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(x),hex=x=>Array.from(x,b=>b.toString(16).padStart(2,'0')).join(''),random=()=>hex(crypto.getRandomValues(new Uint8Array(32))),idOk=x=>typeof x==='string'&&/^[A-Za-z0-9_+=/-]{1,512}$/.test(x),scopeText='https://graph.microsoft.com/Mail.Read https://graph.microsoft.com/User.Read';
 const b64=x=>btoa(String.fromCharCode(...x)).replaceAll('+','-').replaceAll('/','_').replace(/=+$/,'');
 const unb64=x=>Uint8Array.from(atob(x.replaceAll('-','+').replaceAll('_','/')),c=>c.charCodeAt(0));
-const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id JOIN workspaces w ON w.id=o.workspace_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND w.access_mode<>'pilot' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
+const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id JOIN workspaces w ON w.id=o.workspace_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND w.access_mode<>'pilot' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const clean=(x,n)=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/g,'').slice(0,n):'';
 const fileName=x=>typeof x==='string'&&x.length>0&&x.length<=180&&x===x.trim()&&!/[\\/\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x)&&!['.','..'].includes(x);
 function config(env,req){
@@ -41,7 +41,7 @@ async function connection(req,env,u,h,revision){
  const cfg=await cfgFingerprint(h,c),row=await h.first(env,'SELECT * FROM mail_graph_connections WHERE workspace_id=? AND owner_id=? AND revision=? AND tenant_id=? AND config_hash=? AND expires_at>?',u.workspace_id,u.id,revision,c.tenant,cfg,h.now());
  if(!row)throw h.err(409,'Conexiune expirată sau modificată. Reconectează.');
  let token;try{token=(await cipher(c,aad(u,c,row.mailbox_subject,'access'),row.encrypted,true)).access_token}catch{throw h.err(409,'Conexiune indisponibilă. Reconectează.')}
- const guard=()=>({sql:owner+' AND EXISTS(SELECT 1 FROM mail_graph_connections g WHERE g.id=? AND g.workspace_id=? AND g.owner_id=? AND g.revision=? AND g.config_hash=? AND g.tenant_id=? AND g.mailbox_subject=? AND g.expires_at>?)',args:[...sess.args(),row.id,u.workspace_id,u.id,row.revision,cfg,c.tenant,row.mailbox_subject,h.now()]});
+ const guard=()=>({sql:owner+' AND EXISTS(SELECT 1 FROM mail_graph_connections g WHERE g.id=? AND g.workspace_id=? AND g.owner_id=? AND g.revision=? AND g.config_hash=? AND g.tenant_id=? AND g.mailbox_subject=? AND g.expires_at>? AND g.expires_at>unixepoch())',args:[...sess.args(),row.id,u.workspace_id,u.id,row.revision,cfg,c.tenant,row.mailbox_subject,h.now()]});
  const live=async()=>{const g=guard();if(!await h.first(env,'SELECT 1 AS ok WHERE '+g.sql,...g.args))throw h.err(409,'Conexiunea sau sesiunea s-a modificat.');};
  await live();return {row,c,token,guard,live};
 }
@@ -61,7 +61,7 @@ export async function fetchMailGraphAttachment(req,env,u,h,{message_id,attachmen
  await ctx.live();const g=ctx.guard();
  return {bytes,name:m.name,mime:m.mime,size_bytes:m.size_bytes,connection_id:ctx.row.id,connection_revision,mailbox_subject:ctx.row.mailbox_subject,message_id,attachment_id,guard_sql:g.sql,guard_args:g.args,guard:ctx.guard};
 }
-const callbackRedirect=(req,ok)=>Response.redirect(new URL(req.url).origin+'/#mail-inbox'+(ok?'':'-error'),303);
+const callbackRedirect=(req,ok)=>new Response(null,{status:303,headers:{Location:new URL(req.url).origin+'/#mail-inbox'+(ok?'':'-error'),'Referrer-Policy':'no-referrer','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
 export async function handleMailGraph(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams;if(p!==BASE&&!p.startsWith(BASE+'/'))return null;
  const status=p===BASE+'/status'&&m==='GET',sess=await session(req,env,u,h,status),c=config(env,req);
@@ -87,7 +87,7 @@ export async function handleMailGraph(req,env,u,h){
   try{
    strict(['state','code','error','error_description','error_uri','session_state','error_codes','timestamp','trace_id','correlation_id']);
    const state=q.get('state'),code=q.get('code');if(!state||!/^[a-f0-9]{64}$/.test(state))return callbackRedirect(req,false);
-   const sh=await h.sha(state),pending=await h.first(env,'UPDATE mail_graph_oauth_states SET consumed=1 WHERE state_hash=? AND workspace_id=? AND owner_id=? AND session_hash=? AND config_hash=? AND expires>? AND consumed=0 AND '+owner+' RETURNING encrypted_verifier',sh,u.workspace_id,u.id,sess.sh,cfg,h.now(),...sess.args());
+   const sh=await h.sha(state),pending=await h.first(env,'UPDATE mail_graph_oauth_states SET consumed=1 WHERE state_hash=? AND workspace_id=? AND owner_id=? AND session_hash=? AND config_hash=? AND expires>? AND expires>unixepoch() AND consumed=0 AND '+owner+' RETURNING encrypted_verifier',sh,u.workspace_id,u.id,sess.sh,cfg,h.now(),...sess.args());
    if(!pending||q.has('error')||typeof code!=='string'||!code||code.length>8192)return callbackRedirect(req,false);
    const {verifier}=await cipher(c,aad(u,c,sh,'pkce'),pending.encrypted_verifier,true);
    const bytes=await provider(req,h,LOGIN+'/'+c.tenant+'/oauth2/v2.0/token',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams({client_id:c.app,client_secret:c.secret,grant_type:'authorization_code',code,redirect_uri:c.redirect,code_verifier:verifier,scope:scopeText})},32000);
@@ -96,7 +96,7 @@ export async function handleMailGraph(req,env,u,h){
    const profile=await graphJSON(req,h,GRAPH+'/me?'+new URLSearchParams({'$select':'id,userType'}),t.access_token);
    if(!uuid(profile.id)||profile.userType!=='Member')return callbackRedirect(req,false);
    const subject=profile.id.toLowerCase(),encrypted=await cipher(c,aad(u,c,subject,'access'),{access_token:t.access_token}),rev=h.uuid(),id=h.uuid();
-   const stateGuard='EXISTS(SELECT 1 FROM mail_graph_oauth_states WHERE state_hash=? AND workspace_id=? AND owner_id=? AND session_hash=? AND config_hash=? AND expires>? AND consumed=1)';
+   const stateGuard='EXISTS(SELECT 1 FROM mail_graph_oauth_states WHERE state_hash=? AND workspace_id=? AND owner_id=? AND session_hash=? AND config_hash=? AND expires>? AND expires>unixepoch() AND consumed=1)';
    const [write]=await env.DB.batch([h.sql(env,'INSERT INTO mail_graph_connections(id,workspace_id,owner_id,tenant_id,mailbox_subject,revision,token_revision,encrypted,expires_at,config_hash) SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+stateGuard+' ON CONFLICT(workspace_id,owner_id) DO UPDATE SET id=excluded.id,tenant_id=excluded.tenant_id,mailbox_subject=excluded.mailbox_subject,revision=excluded.revision,token_revision=excluded.token_revision,encrypted=excluded.encrypted,expires_at=excluded.expires_at,config_hash=excluded.config_hash RETURNING revision',id,u.workspace_id,u.id,c.tenant,subject,rev,rev,encrypted,h.now()+t.expires_in-30,cfg,...sess.args(),sh,u.workspace_id,u.id,sess.sh,cfg,h.now()),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'mail.graph_connected',?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,id),h.sql(env,'DELETE FROM mail_graph_oauth_states WHERE state_hash=? AND workspace_id=? AND owner_id=?',sh,u.workspace_id,u.id)]);
    await session(req,env,u,h);const current=await h.first(env,'SELECT revision FROM mail_graph_connections WHERE workspace_id=? AND owner_id=? AND revision=?',u.workspace_id,u.id,rev);await session(req,env,u,h);return callbackRedirect(req,write.results?.[0]?.revision===rev&&!!current);
   }catch{return callbackRedirect(req,false)}
