@@ -1,0 +1,12 @@
+# Spațiul de lucru simplificat — c1b538e1
+## Schimbarea concretă
+La nivelul principal nu mai afișăm cele 13 grupuri de instrumente + recomandări + centrul de control în aceeași pagină. Afișăm 5 destinații mari, în ordine diferită după șablon. Fiecare duce la 2–4 categorii de activitate; o categorie la 2–4 acțiuni existente. Bara laterală are Acasă + 5 destinații + catalogul explicit. Meniul mobil Mai mult are doar Dezvoltare, Setări și catalogul (cele trei destinații uzuale sunt deja în bara mobilă). La prima firmă există un singur îndemn principal. Centrul de control rămâne o pagină distinctă în Contabilitate și în catalog.
+Catalogul avansat rămâne exact 119 opțiuni; grupurile sunt închise implicit, căutarea explicită deschide rezultatele. Harta completă canonică `workspace-navigation.js` și `workflow-stages.js` rămâne nemodificată. `everyday-navigation.js` clasifică toate rutele în secțiuni și selectează acțiunile uzuale pe șablon, fără permisiuni noi. Legăturile de tip `#view=` includ numai numele rutei, fără firmă, document sau valori; sunt acceptate numai în sesiune proprietar și pe lista exactă de rute. Legăturile existente de invitație, ANAF și conversații sunt păstrate; firma/perioada se reconfirmă.
+## Pagini dense
+- Clienți: o acțiune principală, importul deschis la cerere, acțiuni pe fiecare firmă deschise doar când utilizatorul selectează firma.
+- Închidere lunară: pregătirea modelelor și portofoliul sunt secțiuni native deschise la cerere, sarcinile pe firmă sunt deschise când firma este selectată; sursele și termenele rămân explicite.
+- Documente: încărcare primară, filtrul tip/lună la cerere, filtrele active sunt vizibile.
+- Bancă: firmă și import, apoi extrase; pozițiile cu asociere integrală afișată sunt distincte de cele de revizuit, nu confirmă plata. Datele, validările și indicii tranzacțiilor sunt neschimbate.
+- Portal client: patru scurtături, păstrează dosarul, solicitările, încărcarea, istoricul, termenele și conversațiile. Colaboratorul rămâne doar consultare.
+## Reutilizare conceptuală
+[W3C APG disclosure](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/), [GOV.UK Frontend MIT](https://github.com/alphagov/govuk-frontend/blob/main/LICENSE.txt), [React Navigation MIT](https://github.com/react-navigation/react-navigation/blob/main/packages/core/LICENSE). HTML nativ, fără dependențe sau cod copiat; focus vizibil și mișcare redusă. Nu este audit WCAG complet. Fără modificări backend, statut fiscal, provider, cost sau date reale.
