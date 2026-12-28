@@ -24,6 +24,8 @@ export function getBriefingRead(owner){
 }
 function storeRead(owner,read){if(!validOwner(owner))return;try{localStorage.setItem(readKey(owner),JSON.stringify([...read].slice(-MAX_READ)))}catch{}}
 const tabFor=i=>i.topic==='funding'?'funding':'fiscal';
+const PAGE_SIZE=10;
+const pageSlice=(items,page)=>{const max=Math.max(1,Math.ceil(items.length/PAGE_SIZE)),index=Math.max(0,Math.min(max-1,Number.isInteger(page)?page:0));return {rows:items.slice(index*PAGE_SIZE,index*PAGE_SIZE+PAGE_SIZE),index,max}};
 export function currentBriefingItems(data,now=new Date()){
  const instant=nowDate(now);if(!Array.isArray(data?.items)||!Number.isFinite(+instant))return [];
  const seen=new Set(),result=[];
@@ -40,9 +42,10 @@ function itemHTML(i,read){
  const seen=read.has(i.id);
  return '<article class="panel briefing-item '+(!seen?'briefing-unread':'')+'"><div class="section"><div class="briefing-item-meta"><span class="eyebrow">'+esc(label(topics,i.topic,'Știre'))+' · '+esc(label(types,i.type,'Tip neconfirmat'))+'</span><span class="pill '+(seen?'gray':'green')+'">'+(seen?'Citită':'Necitită')+'</span></div><h3>'+esc(i.title)+'</h3><p class="mini">'+esc(i.sourceTitle||'Sursă oficială')+' · Publicată: '+esc(date(i.publishedAt))+'</p>'+(i.reason?'<p><b>De ce apare aici:</b> '+esc(i.reason)+'</p>':'')+(i.nextCheck?'<p><b>Ce verifici în sursa originală:</b> '+esc(i.nextCheck)+'</p>':'')+'<div class="briefing-actions">'+safeLink(i.url,'Citește publicația oficială','btn secondary')+'<button type="button" class="btn secondary small" data-briefing="read" data-brief-id="'+esc(i.id)+'">'+(seen?'Marchează necitită':'Marchează citită')+'</button></div></div></article>';
 }
-export function briefingHTML(data,read=new Set(),{tab='fiscal',now=new Date(),loading=false,error=''}={}){
+export function briefingHTML(data,read=new Set(),{tab='fiscal',page=0,now=new Date(),loading=false,error=''}={}){
  tab=Object.hasOwn(categories,tab)?tab:'fiscal';
  const valid=!!data&&Array.isArray(data.items)&&Array.isArray(data.sources),items=currentBriefingItems(valid?data:null,now),selected=items.filter(i=>tabFor(i)===tab);
+ const shown=pageSlice(selected,page);
  const unread=t=>items.filter(i=>tabFor(i)===t&&!read.has(i.id)).length;
  const header='<div class="intel-header"><span class="eyebrow">HARVEST · BRIEFING CABINET</span><h1>Noutăți și finanțări</h1><p>Ultimele 14 zile după publicare.</p><div class="briefing-actions"><button type="button" class="btn secondary" data-briefing="refresh" '+(loading?'disabled':'')+'>Actualizează</button></div></div>';
  const tabs='<div class="briefing-tabs" role="tablist" aria-label="Categorii briefing">'+Object.entries(categories).map(([k,v])=>'<button id="briefing-tab-'+k+'" type="button" class="briefing-tab '+(k===tab?'active':'')+'" role="tab" aria-selected="'+(k===tab)+'" aria-controls="briefing-content" tabindex="'+(k===tab?'0':'-1')+'" data-briefing="tab" data-tab="'+k+'"><strong>'+esc(v)+'</strong><span>'+unread(k)+' necitite</span></button>').join('')+'</div>';
@@ -52,16 +55,16 @@ export function briefingHTML(data,read=new Set(),{tab='fiscal',now=new Date(),lo
  }else{
   const coverage=(data.sources.some(s=>s.status==='unavailable')?'<p class="mini briefing-coverage" role="status">Unele surse sunt indisponibile; lista poate fi incompletă.</p>':'')+(data.truncated===true?'<p class="notice" role="status">Listă limitată la numărul maxim de publicații returnate. Nu este o listă completă; consultă sursele oficiale.</p>':'');
   const stale=error?'<p class="notice" role="alert">Actualizarea nu a reușit. Afișăm doar publicațiile recente din ultima listă primită, fără confirmarea actualității surselor.</p>':loading?'<p class="mini" role="status">Se verifică sursele; afișăm ultima listă primită.</p>':'';
-  body=stale+coverage+'<div role="tabpanel" id="briefing-content" aria-labelledby="briefing-tab-'+tab+'"><div class="briefing-actions"><p class="mini">'+selected.length+' recente · '+selected.filter(i=>!read.has(i.id)).length+' necitite pe dispozitiv.</p><button type="button" class="btn secondary small" data-briefing="all-read" '+(!selected.some(i=>!read.has(i.id))?'disabled':'')+'>Marchează afișate ca citite</button>'+(tab==='funding'?'<button type="button" class="btn" data-act="nav:grant-finder">Deschide catalogul de apeluri</button>':'')+'</div>'+(selected.length?'<div class="briefing-item-grid">'+selected.map(i=>itemHTML(i,read)).join('')+'</div>':'<p class="panel section empty">Nicio publicație relevantă cu dată exactă în ultimele 14 zile în lista disponibilă. Nu înseamnă că nu există noutăți; consultă și sursele oficiale.</p>')+'</div>'+(data.asOf?'<p class="mini">Lista returnată la '+esc(date(data.asOf))+'; fereastra de 14 zile se verifică la afișare.</p>':'')+sourcePanel(data.sources);
+  body=stale+coverage+'<div role="tabpanel" id="briefing-content" aria-labelledby="briefing-tab-'+tab+'"><div class="briefing-actions"><p class="mini">'+selected.length+' recente · '+selected.filter(i=>!read.has(i.id)).length+' necitite pe dispozitiv.</p><button type="button" class="btn secondary small" data-briefing="all-read" '+(!shown.rows.some(i=>!read.has(i.id))?'disabled':'')+'>Marchează afișate ca citite</button>'+(tab==='funding'?'<button type="button" class="btn" data-act="nav:grant-finder">Deschide catalogul de apeluri</button>':'')+'</div>'+(selected.length?'<div class="briefing-item-grid">'+shown.rows.map(i=>itemHTML(i,read)).join('')+'</div>':'<p class="panel section empty">Nicio publicație relevantă cu dată exactă în ultimele 14 zile în lista disponibilă. Nu înseamnă că nu există noutăți; consultă și sursele oficiale.</p>')+(shown.max>1?'<div class="briefing-actions briefing-pagination"><button type="button" class="btn secondary small" data-briefing="prev" '+(shown.index===0?'disabled':'')+'>← Anterior</button><span>Pagina '+(shown.index+1)+' / '+shown.max+'</span><button type="button" class="btn secondary small" data-briefing="next" '+(shown.index>=shown.max-1?'disabled':'')+'>Următor →</button></div>':'')+'</div>'+(data.asOf?'<p class="mini">Lista returnată la '+esc(date(data.asOf))+'; fereastra de 14 zile se verifică la afișare.</p>':'')+sourcePanel(data.sources);
  }
  return '<div class="briefing-work">'+header+links()+(valid?tabs:'')+notice+body+'</div>';
 }
 export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=null}){
- let disposed=false,epoch=0,data=initial,tab='fiscal',read=getBriefingRead(owner),loading=false,error='',expiryTimer=null,visibleIds=new Set();
+ let disposed=false,epoch=0,data=initial,tab='fiscal',page=0,read=getBriefingRead(owner),loading=false,error='',expiryTimer=null,visibleIds=new Set();
  const live=()=>!disposed&&el.isConnected;
  const focus=(act,value='')=>{const controls=[...el.querySelectorAll('[data-briefing]')];controls.find(b=>b.dataset.briefing===act&&(act==='tab'?b.dataset.tab===value:act==='read'?b.dataset.briefId===value:true)&&!b.disabled)?.focus()};
  const render=()=>{
-  if(!live())return;clearTimeout(expiryTimer);const now=new Date();el.innerHTML=briefingHTML(data,read,{tab,now,loading,error});visibleIds=new Set(currentBriefingItems(data,now).filter(i=>tabFor(i)===tab).map(i=>i.id));
+  if(!live())return;clearTimeout(expiryTimer);const now=new Date();const shown=pageSlice(currentBriefingItems(data,now).filter(i=>tabFor(i)===tab),page);page=shown.index;el.innerHTML=briefingHTML(data,read,{tab,page,now,loading,error});visibleIds=new Set(shown.rows.map(i=>i.id));
   // A page left open must not keep an item visible past the exact window.
   const oldest=currentBriefingItems(data,now).at(-1);
   if(oldest){const delay=Math.max(1,Date.parse(oldest.publishedAt)+BRIEFING_WINDOW_MS-+now+1);expiryTimer=setTimeout(()=>{if(live()){render();onData(data,read)}},delay)}
@@ -80,7 +83,8 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
   const b=e.target.closest('[data-briefing]');if(!b||!el.contains(b)||!live()||b.disabled)return;
   const act=b.dataset.briefing;
   if(act==='refresh'){void load(true);return}
-  if(act==='tab'&&Object.hasOwn(categories,b.dataset.tab)){tab=b.dataset.tab;render();focus('tab',tab);return}
+  if(act==='tab'&&Object.hasOwn(categories,b.dataset.tab)){tab=b.dataset.tab;page=0;render();focus('tab',tab);return}
+  if(act==='next'||act==='prev'){page+=act==='next'?1:-1;render();focus('tab',tab);return}
   // Re-evaluate the window at action time and bind by ID, never array index.
   const selected=currentBriefingItems(data,new Date()).filter(i=>tabFor(i)===tab&&visibleIds.has(i.id));
   if(act==='all-read')selected.forEach(i=>read.add(i.id));
@@ -90,7 +94,7 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
  };
  const keys=e=>{
   const b=e.target.closest('[role="tab"][data-briefing="tab"]');if(!b||!el.contains(b)||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
-  e.preventDefault();tab=e.key==='Home'?'fiscal':e.key==='End'?'funding':tab==='fiscal'?'funding':'fiscal';render();focus('tab',tab);
+  e.preventDefault();tab=e.key==='Home'?'fiscal':e.key==='End'?'funding':tab==='fiscal'?'funding':'fiscal';page=0;render();focus('tab',tab);
  };
  const visibility=()=>{if(live()&&!document.hidden){render();publish()}};
  const storage=e=>{if(live()&&e.key===readKey(owner)){read=getBriefingRead(owner);render();publish()}};

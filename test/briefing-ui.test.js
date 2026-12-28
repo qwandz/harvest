@@ -55,3 +55,11 @@ test('local read IDs stay isolated by owner; malformed storage fails closed',()=
  try{assert.deepEqual([...getBriefingRead('one')],['x','y']);assert.deepEqual([...getBriefingRead('two')],['z']);assert.deepEqual([...getBriefingRead('bad')],[]);assert.deepEqual([...getBriefingRead('')],[])}
  finally{if(before)Object.defineProperty(globalThis,'localStorage',before);else delete globalThis.localStorage}
 });
+test('bounded pages keep category counts and render only ten current headlines',()=>{
+ const many={items:Array.from({length:24},(_,i)=>item('p'+i,'fiscal','2027-01-14T12:00:00Z')),sources};
+ const first=briefingHTML(many,new Set(),{now,page:0}),last=briefingHTML(many,new Set(),{now,page:2});
+ assert.equal((first.match(/data-brief-id=/g)||[]).length,10);
+ assert.equal((last.match(/data-brief-id=/g)||[]).length,4);
+ assert.match(first,/Pagina 1 \/ 3/);assert.match(last,/Pagina 3 \/ 3/);
+ assert.match(first,/24 necitite/);
+});
