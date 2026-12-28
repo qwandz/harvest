@@ -1,5 +1,7 @@
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
+import {handleTeamResponsibilities} from './team-responsibilities.js';
+import {handleTeamCapacity} from './team-capacity.js';
 import {handleRecoveryIntegrity} from './recovery-integrity.js';
 import {canonicalRecoveryObjectKey} from './recovery-integrity-model.js';
 import {handleSaftSource} from './saft-source.js';
@@ -204,6 +206,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const teamResponsibilities=await handleTeamResponsibilities(req,env,u,helpers);if(teamResponsibilities)return teamResponsibilities;
+ const teamCapacity=await handleTeamCapacity(req,env,u,helpers);if(teamCapacity)return teamCapacity;
  const recoveryIntegrity=await handleRecoveryIntegrity(req,env,u,helpers);if(recoveryIntegrity)return recoveryIntegrity;
  const saftSource=await handleSaftSource(req,env,u,helpers);if(saftSource)return saftSource;
  const saftEvidence=await handleSaftValidationEvidence(req,env,u,helpers);if(saftEvidence)return saftEvidence;

@@ -25,7 +25,11 @@ export const WORKSPACE_SECTIONS=[
  ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
  ]},
- {id:'space-projects-quality',title:'Proiecte și calitate',icon:'check',tone:'sage',description:'Proiecte private, jaloane, bugete și revizuirea lunară a dovezilor locale.',items:[
+ {id:'space-projects-quality',title:'Proiecte, echipă și calitate',icon:'check',tone:'sage',description:'Responsabilități, capacitate, predare, proiecte și revizuirea lunară a dovezilor locale.',items:[
+ ['team-firm-responsibilities','users','Responsabili pe firme','Consemnează responsabilul principal și de rezervă din echipa cu acces deja acordat, fără modificări de acces.'],
+ ['team-task-responsibilities','check','Responsabili pe sarcini','Atribuie responsabilitatea de lucru pentru sarcini existente, fără schimbarea sarcinii sau permisiunilor.'],
+ ['team-capacity','clock','Capacitatea echipei','Compară minutele planificate cu sarcinile repartizate explicit; fără calcul salarial.'],
+ ['team-handover','calendar','Predări și acoperire echipă','Consemnează predări planificate și verificări private, fără schimbarea accesului.'],
  ['practice-projects','doc','Proiecte și angajamente interne','Fișe private de lucru pe firmă, independente de luna contabilă.'],
  ['practice-milestones','calendar','Modele de pași și jaloane','Previzualizează și confirmă pași cu date explicite, fără notificări.'],
  ['project-budget','receipt','Buget și timp pe proiect','Comparație între plan, minute selectate și costuri declarate.'],
