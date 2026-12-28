@@ -63,16 +63,20 @@ function localDate(value) {
   return value;
 }
 
-async function boundedBytes(response, limit) {
+async function boundedBytes(response, limit, signal) {
   const length = response.headers.get('content-length');
   if (length !== null && (!/^\d{1,12}$/.test(length) || Number(length) > limit)) fail('unsafe_response');
   if (!response.body || typeof response.body.getReader !== 'function') fail('unsafe_response');
   const reader = response.body.getReader();
   const chunks = [];
   let size = 0, completed = false;
+  const onAbort = () => { try { void reader.cancel().catch(() => {}); } catch {} };
+  signal.addEventListener('abort', onAbort, { once: true });
   try {
+    if (signal.aborted) fail('timeout');
     for (;;) {
       const { done, value } = await reader.read();
+      if (signal.aborted) fail('timeout');
       if (done) { completed = true; break; }
       if (!(value instanceof Uint8Array) || !value.byteLength) fail('unsafe_response');
       size += value.byteLength;
@@ -85,7 +89,8 @@ async function boundedBytes(response, limit) {
     for (const chunk of chunks) { bytes.set(chunk, offset); offset += chunk.byteLength; }
     return bytes;
   } finally {
-    if (!completed) { try { void reader.cancel().catch(() => {}); } catch {} }
+    signal.removeEventListener('abort', onAbort);
+    if (!completed) onAbort();
     try { reader.releaseLock(); } catch {}
   }
 }
@@ -148,11 +153,12 @@ export function createLocalSpvReader({ companyCui, days, transport, timeoutMs = 
             method: 'GET', redirect: 'error', credentials: 'omit', cache: 'no-store',
             headers: { accept }, signal: controller.signal,
           });
+          if (controller.signal.aborted) fail('timeout');
           if (!response || response.url !== url || response.redirected !== false) fail('unsafe_response');
           if (response.status !== 200) fail('provider_error');
           const type = (response.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
           if (!allowedTypes.includes(type)) fail('unsafe_response');
-          return await boundedBytes(response, limit);
+          return await boundedBytes(response, limit, controller.signal);
         })(),
         new Promise((_, reject) => {
           timer = setTimeout(() => {
