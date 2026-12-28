@@ -1,3 +1,4 @@
+import {privateCsvCell as cell} from './reviewed-invoice-csv.js';
 // Physical stock count working sheets; never create inventory movements.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const labels={draft:'În lucru',reviewed:'Verificată',cancelled:'Anulată'};
@@ -8,7 +9,7 @@ const panel=(title,description,body)=>'<section class="panel"><header class="pan
 const confirm=label=>'<label class="mini flex"><input name="confirm" type="checkbox" required> '+esc(label)+'</label>';
 const reason='<label class="field">Motiv / explicație<input required name="reason" maxlength="180"></label>';
 const error='<p class="error" role="alert" data-count-error></p>';
-const cell=v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+
 export function stockCountCSV(item){
  const rows=[['Fișă privată de numărare; fără efect contabil sau mișcări de stoc',item.client_name,item.location_name,labels[item.state],item.created_at],['Cod','Produs','UM','Scriptic (miimi)','Faptic (miimi)','Diferență (miimi)'],...item.lines.map(l=>[l.sku,l.name,l.unit,l.expected_milli,l.actual_milli,l.difference_milli])];
  return '\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n');

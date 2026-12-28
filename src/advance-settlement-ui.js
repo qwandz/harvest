@@ -1,3 +1,4 @@
+import {privateCsvCell as cell} from './reviewed-invoice-csv.js';
 // Private working advance register, without payment or payroll integration.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=(n,c)=>(n<0?'−':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0')+' '+c;
@@ -9,7 +10,7 @@ const btn=(act,label)=>'<button type="button" class="btn secondary small" data-a
 const confirm=label=>'<label class="mini flex"><input name="confirm" type="checkbox" required> '+esc(label)+'</label>';
 const error='<p class="error" role="alert" data-advance-error></p>';
 const panel=(title,note,body)=>'<section class="panel"><header class="panelhead"><div><h2>'+esc(title)+'</h2><p class="muted">'+esc(note)+'</p></div></header><div class="section">'+body+'</div></section>';
-const cell=v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+
 export function advanceSettlementCSV(d){
  const a=d.advance;
  return '\uFEFF'+[['Registru privat; fără efect contabil, dovadă de plată sau salarii',a.client_name,a.reference,a.holder,a.currency],['Avans (unități minore)',a.amount_minor,'Cheltuieli active',a.expense_minor,'Restituiri active',a.return_minor,'Rest de justificat',a.remaining_minor],['Tip','Referință','Dată','Sumă semnată (unități minore)','Stare','Corecție pentru'],...d.entries.map(e=>[kinds[e.kind],e.reference,e.date,e.amount_minor,e.reversal_of?'Corecție':e.reversed?'Corectată':'Activă',e.reversal_of??''])].map(r=>r.map(cell).join(';')).join('\r\n');

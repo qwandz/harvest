@@ -1,3 +1,4 @@
+import {privateCsvCell as csvCell} from './reviewed-invoice-csv.js';
 import {DEFERRED_CURRENCIES,DEFERRED_LIMITS,deferredMonthlyRows} from './deferred-schedules.js';
 import {accountingDay} from './workflow.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +36,7 @@ export function deferredHTML(clients,st){
  const editor=e?panel(e.kind==='archive'?'Arhivează planul':e.item.id?'Corectează planul':'Adaugă plan privat',d.client.name,e.kind==='archive'?archiveForm(e.item):planForm(e.item,d.period),'deferred-editor'):'';
  return intro+list+editor+detailPanel(detail,d.period)+historyPanel(hist);
 }
-const csvCell=v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+
 const csv=rows=>'\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 export const deferredSummaryCSV=d=>csv([['Planificare privată estimativă, nu registru contabil',d.client.name,d.period],['Tip','Denumire','Referință manuală','Monedă','Prima lună','Ultima lună','Luni','Total planificat (unități minore)','Luna aleasă (unități minore)','Cumulat planificat (unități minore)','Rămas planificat (unități minore)','Stare'],...d.plans.map(p=>[title(p),p.title,p.reference,p.currency,p.start_period,p.end_period,p.months,p.amount_minor,p.current_minor,p.planned_to_minor,p.remaining_minor,p.archived_at?'Arhivat; exclus din total':'Activ'])]);
 export const deferredDetailCSV=(d,p)=>csv([['Grafic lunar privat estimativ, nu registru contabil',d.client.name,p.title,p.reference,p.currency,p.archived_at?'Arhivat':'Activ'],['Luna','Suma planificată (unități minore)','Cumulat planificat (unități minore)','Rămas planificat (unități minore)'],...deferredMonthlyRows(p).map(r=>[r.period,r.current_minor,r.planned_to_minor,r.remaining_minor])]);

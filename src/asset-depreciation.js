@@ -1,3 +1,4 @@
+import {privateCsvCell as csv} from './reviewed-invoice-csv.js';
 import {readBoundedJSON} from './request-limits.js';
 export const ASSET_PLAN_CURRENCIES=['RON','EUR','USD','GBP','CHF','CAD','AUD','NZD','PLN','CZK','SEK','NOK','DKK','HUF','BGN'];
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(x);
@@ -17,7 +18,7 @@ export function depreciationSchedule(plan){
  let accumulated=opening_accumulated;
  return Array.from({length:remaining_months},(_,i)=>{const opening=cost-accumulated,charge=q+(i<r?1:0);accumulated+=charge;return {month:monthLabel(start+i),opening,charge,accumulated,carrying:cost-accumulated}});
 }
-const csv=v=>'"'+String(v??'').replace(/^[\s\uFEFF]*[=+\-@]/,m=>"'"+m).replace(/"/g,'""')+'"';
+
 export function depreciationCSV(p){return '\uFEFF'+[['Plan intern nefiscal','Cod bun','Denumire','Monedă','Lună','Valoare la început','Amortizare proiectată','Acumulat proiectat','Valoare la final'],...depreciationSchedule(p).map(x=>['Proiecție',p.asset_code,p.asset_name,p.currency,x.month,...[x.opening,x.charge,x.accumulated,x.carrying].map(depreciationMoney)])].map(r=>r.map(csv).join(';')).join('\r\n')+'\r\n'}
 export async function handleAssetDepreciation(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/asset-depreciation')return null;if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
