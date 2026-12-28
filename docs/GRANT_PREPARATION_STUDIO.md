@@ -7,7 +7,7 @@ oficial, nu scrie automat cererea, nu semnează și nu transmite către autorit�
    explicit că lista cerințelor este completă și că a consultat regulile aplicabile.
 2. Dosarul documentar conține referințe către originale deja autorizate pentru
    aceeași firmă. Încărcarea folosește fluxul securizat existent; asocierea cu
-   cerința este manuală. Nu transferăm documente la furnizori externi.
+   cerința este manuală. Nu transferăm documente la furnizori externi. Verificarea la sigilare confirmă doar prezența obiectelor private R2, nu recalculează hash-ul sau certifică documentul.
 3. Proiectul conține exclusiv note și ipoteze introduse de utilizator. Dacă regulile
    de redactare proprie sunt necunoscute sau restrictive, utilizați spațiul pentru
    colectare și organizare, nu pentru textul cererii. Nu este asistent de redactare
@@ -16,7 +16,7 @@ oficial, nu scrie automat cererea, nu semnează și nu transmite către autorit�
    scenariile private de venituri, costuri și numerar. Valori necunoscute nu sunt
    zero. Moneda este explicită; fără conversii, taxe, procente sau garanții
    inventate. Condițiile și estimările sunt responsabilitatea contabilului.
-5. Revizuirea finală produce un manifest privat sigilat de pregătire, nu un
+5. Revizuirea finală cere și potrivirea documentată actuală, cu același ghid, versiune și dată; fișa, potrivirea și metadatele dovezilor sunt legate de revizii. Produce un manifest privat sigilat de pregătire, nu un
    formular oficial completat. Utilizatorul verifică originalele și completează
    separat șabloanele și portalul specific apelului. Nicio depunere automată.
 
