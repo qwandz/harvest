@@ -62,6 +62,11 @@ test('worker private coverage and source-checked statement control with CAS, del
   d=await call(sourceQuery);assert.equal(d.control.difference_cents,1);
   await call(accounts,'POST',{...accountPayload,id:a.id,version:1});assert.equal((await call(sourceQuery)).stale,true);
   await call(controls,'POST',{...corrected,version:2},409);
+  const logs=db.prepare("SELECT action,target,detail FROM audit WHERE action LIKE 'bank_coverage.%' ORDER BY action").all();
+  assert.equal(logs.length,5); // duplicate/CAS/source failures must not emit audit.
+  assert.deepEqual(logs.map(x=>x.action),['bank_coverage.account_corrected','bank_coverage.account_created','bank_coverage.account_created','bank_coverage.control_corrected','bank_coverage.control_created']);
+  assert.ok(logs.every(x=>x.detail===''));
+  assert.ok(logs.filter(x=>x.action.startsWith('bank_coverage.control')).every(x=>x.target===saved.id));
   const before=db.prepare('SELECT COUNT(*) AS n FROM bank_statements').get().n;
   assert.equal(before,3);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bank_links').get().n,0);assert.equal(db.prepare('SELECT COUNT(*) AS n FROM bank_allocations').get().n,0);
   db.prepare('UPDATE bank_statements SET credit=credit+1 WHERE id=?').run(imported.id);
@@ -69,5 +74,12 @@ test('worker private coverage and source-checked statement control with CAS, del
   await call('/bank/statements/'+imported.id,'DELETE',{confirm:true});
   d=await call(sourceQuery);assert.equal(d.statement,null);assert.equal(d.stale,true);assert.equal(d.control.id,saved.id);
   assert.equal((await call(controls+query)).saved.length,1);
+  // Revocation during a scoped read must prevent delivery, even after SQL rows are fetched.
+  const originalPrepare=env.DB.prepare;
+  env.DB.prepare=sql=>{
+   const p=originalPrepare(sql);
+   return {bind(...args){const stmt=p.bind(...args);if(sql.startsWith('SELECT id,account,name,format,source_format,row_count,date_from,date_to,credit,debit FROM bank_statements'))return {...stmt,all:async()=>{const result=await stmt.all();db.prepare("DELETE FROM sessions WHERE user_id='owner'").run();return result}};return stmt}};
+  };
+  await call(controls+query,'GET',null,403);
  }finally{db.close()}
 });

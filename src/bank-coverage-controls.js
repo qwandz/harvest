@@ -54,6 +54,10 @@ export function bankControlInput(v,st,account){
  return {period_from:v.period_from,period_to:v.period_to,opening_reference,source_reference,opening_cents,closing_cents,credit_cents,debit_cents,difference_cents:opening_cents+credit_cents-debit_cents-closing_cents};
 }
 const activeOwner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
+async function requireActiveOwner(req,env,u,h){
+ const sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
+ if(!await h.first(env,'SELECT 1 AS ok WHERE '+activeOwner,...sa))throw h.err(403,'Sesiunea proprietarului nu mai este activă.');
+}
 const accountCols='id,account_key,currency,expected_from,expected_to,version,created_at,updated_at';
 const statementCols='id,account,name,format,source_format,row_count,date_from,date_to,credit,debit';
 const statementGuard='EXISTS(SELECT 1 FROM bank_statements WHERE workspace_id=? AND client_id=? AND id=? AND account=? AND format=? AND source_format IS ? AND signature=? AND source=? AND rows=? AND row_count=? AND date_from=? AND date_to=? AND credit=? AND debit=? AND mt940_statement_key IS ? AND mt940_fingerprint IS ?)';
@@ -76,8 +80,10 @@ export async function handleBankCoverageControls(req,env,u,h){
  if(m==='GET'){
   const client=q.get('client'),statement=q.get('statement'),from=q.get('from'),to=q.get('to'),keys=[...q.keys()];
   h.ok(client&&client.length<=80&&keys.every(k=>q.getAll(k).length===1&&(controls&&statement?['client','statement']:['client','from','to']).includes(k)),'Filtru nevalid.');
+  await requireActiveOwner(req,env,u,h);
   await h.checkClient(env,u,client);const s=scope(client);
-  if(controls&&statement){h.ok(uuid(statement),'Extras nevalid.');return h.json(await detail(env,h,s,statement))}
+  const reply=async value=>{await requireActiveOwner(req,env,u,h);return h.json(value)};
+  if(controls&&statement){h.ok(uuid(statement),'Extras nevalid.');return reply(await detail(env,h,s,statement))}
   h.ok(dateRange(from,to),'Alege un interval calendaristic de maximum 366 de zile.');
   const stmts=await h.all(env,'SELECT '+statementCols+' FROM bank_statements WHERE workspace_id=? AND client_id=? AND date_from<=? AND date_to>=? ORDER BY date_from,id LIMIT 501',...s,to,from);
   if(stmts.length>MAX_STATEMENTS)throw h.err(409,'Peste 500 de extrase în interval. Restrânge perioada; nu se afișează rezultate parțiale.');
@@ -85,7 +91,7 @@ export async function handleBankCoverageControls(req,env,u,h){
   if(controls){
    const saved=await h.all(env,'SELECT id,statement_id,period_from,period_to,version,difference_cents FROM bank_statement_controls WHERE workspace_id=? AND client_id=? AND period_from<=? AND period_to>=? ORDER BY period_from,id LIMIT 501',...s,to,from);
    if(saved.length>MAX_STATEMENTS)throw h.err(409,'Peste 500 de controale. Restrânge perioada.');
-   return h.json({statements:stmts,saved,limits});
+   return reply({statements:stmts,saved,limits});
   }
   const accounts=await h.all(env,'SELECT '+accountCols+' FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? ORDER BY account_key,currency,id LIMIT 101',...s);
   if(accounts.length>MAX_ACCOUNTS)throw h.err(409,'Limita registrului a fost depășită.');
@@ -97,7 +103,7 @@ export async function handleBankCoverageControls(req,env,u,h){
   });
   const unregistered=stmts.filter(r=>!accounts.some(a=>a.currency==='RON'&&a.account_key===r.account)).map(r=>({id:r.id,account:r.account,date_from:r.date_from,date_to:r.date_to}));
   const outside_expected=stmts.filter(r=>accounts.some(a=>a.currency==='RON'&&a.account_key===r.account&&(r.date_from<a.expected_from||a.expected_to&&r.date_to>a.expected_to))).map(r=>({id:r.id,account:r.account,date_from:r.date_from,date_to:r.date_to}));
-  return h.json({accounts:rows,unregistered,outside_expected,limits});
+  return reply({accounts:rows,unregistered,outside_expected,limits});
  }
  if(m!=='POST')throw h.err(405,'Metodă neacceptată.');
  h.ok(![...q.keys()].length,'Parametri nevalizi.');await h.limit(req,env,'bank-coverage-controls-'+u.workspace_id);
@@ -105,11 +111,11 @@ export async function handleBankCoverageControls(req,env,u,h){
  h.ok(shape(b,controls?['client','id','version','statement_id','account_id','account_version','source_hash','data','confirm']:['client','id','version','data','confirm'])&&typeof client==='string'&&client.length<=80&&b.confirm===true,'Confirmă firma și datele manuale.');
  await h.checkClient(env,u,client);const s=scope(client),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id],create=b.id===undefined,id=create?h.uuid():b.id;
  h.ok(create?b.version===undefined:uuid(id)&&version(b.version),'Identificator sau revizie nevalidă.');
- let data,result;
+ let data,stmt;
  if(!controls){
   try{data=bankExpectedInput(b.data)}catch(e){throw h.err(400,e.message)}
   if(create){
-   result=await h.first(env,`INSERT INTO bank_expected_accounts(id,workspace_id,client_id,account_key,currency,expected_from,expected_to)
+   stmt=h.sql(env,`INSERT INTO bank_expected_accounts(id,workspace_id,client_id,account_key,currency,expected_from,expected_to)
     SELECT ?,?,?,?,?,?,? WHERE ${activeOwner} AND EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?)
     AND (SELECT COUNT(*) FROM bank_expected_accounts WHERE workspace_id=? AND client_id=?)<100
     AND NOT EXISTS(SELECT 1 FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? AND account_key=? AND currency=?) RETURNING id,version`,
@@ -118,7 +124,7 @@ export async function handleBankCoverageControls(req,env,u,h){
    const current=await h.first(env,'SELECT * FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? AND id=?',...s,id);
    if(!current)throw h.err(404,'Cont așteptat inexistent.');
    h.ok(current.account_key===data.account_key&&current.currency===data.currency,'Identificatorul și moneda sunt stabile. Creează o referință distinctă pentru alt cont.');
-   result=await h.first(env,`UPDATE bank_expected_accounts SET expected_from=?,expected_to=?,version=version+1,updated_at=CURRENT_TIMESTAMP
+   stmt=h.sql(env,`UPDATE bank_expected_accounts SET expected_from=?,expected_to=?,version=version+1,updated_at=CURRENT_TIMESTAMP
     WHERE workspace_id=? AND client_id=? AND id=? AND version=? AND ${activeOwner} RETURNING id,version`,data.expected_from,data.expected_to,...s,id,b.version,...sa);
   }
  }else{
@@ -132,15 +138,21 @@ export async function handleBankCoverageControls(req,env,u,h){
   const values=[data.period_from,data.period_to,data.opening_reference,data.source_reference,data.opening_cents,data.credit_cents,data.debit_cents,data.closing_cents,data.difference_cents];
   const accountGuard='EXISTS(SELECT 1 FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? AND id=? AND version=?)',ag=[...s,a.id,a.version],sg=guardArgs(s,st);
   if(create){
-   result=await h.first(env,`INSERT INTO bank_statement_controls(id,workspace_id,client_id,statement_id,account_id,account_version,source_hash,period_from,period_to,opening_reference,source_reference,opening_cents,credit_cents,debit_cents,closing_cents,difference_cents)
+   stmt=h.sql(env,`INSERT INTO bank_statement_controls(id,workspace_id,client_id,statement_id,account_id,account_version,source_hash,period_from,period_to,opening_reference,source_reference,opening_cents,credit_cents,debit_cents,closing_cents,difference_cents)
     SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${activeOwner} AND ${accountGuard} AND ${statementGuard}
     AND NOT EXISTS(SELECT 1 FROM bank_statement_controls WHERE workspace_id=? AND client_id=? AND statement_id=?) RETURNING id,version`,id,...s,st.id,a.id,a.version,b.source_hash,...values,...sa,...ag,...sg,...s,st.id);
   }else{
    if(!await h.first(env,'SELECT id FROM bank_statement_controls WHERE workspace_id=? AND client_id=? AND statement_id=? AND account_id=? AND id=?',...s,st.id,a.id,id))throw h.err(404,'Control inexistent.');
-   result=await h.first(env,`UPDATE bank_statement_controls SET account_version=?,source_hash=?,period_from=?,period_to=?,opening_reference=?,source_reference=?,opening_cents=?,credit_cents=?,debit_cents=?,closing_cents=?,difference_cents=?,version=version+1,updated_at=CURRENT_TIMESTAMP
+   stmt=h.sql(env,`UPDATE bank_statement_controls SET account_version=?,source_hash=?,period_from=?,period_to=?,opening_reference=?,source_reference=?,opening_cents=?,credit_cents=?,debit_cents=?,closing_cents=?,difference_cents=?,version=version+1,updated_at=CURRENT_TIMESTAMP
     WHERE workspace_id=? AND client_id=? AND statement_id=? AND account_id=? AND id=? AND version=? AND ${activeOwner} AND ${accountGuard} AND ${statementGuard} RETURNING id,version`,a.version,b.source_hash,...values,...s,st.id,a.id,id,b.version,...sa,...ag,...sg);
   }
  }
- if(!result)throw h.err(409,'Revizie modificată, dublură, limită atinsă sau sursă schimbată. Reîncarcă.');
- return h.json(result,create?201:200);
+ const action='bank_coverage.'+(controls?'control':'account')+(create?'_created':'_corrected'),auditId=h.uuid();
+ const audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",auditId,u.workspace_id,u.id,action,id);
+ const batch=await env.DB.batch([stmt,audit]);
+ // D1 returns the mutation RETURNING row; the conditional audit marker also
+ // proves success when a native adapter does not return batch result objects.
+ const returned=batch?.[0]?.results?.[0];
+ if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND user_id=? AND action=? AND target=?',auditId,u.workspace_id,u.id,action,id))throw h.err(409,'Revizie modificată, dublură, limită atinsă sau sursă schimbată. Reîncarcă.');
+ return h.json(returned??{id,version:create?1:b.version+1},create?201:200);
 }
