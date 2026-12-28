@@ -52,12 +52,14 @@ const layouts=Object.freeze({
  law:Object.freeze([
   {id:'space-clients',title:'Clienți și relații',description:'Portofoliu, comunicare și evidență privată a serviciilor.',routes:['clients','hub','practice-worklog','harvest-ai','!onboarding-open']},
   {id:'space-documents',title:'Documente și termene',description:'Acte, arhivă, priorități operative și date salvate manual.',routes:['documents','archive','!reminders-open','daily-review','work']},
-  {id:'space-accounting',title:'Contracte și organizare internă',description:'Fișe de contract, estimări și bugete interne, fără validare juridică.',routes:['commercial','cost-centres','work-assets']},
+  {id:'space-accounting',title:'Contracte și organizare internă',description:'Fișe de contract, estimări și bugete interne, fără validare juridică.',routes:['commercial','cost-centres']},
+  {id:'space-stock-assets',title:'Bunuri și custodie',description:'Fișe de bunuri și predări declarate.',routes:['work-assets','asset-custody']},
   {id:'space-finance',title:'Urmărire financiară internă',description:'Urmărirea sumelor declarate, parteneri și situații interne.',routes:['tracker','partner-aging','counterparties','bank','cashbook','management']},
   {id:'space-integrations',title:'Cabinet și securitate',description:'Activitate, echipă, acces și integrări autorizate.',routes:['audit','!team-manager','!account-security','connections','connectors']}
  ]),
  business:Object.freeze([
-  {id:'space-accounting',title:'Comercial și gestiune',description:'Estimări, catalog, stocuri, inventare, necesar, bugete și bunuri.',routes:['commercial','stock-work','stock-counts','stock-replenishment','stock-recipes','cost-centres','work-assets','asset-depreciation','deferred-schedules']},
+  {id:'space-accounting',title:'Comercial și planificare',description:'Estimări, catalog, bugete și planuri de lucru.',routes:['commercial','cost-centres','deferred-schedules']},
+  {id:'space-stock-assets',title:'Stocuri și bunuri',description:'Gestiuni, loturi, inventare, necesar, rețete și vehicule.',routes:['stock-work','stock-counts','stock-replenishment','stock-lots','stock-landed-cost','stock-recipes','work-assets','asset-custody','vehicle-fuel','asset-depreciation']},
   {id:'space-procurement',title:'Aprovizionare și recepție',description:'Compară oferte și verifică angajamente, recepții și facturi.',routes:['supplier-quotes','purchase-commitments','purchase-receipts','procurement-match']},
   {id:'space-finance',title:'Încasări, plăți și rapoarte',description:'Extrase, numerar, avansuri, scadențe și situații interne.',routes:['tracker','partner-aging','bank','cashbook','advance-settlement','counterparties','management','invoice-evidence']},
   {id:'space-documents',title:'Documente și activități',description:'Acte, arhivă, date salvate și activitățile de urmărit.',routes:['documents','daily-review','archive','!reminders-open','work','monthly-readiness']},

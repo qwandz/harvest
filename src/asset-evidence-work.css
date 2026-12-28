@@ -1,0 +1,10 @@
+.asset-evidence-work{display:grid;gap:1rem;min-width:0}
+.asset-evidence-work .ae-grid,.asset-evidence-work .ae-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem}
+.asset-evidence-work .ae-card{padding:.85rem;border:1px solid var(--border,#dedfd7);border-radius:.7rem;background:var(--surface,#fff);min-width:0;overflow-wrap:anywhere}
+.asset-evidence-work .ae-card h3,.asset-evidence-work .ae-card p{margin:.4rem 0}
+.asset-evidence-work .ae-fields input,.asset-evidence-work .ae-fields select{box-sizing:border-box;min-width:0;width:100%}
+.asset-evidence-work .ae-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.8rem 0}
+.asset-evidence-work .ae-confirm{display:flex;gap:.6rem;align-items:flex-start;margin:.75rem 0}
+.asset-evidence-work .ae-confirm input{flex:none;margin-top:.2rem}
+.asset-evidence-work .ae-note{white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:560px){.asset-evidence-work .ae-grid,.asset-evidence-work .ae-fields{grid-template-columns:minmax(0,1fr)}.asset-evidence-work .ae-actions button{flex:1 1 100%;min-height:44px;white-space:normal}.asset-evidence-work .ae-card button{max-width:100%;min-height:44px;white-space:normal}}
