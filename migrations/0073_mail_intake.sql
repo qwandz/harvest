@@ -8,8 +8,8 @@ CREATE TABLE mail_intake_provenance (
  attachment_sha256 TEXT NOT NULL CHECK(length(attachment_sha256)=64 AND attachment_sha256 NOT GLOB '*[^0-9a-f]*'),
  source_name_hash TEXT NOT NULL CHECK(length(source_name_hash)=64 AND source_name_hash NOT GLOB '*[^0-9a-f]*'),
  part_mime TEXT NOT NULL CHECK(length(part_mime) BETWEEN 1 AND 100),
- part_encoding TEXT CHECK(part_encoding IS NULL OR part_encoding IN ('base64','quoted-printable','7bit','8bit','binary')),
- part_index INTEGER CHECK(part_index IS NULL OR part_index BETWEEN 0 AND 1000),
+ part_encoding TEXT CHECK(part_encoding IS NULL OR part_encoding='decoded_local'),
+ part_index INTEGER CHECK(part_index IS NULL OR part_index BETWEEN 1 AND 1000),
  filed_by TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
  CHECK((source_type='eml' AND part_index IS NOT NULL AND part_encoding IS NOT NULL) OR (source_type='graph' AND part_index IS NULL AND part_encoding IS NULL))
 );
