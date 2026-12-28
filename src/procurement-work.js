@@ -2,7 +2,7 @@ import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {summarizeInvoiceEvidence,evidenceCents,INVOICE_EVIDENCE_LIMIT,INVOICE_EVIDENCE_LINE_LIMIT} from './invoice-evidence.js';
 
-export const PROCUREMENT_LIMITS=Object.freeze({offers:1000,commitments:1000,events:100,history:201,bill_lines:10000});
+export const PROCUREMENT_LIMITS=Object.freeze({offers:1000,commitments:1000,events:100,history:201,bill_lines:1500});
 export const PROCUREMENT_CURRENCIES=Object.freeze(['RON','EUR','USD','GBP','CHF','CAD','AUD','NZD','PLN','CZK','SEK','NOK','DKK','HUF','BGN']);
 const base='/api/procurement-work',uuid=x=>typeof x==='string'&&x.length===36&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const raw=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x);
@@ -59,7 +59,7 @@ async function billLines(env,u,h,client,period){
    lines.push({document_id:r.id,line_index,source_hash,number:invoice.number,date:invoice.date,supplier:invoice.party,supplier_id:invoice.party_id,currency:invoice.currency,description:l.description,unit,quantity_milli:qty,net_minor:net,raw_data:r.data});
   });
  }
- return {over_limit:false,lines};
+ return lines.length>1500?{over_limit:true,lines:[]}:{over_limit:false,lines};
 }
 export async function handleProcurementWork(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams,keys=[...q.keys()],today=accountingDay();
@@ -71,7 +71,8 @@ export async function handleProcurementWork(req,env,u,h){
   const offers=await h.all(env,'SELECT '+common.split(',').map(k=>'o.'+k).join(',')+',valid_until,EXISTS(SELECT 1 FROM procurement_commitments c WHERE c.offer_id=o.id) AS selected FROM procurement_offers o WHERE o.workspace_id=? AND o.client_id=? ORDER BY o.created_at DESC,o.id LIMIT 1001',u.workspace_id,client);
   const commitments=await h.all(env,'SELECT '+cSelect+' FROM procurement_commitments c WHERE c.workspace_id=? AND c.client_id=? ORDER BY c.created_at DESC,c.id LIMIT 1001',u.workspace_id,client);
   if(products.length>100||offers.length>1000||commitments.length>1000)throw h.err(409,'Limita registrului a fost depășită.');
-  return h.json({today,products,offers:offers.map(o=>({...o,selected:!!o.selected,expired:o.valid_until<today})),commitments:commitments.map(project),limits:PROCUREMENT_LIMITS});
+  const documents=await h.all(env,"SELECT id,name,CASE WHEN json_valid(data) THEN CASE WHEN json_type(data)='object' AND json_type(data,'$.number')='text' THEN substr(json_extract(data,'$.number'),1,160) END END AS number,CASE WHEN json_valid(data) THEN CASE WHEN json_type(data)='object' AND json_type(data,'$.date')='text' THEN substr(json_extract(data,'$.date'),1,10) END END AS document_date FROM documents WHERE workspace_id=? AND client_id=? AND status<>'rejected' ORDER BY created_at DESC,id LIMIT 101",u.workspace_id,client);
+  return h.json({today,products,documents:documents.slice(0,100),documents_truncated:documents.length>100,offers:offers.map(o=>({...o,selected:!!o.selected,expired:o.valid_until<today})),commitments:commitments.map(project),limits:PROCUREMENT_LIMITS});
  }
  if(p===base+'/bill-lines'&&m==='GET'){
   const client=q.get('client'),period=q.get('period');h.ok(keys.length===2&&q.getAll('client').length===1&&q.getAll('period').length===1&&uuid(client)&&validPeriod(period),'Alege firma și luna facturii.');
@@ -82,7 +83,10 @@ export async function handleProcurementWork(req,env,u,h){
  if(id&&!uuid(id))throw h.err(404,'Angajament inexistent.');
  if(id&&!suffix&&m==='GET'){
   const c=await commitment(env,u,h,id),events=await entries(env,u,h,id);
-  return h.json({commitment:c,receipts:events.filter(e=>e.kind==='receipt'),matches:events.filter(e=>e.kind==='match'),cancel:events.find(e=>e.kind==='cancel')??null});
+  const matches=events.filter(e=>e.kind==='match'),ids=[...new Set(matches.map(e=>e.document_id))];
+  const current=ids.length?await h.all(env,"SELECT id,data,status FROM documents WHERE workspace_id=? AND client_id=? AND id IN (SELECT value FROM json_each(?))",u.workspace_id,c.client_id,JSON.stringify(ids)):[];
+  const hashes=new Map(await Promise.all(current.filter(d=>['approved','exported'].includes(d.status)).map(async d=>[d.id,await hash(d.data)])));
+  return h.json({commitment:c,receipts:events.filter(e=>e.kind==='receipt'),matches:matches.map(e=>({...e,source_changed:hashes.get(e.document_id)!==e.source_hash})),cancel:events.find(e=>e.kind==='cancel')??null});
  }
  const offer=p===base+'/offers',create=p===base+'/commitments';
  if(m!=='POST'||(!offer&&!create&&(!id||!suffix)))throw h.err(405,'Metodă nepermisă.');
@@ -90,7 +94,7 @@ export async function handleProcurementWork(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,8192),newId=h.uuid(),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
  let stmt,event;
  if(offer||create){
-  h.ok(fields(b,['client','product_id','supplier','reference','currency','quantity','unit_price',offer?'valid_until':'expected_on',...(offer?[]:['offer_id'])])&&uuid(b.client)&&uuid(b.product_id)&&raw(b.supplier,160)&&raw(b.reference,100)&&PROCUREMENT_CURRENCIES.includes(b.currency)&&validDueDate(offer?b.valid_until:b.expected_on)&&(!offer||b.valid_until>=today)&&(!create||b.offer_id===undefined||b.offer_id===null||uuid(b.offer_id)),'Completează produsul, furnizorul, referința, moneda, cantitatea și data.');
+  h.ok(fields(b,['client','product_id','supplier','reference','currency','quantity','unit_price',offer?'valid_until':'expected_on',...(offer?[]:['offer_id'])])&&uuid(b.client)&&uuid(b.product_id)&&raw(b.supplier,160)&&raw(b.reference,100)&&PROCUREMENT_CURRENCIES.includes(b.currency)&&validDueDate(offer?b.valid_until:b.expected_on)&&(!create||b.offer_id===undefined||b.offer_id===null||uuid(b.offer_id)),'Completează produsul, furnizorul, referința, moneda, cantitatea și data.');
   await h.checkClient(env,u,b.client);
   const quantity=decimal(procurementQuantity,b.quantity,h),price=decimal(procurementPrice,b.unit_price,h),total=decimal(()=>procurementNet(quantity,price),null,h);h.ok(quantity>0&&key(b.reference).length<=200,'Cantitate pozitivă și referință validă.');
   const product=await h.first(env,'SELECT id,name,sku,unit FROM stock_products WHERE id=? AND workspace_id=? AND client_id=?',b.product_id,u.workspace_id,b.client);if(!product)throw h.err(404,'Produs inexistent.');
