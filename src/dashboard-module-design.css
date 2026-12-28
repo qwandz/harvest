@@ -143,3 +143,13 @@
 .module-page .document-tabs{gap:8px}
 .module-page .ai-related-tools{margin:14px 0}
 .module-page .bank-import-action>.btn{min-width:150px}
+
+/* Source catalogue search is outside a native form but uses the same field treatment. */
+.module-page .grant-search-field #grant-query {
+  width: 100%; min-height: 44px; padding: 11px 14px; box-sizing: border-box;
+  border: 1px solid #9ba699; border-radius: 12px; color: #263d31;
+  background: #fffdf8; font: inherit;
+}
+.module-page .grant-search-field #grant-query:focus-visible {
+  outline: 2px solid #246044; outline-offset: 2px;
+}
