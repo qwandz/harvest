@@ -1,0 +1,12 @@
+.export-evidence-wrap{display:grid;gap:.9rem;min-width:0}
+.export-evidence-list{display:grid;gap:.75rem;grid-template-columns:minmax(0,1fr)}
+.export-evidence-card{padding:clamp(.75rem,2vw,1.1rem);min-width:0;overflow-wrap:anywhere}
+.export-evidence-card h3{margin:0 0 .4rem}
+.export-evidence-card p{margin:.45rem 0}
+.export-evidence-tools{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end}
+.export-evidence-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.65rem;margin:.7rem 0}
+.export-evidence-field{display:grid;gap:.3rem;min-width:0}
+.export-evidence-field input:not([type=checkbox]),.export-evidence-field select,.export-evidence-field textarea{width:100%;min-width:0;padding:.55rem;border-radius:.5rem}
+.export-evidence-field:has(input[type=checkbox]){display:flex;align-items:center;gap:.45rem}
+.export-evidence-hash code{white-space:normal;overflow-wrap:anywhere;font-size:.83em}
+@media(max-width:520px){.export-evidence-fields{grid-template-columns:minmax(0,1fr)}.export-evidence-tools .btn{white-space:normal}.export-evidence-tools>*{max-width:100%}}
