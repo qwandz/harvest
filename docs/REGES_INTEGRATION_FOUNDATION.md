@@ -34,6 +34,12 @@ Documentația indică API de producție pe hostul api.inspectiamuncii.ro, un tok
 | Salariat / Contract / detașare / mutare | Mutații de registru, nu sunt activate și nu sunt simulate cu date de persoane. |
 | ExportDate (XSD) | Definește o comandă și formate JSON/XML/EXCELOPENXML, nu structura fișierului exportat în portal. Nu există dovada unui contract complet de răspuns sau că exportul prin API ar fi o lectură fără mutații. Nu apelăm exportul sau coada și nu inventăm import. |
 
+## Urme publice privind înrolarea integratorului (nu procedură finală)
+
+În repository, [subiectul #382](https://github.com/reges-ro/integrare/issues/382) descrie o procedură de notificare a dezvoltatorilor în vederea obținerii Client ID/Secret de producție, dar o numește explicit proiect pentru feedback; anexa sa nu a putut fi consultată în verificarea noastră. [#780](https://github.com/reges-ro/integrare/issues/780) relatează acces funcțional în DEV, dar autentificare de producție respinsă; subiectul a fost închis automat, fără răspuns oficial confirmat. [#778](https://github.com/reges-ro/integrare/issues/778) relatează erori la operații de export în DEV, iar un participant menționează certificarea integratorului. Acestea sunt relatări ale participanților, nu documentație normativă și nici dovadă asupra funcționării actuale.
+
+Responsabilul tehnic Harvest, nu Beniamin, trebuie să confirme procedura actuală de notificare/certificare, planul de testare acceptat și credențialele de producție prin [suportul oficial REGES](https://reges.inspectiamuncii.ro/suport-tehnic/), cu aprobarea titularului înaintea oricărui contact sau înrolare. Nu recomandăm copierea URL-urilor, credentialelor sau linkurilor de documente neconfirmate din comentarii. Nu am contactat autoritatea.
+
 ## Ce implementează acest PR
 
 Modulul pur src/reges-evidence.js clasifică **doar metadate normalizate anterior și fictive în teste**, pe baza XSD public. Nu parsează răspunsuri JSON/XML reale, nu extrage date din JWT și nu este apelat din aplicație.
