@@ -1,5 +1,6 @@
 /* Recovery inventory is read-only and scoped to its own UI. */
-.recovery-integrity-work{display:grid;gap:1rem;min-width:0}
+.recovery-integrity-work{display:grid;grid-template-columns:minmax(0,1fr);gap:1rem;min-width:0}
+.recovery-integrity-work>[data-ri-results],.recovery-integrity-work .panel,.recovery-integrity-work .section{min-width:0;max-width:100%}
 .recovery-integrity-work .ri-grid,.recovery-integrity-work .ri-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
 .recovery-integrity-work .ri-card{padding:.85rem;border:1px solid var(--border,#dedfd7);border-radius:.7rem;min-width:0;overflow-wrap:anywhere}
 .recovery-integrity-work .ri-card p,.recovery-integrity-work .ri-card h3{margin:.4rem 0}
