@@ -73,7 +73,7 @@ async function prepare(body,h){
   return {kind,channel,reference,currency,raw_hash,content_hash,source_hash,...data};
  }catch(e){throw h.err(400,e.message)}
 }
-const ownerGuard="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
+const ownerGuard="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const stmtMeta='s.id,s.kind,s.channel,s.reference,s.currency,s.source_hash,s.row_count,s.totals_json,s.created_at';
 const revisionSQL='COALESCE((SELECT MAX(e.revision) FROM channel_settlement_events e WHERE e.workspace_id=s.workspace_id AND e.client_id=s.client_id AND e.statement_id=s.id),0)';
 const eventMeta='id,statement_id,revision,kind,decision,note,comparison_json,created_at';
