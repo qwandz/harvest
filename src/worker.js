@@ -1,3 +1,4 @@
+import {handleInstitutionEvidence,sagaReadbackEnabled} from './institution-evidence-api.js';
 import {handleMailForward,receiveMailForward} from './mail-forward.js';
 import {handleMailGraph} from './mail-graph.js';
 import {handleMailInbox} from './mail-inbox.js';
@@ -293,6 +294,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
  }
+ const institutionEvidence=await handleInstitutionEvidence(req,env,u,helpers);if(institutionEvidence)return institutionEvidence;
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
  const forwardMail=await handleMailForward(req,env,u,helpers);if(forwardMail)return forwardMail;
  const graphMail=await handleMailGraph(req,env,u,helpers);if(graphMail)return graphMail;
@@ -637,7 +639,7 @@ async function route(req,env){
   const state=result.verified?'verified':'failed';await env.DB.batch([sql(env,"UPDATE saga_connections SET state=?,encrypted=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='sending' AND encrypted=?",result.reauthorize?'reauthorize':'ready',encrypted,u.workspace_id,initial.encrypted),checkRow(env,u,c,'saga',state,result.httpStatus||null,message),audit(env,u,'saga.checked',c.id,state)]);
   return json({state,httpStatus:result.httpStatus||null,message});
  }
- if(p==='/api/saga/status'&&m==='GET'){accountant(u);const s=await first(env,'SELECT state,updated_at FROM saga_connections WHERE workspace_id=?',u.workspace_id);return json({configured:!!env.TOKEN_ENCRYPTION_KEY&&env.TOKEN_ENCRYPTION_KEY.length>=32,connected:!!s,state:s?.state??'not_connected',updated_at:s?.updated_at??null})}
+ if(p==='/api/saga/status'&&m==='GET'){accountant(u);const s=await first(env,'SELECT state,updated_at FROM saga_connections WHERE workspace_id=?',u.workspace_id);return json({configured:!!env.TOKEN_ENCRYPTION_KEY&&env.TOKEN_ENCRYPTION_KEY.length>=32,connected:!!s,state:s?.state??'not_connected',updated_at:s?.updated_at??null,readbackEnabled:sagaReadbackEnabled(env,u)})}
  if(p==='/api/saga/connect'&&m==='POST'){accountant(u);await limit(req,env,'saga-config');const b=await body(),key=String(b.key??'').trim();ok(key.length>=10&&key.length<=4096&&/^[\x21-\x7E]+$/.test(key),'Introduceți cheia API generată în SAGA WEB.');const saved=await first(env,"INSERT INTO saga_connections(workspace_id,encrypted,state) VALUES(?,?,'ready') ON CONFLICT(workspace_id) DO UPDATE SET encrypted=excluded.encrypted,state='ready',updated_at=CURRENT_TIMESTAMP WHERE saga_connections.state!='sending' RETURNING workspace_id",u.workspace_id,await crypt(env,'encrypt',{key}));if(!saved)throw err(409,'O operațiune SAGA este în curs.');await env.DB.batch([sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='saga'",u.workspace_id),audit(env,u,'saga.key_saved',u.workspace_id)]);return json({ok:true})}
  if(p==='/api/saga/disconnect'&&m==='POST'){accountant(u);const removed=await first(env,"DELETE FROM saga_connections WHERE workspace_id=? AND state!='sending' RETURNING workspace_id",u.workspace_id);if(!removed&&await first(env,'SELECT workspace_id FROM saga_connections WHERE workspace_id=?',u.workspace_id))throw err(409,'Verifică mai întâi operațiunea în curs.');await env.DB.batch([sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='saga'",u.workspace_id),audit(env,u,'saga.disconnected',u.workspace_id)]);return json({ok:true})}
  const sm=p.match(/^\/api\/exports\/([a-f0-9-]+)\/saga$/);

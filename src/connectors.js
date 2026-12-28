@@ -5,12 +5,14 @@ export const CONNECTOR_CATALOG=Object.freeze([
  {id:'fgo',name:'FGO',type:'api',description:'Facturi emise, furnizori, încasări și balanțe.',docs:'https://api.fgo.ro/docs',how:'Setări → Utilizatori → utilizator API v2. Acordă numai facturi:citire.',fields:'token',preview:'Facturi emise · primele 25 din ultimele 30 de zile'},
  {id:'oblio',name:'Oblio',type:'api',description:'Facturare, nomenclatoare și documente.',docs:'https://www.oblio.eu/api/',how:'Setări → Date Cont → API secret. Folosește contul autorizat pentru firma selectată.',fields:'email-token',preview:'Facturi emise · maximum 25 din ultimele 7 zile'},
  {id:'smartbill',name:'SmartBill Facturare / Gestiune',type:'api',description:'Acces API v3; nomenclator TVA, produse și parteneri.',docs:'https://api.smartbill.ro/',how:'Contul SmartBill → Integrări → token API pentru firma selectată. Alege exact CUI-ul din SmartBill.',fields:'token-vat',preview:'Cote TVA configurate în firma selectată · maximum 25'},
- {id:'smartbill-conta',name:'SmartBill Conta',type:'planned',description:'Rapoarte, balanță, fișe și plan de conturi prin API separat; necesită cont autorizat și validare.',docs:'https://api.smartbill.ro/conta/'},
+ {id:'smartbill-conta',name:'SmartBill Conta',type:'planned',description:'Rapoarte, balanță, fișe și plan de conturi prin API separat; necesită cont autorizat și validare.',docs:'https://ajutorconta.smartbill.ro/article/1276-integrare-api-smartbill-conta'},
  {id:'facturis',name:'Facturis Online',type:'planned',description:'API de facturare și gestiune; exporturi compatibile cu contabilitatea.',docs:'https://facturis-online.ro/apidoc/'},
  {id:'winmentor',name:'WinMENTOR / Enterprise',type:'planned',description:'Importuri documentate TXT/XLS, REST pentru Enterprise; necesită configurare locală.',docs:'https://portal.winmentor.ro/wme/produse/web-rest-server/'},
  {id:'nexus',name:'Nexus ERP',type:'planned',description:'API de citire și import ERP; instanța proprie necesită o punte autorizată.',docs:'https://www.docs.nexuserp.ro/articol/citire-facturi-clienti/4340'},
  {id:'ciel',name:'CIEL',type:'planned',description:'Schimburi prin fișiere; confirmă produsul și versiunea înainte de mapare.',docs:'https://ciel.ro/'},
- {id:'nextup',name:'NextUp ERP',type:'planned',description:'Contabilitate, gestiune, producție, salarizare; integrare specifică instalării.',docs:'https://nextup.ro/software-industrii/'},
+ {id:'nextup',name:'Symfonia / NextUp ERP',type:'planned',description:'API JSON-RPC documentat în sandbox; accesul și ediția necesită confirmare.',docs:'https://sandbox.nextup.ro/intro/'},
+ {id:'keez',name:'Keez',type:'planned',description:'API facturi OAuth2 și schimb de fișiere; necesită verificarea drepturilor și a formatului.',docs:'https://app.keez.ro/help/api/auth.html'},
+ {id:'seniorerp',name:'SeniorERP',type:'planned',description:'Exporturi în fișiere; contract API general neconfirmat.',docs:'https://seniorsoftware.ro/erp/seniorerp/'},
  {id:'standard',name:'Fișiere standard',type:'files',description:'XML UBL e-Factura, arhive ANAF, PDF, CSV și CAMT bancar; deja disponibile în Harvest.',docs:'https://www.anaf.ro/'}
 ]);
 export const activeConnector=id=>CONNECTOR_CATALOG.find(x=>x.id===id&&x.type==='api');

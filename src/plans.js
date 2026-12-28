@@ -7,7 +7,7 @@ export const PRICE_PLANS=Object.freeze([
 ]);
 export const isPilot=u=>u?.access_mode==='pilot';
 export function pilotRestrictedPath(p,m){
- if(p==='/api/company-lookup')return true;
+ if(p==='/api/company-lookup'||p==='/api/registry/check')return true;
  if(p.startsWith('/api/mail-forward/')||p==='/api/mail-forward'&&m!=='GET')return true;
  if(p.startsWith('/api/mail-graph/')&&p!=='/api/mail-graph/status')return true;
  if(p==='/api/mail-inbox/file-graph')return true;

@@ -1,0 +1,30 @@
+import {evidenceInput,readPublicEvidence,readSagaTrial,sampleEvidence,SAGA_READBACK_ENV} from './institution-evidence.js';
+import {readBoundedJSON} from './request-limits.js';
+import {accountingDay} from './workflow.js';
+import {isPilot} from './plans.js';
+export const sagaReadbackEnabled=(env,u)=>!isPilot(u)&&env[SAGA_READBACK_ENV]==='true';
+export async function handleInstitutionEvidence(req,env,u,h){
+ const url=new URL(req.url);if(url.pathname!=='/api/institution-evidence'||req.method!=='POST')return null;
+ h.accountant(u);const b=await readBoundedJSON(req,h.err,4096),input=evidenceInput(b,accountingDay()),client=await h.checkClient(env,u,input.client_id);
+ const session=await h.sha(h.tokenFrom(req));
+ const current=async()=>{const row=await h.first(env,"SELECT c.cui,w.access_mode FROM clients c JOIN workspaces w ON w.id=c.workspace_id JOIN users a ON a.workspace_id=w.id AND a.id=? AND a.role='accountant' JOIN sessions s ON s.user_id=a.id AND s.hash=? AND s.expires>? LEFT JOIN team_members tm ON tm.user_id=a.id WHERE c.id=? AND c.workspace_id=? AND tm.user_id IS NULL",u.id,session,h.now(),client.id,u.workspace_id);if(!row||row.cui!==client.cui||input.mode==='official'&&row.access_mode==='pilot')throw h.err(409,'Firma sau sesiunea s-a modificat. Actualizează înainte de a consulta din nou.');};
+ const context={kind:input.kind,mode:input.mode,client_id:client.id,...(input.mode==='official'?{cui:client.cui}:{}),...(input.date?{date:input.date}:input.year?{year:input.year}:{month:input.month,type:input.type}),observed_at:new Date().toISOString()};
+ // Examples are fully local and never submit even the selected firm's CUI to any provider.
+ if(input.mode==='sample'){await h.limit(req,env,'institution-sample');return h.json({...context,...await sampleEvidence(input)});}
+ if(isPilot(u))throw h.err(403,'Pilotul nu transmite CUI-uri și nu citește date reale. Folosește exemplul fictiv.');
+ await h.limit(req,env,'institution-evidence');
+ if(input.kind!=='saga_trial'){
+  // Coordinate the stricter one-request-per-second rule with all existing ANAF public registry calls.
+  const gate=await h.first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=1,window=excluded.window WHERE login_attempts.window<=excluded.window-1000 RETURNING count','anaf-registry-global',Date.now());if(!gate)throw h.err(429,'Așteaptă o secundă înainte de o nouă consultare publică ANAF.');
+  await current();const evidence=await readPublicEvidence(input,client.cui);await current();return h.json({...context,...evidence});
+ }
+ if(!sagaReadbackEnabled(env,u))throw h.err(403,'Citirea balanței reale este dezactivată până la validarea autorizată. Încearcă exemplul fictiv.');
+ await current();const initial=await h.first(env,'SELECT state,encrypted FROM saga_connections WHERE workspace_id=?',u.workspace_id);if(!initial||initial.state!=='ready')throw h.err(409,'Configurează sau reautorizează cheia SAGA WEB.');
+ const locked=await h.first(env,"UPDATE saga_connections SET state='sending' WHERE workspace_id=? AND state='ready' AND encrypted=? RETURNING workspace_id",u.workspace_id,initial.encrypted);if(!locked)throw h.err(409,'O altă operațiune SAGA este în curs.');
+ let result;try{const credential=await h.crypt(env,'decrypt',initial.encrypted);result=await readSagaTrial(input,{key:credential.key,company:client.cui});}catch{result={result:null,httpStatus:null,token:null,reauthorize:true};}
+ let encrypted=initial.encrypted;try{if(result.token)encrypted=await h.crypt(env,'encrypt',{key:result.token});}catch{result.reauthorize=true;result.result=null;}
+ const saved=await h.first(env,"UPDATE saga_connections SET state=?,encrypted=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='sending' AND encrypted=? RETURNING workspace_id",result.reauthorize?'reauthorize':'ready',encrypted,u.workspace_id,initial.encrypted);
+ if(!saved)throw h.err(409,'Conexiunea s-a modificat. Repetă verificarea după reautorizare.');
+ if(result.reauthorize||!result.result){if(result.httpStatus===429)throw h.err(429,'SAGA limitează apelurile; reîncearcă manual mai târziu.');throw h.err(502,'SAGA nu a returnat un XML acceptat sau necesită reautorizare. Verifică sursa.');}
+ await current();return h.json({...context,...result.result});
+}
