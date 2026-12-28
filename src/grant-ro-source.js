@@ -11,7 +11,7 @@ const decode=s=>s.replace(/&(#x[0-9a-f]{1,6}|#\d{1,7}|[a-z]{2,8});/gi,(all,key)=
  if(key[0]==='#'){const n=key[1].toLowerCase()==='x'?parseInt(key.slice(2),16):Number(key.slice(1));return n>=32&&n<=0x10ffff&&!(n>=0xd800&&n<=0xdfff)?String.fromCodePoint(n):' '}
  return entities[key.toLowerCase()]??all;
 });
-const text=s=>decode(s.replace(/<[^>]{0,4096}>/g,' ')).replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().normalize('NFC');
+const text=s=>decode(s.replace(/<[^<>]{0,4096}>/g,' ')).replace(/[\p{Cc}\p{Cf}\s]+/gu,' ').trim().normalize('NFC');
 const cleaned=html=>{
  if(typeof html!=='string'||html.length>RO_GRANT_LIMITS.bytes||new TextEncoder().encode(html).length>RO_GRANT_LIMITS.bytes)error();
  return html.replace(/<!--[\s\S]*?-->/g,'').replace(/<(script|style|template|noscript)\b[^>]*>[\s\S]*?<\/\1\s*>/gi,'');
@@ -56,9 +56,9 @@ export function parseRegioNordVestHtml(html,{checkedAt=new Date().toISOString()}
   const old=legacy.match(new RegExp(code.replaceAll('.','\\.')+'[^]{0,180}?Deschis până în (\\d{1,2})\\.(\\d{1,2})\\.(20\\d{2}), ora (\\d{1,2}):(\\d{2})','u'));
   const oldDate=old?civilDeadline(Number(old[3]),Number(old[2]),Number(old[1]),Number(old[4]),Number(old[5])):null;
   const conflict=!!oldDate&&oldDate!==dt,past=Date.parse(dt)<=Date.parse(checkedAt);
-  items.push({id:code,title,url,programme:'Programul Regional Nord-Vest 2021–2027',status:past?'unknown':'open',deadlines:[dt],deadlineUncertain:conflict||past,
+  items.push({id:code,title,url,programme:'Programul Regional Nord-Vest 2021–2027',status:past||conflict?'unknown':'open',deadlines:[dt],deadlineUncertain:conflict||past,
    summary:conflict?'Lista apelurilor indică deschis, dar secțiunea istorică are alt termen. Verificați ghidul actual și MySMIS.':'Listat ca deschis de autoritatea de management; verificați ghidul actual și starea depunerii.',
-   applicants,region:'Nord-Vest',amount:amount?amount[1].trim()+' '+amount[2].toLowerCase():null,sourceId:NV.id,sourceTitle:NV.title});
+   applicants,region:'Nord-Vest',amount:amount?'Buget apel: '+amount[1].trim()+' '+amount[2].toLowerCase():null,sourceId:NV.id,sourceTitle:NV.title});
  }
  return result(NV,items,checkedAt);
 }
