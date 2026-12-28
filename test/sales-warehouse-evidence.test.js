@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync,readdirSync} from 'node:fs';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {unstable_splitSqlQuery} from 'wrangler';
-import {handleSalesWarehouseEvidence,warehouseEvidenceInput,warehouseQuantity} from '../src/sales-warehouse-evidence.js';
+import {handleSalesWarehouseEvidence,warehouseEvidenceInput,warehouseQuantity,validWarehouseOrder,validWarehouseEvent} from '../src/sales-warehouse-evidence.js';
 const uid=()=>crypto.randomUUID();
 const pick={order_id:uid(),order_revision:uid(),observed_on:'2020-02-03',reference:'PICK-01',picked:'4.5',packed:'4.001',missing:'1.5',damaged:'0',note:''};
 const rma={order_id:pick.order_id,order_revision:pick.order_revision,event_id:uid(),observed_on:'2020-02-03',reference:'RETURN-01',accepted:'1.125',rejected:'0.125',unknown:'0.010',note:''};
@@ -15,6 +15,10 @@ test('exact milli quantities and distinct private modes',()=>{
  for(const x of [{packed:'5'},{picked:'-1'},{missing:'0.0001'},{observed_on:'2099-01-01'},{refund:true},{note:'token: abc'}])assert.throws(()=>warehouseEvidenceInput('pickpack',{...pick,...x}));
  for(const x of [{accepted:'0',rejected:'0',unknown:'0'},{event_id:'x'},{restock:true},{reference:'https://example.invalid'}])assert.throws(()=>warehouseEvidenceInput('rma',{...rma,...x}));
  assert.throws(()=>warehouseEvidenceInput('rma',pick));
+ const order={quantity_milli:6000,fulfilled_milli:2000},event={quantity_milli:1000,observed_on:'2020-02-02'};
+ assert.equal(validWarehouseOrder(order),true);assert.equal(validWarehouseEvent(event,order,'2020-03-01'),true);
+ for(const bad of [{quantity_milli:1.2},{quantity_milli:0},{quantity_milli:1000000000},{fulfilled_milli:6001},{fulfilled_milli:-1},{fulfilled_milli:1.2}])assert.equal(validWarehouseOrder({...order,...bad}),false);
+ for(const bad of [{quantity_milli:0},{quantity_milli:1.2},{quantity_milli:2001},{observed_on:'2020-02-30'},{observed_on:'2099-01-01'}])assert.equal(validWarehouseEvent({...event,...bad},order,'2020-03-01'),false);
 });
 test('native D1: distinct warehouse observations, CAS, owner scope, active fulfillment and no stock effects',{timeout:60000},async()=>{
  const mf=new Miniflare(await convertV4MiniflareOptions({modules:true,script:'export default {fetch(){return new Response("OK")}}',d1Databases:{DB:'warehouse-evidence-synthetic'},host:'127.0.0.1',port:0}));
@@ -90,6 +94,13 @@ test('native D1: distinct warehouse observations, CAS, owner scope, active fulfi
   await assert.rejects(sql(env,'DELETE FROM sales_warehouse_evidence WHERE id=?',returned.id).run(),/sales_warehouse_evidence_immutable/);
   assert.ok((await db.prepare("SELECT detail FROM audit WHERE action LIKE 'sales_warehouse_evidence.%'").all()).results.every(r=>r.detail===''));
   const newCounts=await before();assert.deepEqual(newCounts,{...counts,commercial_work_events:counts.commercial_work_events+2});
+  // Legacy rows inserted outside the guarded source API must not become selectable evidence.
+  const badDate=uid(),overfilled=uid();
+  await sql(env,"INSERT INTO commercial_work_events(id,plan_id,ordinal,kind,quantity_milli,observed_on,reference,created_by) VALUES(?,?,1,'fulfill',2000,'2020-02-30','BAD-DATE','owner')",badDate,otherOrder).run();
+  await post('',payload('rma',{...ret,order_id:otherOrder,order_revision:badDate,event_id:badDate},b),409);
+  await call('/orders/'+otherOrder+'/events?client='+b,{status:409});
+  await sql(env,"INSERT INTO commercial_work_events(id,plan_id,ordinal,kind,quantity_milli,observed_on,reference,created_by) VALUES(?,?,2,'fulfill',5000,'2020-02-02','BAD-TOTAL','owner')",overfilled,otherOrder).run();
+  await post('',payload('pickpack',{...p,order_id:otherOrder,order_revision:overfilled},b),409);
   await sql(env,'UPDATE sessions SET expires=? WHERE user_id=?',now()-1,owner.id).run();h.now=()=>now()-100;
   await call('/orders'+query,{status:403});
  }finally{await mf.dispose()}
