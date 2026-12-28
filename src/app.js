@@ -141,6 +141,7 @@ import {stageGroups,homeRoutes,relatedRoutes} from './workflow-stages.js';
 import './workflow-redesign.css';
 import {everydaySections,everydayDestination,everydayParent,everydayNav,everydayLabel} from './everyday-navigation.js';
 import './everyday-navigation.css';
+import './harvest-palette.css';
 import {accountingDay,summarizeTasks,taskStates,validPeriod} from './workflow.js';
 const root=document.querySelector('#app'),toastEl=document.querySelector('#toast');
 import homeIcon from 'lucide-static/icons/house.svg?raw';
@@ -324,12 +325,12 @@ function mountFunding(){
  const el=document.querySelector('#grant-finder-screen'),owner=S.user.id;if(!el)return;
  const valid=()=>el.isConnected&&S.user?.id===owner&&S.page==='grant-finder';
  if(grantMode==='match'){const p=grantMatchPrefill||{};grantMatchPrefill=null;intelligenceCleanup=mountGrantMatch(el,{api,post,clients:S.clients,initialClient:p.client||'',initialReview:p.review||'',notify:toast});return}
- if(grantMode==='portfolio'){intelligenceCleanup=mountGrantPortfolio(el,{api,notify:toast,onMatch:p=>{if(valid())void openGrantMode('match',p).catch(e=>toast(e.message))},onDiscover:()=>{if(valid())void openGrantMode('discover').catch(e=>toast(e.message))}});return}
+ if(grantMode==='portfolio'){intelligenceCleanup=mountGrantPortfolio(el,{api,clientCount:S.clients.length,notify:toast,onMatch:p=>{if(valid())void openGrantMode('match',p).catch(e=>toast(e.message))},onDiscover:()=>{if(valid())void openGrantMode('discover').catch(e=>toast(e.message))}});return}
  intelligenceCleanup=mountGrantFinder(el,{api,clients:S.clients,notify:toast,categoryOrder:()=>preferredGrantCategories(GRANT_CATEGORIES,grantReviewState?.feedback||{}),onFeedback:async(category,helpful)=>{await post('/grant-reviews/feedback',{category,preference:helpful?'helpful':'not_relevant',confirm:true});if(valid())await loadGrantReviews()},onReview:async(item,category,retry,client)=>{if(!valid())return;try{grantReviewPrefill={title:item.title,url:item.url,client};await openGrantMode('prepare')}catch(e){grantReviewPrefill=null;toast(e.message);retry?.()}}});
 }
 function renderGrantReviews(){
  const el=document.querySelector('#grant-reviews-screen'),owner=S.user.id;if(!el)return;
- el.innerHTML=grantReviewsHTML(grantReviewState,S.clients);
+ el.innerHTML=grantReviewsHTML(grantReviewState,S.clients,{openCreate:!!grantReviewPrefill});
  bindGrantReviewForms({root:el,api,reload:async()=>{if(S.user?.id!==owner||S.page!=='grant-reviews')return;await loadGrantReviews();if(S.user?.id===owner&&S.page==='grant-reviews')render()},onError:toast});
  if(grantReviewPrefill){const f=el.querySelector('#grant-review-create'),v=grantReviewPrefill;grantReviewPrefill=null;if(f){const parent=f.closest('details');if(parent)parent.open=true;if(S.clients.some(c=>c.id===v.client))f.elements.client.value=v.client;f.elements.title.value=String(v.title||'').slice(0,240);f.elements.source_url.value=v.url||'';f.elements.deadline.value='';f.elements.confirm.checked=false;f.elements.client.focus()}else toast('Adaugă întâi o firmă sau verifică limita dosarelor.')}
 }
@@ -430,6 +431,7 @@ function workspaceHub(group){
  return '<div class="everyday-view"><section class="everyday-welcome"><span class="eyebrow">INSTRUMENTE SPECIALIZATE</span><h1>'+esc(group.title)+'</h1><p>'+esc(group.description)+'</p></section>'+stages.map(stage=>'<details class="panel workflow-inner-disclosure"><summary class="section"><strong>'+esc(stage.title)+'</strong><p class="mini">'+esc(stage.description)+'</p></summary><div class="section everyday-grid">'+stage.items.map(([route,icon,title,detail])=>everydayCard(routeAction(route),icon,title,detail,'everyday-task-card')).join('')+'</div></details>').join('')+everydayAdvanced()+'</div>';
 }
 function workflowRelated(){
+ if(S.page==='grant-reviews'||(S.page==='grant-finder'&&grantMode==='portfolio'))return '';
  const items=relatedRoutes(currentPreset(),S.page);if(!items.length)return '';
  return '<details class="workflow-related everyday-related"><summary>Instrumente conexe</summary><p class="mini">Reconfirmă firma și perioada acolo. Nu se transferă valori sau confirmări automat.</p><div class="workflow-related-grid">'+items.map(([route,icon,title])=>'<button class="workflow-related-card" data-act="'+routeAction(route)+'">'+ic(icon)+'<span>'+esc(title)+'</span><span aria-hidden="true">→</span></button>').join('')+'</div></details>';
 }

@@ -1,0 +1,70 @@
+/* Harvest palette: stronger pigment, warm paper, unchanged geometry.
+   Central action tokens are shared with existing controls; error states retain
+   their existing semantic colors. WCAG 2.2 text/contrast checks in tests. */
+:root{
+ --harvest-action:#32642e;--harvest-action-hover:#264d23;
+ --harvest-action-edge:#32642e;--harvest-action-soft:#e0edce;
+ --harvest-action-text:#ffffff;--harvest-action-secondary:#264d23;
+ --ink:#1e3024;--accent:#2f602f;--muted:#405147;
+ --lime:#bfd79c;--paper:#fffdf6;--line:#d2d8c4;--warm:#f7ead0
+}
+body{background:radial-gradient(ellipse at 100% 5%,#d8e5c1 0,transparent 45%),radial-gradient(ellipse at 20% 95%,#f4dfb6 0,transparent 40%),#fff8ea;color:var(--ink)}
+.marketing{--m-deep:#1e3024;--m-ink:#1e3024;--m-muted:#405147;--m-accent:#264d23;--m-green:#32642e;--m-sage:#bfd79c;--m-lime:#bfd79c;--m-gold:#e7bc70;--m-cream:#fff8ea;--m-paper:#fffdf6;--m-line:#d2d8c4;background:#fff8ea;color:#1e3024}
+.market-header{background:#fff8eaf7;border-color:#c9d6b8}
+.market-logo>b,.market-wordplay .wordplay-brand,.market-hero h1.market-wordplay,.market-type{color:#1e3024}
+.market-logo>span{background:#32642e;color:#fff}
+.market-logo b span,.market-wordplay .wordplay-suffix,.market-wordplay em,.market-kicker,.market-wordplay #market-type-text{color:#264d23}
+.market-wordplay #market-caret{background:#32642e}
+.market-badge{color:#264d23;background:#d4e6b8;border-color:#8ea66f}
+.market-badge i{background:#32642e}
+.market-hero:before{background:radial-gradient(ellipse at 87% 20%,#bfd79c 0,transparent 56%),radial-gradient(ellipse at 5% 86%,#e7bc70 0,transparent 49%),radial-gradient(ellipse at 60% 100%,#d7e6b9 0,transparent 58%)}
+.market-hero .market-demo:before{background:#92b65b80}
+.market-demo-shell{border-color:#9fb588;box-shadow:0 25px 65px #27462c38}
+.market-hero-copy>p,.market-assurance,.market-dropdown a small{color:#405147}
+.market-assurance svg,.market-strip svg{color:#264d23}
+.market-primary,.market-audience .market-primary,.market-final .market-primary,.marketing .signup-card .btn:not(.secondary){background:#32642e;color:white;border-color:#32642e}
+.market-primary:hover,.market-audience .market-primary:hover,.market-final .market-primary:hover,.marketing .signup-card .btn:not(.secondary):hover:not(:disabled){background:#264d23;color:white;border-color:#264d23}
+.market-secondary{background:#fffdf6;color:#264d23;border-color:#32642e}
+.market-secondary:hover{background:#e0edce;color:#264d23}
+.market-nav>nav>a,.market-product-nav>summary,.market-login{color:#263d2d}
+.market-nav>nav>a[aria-current="page"],.market-product-nav>summary.market-current,.market-nav a:hover,.market-product-nav summary:hover{color:#264d23}
+.market-nav>nav>a[aria-current="page"]:after,.market-product-nav>summary.market-current:after{background:#32642e}
+.market-strip{background:#cfe1ad;border-color:#9eb67f;color:#253b27}
+.market-page-hero{background:linear-gradient(115deg,#c9dcad 0%,#fff8ea 55%,#e7bc70 100%);border-color:#ced9b9}
+.market-audience{background:#24382a}
+.market-audience:before{background:radial-gradient(ellipse at 100% 5%,#416037 0,transparent 65%)}
+.market-audience .market-kicker{color:#d9ecb9}
+.market-dashboard-shortcut{background:#32642e;color:#fff;border-color:#32642e}
+.market-nav a:focus-visible,.market-product-nav summary:focus-visible,.market-menu-toggle:focus-visible,.market-module-card:focus-visible,.market-related-link:focus-visible,.market-button:focus-visible,.marketing a:focus-visible,.marketing button:focus-visible,.marketing input:focus-visible,.marketing summary:focus-visible{outline-color:#264d23}
+.sidebar,.clientbar{background:#25322b;color:#f8f5e9}
+.sidebar .brand svg,.clientbar .brand svg,.mobile-brand .brand svg{background:#bfd79c;color:#253b27}
+.nav.active{background:#38583b;box-shadow:inset 3px 0 #bfd79c}
+.mobile-nav button.active,.filter-chip.active{background:#d6e8bb;color:#264d23}
+.everyday-welcome,.grant-workflow-header{background:linear-gradient(125deg,#fffdf6,#cbdfa9);border-color:#95ad7a;color:#1e3024}
+.everyday-welcome p,.grant-workflow-header>p,.everyday-card-copy small{color:#405147}
+.everyday-section-card{background:linear-gradient(135deg,#e5f0d4,#fffdf6)}
+.everyday-card{border-color:#a9bc90;color:#1e3024}
+.everyday-card:hover,.grant-mode-card.active,.grant-portfolio-summary.active{background:#d3e5b5;border-color:#79975e}
+.everyday-icon{background:#bfd79c;color:#264d23}
+.everyday-card-arrow{color:#264d23}
+.bnr-ticker{background:#d5e5ba;border-color:#a3b984;color:#263d2d}
+.bnr-ticker-label,.bnr-ticker-date,.bnr-ticker-rate span,.bnr-ticker-rate b,.bnr-ticker-rate i,.bnr-ticker-empty{color:#264d23}
+.bnr-ticker-dot{background:#32642e;box-shadow:0 0 0 3px #b1cc91}
+.bnr-ticker-pause{background:#fffdf6;border-color:#32642e;color:#264d23}
+.grant-empty-state{background:linear-gradient(135deg,#fffdf6,#e5f0d4);border:1px solid #a9bc90;border-radius:20px;padding:clamp(18px,3.5vw,28px);display:grid;gap:10px;max-width:850px}
+.grant-empty-state h3,.grant-empty-state p{margin:0}
+.grant-empty-state p{color:#405147;max-width:65ch}
+.grant-empty-actions{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grant-empty-actions .btn{min-height:44px}
+@media(max-width:767px){.grant-empty-actions .btn{width:100%}}
+/* Only colors changed; existing reduced-motion rules remain authoritative. */
+.market-final{background:linear-gradient(120deg,#25382b,#416037)}
+.market-audience .market-primary,.market-final .market-primary{border-color:#bfd79c}
+.market-audience .market-primary:hover,.market-final .market-primary:hover{border-color:#bfd79c}
+.market-audience :focus-visible,.market-final :focus-visible,.sidebar :focus-visible,.clientbar :focus-visible{outline-color:#e4f2c7}
+
+.grant-prep-empty>details{margin-top:14px}
+.grant-empty-state .grant-portfolio-actions>.btn{min-height:44px}
+/* The decorative hero glow has negative insets; do not let it veil the
+   next section's text/icons. Preserve the strip's geometry. */
+.market-strip{position:relative;z-index:1}
