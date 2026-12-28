@@ -190,6 +190,8 @@ const MESSAGES = Object.freeze({
   'schema-hint-conflict': 'The XML schema-location hint does not include the recognized root namespace.',
   'period-missing-or-malformed': 'The explicit reporting year/month is missing or malformed.',
   'period-outside-profile': 'This reporting period is outside the documented coverage of this namespace profile.',
+  'period-interval-not-comparable': 'The explicit D394 reporting type is non-monthly; a common terminal month does not establish interval equivalence.',
+  'period-interval-unknown': 'The historical D394 reporting type is missing or unsupported; monthly interval equivalence cannot be established.',
   'period-applicability-unknown': 'The exact applicable schema release for this period is not established.',
   'personal-identifier-unsupported': 'A 13-digit individual fiscal identifier is outside this company-only preflight.',
   'company-identifier-missing-or-malformed': 'The explicit company fiscal identifier is missing, ambiguous or malformed.',
@@ -236,10 +238,14 @@ export function preflightAnafDeclaration(xml, options = {}) {
   if (!isCompanyCui(explicitCui)) return finish('rejected', 'company-identifier-missing-or-malformed');
   result.cui = explicitCui;
   if (expectedForm != null && expectedForm !== result.form) result.issues.push(issue('expected-form-mismatch'));
-  if (expectedPeriod != null && expectedPeriod !== result.period) result.issues.push(issue('expected-period-mismatch'));
+  // D394 records a terminal year/month separately from its explicit interval type.
+  // Never equate a quarterly, half-yearly or annual XML with a monthly record.
+  const d394Type = p.form === 'D394' ? root.attrs.get('tip_D394') : null;
+  if (expectedPeriod != null && (p.form !== 'D394' || d394Type === 'L') && expectedPeriod !== result.period) result.issues.push(issue('expected-period-mismatch'));
   if (expectedCui != null && cleanExpectedCui(expectedCui) !== result.cui) result.issues.push(issue('expected-cui-mismatch'));
   if (result.issues.length) return finish('rejected');
   if (p.publishedFrom && result.period < p.publishedFrom || p.publishedThrough && result.period > p.publishedThrough) return finish('unsupported', 'period-outside-profile');
+  if (p.form === 'D394' && d394Type !== 'L') return finish('unsupported', ['T','S','A'].includes(d394Type) ? 'period-interval-not-comparable' : 'period-interval-unknown');
   if (!p.publishedFrom) result.issues.push(issue('period-applicability-unknown'));
   return finish('recognized');
 }

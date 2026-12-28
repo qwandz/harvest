@@ -18,7 +18,9 @@ o semnătură, o declarație oficială generată sau o confirmare de acceptare.
 3. **Comparație identitate și perioadă**: comparație explicită CUI de firmă
    (nu CNP) și lună calendaristică din antetul XML cu fișa aleasă.
    Pentru alte tipuri de perioadă nu presupunem echivalența; neconcordanțele,
-   versiunea istorică și sursa neacoperită rămân distincte.
+   versiunea istorică și sursa neacoperită rămân distincte. Pentru D394 istoric
+   verificăm explicit tipul lunar (L); tipurile T/S/A și tipul necunoscut
+   rămân necomparabile cu o lună, chiar dacă luna terminală coincide.
 4. **Dovezi sigilate pentru originale și recipise**: comparație exactă
    SHA-256, dimensiune, identitate/stare/metadata D1, ETag/versiune R2 și
    revizie a fișei; istoric imuabil. PDF: doar antet de container, nu

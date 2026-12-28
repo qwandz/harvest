@@ -10,7 +10,8 @@ function doc(form, v, year, month, extra = '', body = '') {
   const p = profileFor(form, v);
   const period = form === 'D112' ? 'an_r="' + year + '" luna_r="' + month + '"' : 'an="' + year + '" luna="' + month + '"';
   const company = form === 'D112' ? '' : ' cui="' + fakeCompany + '"';
-  return '<' + p.root + ' xmlns="' + p.namespace + '" ' + period + company + ' ' + extra + '>' + body + '</' + p.root + '>';
+  const reportType = form === 'D394' ? ' tip_D394="L"' : '';
+  return '<' + p.root + ' xmlns="' + p.namespace + '" ' + period + company + reportType + ' ' + extra + '>' + body + '</' + p.root + '>';
 }
 const vat = doc('D300', 'v12', 2026, '01');
 const code = result => result.issues[0]?.code;
@@ -71,6 +72,23 @@ test('D394 historical profile refuses latest unresolved schema; D390 verified pr
   assert.equal(inspect(doc('D390', 'v3', 2026, 1)).status, 'recognized');
 });
 
+test('historical D394 never treats a common terminal month as interval equivalence', () => {
+  const monthly = doc('D394', 'v4', 2025, 6, 'cifR="1234567890123" cif_intocmit="2345678901234"');
+  const options = {expectedForm:'D394', expectedPeriod:'2025-06', expectedCui:fakeCompany};
+  assert.equal(inspect(monthly,options).status,'recognized');
+  for (const type of ['T','S','A']) {
+    const r=inspect(monthly.replace('tip_D394="L"','tip_D394="'+type+'"'),options);
+    assert.equal(r.status,'unsupported');
+    assert.equal(code(r),'period-interval-not-comparable');
+    assert.equal(r.period,'2025-06');
+  }
+  assert.equal(code(inspect(monthly.replace(' tip_D394="L"',''),options)),'period-interval-unknown');
+  assert.equal(code(inspect(monthly.replace('tip_D394="L"','tip_D394="?"'),options)),'period-interval-unknown');
+  const r=inspect(monthly.replace('cui="'+fakeCompany+'"','cui="12345678"'),options);
+  assert.equal(code(r),'expected-cui-mismatch');
+  assert.equal(JSON.stringify(r).includes('1234567890123'),false);
+  assert.equal(JSON.stringify(r).includes('2345678901234'),false);
+});
 test('D112 uses explicit reporting fields and one direct namespace-qualified employer CIF only', () => {
   const body = '<angajator cif="' + fakeCompany + '"/><asigurat cnp="1111111111111" cif="1111111111"/>';
   const payroll = doc('D112', 'v7', 2026, 1, 'cui="22222222"', body);
