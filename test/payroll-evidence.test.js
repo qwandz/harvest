@@ -71,6 +71,11 @@ test('native private absence evidence and immutable monthly handoff: scope, CAS,
   assert.equal((await detail(draft.id)).records[0].other_minutes,9);
   await assert.rejects(db.prepare("UPDATE payroll_handoff_snapshots SET snapshot='[]' WHERE id=?").bind(ready.id).run(),/payroll_handoff_immutable/);
   await assert.rejects(db.prepare('DELETE FROM payroll_handoff_snapshots WHERE id=?').bind(ready.id).run(),/payroll_handoff_immutable/);
+  const audit=(await db.prepare("SELECT action,target,detail FROM audit WHERE action LIKE 'payroll.%' ORDER BY action").all()).results;
+  const counts=Object.fromEntries([...new Set(audit.map(r=>r.action))].map(action=>[action,audit.filter(r=>r.action===action).length]));
+  assert.deepEqual(counts,{'payroll.absence_created':1,'payroll.absence_updated':1,'payroll.employee_created':2,'payroll.handoff_created':2,'payroll.handoff_csv':2,'payroll.handoff_signed':1,'payroll.time_created':1,'payroll.time_updated':1});
+  assert.ok(audit.every(r=>r.detail===''));
+  assert.ok(audit.filter(r=>r.action==='payroll.handoff_csv').every(r=>r.target===ready.id));
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM declaration_work').first()).n,0);
  }finally{await mf.dispose()}
 });
