@@ -1,6 +1,6 @@
 import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,validDueDate} from './workflow.js';
-export const TEAM_CAPACITY_LIMITS=Object.freeze({page:25,members:100,firms:50,handoverFirms:20,requests:1000,minutes:44640});
+export const TEAM_CAPACITY_LIMITS=Object.freeze({page:25,members:100,firms:50,handoverFirms:20,requests:1000,tasks:5000,minutes:44640});
 const base='/api/team-capacity',L=TEAM_CAPACITY_LIMITS;
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const text=(x,max)=>typeof x==='string'&&x.trim().length>0&&x.length<=max&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x);
@@ -34,7 +34,7 @@ export function validHandover(b){
 async function requireMember(env,u,h,id){if(!await h.first(env,'SELECT 1 AS ok WHERE '+active,u.workspace_id,id))throw h.err(404,'Colaborator activ indisponibil.')}
 async function write(env,u,h,stmt,event,id,revision,table,where,args,create=false){
  const audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,id);
- try{const results=await env.DB.batch([stmt,audit]);if(results[0].meta?.changes===0)throw h.err(409,'Revizia, accesul sau limita s-a schimbat. Reîncarcă.')}catch(e){if(/handover_guard|handover_immutable|UNIQUE constraint failed: team_|CHECK constraint failed/.test(String(e.message)))throw h.err(409,'Revizia sau limita s-a schimbat.');throw e}
+ try{const results=await env.DB.batch([stmt,audit]);if(results?.[0]?.meta?.changes===0)throw h.err(409,'Revizia, accesul sau limita s-a schimbat. Reîncarcă.')}catch(e){if(/handover_guard|handover_immutable|UNIQUE constraint failed: team_|CHECK constraint failed/.test(String(e.message)))throw h.err(409,'Revizia sau limita s-a schimbat.');throw e}
  const current=await h.first(env,'SELECT revision FROM '+table+' WHERE workspace_id=? AND '+where,u.workspace_id,...args);
  if(current?.revision!==revision)throw h.err(409,'Revizia sau accesul s-a schimbat. Reîncarcă.');
  return h.json({revision},create?201:200);
@@ -60,7 +60,7 @@ export async function handleTeamCapacity(req,env,u,h){
  if(m==='GET'&&p===base){
   const user=q.get('member'),period=q.get('period');h.ok(only('member','period','after')&&uuid(user)&&validPeriod(period)&&(!after||uuid(after)),'Alege colaboratorul, luna și pagina.');
   await requireMember(env,u,h,user);
-  const r=await h.first(env,`WITH scoped AS(SELECT t.id,t.title,t.status,t.client_id,c.name AS client_name,t.period,tr.revision AS assignment_revision,e.revision AS estimate_revision,e.minutes ${taskScope} WHERE ${taskScopeFilter}),
+  const r=await h.first(env,`WITH scoped AS(SELECT t.id,t.title,t.status,t.client_id,c.name AS client_name,t.period,tr.revision AS assignment_revision,e.revision AS estimate_revision,e.minutes ${taskScope} WHERE ${taskScopeFilter} LIMIT 5001),
   stats AS(SELECT count(*) AS assigned,count(minutes) AS estimated,coalesce(sum(minutes),0) AS planned FROM scoped),
   paged AS(SELECT * FROM scoped WHERE id>? ORDER BY id LIMIT 26)
   SELECT assigned,estimated,planned,
@@ -68,6 +68,7 @@ export async function handleTeamCapacity(req,env,u,h){
   (SELECT revision FROM team_month_capacity WHERE workspace_id=? AND user_id=? AND period=?) AS capacity_revision,
   (SELECT json_group_array(json_object('id',id,'title',title,'status',status,'client_id',client_id,'client_name',client_name,'period',period,'assignment_revision',assignment_revision,'estimate_revision',estimate_revision,'minutes',minutes)) FROM paged) AS task_rows
   FROM stats`,ws,user,period,after,ws,user,period,ws,user,period);
+  if(r.assigned>L.tasks)throw h.err(409,'Peste 5.000 de sarcini pentru colaborator și lună; totalul nu este afișat.');
   return h.json({member:user,period,capacity_revision:r.capacity_revision,summary:workloadSummary(r.available,r.assigned,r.estimated,r.planned),...page(JSON.parse(r.task_rows))});
  }
  if(m==='GET'&&p===base+'/handovers'){
