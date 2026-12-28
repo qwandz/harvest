@@ -17,7 +17,7 @@ export const GRANT_CHECKS=Object.freeze({
 });
 export const GRANT_CHECK_STATUS={unknown:'De verificat',verified:'Verificat manual',does_not_meet:'Nu îndeplinește / problemă identificată'};
 export const GRANT_FEEDBACK_CATEGORIES=Object.freeze(Object.fromEntries(GRANT_CATEGORIES.filter(c=>c.id!=='all').map(c=>[c.id,c.title])));
-const allowedDomain=host=>['europa.eu','oportunitati-ue.gov.ro','resurse.mysmis2021.gov.ro','mysmis2021.gov.ro','afir.ro','afm.ro','minimis.imm.gov.ro','economie.gov.ro','mfe.gov.ro','mipe.gov.ro','adrcentru.ro','adrnordest.ro','adrnordvest.ro','adrse.ro','adrmuntenia.ro','adrsv.ro','adrvest.ro','adrbi.ro'].some(d=>host===d||host.endsWith('.'+d));
+const allowedDomain=host=>['europa.eu','oportunitati-ue.gov.ro','resurse.mysmis2021.gov.ro','mysmis2021.gov.ro','afir.ro','afm.ro','minimis.imm.gov.ro','economie.gov.ro','mfe.gov.ro','mipe.gov.ro','adrcentru.ro','adrnordest.ro','adrnordvest.ro','adrse.ro','adrmuntenia.ro','adrsv.ro','adrvest.ro','adrbi.ro','regionordvest.ro','regiocentru.ro'].some(d=>host===d||host.endsWith('.'+d));
 const text=(x,n)=>typeof x==='string'&&x.trim()&&x.trim().length<=n&&!/[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]/u.test(x)?x.trim():null;
 export function grantOfficialUrl(value){
  const raw=text(value,2048);if(!raw)throw Error('Introdu linkul public oficial al apelului.');
