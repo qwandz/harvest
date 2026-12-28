@@ -1,0 +1,98 @@
+// Owner briefing: public headline evidence, not legal/fiscal advice or
+// funding eligibility. Shared rolling publication window, no article content.
+import {FISCAL_REFERENCE_SOURCES} from './intelligence-catalog.js';
+import {isRecentBriefingItem} from './briefing-window.js';
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const categories={fiscal:'Fiscal și afaceri',funding:'Finanțări · noutăți'};
+const topics={fiscal:'Fiscal',business:'Afaceri',funding:'Finanțări'};
+const types={proposal:'Propunere',announcement:'Anunț',award:'Rezultat de atribuire',call:'Apel menționat',report:'Raport',guidance:'Ghid',other:'Tip neconfirmat'};
+const statuses={ok:'Actualizat',cached:'Ultima listă disponibilă',unavailable:'Sursă indisponibilă'};
+const label=(map,key,fallback)=>Object.hasOwn(map,key)?map[key]:fallback;
+const readKey=owner=>'harvest-fiscal-read:'+owner;
+const validOwner=owner=>typeof owner==='string'&&owner.length>0;
+const MAX_READ=500;
+const WINDOW_MS=14*24*60*60*1000;
+const nowDate=now=>now instanceof Date?now:new Date(now);
+function safeLink(value,labelText,cls=''){
+ try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';return '<a '+(cls?'class="'+esc(cls)+'" ':'')+'href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(labelText)+' ↗</a>'}catch{return ''}
+}
+function date(value){
+ const d=new Date(value??'');return Number.isFinite(+d)?new Intl.DateTimeFormat('ro-RO',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Bucharest'}).format(d)+' · ora României':'Dată indisponibilă';
+}
+export function getBriefingRead(owner){
+ if(!validOwner(owner))return new Set();
+ try{const v=JSON.parse(localStorage.getItem(readKey(owner))||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.length>0&&x.length<=2048).slice(-MAX_READ):[])}catch{return new Set()}
+}
+function storeRead(owner,read){if(!validOwner(owner))return;try{localStorage.setItem(readKey(owner),JSON.stringify([...read].slice(-MAX_READ)))}catch{}}
+const tabFor=i=>i.topic==='funding'?'funding':'fiscal';
+export function currentBriefingItems(data,now=new Date()){
+ const instant=nowDate(now);if(!Array.isArray(data?.items)||!Number.isFinite(+instant))return [];
+ const seen=new Set(),result=[];
+ for(const item of data.items){
+  if(!item||typeof item.id!=='string'||!item.id||seen.has(item.id)||typeof item.title!=='string'||!item.title.trim()||item.relevant!==true||!Object.hasOwn(topics,item.topic)||!isRecentBriefingItem(item,instant))continue;
+  seen.add(item.id);result.push(item);
+ }
+ return result.sort((a,b)=>Date.parse(b.publishedAt)-Date.parse(a.publishedAt)||a.id.localeCompare(b.id));
+}
+const notice='<p class="notice">Indicii din titluri și surse publice, nu interpretare juridică sau fiscală. Verifică textul original, forma în vigoare și aplicabilitatea pentru fiecare firmă. O știre despre finanțări nu atestă apelul deschis, termenul sau eligibilitatea. Nu depunem cereri și nu trimitem date ale firmelor către surse.</p>';
+const links=()=>'<section class="panel section briefing-quick-links"><h2>Resurse oficiale la îndemână</h2><div class="briefing-link-grid">'+FISCAL_REFERENCE_SOURCES.map(s=>'<article class="briefing-link-card">'+safeLink(s.url,s.title,'linktext')+'<p class="mini">'+esc(s.description)+'</p></article>').join('')+'</div></section>';
+const sourcePanel=sources=>'<details class="panel workflow-inner-disclosure briefing-sources"><summary>Starea și proveniența surselor · '+sources.length+'</summary><div class="section briefing-source-grid">'+sources.map(s=>'<article class="briefing-source-card"><h3>'+esc(s.title||'Sursă')+'</h3><span class="pill '+(s.status==='ok'?'green':s.status==='cached'?'amber':'gray')+'">'+esc(label(statuses,s.status,'Stare neconfirmată'))+'</span>'+(s.checkedAt?'<p class="mini">Ultima verificare tehnică: '+esc(date(s.checkedAt))+'</p>':'')+(s.successAt?'<p class="mini">Ultima preluare reușită: '+esc(date(s.successAt))+'</p>':'')+(s.attribution?'<p class="mini">Atribuire: '+esc(s.attribution)+'</p>':'')+(s.licenseNote?'<p class="mini">'+esc(s.licenseNote)+'</p>':'')+(s.note?'<p class="mini">'+esc(s.note)+'</p>':'')+safeLink(s.url,'Deschide sursa oficială','linktext')+'</article>').join('')+'</div><p class="section mini">Acoperirea depinde de sursele și listele disponibile. O preluare reușită nu atestă exhaustivitatea știrilor; data publicării este distinctă de data preluării.</p></details>';
+function itemHTML(i,read){
+ const seen=read.has(i.id);
+ return '<article class="panel briefing-item '+(!seen?'briefing-unread':'')+'"><div class="section"><div class="briefing-item-meta"><span class="eyebrow">'+esc(label(topics,i.topic,'Știre'))+' · '+esc(label(types,i.type,'Tip neconfirmat'))+'</span><span class="pill '+(seen?'gray':'green')+'">'+(seen?'Citită':'Necitită')+'</span></div><h3>'+esc(i.title)+'</h3><p class="mini">'+esc(i.sourceTitle||'Sursă oficială')+' · Publicată: '+esc(date(i.publishedAt))+'</p>'+(i.reason?'<p><b>De ce apare aici:</b> '+esc(i.reason)+'</p>':'')+(i.nextCheck?'<p><b>Ce verifici în sursa originală:</b> '+esc(i.nextCheck)+'</p>':'')+'<div class="briefing-actions">'+safeLink(i.url,'Citește publicația oficială','btn secondary')+'<button type="button" class="btn secondary small" data-briefing="read" data-brief-id="'+esc(i.id)+'">'+(seen?'Marchează necitită':'Marchează citită')+'</button></div></div></article>';
+}
+export function briefingHTML(data,read=new Set(),{tab='fiscal',now=new Date(),loading=false,error=''}={}){
+ tab=Object.hasOwn(categories,tab)?tab:'fiscal';
+ const valid=!!data&&Array.isArray(data.items)&&Array.isArray(data.sources),items=currentBriefingItems(valid?data:null,now),selected=items.filter(i=>tabFor(i)===tab);
+ const unread=t=>items.filter(i=>tabFor(i)===t&&!read.has(i.id)).length;
+ const header='<div class="intel-header"><span class="eyebrow">HARVEST · BRIEFING CABINET</span><h1>Noutăți fiscale, afaceri și finanțări</h1><p>Publicații din ultimele 14 zile, pe baza datei exacte de publicare. Actualitatea nu confirmă obligații sau eligibilitate.</p><div class="briefing-actions"><button type="button" class="btn secondary" data-briefing="refresh" '+(loading?'disabled':'')+'>Actualizează briefingul</button><button type="button" class="btn" data-act="nav:grant-finder">Deschide catalogul de apeluri</button></div></div>';
+ const tabs='<div class="briefing-tabs" role="tablist" aria-label="Categorii briefing">'+Object.entries(categories).map(([k,v])=>'<button id="briefing-tab-'+k+'" type="button" class="briefing-tab '+(k===tab?'active':'')+'" role="tab" aria-selected="'+(k===tab)+'" aria-controls="briefing-content" tabindex="'+(k===tab?'0':'-1')+'" data-briefing="tab" data-tab="'+k+'"><strong>'+esc(v)+'</strong><span>'+unread(k)+' necitite</span></button>').join('')+'</div>';
+ let body;
+ if(!valid){
+  body=loading?'<p class="panel section" role="status">Se verifică sursele oficiale…</p>':'<p class="panel section" role="alert">Briefingul nu a putut fi încărcat. Actualizează sau consultă direct sursele oficiale.</p>';
+ }else{
+  const stale=error?'<p class="notice" role="alert">Actualizarea nu a reușit. Afișăm doar publicațiile recente din ultima listă primită, fără confirmarea actualității surselor.</p>':loading?'<p class="mini" role="status">Se verifică sursele; afișăm ultima listă primită.</p>':'';
+  body=stale+'<div role="tabpanel" id="briefing-content" aria-labelledby="briefing-tab-'+tab+'"><div class="briefing-actions"><p class="mini">'+selected.length+' publicații recente în această categorie · '+selected.filter(i=>!read.has(i.id)).length+' necitite pe acest dispozitiv.</p><button type="button" class="btn secondary small" data-briefing="all-read" '+(!selected.some(i=>!read.has(i.id))?'disabled':'')+'>Marchează afișate ca citite</button></div>'+(selected.length?'<div class="briefing-item-grid">'+selected.map(i=>itemHTML(i,read)).join('')+'</div>':'<p class="panel section empty">Nicio publicație relevantă cu dată exactă în ultimele 14 zile în lista disponibilă. Nu înseamnă că nu există noutăți; consultă și sursele oficiale.</p>')+'</div>'+sourcePanel(data.sources);
+ }
+ return '<div class="briefing-work">'+header+links()+notice+(valid?tabs:'')+body+'</div>';
+}
+export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=null}){
+ let disposed=false,epoch=0,data=initial,tab='fiscal',read=getBriefingRead(owner),loading=false,error='',expiryTimer=null;
+ const live=()=>!disposed&&el.isConnected;
+ const focus=(act,value='')=>{const controls=[...el.querySelectorAll('[data-briefing]')];controls.find(b=>b.dataset.briefing===act&&(act==='tab'?b.dataset.tab===value:act==='read'?b.dataset.briefId===value:true)&&!b.disabled)?.focus()};
+ const render=()=>{
+  if(!live())return;clearTimeout(expiryTimer);const now=new Date();el.innerHTML=briefingHTML(data,read,{tab,now,loading,error});
+  // A page left open must not keep an item visible past the exact window.
+  const oldest=currentBriefingItems(data,now).at(-1);
+  if(oldest){const delay=Math.max(1,Date.parse(oldest.publishedAt)+WINDOW_MS-+now+1);expiryTimer=setTimeout(()=>{if(live()){render();onData(data,read)}},delay)}
+ };
+ function publish(){if(live())onData(data,read)}
+ async function load(refocus=false){
+  if(loading)return;const n=++epoch;loading=true;error='';render();
+  try{
+   const d=await api('/fiscal-news');if(!live()||n!==epoch)return;
+   if(!d||!Array.isArray(d.items)||!Array.isArray(d.sources))throw Error('Răspuns de briefing nevalid.');
+   data=d;publish();
+  }catch(e){if(live()&&n===epoch){error=e.message||'Sursă indisponibilă';notify(error)}}
+  finally{if(live()&&n===epoch){loading=false;render();if(refocus)focus('refresh')}}
+ }
+ const click=e=>{
+  const b=e.target.closest('[data-briefing]');if(!b||!el.contains(b)||!live()||b.disabled)return;
+  const act=b.dataset.briefing;
+  if(act==='refresh'){void load(true);return}
+  if(act==='tab'&&Object.hasOwn(categories,b.dataset.tab)){tab=b.dataset.tab;render();focus('tab',tab);return}
+  // Re-evaluate the window at action time and bind by ID, never array index.
+  const selected=currentBriefingItems(data,new Date()).filter(i=>tabFor(i)===tab);
+  if(act==='all-read')selected.forEach(i=>read.add(i.id));
+  else if(act==='read'){const item=selected.find(i=>i.id===b.dataset.briefId);if(item){if(read.has(item.id))read.delete(item.id);else read.add(item.id)}}
+  else return;
+  storeRead(owner,read);publish();render();if(act==='all-read')focus('tab',tab);else focus('read',b.dataset.briefId);
+ };
+ const keys=e=>{
+  const b=e.target.closest('[role="tab"][data-briefing="tab"]');if(!b||!el.contains(b)||!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
+  e.preventDefault();tab=e.key==='Home'?'fiscal':e.key==='End'?'funding':tab==='fiscal'?'funding':'fiscal';render();focus('tab',tab);
+ };
+ const visibility=()=>{if(live()&&!document.hidden){render();publish()}};
+ el.addEventListener('click',click);el.addEventListener('keydown',keys);document.addEventListener('visibilitychange',visibility);
+ void load();return ()=>{disposed=true;epoch++;clearTimeout(expiryTimer);el.removeEventListener('click',click);el.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',visibility)};
+}
