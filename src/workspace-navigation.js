@@ -32,20 +32,26 @@ export const WORKSPACE_SECTIONS=[
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.'],
  ['invoice-evidence','doc','Evidența facturilor · cumpărări și vânzări','Net, TVA înscris și total reconciliate exact; excepții vizibile și monede separate, fără declarații.']
  ]},
- {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, stocuri, bugete, conturi și note de lucru.',items:[
+ {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, bugete, conturi și note de lucru.',items:[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],
- ['work-assets','doc','Bunuri și vehicule','Fișe de bunuri, termene de service, inspecții și istoric.'],
- ['asset-depreciation','doc','Proiecții de amortizare internă','Costuri, rezidual și acumulat declarate; planuri exacte pe lună, fără efect fiscal.'],
  ['deferred-schedules','calendar','Cheltuieli și venituri în avans','Repartizare lunară estimativă exactă, pe direcție și monedă, cu istoric.'],
- ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
- ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
- ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
- ['stock-recipes','doc','Rețete și necesar materiale','Rețete reutilizabile și simulări cantitative fără consum sau producție executată.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
  ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.'],
  ['draft-account-activity','doc','Fișă de activitate pe cont · ciorne','Rulaje și mișcare cumulată pe instantaneul contului, fără solduri oficiale.'],
  ['draft-trial-balance','receipt','Balanță de control a ciornelor','Debit și credit exacte, grupate pe conturile salvate. Fără postări sau solduri statutare.']
+ ]},
+ {id:'space-stock-assets',title:'Stocuri și bunuri',icon:'doc',tone:'blue',description:'Gestiuni, loturi, inventare, rețete, bunuri și evidențe de vehicule.',items:[
+ ['work-assets','doc','Bunuri și vehicule','Fișe de bunuri, termene de service, inspecții și istoric.'],
+ ['asset-custody','doc','Custodia și predarea bunurilor','Istoric privat al locului și responsabilității declarate.'],
+ ['vehicle-fuel','receipt','Kilometraj și consum vehicule','Jurnal de observații și consum calculat doar din date complete.'],
+ ['asset-depreciation','doc','Proiecții de amortizare internă','Costuri, rezidual și acumulat declarate; planuri exacte pe lună, fără efect fiscal.'],
+ ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
+ ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
+ ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
+ ['stock-lots','doc','Loturi și termene de expirare','Observații private pe articol și gestiune, cu sursă și date explicite.'],
+ ['stock-landed-cost','receipt','Repartizarea costurilor accesorii','Distribuie costurile declarate exact, fără evaluarea stocului.'],
+ ['stock-recipes','doc','Rețete și necesar materiale','Rețete reutilizabile și simulări cantitative fără consum sau producție executată.']
  ]},
  {id:'space-procurement',title:'Aprovizionare și recepție',icon:'check',tone:'mint',description:'Compară oferte, planifică angajamente și verifică recepțiile și facturile, fără postare.',items:[
  ['supplier-quotes','search','Oferte furnizori','Compară oferte pe același articol, cantitate și monedă.'],
