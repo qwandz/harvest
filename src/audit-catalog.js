@@ -9,6 +9,7 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'workspace.preset_changed':{label:'Șablonul spațiului schimbat',category:'access'},
  'historical_staging.created':{label:'Referință istorică depusă',category:'documents'},
  'historical_staging.reviewed':{label:'Referință istorică verificată',category:'documents'},
  'historical_staging.rejected':{label:'Referință istorică respinsă',category:'documents'},
