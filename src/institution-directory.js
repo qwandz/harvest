@@ -1,9 +1,9 @@
 // Source-checked on 2026-12-28. A listed portal is not a connection.
 export const INSTITUTIONS=Object.freeze([
  {group:'Prioritate · contabilitate și fiscalitate',items:[
-  ['SAGA WEB / Desktop','Adaptor existent, citire balanță pregătită','WEB: cheie administrator și CUI, rotație token; export XML desktop. Citirea reală a balanței necesită activare separată după validare.','https://web.sagasoft.ro/DocumentatieAPI'],
+  ['SAGA WEB / Desktop','Adaptor existent, 10 citiri pregătite','WEB: cheie administrator și CUI, rotație token; export XML desktop. Citiri: sold, stoc, balanță, situație stocuri, articol și 5 nomenclatoare ZIP; real dezactivat până la validare.','https://web.sagasoft.ro/DocumentatieAPI'],
   ['ANAF · RO e-Factura','Adaptor OAuth existent','Aplicația se înregistrează pentru serviciul e-Factura, certificatul calificat autorizează firmele; acces real nevalidat în pilot.','https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_oauth.html'],
-  ['ANAF · registre și indicatori publici','Consultare publică · fără cheie','CUI/TVA, registre e-Factura, agricultori și entități de cult pe dată, plus indicatori anuali pe an; nu confirmă obligațiile sau depunerea.','https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_sincron.html'],
+  ['ANAF · registre și indicatori publici','Consultare publică · fără cheie','CUI/TVA pe dată (TVA la încasare, inactivitate și altele), registre e-Factura, agricultori și entități de cult pe dată, plus indicatori anuali pe an; nu confirmă obligațiile sau depunerea.','https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_sincron.html'],
   ['ANAF · SPV documente, recipise, vector fiscal','Fundație citire locală / portal','Certificat calificat separat; nu folosi tokenul e-Factura pentru acces general SPV. Dosarul fiscal permite dovezi și recipise.','https://www.anaf.ro/'],
   ['ANAF · RO e-Transport','Conectare separată pregătită; dezactivată','Înregistrare serviciu specific și autorizare titular per firmă; listă de citire condiționată de validarea răspunsului autorizat. Nu se transmit documente/UIT.','https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_oauth.html'],
   ['ANAF · RO e-TVA','Inspecție locală pregătită; acces nevalidat','Decont precompletat și rapoarte SPV. Inspecție ZIP/API doar structură, fără calcul; autorizarea OAuth separată trebuie confirmată.','https://mfinante.gov.ro/static/10/eFactura/prezentare_decont_precompletat.pdf'],
@@ -11,7 +11,7 @@ export const INSTITUTIONS=Object.freeze([
   ['Trezorerie / plăți fiscale','Dovadă locală / portal','Comparații ROL/Trezorerie manuale; fără acces la conturi sau ordin de plată automat.','https://mfinante.gov.ro/'],
   ['ANAF · declarația unică D212','Portal / pregătire locală','Formularul online și instrucțiunile ANAF, inclusiv precompletarea atunci când este disponibilă; fără calcul automat sau preluare date personale.','https://www.anaf.ro/declaratii/duf'],
   ['UE · VIES','Fundație de citire · acces neactivat','Validarea TVA intracomunitară este distinctă de registrul TVA național; indisponibilitatea nu este număr invalid.','https://ec.europa.eu/taxation_customs/vies/?lang=ro'],
-  ['BNR · cursuri','Sursă publică existentă','Cursuri publice, nu sold bancar sau plată.','https://www.bnr.ro/'],
+  ['BNR · cursuri','Sursă publică existentă','Cotații curente și istoric pe data publicată, multipli originali; nu sold bancar sau plată.','https://www.bnr.ro/23988-cursurile-pietei-valutare-in-format-xml'],
  ]},
  {group:'Personal, firmă și statistici',items:[
   ['Inspecția Muncii · REGES-ONLINE','Contract documentat / fundație metadata; fără acces real','Setări → Angajator → Utile: ID utilizator, ID angajator, credențiale externe, export salariați/contracte; formatul exact al apelurilor trebuie validat.','https://reges.inspectiamuncii.ro/ajutor/ghid-utilizare-aplicatie-angajator/setari-angajator/setari-angajator-utile/'],
@@ -31,7 +31,7 @@ export const INSTITUTIONS=Object.freeze([
   ['Semnătură electronică calificată','Condiție pentru servicii, nu integrată','Titularul controlează certificatul/PIN-ul. Harvest nu semnează sau cere cheia privată.','https://eidas.ec.europa.eu/efda/tl-browser/'],
  ]},
  {group:'Programe contabile · 10 familii',items:[
-  ['SAGA WEB / Desktop','Adaptor condiționat și fișiere','WEB: cheie administrator, citire test sold; Desktop: XML documentat. Balanță nouă pregătită, real dezactivat până la validare.','https://web.sagasoft.ro/DocumentatieAPI'],
+  ['SAGA WEB / Desktop','Adaptor condiționat și fișiere','WEB: cheie administrator, citire test sold; Desktop: XML documentat. 10 citiri documentate, real dezactivat până la validare.','https://web.sagasoft.ro/DocumentatieAPI'],
   ['SmartBill · Facturare și Conta','Facturare: adaptor · Conta: neconectat','API Facturare V3: numai cote TVA. Conta are API distinct de citire și necesită cont autorizat și validare; nu confunda tokenurile.','https://ajutorconta.smartbill.ro/article/1276-integrare-api-smartbill-conta','connectors'],
   ['FGO','Adaptor v2 disponibil','Cheie pe firmă și drept facturi:citire; previzualizare facturi emise. Endpointuri balanță/rapoarte documentate, încă neintegrate.','https://api.fgo.ro/docs','connectors'],
   ['Oblio','Adaptor disponibil','API autorizat: verificarea firmei și previzualizare facturi emise, fără import automat.','https://www.oblio.eu/api/','connectors'],
