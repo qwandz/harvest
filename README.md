@@ -99,3 +99,6 @@ Vederi reutilizabile ale ciornelor, control rulaje/valori inițiale și finale d
 
 ## Cabinet · sugestii, tarif și instrucțiuni
 Sugestii conservatoare din furnizori observați anterior, tarif pe volum de documente stocate și anexă estimativă, cronometru explicit al titularului pe sarcină, dovezi angajamente și instrucțiuni permanente versionate pe firmă. Fără cereri automate, facturare, salarii, supraveghere, efect juridic sau schimbări de acces. [Surse și limite](docs/PRACTICE_EVIDENCE_CONTROLS.md).
+
+## Vânzări și urmărire creanțe · dovezi private
+Cazuri persistente de urmărire creanțe, control comandă–livrare–factură, observații picking/packing și inspecție retururi. Fără mesaje, alocări, plăți, stoc, livrări, credit note sau efecte fiscale. [Surse și limite](docs/SALES_EVIDENCE_CONTROLS.md).
