@@ -83,5 +83,14 @@ test('native D1 Control Centre uses complete scoped snapshot, evidence, deadline
  await db.prepare("WITH RECURSIVE n(x) AS (VALUES(1) UNION ALL SELECT x+1 FROM n WHERE x<500) INSERT INTO clients(id,workspace_id,name,cui) SELECT 'cap-'||x,'w','Synthetic cap '||x,'cap-'||x FROM n").run();
  r=await call(base);assert.equal(r.over_limit,true);assert.equal(r.limit,CONTROL_CENTRE_LIMIT);assert.deepEqual(r.rows,[]);assert.deepEqual(r.deadlines,[]);assert.equal(r.deadline_summary,null);
  assert.equal((await call(base+'&client='+a)).rows[0].docs_total,333);
+ // Source drilldown uses the same work-month expression, including archive pages
+ // beyond the legacy 300-document home list. Unknown records are separate.
+ let archivePath='/archive?'+new URLSearchParams({client:a,period,period_scope:'work'}),seen=[],cursor=null;
+ do{const page=await call(archivePath+(cursor?'&'+new URLSearchParams(cursor):''));seen.push(...page.documents);cursor=page.next;}while(cursor);
+ assert.equal(seen.length,333);assert.equal(new Set(seen.map(x=>x.id)).size,333);assert(seen.every(d=>d.work_period===period));assert(seen.some(d=>d.id==='fallback'));assert(seen.some(d=>d.id==='fallback-bad-intake'));assert(!seen.some(d=>d.id==='out-of-month'));
+ const unknown=await call('/archive?'+new URLSearchParams({client:a,period_scope:'unknown'}));assert.deepEqual(unknown.documents.map(d=>d.id).sort(),['unknown','unknown-invalid']);assert(unknown.documents.every(d=>d.work_period===null));
+ const intake=await call('/archive?'+new URLSearchParams({client:a,period,period_scope:'intake'}));assert(intake.documents.every(d=>d.intake_period===period));
+ await call('/archive?'+new URLSearchParams({client:c,period,period_scope:'work'}),'GET',null,404);await call('/archive?'+new URLSearchParams({client:a,period_scope:'unknown',period}),'GET',null,400);await call('/archive?'+new URLSearchParams({client:a,period_scope:'bad'}),'GET',null,400);
+
  }finally{await mf.dispose()}
 });
