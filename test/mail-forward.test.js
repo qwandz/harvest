@@ -23,7 +23,10 @@ test('encrypted bounded quarantine, tenant owner CAS, dedup, revocation and disc
  }
  const initial=await call('');assert.equal(initial.configured,true);assert.equal(initial.address,null);
  await call('/address',{action:'rotate',revision:null,confirm:true},403,{...u,role:'collaborator'});
- await call('/address',{action:'rotate',revision:null,confirm:true},403,{...u,id:pilotOwner,workspace_id:pilot,access_mode:'pilot'});
+ const pilotU={...u,id:pilotOwner,workspace_id:pilot,access_mode:'pilot'};
+ assert.deepEqual(await call('',null,200,pilotU),{configured:false,address:null,revision:null,active:false,items:[],next:null,limits:FORWARD_LIMITS});
+ await call('/address',{action:'rotate',revision:null,confirm:true},403,pilotU);
+ await call('/items/'+id(99)+'/file',null,403,pilotU);
  const a=await call('/address',{action:'rotate',revision:null,confirm:true});assert.match(a.address,/^forward\+[a-f0-9]{32}@example.invalid$/);
  await call('/address',{action:'rotate',revision:null,confirm:true},409);
  const bytes=new TextEncoder().encode('From: synthetic@example.invalid\r\nSubject: Synthetic private\r\n\r\nSynthetic message only.');
