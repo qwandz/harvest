@@ -7,6 +7,9 @@ const segment=x=>typeof x==='string'&&x.length>=1&&x.length<=RECOVERY_INTEGRITY_
 const tokenOk=x=>typeof x==='string'&&x.length===64&&/^[a-f0-9]{64}$/.test(x);
 const ownerSession="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))";
 const pageSize=RECOVERY_INTEGRITY_LIMITS.rows,fieldLimit=RECOVERY_INTEGRITY_LIMITS.segmentChars+1,keyLimit=fieldLimit*3+16;
+// SQLite text substr() can stop at embedded NUL. Never let a truncated
+// corrupt value look canonical, hash-shaped or like a different identifier.
+const bounded=(column,limit)=>"CASE WHEN typeof("+column+")='text' AND instr("+column+",char(0))=0 THEN substr("+column+",1,"+limit+") WHEN "+column+" IS NULL THEN NULL ELSE '[invalid]' END";
 const familyState=(f,s)=>f==='document'&&['review','approved','exported','rejected'].includes(s)||f==='report'&&['published','revoked'].includes(s)||f==='export'&&s==='recorded'?s:'unknown';
 
 function parseCursor(client,value){
@@ -21,14 +24,14 @@ function parseCursor(client,value){
 // Take at most N+1 from each ordered family before merging, so we never transfer
 // or materialize an unbounded result in the Worker. Existing indexes constrain
 // document/report scope; exact counts necessarily inspect matching metadata.
-const pageCTE=(name,table,alias,ordinal,hash,size,state)=>name+" AS (SELECT "+ordinal+" AS family_order,'"+families[ordinal]+"' AS family,substr("+alias+".id,1,"+fieldLimit+") AS id,"+alias+".workspace_id,"+alias+".client_id,substr("+alias+".object_key,1,"+keyLimit+") AS object_key,"+hash+" AS sha256,"+size+" AS size_bytes,"+state+" AS record_state FROM "+table+" "+alias+" JOIN scope c ON c.id="+alias+".client_id AND c.workspace_id="+alias+".workspace_id CROSS JOIN cursor k WHERE k.family_order<"+ordinal+" OR (k.family_order="+ordinal+" AND "+alias+".id COLLATE BINARY>k.id COLLATE BINARY) ORDER BY "+alias+".id COLLATE BINARY LIMIT "+(pageSize+1)+")";
+const pageCTE=(name,table,alias,ordinal,hash,size,state)=>name+" AS (SELECT "+ordinal+" AS family_order,'"+families[ordinal]+"' AS family,"+bounded(alias+".id",fieldLimit)+" AS id,"+alias+".workspace_id,"+alias+".client_id,"+bounded(alias+".object_key",keyLimit)+" AS object_key,"+hash+" AS sha256,"+size+" AS size_bytes,"+state+" AS record_state FROM "+table+" "+alias+" JOIN scope c ON c.id="+alias+".client_id AND c.workspace_id="+alias+".workspace_id CROSS JOIN cursor k WHERE k.family_order<"+ordinal+" OR (k.family_order="+ordinal+" AND "+alias+".id COLLATE BINARY>k.id COLLATE BINARY) ORDER BY "+alias+".id COLLATE BINARY LIMIT "+(pageSize+1)+")";
 const inventoryQuery="WITH scope AS (SELECT c.id,c.workspace_id FROM clients c WHERE c.id=? AND c.workspace_id=? AND "+ownerSession+"), cursor AS (SELECT ? AS family_order,? AS id), counts AS (SELECT "+
  "(SELECT COUNT(*) FROM documents d WHERE d.workspace_id=c.workspace_id AND d.client_id=c.id) AS document_count,"+
  "(SELECT COUNT(*) FROM exports e WHERE e.workspace_id=c.workspace_id AND e.client_id=c.id) AS export_count,"+
  "(SELECT COUNT(*) FROM hub_reports r WHERE r.workspace_id=c.workspace_id AND r.client_id=c.id) AS report_count FROM scope c), "+
- pageCTE('doc_page','documents','d',0,'substr(d.sha256,1,65)','NULL','d.status')+', '+
+ pageCTE('doc_page','documents','d',0,bounded('d.sha256',65),'NULL','d.status')+', '+
  pageCTE('export_page','exports','e',1,'NULL','NULL',"'recorded'")+', '+
- pageCTE('report_page','hub_reports','r',2,'substr(r.sha256,1,65)','r.size_bytes','r.state')+
+ pageCTE('report_page','hub_reports','r',2,bounded('r.sha256',65),'r.size_bytes','r.state')+
  ", page AS (SELECT * FROM (SELECT * FROM doc_page UNION ALL SELECT * FROM export_page UNION ALL SELECT * FROM report_page) ORDER BY family_order,id COLLATE BINARY LIMIT "+(pageSize+1)+") "+
  "SELECT counts.*,page.* FROM counts LEFT JOIN page ON 1=1 ORDER BY family_order,id COLLATE BINARY";
 
