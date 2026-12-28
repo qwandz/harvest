@@ -1,5 +1,7 @@
 # Audit de acoperire: munca unui contabil în România și instituțiile necesare
 
+Actualizare: vezi `docs/CONNECTION_STUDIO.md` pentru adaptori adăugați după PR85, noul studio, fișa imprimabilă și porțile de activare. Tabelele de mai jos descriu fotografia PR85; e-Transport are acum autorizare distinctă și rută de citire dezactivată real, e-TVA verificare ZIP locală și fundație, agricultori/cult consultări publice, VIES rută separată dezactivată, REGES/SPV/SmartBill Conta/FGO rapoarte fundații fără conectare live.
+
 Data consultării surselor: 28.12.2026. Bază verificată: `97a03e48a06513e7fa45bcf7a0764507e00aada2` și schimbările acestui PR. Scopul este cabinetul (PFA, SRL, asociații, firme cu salariați și activități specializate), nu doar taxiuri. Nu este opinie fiscală, listă obligatorie universală, certificare legislație sau o garanție de disponibilitate API. Versiunea, obligația, perioada, mandatul și procedura se confirmă separat. Nu se introduc CNP-uri, certificate, date reale sau chei în pilot.
 
 **Stări:** local = funcție efectivă Harvest de pregătire/verificare pentru date fictive; parțial = evidență, nu contabilitate/declarație statutară; adaptor = contract documentat și testat cu răspunsuri sintetice, nu conexiune reală verificată; portal = link/documentație, fără automatizare; lipsă = backlog. O funcție existentă în SAGA nu înseamnă funcție nativă Harvest. Pentru toate funcțiile de mai jos se verifică exact regimul aplicabil, nu se deduc termene din tipul firmei.

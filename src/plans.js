@@ -12,6 +12,7 @@ export function pilotRestrictedPath(p,m){
  if(p.startsWith('/api/mail-graph/')&&p!=='/api/mail-graph/status')return true;
  if(p==='/api/mail-inbox/file-graph')return true;
  if(p.startsWith('/api/connectors/')&&m!=='GET')return true;
+ if(p.startsWith('/api/anaf-transport/')&&p!=='/api/anaf-transport/status')return true;
  if(p.startsWith('/api/anaf/')&&p!=='/api/anaf/status')return true;
  if(p.startsWith('/api/saga/')&&p!=='/api/saga/status')return true;
  return m!=='GET'&&/^\/api\/exports\/[a-f0-9-]+\/saga$/.test(p);

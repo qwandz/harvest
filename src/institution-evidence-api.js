@@ -1,7 +1,9 @@
+import {verifyViesVat} from './vies-read.js';
 import {evidenceInput,readPublicEvidence,readSagaTrial,sampleEvidence,SAGA_READBACK_ENV} from './institution-evidence.js';
 import {readBoundedJSON} from './request-limits.js';
 import {accountingDay} from './workflow.js';
 import {isPilot} from './plans.js';
+export const viesReadEnabled=(env,u)=>!isPilot(u)&&env.VIES_READ_ENABLED==='true'&&typeof env.TOKEN_ENCRYPTION_KEY==='string'&&env.TOKEN_ENCRYPTION_KEY.length>=32;
 export const sagaReadbackEnabled=(env,u)=>!isPilot(u)&&env[SAGA_READBACK_ENV]==='true';
 export async function handleInstitutionEvidence(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/institution-evidence'||req.method!=='POST')return null;
@@ -13,6 +15,19 @@ export async function handleInstitutionEvidence(req,env,u,h){
  if(input.mode==='sample'){await h.limit(req,env,'institution-sample');return h.json({...context,...await sampleEvidence(input)});}
  if(isPilot(u))throw h.err(403,'Pilotul nu transmite CUI-uri și nu citește date reale. Folosește exemplul fictiv.');
  await h.limit(req,env,'institution-evidence');
+ if(input.kind==='vies'){
+  if(!viesReadEnabled(env,u))throw h.err(403,'Consultarea VIES reală este dezactivată până la revizuirea condițiilor și validare.');
+  if(!/^[1-9]\d{1,9}$/.test(client.cui))throw h.err(400,'CUI-ul firmei nu este acceptat pentru verificarea TVA România.');await current();
+  // One request per CUI per UTC day across cabinets, no cached provider result,
+  // no retries or bulk. Protect the key with existing private encryption material.
+  const globalGate=await h.first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=1,window=excluded.window WHERE login_attempts.window<=excluded.window-5000 RETURNING count','vies-global',Date.now());if(!globalGate)throw h.err(429,'Așteaptă câteva secunde înainte de o consultare VIES.');
+  const key=await h.sha('vies-ro-territory|'+client.cui+'|'+env.TOKEN_ENCRYPTION_KEY),day=Math.floor(Date.now()/86400000);
+  const gate=await h.first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=1,window=excluded.window WHERE login_attempts.window<excluded.window RETURNING count',key,day);
+  if(!gate)throw h.err(429,'A existat deja o încercare VIES pentru acest CUI astăzi. Consultă portalul oficial; nu reluăm automat.');
+  const result=await verifyViesVat({countryCode:'RO',vatNumber:client.cui,confirmLegitimateUse:input.confirmLegitimateUse},{fetcher:(u,o)=>fetch(u,o)});await current();
+  if(!['valid','invalid'].includes(result.status))throw h.err(502,'VIES nu a confirmat validitatea TVA. Indisponibilitatea sau eroarea nu înseamnă invaliditate.');
+  return h.json({...context,state:'reported',rows:[{label:'Răspuns VIES',value:result.status==='valid'?'valid':'invalid'},{label:'Dată solicitată de sursă',value:result.requestDate}]});
+ }
  if(input.kind!=='saga_trial'){
   // Coordinate the stricter one-request-per-second rule with all existing ANAF public registry calls.
   const gate=await h.first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=1,window=excluded.window WHERE login_attempts.window<=excluded.window-1000 RETURNING count','anaf-registry-global',Date.now());if(!gate)throw h.err(429,'Așteaptă o secundă înainte de o nouă consultare publică ANAF.');
