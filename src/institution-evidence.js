@@ -1,6 +1,8 @@
 import {XMLValidator} from 'fast-xml-parser';
 import {readBoundedBytes} from './request-limits.js';
 export const PUBLIC_EFACTURA='https://webservicesp.anaf.ro/api/registruroefactura/v1/interogare';
+export const PUBLIC_AGRIC='https://webservicesp.anaf.ro/RegAgric/api/v2/ws/agric';
+export const PUBLIC_CULT='https://webservicesp.anaf.ro/RegCult/api/v2/ws/cult';
 export const PUBLIC_ANNUAL='https://webservicesp.anaf.ro/bilant';
 export const SAGA_TRIAL='https://web.sagasoft.ro/api/v20260225/Situatii/GetBalanta';
 export const EVIDENCE_MAX_BYTES=524288;
@@ -14,9 +16,10 @@ const dateString=v=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.i
 const asDate=v=>v.split('-').reverse().join('.');
 const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),a=>a.toString(16).padStart(2,'0')).join('');
 export function evidenceInput(b,today){
- if(!['efactura','annual','saga_trial'].includes(b?.kind)||!['sample','official'].includes(b?.mode)||b.confirm!==true||typeof b.client_id!=='string'||!b.client_id||b.client_id.length>100)throw failure(400,'Alege firma, verificarea, modul și confirmă consultarea.');
+ if(!['efactura','agric','cult','annual','vies','saga_trial'].includes(b?.kind)||!['sample','official'].includes(b?.mode)||b.confirm!==true||typeof b.client_id!=='string'||!b.client_id||b.client_id.length>100)throw failure(400,'Alege firma, verificarea, modul și confirmă consultarea.');
  const base={kind:b.kind,mode:b.mode,client_id:b.client_id};
- if(b.kind==='efactura'){if(!dateString(b.date)||b.date<'2014-01-01'||b.date>today)throw failure(400,'Alege o dată de referință validă, nu în viitor.');return {...base,date:b.date};}
+ if(b.kind==='vies'){if(b.mode==='official'&&b.confirmLegitimateUse!==true)throw failure(400,'Confirmă scopul legitim al verificării TVA intracomunitare.');return {...base,confirmLegitimateUse:b.confirmLegitimateUse===true};}
+ if(['efactura','agric','cult'].includes(b.kind)){if(!dateString(b.date)||b.date<'2014-01-01'||b.date>today)throw failure(400,'Alege o dată de referință validă, nu în viitor.');return {...base,date:b.date};}
  if(b.kind==='annual'){if(typeof b.year!=='number'||!Number.isInteger(b.year)||b.year<2014||b.year>=Number(today.slice(0,4)))throw failure(400,'Alege un an între 2014 și anul precedent. Disponibilitatea depinde de ANAF.');return {...base,year:b.year};}
  if(!/^\d{4}-\d{2}$/.test(b.month??'')||!dateString(b.month+'-01')||b.month<'2014-01'||b.month>today.slice(0,7)||!['0','1'].includes(b.type))throw failure(400,'Alege o lună calendaristică și un tip de balanță.');
  const start=b.month+'-01',end=new Date(Date.UTC(Number(b.month.slice(0,4)),Number(b.month.slice(5,7)),0)).toISOString().slice(0,10);
@@ -42,6 +45,15 @@ export async function readPublicEvidence(input,company,{fetcher=(u,o)=>fetch(u,o
   if(rawValue(row.stare)===null)throw failure(502,'Registrul nu a indicat starea declarată.');
   return {state:'reported',rows:fields.map(([label,k])=>({label,value:rawValue(row[k])}))};
  }
+ if(['agric','cult'].includes(input.kind)){
+  const agric=input.kind==='agric',url=agric?PUBLIC_AGRIC:PUBLIC_CULT,suffix=agric?'Agric':'Cult';
+  const r=await publicResponse(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify([{cui:Number(identity),data:input.date}])},fetcher),v=await jsonResponse(r);
+  if(!r.ok||v.cod!==200||v.message!=='SUCCESS'||!Array.isArray(v.found)||v.found.length>1)throw failure(502,'Registrul special ANAF nu a confirmat o listă validă.');
+  if(!v.found.length)return {state:'not_found',rows:[]};
+  const item=v.found[0];if(code(item?.cui)!==identity||item.data!==input.date||typeof item['statusReg'+suffix]!=='boolean')throw failure(502,'CUI-ul, data sau starea registrului special nu a fost confirmată.');
+  return {state:'reported',rows:[{label:'Stare publicată',value:String(item['statusReg'+suffix])},{label:'Înscriere',value:rawValue(item['dataInceputReg'+suffix])},{label:'Radiere',value:rawValue(item['dataAnulareReg'+suffix])}]};
+ }
+ if(input.kind!=='annual')throw failure(400,'Consultare necunoscută.');
  const url=PUBLIC_ANNUAL+'?'+new URLSearchParams({an:String(input.year),cui:identity}),r=await publicResponse(url,{method:'GET'},fetcher);
  if(!r.ok){void r.body?.cancel().catch(()=>{});throw failure(502,'ANAF nu a confirmat disponibilitatea indicatorilor pentru acest an (HTTP '+r.status+').');}
  const v=await jsonResponse(r);if(code(v.cui)!==identity||String(v.an)!==String(input.year)||!Array.isArray(v.i)||v.i.length<1||v.i.length>200)throw failure(502,'Anul, CUI-ul sau lista de indicatori nu a fost confirmată.');
@@ -60,7 +72,9 @@ export async function readSagaTrial(input,{key,company,fetcher=(u,o)=>fetch(u,o)
  return {httpStatus:r.status,token,reauthorize,result};
 }
 export async function sampleEvidence(input){
+ if(input.kind==='vies')return {state:'reported',rows:[{label:'Rezultat',value:'Exemplu fictiv, nu validare TVA'},{label:'Dată',value:null}]};
  if(input.kind==='efactura')return {state:'reported',rows:[{label:'Registru',value:'EXEMPLU FICTIV'},{label:'Stare publicată',value:'Exemplu, nu statut real'},{label:'Înscriere',value:null}]};
+ if(['agric','cult'].includes(input.kind))return {state:'reported',rows:[{label:'Stare publicată',value:'Exemplu fictiv, fără statut real'},{label:'Înscriere',value:null},{label:'Radiere',value:null}]};
  if(input.kind==='annual')return {state:'reported',rows:[{label:'EX1 · Indicator fictiv A',value:'123000'},{label:'EX2 · Indicator fictiv B',value:'45600'}]};
  return xmlResult(enc.encode('<?xml version="1.0" encoding="UTF-8"?><ExempluFictivHarvest><Luna>'+input.month+'</Luna><Tip>'+input.type+'</Tip><Nota>Nu este o schema SAGA sau o balanta reala</Nota></ExempluFictivHarvest>'));
 }
