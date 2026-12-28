@@ -79,7 +79,7 @@ export async function handleGrantMatch(req,env,u,h){
  const now=new Date(),today=now.toISOString().slice(0,10);
  if(p===base&&m==='GET'){
   const q=url.searchParams,client=q.get('client'),portfolio=q.get('scope')==='portfolio';h.ok([...q.keys()].length===1&&(portfolio||uuid(client)),'Alege firma sau portofoliul.');if(!portfolio)await h.checkClient(env,u,client);
-  const rows=await h.all(env,"SELECT r.id AS review_id,r.client_id,c.name AS client_name,r.title,r.revision AS review_revision,r.archived_at AS review_archived_at,r.deadline,r.checklist,m.review_revision AS match_review_revision,m.revision AS match_revision,m.data AS match_data,m.updated_at AS match_updated_at FROM grant_reviews r JOIN clients c ON c.id=r.client_id AND c.workspace_id=r.workspace_id LEFT JOIN grant_match_evidence m ON m.review_id=r.id AND m.workspace_id=r.workspace_id AND m.client_id=r.client_id WHERE r.workspace_id=?"+(portfolio?'':' AND r.client_id=?')+" ORDER BY r.archived_at IS NOT NULL,r.updated_at DESC,r.id LIMIT 201",u.workspace_id,...(portfolio?[]:[client]));
+  const rows=await h.all(env,"SELECT r.id AS review_id,r.client_id,c.name AS client_name,r.title,r.source_url,r.revision AS review_revision,r.archived_at AS review_archived_at,r.deadline,r.checklist,m.review_revision AS match_review_revision,m.revision AS match_revision,m.data AS match_data,m.updated_at AS match_updated_at FROM grant_reviews r JOIN clients c ON c.id=r.client_id AND c.workspace_id=r.workspace_id LEFT JOIN grant_match_evidence m ON m.review_id=r.id AND m.workspace_id=r.workspace_id AND m.client_id=r.client_id WHERE r.workspace_id=?"+(portfolio?'':' AND r.client_id=?')+" ORDER BY r.archived_at IS NOT NULL,r.updated_at DESC,r.id LIMIT 201",u.workspace_id,...(portfolio?[]:[client]));
   if(rows.length>200)throw h.err(409,'Prea multe fișe de analiză.');
   const projected=rows.map(r=>{
    let legacy;try{legacy=grantChecklist(JSON.parse(r.checklist))}catch{legacy=null}
@@ -90,8 +90,9 @@ export async function handleGrantMatch(req,env,u,h){
     match={revision:r.match_revision,review_revision:r.match_review_revision,data,updated_at:r.match_updated_at};
    }
    assessment=assessGrantMatch(review,match,now);
-   const common={review_id:r.review_id,client_id:r.client_id,client_name:r.client_name,title:r.title,review_revision:r.review_revision,review_archived_at:r.review_archived_at,legacy_verified:!!legacy&&Object.values(legacy).every(x=>x.status==='verified'),assessment};
-   return portfolio?{...common,deadline_utc:match?.data?.deadline_utc??null}:{...common,review_deadline:r.deadline,match};
+   let review_source_url=null;try{review_source_url=grantOfficialUrl(r.source_url)}catch{}
+   const common={review_source_url,review_id:r.review_id,client_id:r.client_id,client_name:r.client_name,title:r.title,review_revision:r.review_revision,review_archived_at:r.review_archived_at,legacy_verified:!!legacy&&Object.values(legacy).every(x=>x.status==='verified'),assessment};
+   return portfolio?{...common,deadline_utc:match?.data?.deadline_utc??null,source_checked_on:match?.data?.source_checked_on??null,call_status:match?.data?.call_status??'unknown'}:{...common,review_deadline:r.deadline,match};
   });
   if(portfolio){const upcoming=x=>x.deadline_utc&&Date.parse(x.deadline_utc)>now.getTime()?Date.parse(x.deadline_utc):Infinity;projected.sort((a,b)=>(upcoming(a)-upcoming(b))||a.review_id.localeCompare(b.review_id));}
   return h.json({today,rows:projected});

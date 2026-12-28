@@ -21,7 +21,7 @@ export function grantMatchPageHTML(clients,initialClient=''){
 export function grantMatchAssessmentHTML(row){
  const a=row.assessment||{},known=Object.hasOwn(decisions,a.status),stale=row.match&&row.match.review_revision!==row.review_revision,canRecommend=known&&a.status==='recommend_prepare'&&!stale&&!row.review_archived_at;
  const status=canRecommend?decisions.recommend_prepare:row.review_archived_at?'Dosar arhivat · consultare':stale?'Revizie schimbată · necesită reconfirmare':a.status==='recommend_prepare'?'Necesită reconfirmare':decisions[a.status]||'Evaluare indisponibilă';
- return panel('2. Rezultatul salvat · '+row.title,'Evaluare condiționată de ghidul și faptele declarate; nu este o decizie oficială.','<article class="gm-card"><span class="pill '+(canRecommend?'':'amber')+'">'+esc(status)+'</span>'+(canRecommend?'<p>Poți pregăti dosarul și, numai după reconfirmarea tuturor condițiilor, versiunii curente și termenului oficial, decide depunerea direct în portalul oficial. Harvest nu depune nimic.</p>':'<p>Nu se recomandă pregătirea pentru depunere ca apel eligibil confirmat. Revizuiește informațiile sau clarifică ghidul și sursele.</p>')+(row.review_archived_at?'<p class="notice gm-warning">Dosar arhivat; numai consultare.</p>':'')+(stale?'<p class="notice gm-warning">Analiza se bazează pe o revizie mai veche a fișei. Verifică din nou toate cerințele înainte de a salva o analiză pentru revizia curentă.</p>':'')+(row.match?.updated_at?'<p class="mini">Ultima analiză salvată: '+esc(row.match.updated_at)+'</p>':'<p class="mini">Nu există încă analiză pe firmă.</p>')+(Array.isArray(a.reasons)&&a.reasons.length?'<h3>Motivele evaluării salvate</h3><ul>'+a.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+'<p class="mini">'+(row.legacy_verified?'Lista anterioară este marcată verificată manual. ':'Lista anterioară nu este confirmată integral. ')+'Bifarea listei vechi nu înlocuiește analiza detaliată a regulilor și dovezilor.</p></article>');
+ return panel('2. Rezultatul salvat · '+row.title,'Evaluare condiționată de ghidul și faptele declarate; nu este o decizie oficială.','<article class="gm-card"><span class="pill '+(canRecommend?'':'amber')+'">'+esc(status)+'</span>'+(canRecommend?'<p>Poți pregăti dosarul și, numai după reconfirmarea tuturor condițiilor, versiunii curente și termenului oficial, decide depunerea direct în portalul oficial. Harvest nu depune nimic.</p>':'<p>Nu se recomandă pregătirea pentru depunere ca apel eligibil confirmat. Revizuiește informațiile sau clarifică ghidul și sursele.</p>')+(row.review_archived_at?'<p class="notice gm-warning">Dosar arhivat; numai consultare.</p>':'')+(stale?'<p class="notice gm-warning">Analiza se bazează pe o revizie mai veche a fișei. Verifică din nou toate cerințele înainte de a salva o analiză pentru revizia curentă.</p>':'')+(row.match?.updated_at?'<p class="mini">Ultima analiză salvată: '+esc(row.match.updated_at)+'</p>':'<p class="mini">Nu există încă analiză pe firmă.</p>')+(Array.isArray(a.reasons)&&a.reasons.length?'<h3>Motivele evaluării salvate</h3><ul>'+a.reasons.map(r=>'<li>'+esc(r)+'</li>').join('')+'</ul>':'')+(row.review_source_url?safeLink(row.review_source_url).replace('Deschide ghidul declarat','Deschide apelul oficial'):'')+'<p class="mini">'+(row.legacy_verified?'Lista anterioară este marcată verificată manual. ':'Lista anterioară nu este confirmată integral. ')+'Bifarea listei vechi nu înlocuiește analiza detaliată a regulilor și dovezilor.</p></article>');
 }
 function ruleHTML(category,x={},readOnly=false){
  const off=readOnly?'disabled':'';
@@ -36,7 +36,7 @@ export function grantMatchEditorHTML(row,today){
  return panel('3. Analiza detaliată · '+row.title,'Revizie curentă '+row.review_revision+' · maximum '+MAX+' condiții; rezultatul anterior nu certifică datele noi.',form);
 }
 function listHTML(rows){
- return rows.length?'<div class="gm-grid">'+rows.map(r=>'<article class="gm-card"><span class="pill '+(r.review_archived_at?'amber':'')+'">'+(r.review_archived_at?'Arhivată':esc(r.match&&r.match.review_revision!==r.review_revision?'Revizie schimbată · de verificat':decisions[r.assessment?.status]||'Necesită verificare'))+'</span><h3>'+esc(r.title)+'</h3><p class="mini">'+(r.match?'Analiză salvată':'Fără analiză')+'</p>'+btn('open:'+r.review_id,'Deschide analiza')+'</article>').join('')+'</div>':'<p class="empty">Nu există dosare de finanțare pentru firma selectată. Creează întâi o fișă în Dosarele de finanțare.</p>';
+ return rows.length?'<form class="section" data-gm-form="choose"><label class="gm-field">Dosar de finanțare ('+rows.length+')<select name="review" required>'+opt([['','Alege dosarul'],...rows.map(r=>[r.review_id,r.title+' · '+(r.review_archived_at?'Arhivată':decisions[r.assessment?.status]||'Necesită verificare')])],'')+'</select></label><button class="btn" type="submit">Deschide analiza</button></form>':'<p class="empty">Nu există dosare de finanțare pentru firma selectată. Creează întâi o fișă în Dosarele de finanțare.</p>';
 }
 export function mountGrantMatch(el,{api,post=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)}),clients,initialClient='',initialReview='',notify=()=>{}}){
  let disposed=false,epoch=0,rows=[],current=null,client='',today='',busy=false;
@@ -53,7 +53,7 @@ export function mountGrantMatch(el,{api,post=(path,data)=>api(path,{method:'POST
   for(const b of form.querySelectorAll('[data-gm-act^="add:"]'))b.disabled=total>=MAX;
  }
  function open(row){
-  epoch++;current=row;assessment.innerHTML=grantMatchAssessmentHTML(row);editor.innerHTML=grantMatchEditorHTML(row,today);
+  epoch++;current=row;const chooser=at('[data-gm-form="choose"]');if(chooser)chooser.elements.review.value=row.review_id;assessment.innerHTML=grantMatchAssessmentHTML(row);editor.innerHTML=grantMatchEditorHTML(row,today);
  }
  async function load(selected,review=''){
   clear();const n=epoch;client=selected;list.innerHTML='<p role="status">Se încarcă dosarele firmei…</p>';
@@ -80,6 +80,7 @@ export function mountGrantMatch(el,{api,post=(path,data)=>api(path,{method:'POST
  };
  const submit=async e=>{
   const form=e.target,type=form.dataset.gmForm;if(!type||!el.contains(form))return;e.preventDefault();if(busy)return;
+  if(type==='choose'){const row=rows.find(x=>x.review_id===String(new FormData(form).get('review')||''));if(row)open(row);return}
   if(type==='filter'){const selected=String(new FormData(form).get('client')||'');if(!scope(clients,selected))return;await load(selected);return}
   if(type!=='save'||!current||current.review_archived_at||!client)return;
   const v=Object.fromEntries(new FormData(form));if(v.confirm!=='on')return;
