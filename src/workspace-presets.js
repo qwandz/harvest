@@ -1,0 +1,103 @@
+// Presentation-only workspace preferences. The original catalogue is the
+// sole source of tool availability; these presets never grant or deny access.
+import {WORKSPACE_SECTIONS,DASHBOARD_NAV,routeAction,workspaceSection} from './workspace-navigation.js';
+
+export const DEFAULT_PRESET='accountant';
+export const PRESET_IDS=Object.freeze(['accountant','law','business']);
+const recommend=(route,label,description)=>{const item=WORKSPACE_SECTIONS.flatMap(g=>g.items).find(i=>i[0]===route);if(!item)throw Error('Recomandare necunoscută: '+route);return Object.freeze({route,action:routeAction(route),icon:item[1],label,description});};
+const preset=x=>Object.freeze({...x,recommended:Object.freeze(x.recommended)});
+
+export const WORKSPACE_PRESETS=Object.freeze({
+ accountant:preset({
+  id:'accountant',title:'Cabinet contabil',shortLabel:'Contabilitate',homeTitle:'Centrul de control',
+  description:'Spațiul complet existent: documente, obligații salvate, firme, gestiune, rapoarte și integrări.',
+  homeDescription:'Prioritățile operative și evidențele locale ale cabinetului.',
+  recommended:[
+   recommend('daily-review','Biroul zilnic','Verifică documentele, solicitările și conversațiile de urmărit.'),
+   recommend('monthly-readiness','Prioritățile lunii','Consultă evidențele salvate pe firme și lună.'),
+   recommend('declaration-queue','Coada declarațiilor','Deschide fișele și termenele declarative salvate.'),
+   recommend('documents','Documente','Organizează actele primite și verificările.')
+  ]
+ }),
+ law:preset({
+  id:'law',title:'Cabinet de avocatură',shortLabel:'Avocatură',homeTitle:'Organizarea cabinetului',
+  description:'Pune în prim-plan documentele, termenele introduse manual, clienții, comunicarea și timpul de lucru.',
+  homeDescription:'Instrumente de organizare și evidență internă. Nu este registru profesional, sistem de dosare judiciare sau validare juridică.',
+  recommended:[
+   recommend('documents','Organizează documentele','Primește și verifică documentele în instrumentele generale existente.'),
+   recommend('archive','Găsește documentele','Consultă și caută actele din arhiva existentă.'),
+   recommend('!reminders-open','Termene salvate','Deschide calendarul datelor introduse manual; nu sunt termene legale calculate.'),
+   recommend('practice-worklog','Servicii și timp','Planifică servicii, onorarii estimate și timp declarat intern.'),
+   recommend('hub','Spațiul clientului','Consultă conversațiile și documentele publicate explicit în portal.')
+  ]
+ }),
+ business:preset({
+  id:'business',title:'Administrare afacere',shortLabel:'Afacere',homeTitle:'Operațiuni și gestiune',
+  description:'Pune în prim-plan gestiunea, planificarea comercială, urmărirea sumelor și rapoartele interne.',
+  homeDescription:'Instrumente de lucru și control intern, fără emitere fiscală, executarea plăților sau postări contabile automate.',
+  recommended:[
+   recommend('commercial','Estimări și contracte','Pregătește ciorne comerciale și consultă catalogul de lucru.'),
+   recommend('invoice-evidence','Evidența facturilor','Consultă valorile înscrise și excepțiile din facturile documentate, fără emitere fiscală.'),
+   recommend('bank','Bancă și extrase','Consultă extrasele importate și asocierile verificate.'),
+   recommend('stock-replenishment','Necesar de aprovizionare','Verifică pragurile și lipsurile calculate, fără comenzi automate.'),
+   recommend('tracker','Încasări și plăți','Urmărește valorile înregistrate și scadențele salvate.')
+  ]
+ })
+});
+
+// Same real workspace IDs and leaf/action tuples, reordered and curated.
+// Explicit "Toate instrumentele" returns the full original catalogue instead
+// of appending it to the curated list (no duplicate links in either view).
+const layouts=Object.freeze({
+ law:Object.freeze([
+  {id:'space-clients',title:'Clienți și relații',description:'Portofoliu, comunicare și evidență privată a serviciilor.',routes:['clients','hub','practice-worklog','harvest-ai','!onboarding-open']},
+  {id:'space-documents',title:'Documente și termene',description:'Acte, arhivă, priorități operative și date salvate manual.',routes:['documents','archive','!reminders-open','daily-review','work']},
+  {id:'space-accounting',title:'Contracte și organizare internă',description:'Fișe de contract, estimări și bugete interne, fără validare juridică.',routes:['commercial','cost-centres','work-assets']},
+  {id:'space-finance',title:'Urmărire financiară internă',description:'Urmărirea sumelor declarate, parteneri și situații interne.',routes:['tracker','partner-aging','counterparties','bank','cashbook','management']},
+  {id:'space-integrations',title:'Cabinet și securitate',description:'Activitate, echipă, acces și integrări autorizate.',routes:['audit','!team-manager','!account-security','connections','connectors']}
+ ]),
+ business:Object.freeze([
+  {id:'space-accounting',title:'Comercial și gestiune',description:'Estimări, catalog, stocuri, inventare, necesar, bugete și bunuri.',routes:['commercial','stock-work','stock-counts','stock-replenishment','stock-recipes','cost-centres','work-assets','asset-depreciation','deferred-schedules']},
+  {id:'space-finance',title:'Încasări, plăți și rapoarte',description:'Extrase, numerar, avansuri, scadențe și situații interne.',routes:['tracker','partner-aging','bank','cashbook','advance-settlement','counterparties','management','invoice-evidence']},
+  {id:'space-documents',title:'Documente și activități',description:'Acte, arhivă, date salvate și activitățile de urmărit.',routes:['documents','daily-review','archive','!reminders-open','work','monthly-readiness']},
+  {id:'space-clients',title:'Clienți și colaborare',description:'Firme, comunicare, timp de lucru și importuri confirmate.',routes:['clients','hub','practice-worklog','harvest-ai','harvest-migration','!onboarding-open']},
+  {id:'space-intelligence',title:'Finanțări și noutăți',description:'Explorează oportunități și surse publice pentru firmă.',routes:['grant-finder','grant-reviews','fiscal-news']},
+  {id:'space-integrations',title:'Integrări și acces',description:'Conectori autorizați, activitate, echipă și securitate.',routes:['sorted-cabinet','connections','connectors','audit','!team-manager','!account-security']}
+ ])
+});
+
+export function normalizePreset(value){
+ return typeof value==='string'&&PRESET_IDS.includes(value)?value:DEFAULT_PRESET;
+}
+export function getWorkspacePreset(value){return WORKSPACE_PRESETS[normalizePreset(value)];}
+export const PRESET_TOOL_COUNT=WORKSPACE_SECTIONS.reduce((n,g)=>n+g.items.length,0);
+const byId=new Map(WORKSPACE_SECTIONS.map(g=>[g.id,g]));
+export function presetSections(value,allTools=false){
+ const presetId=normalizePreset(value);
+ if(presetId===DEFAULT_PRESET||allTools===true)return WORKSPACE_SECTIONS;
+ return layouts[presetId].map(g=>{
+  const original=byId.get(g.id);
+  // A layout can only reference a real group and its own existing tools.
+  // Missing catalogue entries fail visibly during integration rather than
+  // presenting a fabricated or unreachable module.
+  if(!original)throw Error('Spațiu de lucru necunoscut: '+g.id);
+  const items=g.routes.map(route=>{
+   const found=original.items.find(item=>item[0]===route);
+   if(!found)throw Error('Instrument necunoscut în preset: '+route);
+   const item=[...found];
+   if(presetId==='law'&&route==='work')item[2]='Sarcini și dosare lunare';
+   return item;
+  });
+  return {...original,title:g.title,description:g.description,items};
+ });
+}
+export function presetNavigation(value,allTools=false){
+ const presetId=normalizePreset(value);
+ if(presetId===DEFAULT_PRESET||allTools===true)return DASHBOARD_NAV;
+ return [['home','home','Panou principal'],...presetSections(presetId).flatMap(g=>[[g.id,g.icon,g.title],...g.items.filter(i=>!i[0].startsWith('!')).map(i=>i.slice(0,3))])];
+}
+export function presetSection(value,route,allTools=false){
+ // Deep links to non-curated tools remain valid. The original group metadata
+ // is available for breadcrumbs and the explicit full-catalogue navigation.
+ return presetSections(value,allTools).find(g=>g.id===route||g.items.some(i=>i[0]===route))||workspaceSection(route);
+}
