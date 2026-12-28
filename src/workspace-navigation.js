@@ -14,6 +14,12 @@ export const WORKSPACE_SECTIONS=[
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
  ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']
  ]},
+ {id:'space-payroll-prep',title:'Pregătirea salarizării',icon:'users',tone:'lavender',description:'Referințe pseudonime, minute declarate, justificări de absență și dosare de predare de lucru. Fără calcul salarial.',items:[
+ ['payroll-employees','users','Referințe de personal','Fișe cu referințe pseudonime și date contractuale declarate; fără CNP sau evidență oficială.'],
+ ['payroll-monthly-time','clock','Pontaj pregătitor lunar','Consemnează minute de lucru și absență declarate, fără calcule salariale.'],
+ ['payroll-absence-evidence','check','Control absențe declarate','Compară cantități de absență declarate cu pontajul introdus, fără drepturi legale calculate.'],
+ ['payroll-handoff','doc','Dosar input salarial','Pregătește fotografia surselor și excepțiilor și confirmarea privată pentru predare; fără D112.']
+ ]},
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
  ['prospect-intake','users','Relații și solicitări noi','Jurnal privat de prospecte și reveniri planificate, fără contact automat.'],
