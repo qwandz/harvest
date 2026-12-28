@@ -17,10 +17,15 @@ test('manual dates, numeric minute exactness and calendar bounds',()=>{
  assert.deepEqual(payrollTimeInput({...t,worked_minutes:0,absence_minutes:0},profile),{month:t.month,worked_minutes:0,absence_minutes:0});
  for(const p of [{...t,month:'2024-03'},{...t,worked_minutes:14400},{...t,worked_minutes:'1'},{...t,absence_minutes:0.25},{...t,absence_minutes:-1},{...t,diagnosis:'not allowed'}])assert.throws(()=>payrollTimeInput(p,profile));
 });
-function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+function adapter(db,hooks={}){return {prepare(sql){return {bind(...args){return {
+ first:async()=>db.prepare(sql).get(...args)??null,
+ all:async()=>{const results=db.prepare(sql).all(...args);hooks.afterRead?.(sql);return {results}},
+ run:async()=>db.prepare(sql).run(...args),
+ execute:async()=>/\bRETURNING\b/i.test(sql)?{results:db.prepare(sql).all(...args)}:{results:[],meta:db.prepare(sql).run(...args)}
+ }}}},async batch(stmts){db.exec('BEGIN');try{const results=[];for(const s of stmts)results.push(await s.execute());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('owner worker routes: private by tenant, pseudonyms, exact monthly time, stale CAS, no postings',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
- const c='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',same='33333333-3333-4333-8333-333333333333',origin='https://example.invalid',env={DB:adapter(db)};
+ const c='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',same='33333333-3333-4333-8333-333333333333',origin='https://example.invalid',hooks={},env={DB:adapter(db,hooks)};
  try{
   for(const w of ['w','other'])db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);
   for(const [id,w] of [[c,'w'],[other,'other'],[same,'w']])db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run(id,w,'Synthetic',id===same?'12345679':'12345678');
@@ -53,6 +58,12 @@ test('owner worker routes: private by tenant, pseudonyms, exact monthly time, st
   const final=(await call(getT)).rows[0];assert.equal(final.worked_minutes,963);assert.equal(final.absence_minutes,17);assert.equal(final.employee_version,2);assert.equal(final.time_version,2);
   assert.equal((await call(t+'?client='+same+'&month=2024-02')).rows.length,0);
   assert.equal((await call(getE+'&after='+employee.id)).rows.length,0);
+  const audit=db.prepare("SELECT action,target,detail,user_id,workspace_id FROM audit WHERE action LIKE 'payroll.%' ORDER BY action").all();
+  assert.deepEqual(audit.map(r=>r.action),['payroll.employee_created','payroll.employee_updated','payroll.time_created','payroll.time_updated']);
+  assert.ok(audit.every(r=>r.detail===''&&r.user_id==='owner'&&r.workspace_id==='w'&&[employee.id,recorded.id].includes(r.target)));
+  // A revoked session during the actual list read must not receive private data.
+  hooks.afterRead=sql=>{if(sql.includes('FROM payroll_employees e'))db.prepare("DELETE FROM sessions WHERE user_id='owner'").run();};
+  await call(getE,'GET',null,403);
   for(const name of ['documents','invoice_tracking','bank_transactions','journal_entries'])if(db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name=?").get(name))assert.equal(db.prepare('SELECT COUNT(*) AS n FROM '+name).get().n,0);
  }finally{db.close()}
 });
