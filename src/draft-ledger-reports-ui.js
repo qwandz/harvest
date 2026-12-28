@@ -1,3 +1,4 @@
+import {privateCsvCell as csvCell} from './reviewed-invoice-csv.js';
 // Read-only, current draft reports. No posting, no balance carry-forward.
 import {accountingDay} from './workflow.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -7,7 +8,7 @@ const panel=(title,sub,html,id='')=>'<section class="panel"'+(id?' id="'+esc(id)
 const select=(name,label,choices,value)=>'<div class="field"><label for="draft-ledger-'+esc(name)+'">'+esc(label)+'</label><select id="draft-ledger-'+esc(name)+'" name="'+esc(name)+'">'+choices.map(([k,v])=>'<option value="'+esc(k)+'"'+(k===value?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></div>';
 const input=(name,label,value,type='text',attrs='')=>'<div class="field"><label for="draft-ledger-'+esc(name)+'">'+esc(label)+'</label><input id="draft-ledger-'+esc(name)+'" name="'+esc(name)+'" value="'+esc(value)+'" type="'+esc(type)+'" '+attrs+'></div>';
 const accountLabel=a=>a.code+' · '+a.name+' · '+a.account_id;
-const csvCell=v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+
 const csv=rows=>'\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 export function draftBalanceCSV(data,clientName=''){
  if(data.withheld||!data.totals)throw Error('Situația nu poate fi exportată parțial.');
