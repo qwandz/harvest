@@ -27,7 +27,7 @@ CREATE TRIGGER practice_fee_guard BEFORE INSERT ON practice_fee_events WHEN
  OR NEW.ordinal<>coalesce((SELECT max(e.ordinal)+1 FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id),1)
  OR NEW.previous_revision<>coalesce((SELECT e.id FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id ORDER BY e.ordinal DESC LIMIT 1),NEW.fee_id)
  OR EXISTS(SELECT 1 FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id AND e.kind='void')
- OR (NEW.kind='receipt' AND (NEW.receipt_on<(SELECT charged_on FROM practice_fee_charges WHERE id=NEW.fee_id)
+ OR (NEW.kind='receipt' AND ((SELECT count(*) FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id AND e.kind='receipt')>=49 OR NEW.receipt_on<(SELECT charged_on FROM practice_fee_charges WHERE id=NEW.fee_id)
  OR NEW.amount_minor+coalesce((SELECT sum(e.amount_minor) FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id AND e.kind='receipt' AND NOT EXISTS(SELECT 1 FROM practice_fee_events r WHERE r.reversal_of=e.id)),0)>(SELECT amount_minor FROM practice_fee_charges WHERE id=NEW.fee_id)))
  OR (NEW.kind='reverse' AND NOT EXISTS(SELECT 1 FROM practice_fee_events e WHERE e.id=NEW.reversal_of AND e.fee_id=NEW.fee_id AND e.kind='receipt' AND e.workspace_id=NEW.workspace_id AND e.client_id=NEW.client_id AND NOT EXISTS(SELECT 1 FROM practice_fee_events r WHERE r.reversal_of=e.id)))
  OR (NEW.kind='void' AND EXISTS(SELECT 1 FROM practice_fee_events e WHERE e.fee_id=NEW.fee_id AND e.kind='receipt' AND NOT EXISTS(SELECT 1 FROM practice_fee_events r WHERE r.reversal_of=e.id)))
