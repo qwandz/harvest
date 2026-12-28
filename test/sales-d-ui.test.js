@@ -1,0 +1,8 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mountReceivableFollowupCases,receivableMoneyInput} from '../src/receivable-followup-cases-ui.js';
+import {mountSalesDeliveryMatch,deliveryMilli} from '../src/sales-delivery-match-ui.js';
+import {mountSalesWarehouseEvidence,warehouseMilliInput} from '../src/sales-warehouse-evidence-ui.js';
+const fake=()=>({isConnected:true,innerHTML:'',listeners:new Map(),addEventListener(k,v){this.listeners.set(k,v)},removeEventListener(k){this.listeners.delete(k)},querySelectorAll(){return []}});
+test('D four screens start with blank firm, no network, no confirmation, escaped labels',()=>{for(const [mount,mode] of [[mountReceivableFollowupCases,''],[mountSalesDeliveryMatch,''],[mountSalesWarehouseEvidence,'pickpack'],[mountSalesWarehouseEvidence,'rma']]){const root=fake(),never=()=>assert.fail('Unexpected network before firm selection');const dispose=mount(root,{mode,clients:[{id:'abc',name:'<script>x</script>'}],api:never,post:never});assert.match(root.innerHTML,/value=""/);assert.match(root.innerHTML,/&lt;script&gt;/);assert.doesNotMatch(root.innerHTML,/<script>/);assert.doesNotMatch(root.innerHTML,/name="confirm"/);dispose();assert.equal(root.listeners.size,0)}});
+test('exact amounts and milli-units preserve unknown and zero',()=>{assert.equal(receivableMoneyInput(-1),'-0,01');assert.equal(receivableMoneyInput(null),'');assert.equal(receivableMoneyInput(0),'0,00');assert.equal(deliveryMilli(1001),'1,001');assert.equal(deliveryMilli(null),'Nespecificat');assert.equal(warehouseMilliInput(0),'0,000');assert.equal(warehouseMilliInput(undefined),'');});

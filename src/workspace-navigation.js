@@ -63,11 +63,15 @@ export const WORKSPACE_SECTIONS=[
  ['advance-settlement','receipt','Avansuri și justificări interne','Sume declarate, dovezi și restituiri declarative, corecții imuabile, fără transferuri.'],
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
+ ['receivable-followup-cases','clock','Cazuri de urmărire creanțe','Păstrează promisiuni, dispute și acțiuni declarate pe facturi eligibile; fără plăți sau mesaje.'],
  ['partner-aging','clock','Scadențe și fișe parteneri','Diferențe pe monedă, urmărire manuală și reconciliere separată.'],
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.'],
  ['invoice-evidence','doc','Evidența facturilor · cumpărări și vânzări','Net, TVA înscris și total reconciliate exact; excepții vizibile și monede separate, fără declarații.']
  ]},
  {id:'space-commerce-control',title:'Deconturi retail și online',icon:'receipt',tone:'mint',description:'Borderouri, deconturi, comparații bancare și verificare numerar/card fără alocare sau fiscalizare.',items:[
+ ['sales-delivery-match','check','Control comandă–livrare–factură','Asociază explicit observații active de livrare și linii de factură aprobate, fără postare.'],
+ ['sales-pickpack','check','Observații picking și packing','Cantități declarate și diferențe pe comandă, fără rezervare sau expediere.'],
+ ['sales-rma','doc','Inspecție retururi RMA','Consemnează retururi observate pe evenimente eligibile, fără refund, credit note sau stoc.'],
  ['courier-settlements','receipt','Borderouri ramburs curier','Importă un borderou CSV explicit și compară rambursul, comisionul, restituirile și ajustările declarate.'],
  ['marketplace-settlements','receipt','Deconturi marketplace','Importă un decont CSV explicit cu brut, comision, restituiri și alte costuri declarate.'],
  ['settlement-bank-compare','bank','Comparație decont–extras','Selectează poziții bancare existente eligibile și compară exact un decont, fără alocare.'],
