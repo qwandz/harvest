@@ -121,7 +121,9 @@ export async function handleGrantStudio(req,env,u,h){
   }
   // Check the same immutable review, match and metadata after asynchronous HEADs.
   const fresh=await scoped(s.scope[2],s.scope[0]);await packRows(fresh,revision);
-  return {schema:1,revision,manifest:fresh.record.frozen,match:JSON.parse(fresh.match.data),legacy_checklist:JSON.parse(fresh.review.checklist),files,total_bytes:total,max_files:GRANT_PACK_MAX_FILES,max_bytes:GRANT_PACK_MAX_BYTES};
+  const firm=await h.first(env,'SELECT id,name,cui FROM clients WHERE id=? AND workspace_id=?',fresh.scope[2],u.workspace_id);
+  if(!firm)throw h.err(409,'Firma nu mai este disponibilă.');
+  return {schema:1,revision,firm:{id:firm.id,name:String(firm.name),cui:String(firm.cui)},manifest:fresh.record.frozen,match:JSON.parse(fresh.match.data),legacy_checklist:JSON.parse(fresh.review.checklist),files,total_bytes:total,max_files:GRANT_PACK_MAX_FILES,max_bytes:GRANT_PACK_MAX_BYTES};
  }
  await live();
  if(p===BASE+'/pack-preview'){

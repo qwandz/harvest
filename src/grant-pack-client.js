@@ -28,7 +28,7 @@ async function boundedBytes(response,expected,signal){
 }
 export async function prepareGrantPack({api,scope,preview,confirm,fetcher=fetch,signal,onProgress=()=>{}}){
  if(confirm!==true)throw Error('Confirmă explicit conținutul pachetului privat.');
- const p=checkedPreview(preview);if(p.revision!==scope.revision)throw Error('Previzualizarea nu corespunde reviziei.');
+ const p=checkedPreview(preview);if(p.revision!==scope.revision||p.firm.id!==scope.client||p.manifest.review.id!==scope.review)throw Error('Previzualizarea nu corespunde reviziei.');
  if(signal?.aborted)throw Error('Descărcare anulată.');
  const first=await loadGrantPackPreview(api,scope);
  if(!equalGrantPackPreview(p,first))throw Error('Datele pachetului s-au modificat. Reîncarcă previzualizarea.');

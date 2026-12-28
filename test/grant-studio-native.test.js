@@ -75,7 +75,7 @@ test('Native D1/R2 studio: registered owner, scoped originals, reviewed match, e
   await call(base+'/pack-preview'+packQuery,{cookie:foreign,code:404});
   await call(base+'/pack-preview'+query+'&revision='+crypto.randomUUID(),{cookie:owner,code:409});
   const preview=await j(base+'/pack-preview'+packQuery,{cookie:owner}),f=preview.files[0];
-  assert.equal(preview.files.length,1);assert.equal(f.document_id,doc.id);assert.equal(f.size,bytes.byteLength);assert.match(f.path,/^originale\/[a-f0-9-]+\.pdf$/);assert.equal(Object.hasOwn(f,'object_key'),false);
+  assert.equal(preview.firm.id,firm.id);assert.equal(preview.firm.cui,firm.cui);assert.equal(preview.files.length,1);assert.equal(f.document_id,doc.id);assert.equal(f.size,bytes.byteLength);assert.match(f.path,/^originale\/[a-f0-9-]+\.pdf$/);assert.equal(Object.hasOwn(f,'object_key'),false);
   const fileBody={...scope,document_id:f.document_id,etag:f.etag,size:f.size,confirm:true};
   await call(base+'/pack-file',{cookie:client,body:fileBody,code:403});
   await call(base+'/pack-file',{cookie:foreign,body:fileBody,code:404});

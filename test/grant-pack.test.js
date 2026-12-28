@@ -15,8 +15,8 @@ async function fixture(){
  for(const k of Object.keys(data.project))data.project[k]='<script>alert(1)</script>';
  data.checklist=[{id:'r1',label:'\t=1+1',status:'confirmed',reference:'p8',rationale:'',evidenceReferences:[id]}];
  const source_hash=await digest(bytes),source_version='a'.repeat(64),file={document_id:id,name:'../../evil<script>.pdf',mime:'application/pdf',path:grantPackPath(id,'application/pdf'),kind:'other',status:'review',size:bytes.length,etag:'opaque-etag',source_hash,source_version};
- const manifest={schema:1,review:{title:'<img onerror=alert(1)>',source_url:'https://ec.europa.eu/synthetic-guide',deadline:'2025-03-01'},frozen_revision:rev,match_revision:'c',frozen_at:'2025-02-01T00:00:00Z',data,readiness:calculateGrantStudio(data),evidence:[{document_id:id,source_hash,source_version}]};
- return {schema:1,revision:rev,manifest,match:{criteria:[{category:'guide',criterion:'=formula',rule_reference:'p1',status:'met',evidence:'Synthetic',evidence_reviewed_on:'2025-02-01',reason:''}]},legacy_checklist:{guide:{status:'verified',evidence:'p1'}},files:[file],total_bytes:bytes.length,max_files:GRANT_PACK_MAX_FILES,max_bytes:GRANT_PACK_MAX_BYTES};
+ const manifest={schema:1,review:{id:rev,title:'<img onerror=alert(1)>',source_url:'https://ec.europa.eu/synthetic-guide',deadline:'2025-03-01'},frozen_revision:rev,match_revision:'c',frozen_at:'2025-02-01T00:00:00Z',data,readiness:calculateGrantStudio(data),evidence:[{document_id:id,source_hash,source_version}]};
+ return {schema:1,revision:rev,firm:{id,name:'Synthetic firm',cui:'12345678'},manifest,match:{criteria:[{category:'guide',criterion:'=formula',rule_reference:'p1',status:'met',evidence:'Synthetic',evidence_reviewed_on:'2025-02-01',reason:''}]},legacy_checklist:{guide:{status:'verified',evidence:'p1'}},files:[file],total_bytes:bytes.length,max_files:GRANT_PACK_MAX_FILES,max_bytes:GRANT_PACK_MAX_BYTES};
 }
 test('packet exact paths, report escapes, spreadsheet formulas neutralized, local original hash required',async()=>{
  const p=await fixture();assert.equal(p.manifest.readiness.readyToFreeze,true);
@@ -26,7 +26,7 @@ test('packet exact paths, report escapes, spreadsheet formulas neutralized, loca
  for(const x of ['=x','  +x','\uFEFF@x','\rfoo','-x','\x01=bad'])assert.ok(grantPackCSVCell(x).startsWith('"\''));
  const zip=await buildGrantPack(p,new Map([[id,bytes]])),entries=unzipSync(zip);
  assert.deepEqual(Object.keys(entries).sort(),['manifest.json','raport-pregatire.html','cerinte.csv','criterii.csv','buget.csv','prognoza.csv',p.files[0].path].sort());
- assert.deepEqual(entries[p.files[0].path],bytes);const m=JSON.parse(strFromU8(entries['manifest.json']));assert.equal(m.originals[0].name,'../../evil<script>.pdf');assert.equal('etag' in m.originals[0],false);
+ assert.deepEqual(entries[p.files[0].path],bytes);const m=JSON.parse(strFromU8(entries['manifest.json']));assert.equal(m.firm_current.id,id);assert.equal(m.originals[0].name,'../../evil<script>.pdf');assert.equal('etag' in m.originals[0],false);
  await assert.rejects(buildGrantPack(p,new Map([[id,new Uint8Array(bytes.length)]])),/SHA-256/);
  await assert.rejects(buildGrantPack(p,new Map()),/complete/);
 });
@@ -35,7 +35,7 @@ test('preview rejects malformed, duplicate, oversized or unsealed entries; all-o
  for(const change of [x=>x.files[0].path='../evil.pdf',x=>x.files[0].source_hash='b'.repeat(64),x=>x.files.push({...x.files[0]}),x=>x.total_bytes=GRANT_PACK_MAX_BYTES+1,x=>x.files[0].size=0,x=>x.manifest.frozen_revision=id]){const bad=structuredClone(p);change(bad);assert.throws(()=>validateGrantPackPreview(bad));}
  const scope={client:id,review:rev,revision:rev};let calls=0,fetches=0;
  const response=()=>new Response(bytes,{headers:{'Content-Length':String(bytes.length)}});
- await assert.rejects(prepareGrantPack({api:async()=>{calls++;return p},scope,preview:p,confirm:false,fetcher:async()=>{fetches++;return response()}}),/Confirmă/);assert.equal(calls,0);assert.equal(fetches,0);
+ await assert.rejects(prepareGrantPack({api:async()=>{calls++;return p},scope,preview:p,confirm:false,fetcher:async()=>{fetches++;return response()}}),/Confirmă/);assert.equal(calls,0);assert.equal(fetches,0);await assert.rejects(prepareGrantPack({api:async()=>p,scope:{...scope,client:rev},preview:p,confirm:true}),/reviziei/);
  const zip=await prepareGrantPack({api:async()=>{calls++;return p},scope,preview:p,confirm:true,fetcher:async(_url,opt)=>{assert.equal(JSON.parse(opt.body).confirm,true);fetches++;return response()}});
  assert.equal(calls,2);assert.equal(fetches,1);assert.deepEqual(unzipSync(zip)[p.files[0].path],bytes);
  let n=0;

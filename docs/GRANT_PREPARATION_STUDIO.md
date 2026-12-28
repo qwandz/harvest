@@ -50,7 +50,7 @@ criteriile/condițiile declarate în revizia potrivirii, raportul HTML imprimabi
 patru tabele CSV (cerințe, criterii, buget, prognoză) și exact originalele asociate.
 Fișierele au căi deterministe `originale/<ID>.<extensie permisă>`; numele
 original consemnat este în inventar, nu este folosit ca o cale de arhivă.
-HTML este fără scripturi sau resurse externe; textul este tratat ca date, CSV
+Raportul indică și identitatea firmei din cabinet la momentul previzualizării (date curente declarate, nu parte a sigiliului istoric și nu validare oficială). HTML este fără scripturi sau resurse externe; textul este tratat ca date, CSV
 neutralizează prefixele de formule. Bugetul și prognoza sunt distincte, în moneda
 declarată, cu valori necunoscute explicite; fără conversii sau deducții inventate.
 
