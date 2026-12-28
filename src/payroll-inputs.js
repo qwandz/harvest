@@ -27,6 +27,13 @@ export function payrollTimeInput(b,employee){
  return {month:b.month,worked_minutes:b.worked_minutes,absence_minutes:b.absence_minutes};
 }
 const ownerSession="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
+async function auditedMutation(env,u,h,event,target,statement,...params){
+ const result=await env.DB.batch([
+  h.sql(env,statement,...params),
+  h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,target)
+ ]);
+ return result[0]?.results?.[0]??null;
+}
 const employeeCols='e.id,e.employee_ref,e.contract_start,e.contract_end,e.daily_minutes,e.version,e.created_at,e.updated_at';
 export async function handlePayrollInputs(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams;
@@ -34,6 +41,9 @@ export async function handlePayrollInputs(req,env,u,h){
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  if(!['employees','monthly-time'].some(x=>p===root+'/'+x))throw h.err(404,'Registru inexistent.');
  const monthly=p.endsWith('/monthly-time'),scope=client=>[u.workspace_id,client];
+ const tokenHash=await h.sha(h.tokenFrom(req)),sessionArgs=()=>[tokenHash,u.id,h.now(),u.workspace_id];
+ const requireOwner=async()=>{if(!await h.first(env,'SELECT 1 AS allowed WHERE '+ownerSession,...sessionArgs()))throw h.err(403,'Sesiune de cabinet indisponibilă.');};
+ if(m==='GET')await requireOwner();
  if(m==='GET'){
   const keys=[...q.keys()],allowed=monthly?['client','month','after']:['client','after'];
   const client=q.get('client'),after=q.get('after')||'',month=q.get('month');
@@ -45,8 +55,9 @@ export async function handlePayrollInputs(req,env,u,h){
    // Include existing rows, plus declared employees intersecting the selected month.
    rows=await h.all(env,`SELECT ${employeeCols},t.id AS time_id,t.version AS time_version,t.employee_version,t.worked_minutes,t.absence_minutes
     FROM payroll_employees e LEFT JOIN payroll_monthly_time t ON t.workspace_id=e.workspace_id AND t.client_id=e.client_id AND t.employee_id=e.id AND t.month=?
-    WHERE e.workspace_id=? AND e.client_id=? AND e.id>? AND (t.id IS NOT NULL OR (e.contract_start<=? AND (e.contract_end IS NULL OR e.contract_end>=?))) ORDER BY e.id LIMIT 51`,month,...scope(client),after,bounds.end,bounds.start);
-  }else rows=await h.all(env,`SELECT ${employeeCols} FROM payroll_employees e WHERE e.workspace_id=? AND e.client_id=? AND e.id>? ORDER BY e.id LIMIT 51`,...scope(client),after);
+    WHERE e.workspace_id=? AND e.client_id=? AND e.id>? AND (t.id IS NOT NULL OR (e.contract_start<=? AND (e.contract_end IS NULL OR e.contract_end>=?))) AND ${ownerSession} ORDER BY e.id LIMIT 51`,month,...scope(client),after,bounds.end,bounds.start,...sessionArgs());
+  }else rows=await h.all(env,`SELECT ${employeeCols} FROM payroll_employees e WHERE e.workspace_id=? AND e.client_id=? AND e.id>? AND ${ownerSession} ORDER BY e.id LIMIT 51`,...scope(client),after,...sessionArgs());
+  await requireOwner();
   return h.json({rows:rows.slice(0,50),next:rows.length>50?rows[49].id:null,limits:PAYROLL_INPUT_LIMITS});
  }
  if(m!=='POST')throw h.err(405,'Metodă neacceptată.');
@@ -55,7 +66,7 @@ export async function handlePayrollInputs(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,4096),client=b?.client;
  h.ok(shape(b,monthly?['client','employee_id','employee_version','id','version','data','confirm']:['client','id','version','data','confirm'])&&typeof client==='string'&&client.length<=80&&b.confirm===true,'Confirmă firma și datele declarate.');
  await h.checkClient(env,u,client);
- const s=scope(client),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
+ const s=scope(client),sa=sessionArgs();
  const creating=b.id===undefined;
  h.ok(creating?b.version===undefined:uuid(b.id)&&ver(b.version),'Identificator sau revizie nevalidă.');
  const id=creating?h.uuid():b.id;
@@ -64,7 +75,7 @@ export async function handlePayrollInputs(req,env,u,h){
   try{data=payrollEmployeeInput(b.data)}catch(e){throw h.err(400,e.message)}
   if(creating){
    // The reference is generated locally; no user-supplied name or identity field.
-   result=await h.first(env,`INSERT INTO payroll_employees(id,workspace_id,client_id,employee_ref,contract_start,contract_end,daily_minutes)
+   result=await auditedMutation(env,u,h,'payroll.employee_created',id,`INSERT INTO payroll_employees(id,workspace_id,client_id,employee_ref,contract_start,contract_end,daily_minutes)
     SELECT ?,?,?,?,?,?,? WHERE ${ownerSession}
     AND EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?)
     AND (SELECT COUNT(*) FROM payroll_employees WHERE workspace_id=? AND client_id=?)<500 RETURNING id,version`,id,...s,'EMP-'+id.replace(/-/g,'').slice(0,16).toUpperCase(),data.contract_start,data.contract_end,data.daily_minutes,...sa,...s,...s);
@@ -72,7 +83,7 @@ export async function handlePayrollInputs(req,env,u,h){
    if(!await h.first(env,'SELECT id FROM payroll_employees WHERE workspace_id=? AND client_id=? AND id=?',...s,id))throw h.err(404,'Referință inexistentă.');
    // Keep every prior time row within the contractual calendar; changing terms makes
    // prior declared time stale via employee_version, never silently recalculated.
-   result=await h.first(env,`UPDATE payroll_employees SET contract_start=?,contract_end=?,daily_minutes=?,version=version+1,updated_at=CURRENT_TIMESTAMP
+   result=await auditedMutation(env,u,h,'payroll.employee_updated',id,`UPDATE payroll_employees SET contract_start=?,contract_end=?,daily_minutes=?,version=version+1,updated_at=CURRENT_TIMESTAMP
     WHERE workspace_id=? AND client_id=? AND id=? AND version=? AND ${ownerSession}
     AND NOT EXISTS(SELECT 1 FROM payroll_monthly_time t WHERE t.workspace_id=? AND t.client_id=? AND t.employee_id=?
       AND (t.month<substr(?,1,7) OR (? IS NOT NULL AND t.month>substr(?,1,7)))) RETURNING id,version`,
@@ -86,14 +97,14 @@ export async function handlePayrollInputs(req,env,u,h){
   try{data=payrollTimeInput(b.data,employee)}catch(e){throw h.err(400,e.message)}
   const guard='EXISTS(SELECT 1 FROM payroll_employees WHERE workspace_id=? AND client_id=? AND id=? AND version=?)',ga=[...s,employee.id,employee.version];
   if(creating){
-   result=await h.first(env,`INSERT INTO payroll_monthly_time(id,workspace_id,client_id,employee_id,employee_version,month,worked_minutes,absence_minutes)
+   result=await auditedMutation(env,u,h,'payroll.time_created',id,`INSERT INTO payroll_monthly_time(id,workspace_id,client_id,employee_id,employee_version,month,worked_minutes,absence_minutes)
     SELECT ?,?,?,?,?,?,?,? WHERE ${ownerSession} AND ${guard}
     AND (SELECT COUNT(*) FROM payroll_monthly_time WHERE workspace_id=? AND client_id=? AND employee_id=?)<240
     AND NOT EXISTS(SELECT 1 FROM payroll_monthly_time WHERE workspace_id=? AND client_id=? AND employee_id=? AND month=?) RETURNING id,version`,
     id,...s,employee.id,employee.version,data.month,data.worked_minutes,data.absence_minutes,...sa,...ga,...s,employee.id,...s,employee.id,data.month);
   }else{
    if(!await h.first(env,'SELECT id FROM payroll_monthly_time WHERE workspace_id=? AND client_id=? AND employee_id=? AND month=? AND id=?',...s,employee.id,data.month,id))throw h.err(404,'Pontaj inexistent.');
-   result=await h.first(env,`UPDATE payroll_monthly_time SET worked_minutes=?,absence_minutes=?,employee_version=?,version=version+1,updated_at=CURRENT_TIMESTAMP
+   result=await auditedMutation(env,u,h,'payroll.time_updated',id,`UPDATE payroll_monthly_time SET worked_minutes=?,absence_minutes=?,employee_version=?,version=version+1,updated_at=CURRENT_TIMESTAMP
     WHERE workspace_id=? AND client_id=? AND employee_id=? AND month=? AND id=? AND version=? AND ${ownerSession} AND ${guard} RETURNING id,version`,
     data.worked_minutes,data.absence_minutes,employee.version,...s,employee.id,data.month,id,b.version,...sa,...ga);
   }
