@@ -24,6 +24,8 @@ test('local upload is the first action; optional encoding stays accessible witho
 test('ledger schema disclosure leaves all required data and confirmation controls available',()=>{
  const html=historicalLedgerHTML(clients,'synthetic');
  assert.match(html,/Schema exactă și limitele fișierelor/);
+ assert.match(html,/data-hl-intake-toggle aria-expanded="false" aria-controls="hl-intake-body"/);
+ assert.match(html,/id="hl-intake-body" hidden/);
  assert.match(html,/data-hl-form="intake"/);
  for(const id of ['client_id','namespace','source_id','cui','from','to','owner_file','owner_table','owner_record','owner_sha','opening','transactions','closing'])assert.match(html,new RegExp('id="hl-'+id+'"'));
  assert.match(html,/name="independent" required/);
