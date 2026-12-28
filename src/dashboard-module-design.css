@@ -1,0 +1,115 @@
+/* Canonical private leaf screens only. No changes to landing or everyday navigation.
+ * Strong existing Harvest palette, original native controls/validation untouched.
+ * Specific module styles retain their own layout through low-specificity defaults. */
+.module-page{--module-ink:#1e3024;--module-muted:#405147;--module-paper:#fffdf6;--module-border:#b8caaa;--module-soft:#e7efd9;--module-action:#32642e;--module-accent:#264d23;--module-hero-end:#365c35}
+.module-page[data-module-tone="gold"]{--module-soft:#f4e5bc;--module-border:#d3bf8a;--module-accent:#654b1d;--module-hero-end:#52613b}
+.module-page[data-module-tone="mint"]{--module-soft:#e0eee0;--module-border:#afc5ac;--module-hero-end:#365b42}
+.module-page[data-module-tone="blue"]{--module-soft:#e5eee6;--module-border:#b5c8ba;--module-hero-end:#365646}
+/* More usable vertical rhythm: direct masthead, content grouped in paper cards. */
+:where(.module-page:not([data-module-view="fiscal-news"]))>.hero,
+:where(.module-page:not([data-module-view="fiscal-news"]))>.intel-header,
+:where(.module-page:not([data-module-view="fiscal-news"])) [id$="-screen"]>.intel-header{
+ display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;min-width:0;
+ background:linear-gradient(120deg,#25382b,var(--module-hero-end));border:1px solid #315d38;
+ padding:18px clamp(16px,2.4vw,26px);border-radius:19px;margin:0 0 16px;color:#fffdf6;
+ box-shadow:0 7px 20px #25382b16
+}
+:where(.module-page)>.hero>div{min-width:0;flex:1 1 300px}
+:where(.module-page)>.hero>div.flex{flex:0 1 auto}
+:where(.module-page)>.hero h1,:where(.module-page)>.intel-header h1,
+:where(.module-page)>.intel-header h2,:where(.module-page) [id$="-screen"]>.intel-header h1,
+:where(.module-page) [id$="-screen"]>.intel-header h2{color:#fffdf6;font-size:clamp(26px,3.2vw,39px);font-weight:800;letter-spacing:-.04em;line-height:1.13;margin:4px 0 5px;overflow-wrap:anywhere}
+:where(.module-page)>.hero .eyebrow,:where(.module-page)>.intel-header .eyebrow,:where(.module-page) [id$="-screen"]>.intel-header .eyebrow{color:#dbeabf}
+:where(.module-page)>.hero p,:where(.module-page)>.hero .muted,:where(.module-page)>.intel-header p,:where(.module-page) [id$="-screen"]>.intel-header p{color:#e4efce;max-width:75ch;line-height:1.5;margin:0}
+:where(.module-page)>.hero .btn,:where(.module-page)>.intel-header .btn,:where(.module-page) [id$="-screen"]>.intel-header .btn{border:1px solid #bfd79c;min-height:44px}
+:where(.module-page)>.hero .btn.secondary,:where(.module-page)>.intel-header .btn.secondary,:where(.module-page) [id$="-screen"]>.intel-header .btn.secondary{background:#fffdf6;color:#264d23}
+:where(.module-page)>.hero :focus-visible,:where(.module-page)>.intel-header :focus-visible,:where(.module-page) [id$="-screen"]>.intel-header :focus-visible{outline-color:#f3e3b4}
+:where(.module-page:not([data-module-view="fiscal-news"])) .panel,
+:where(.portal-workspace) .panel{border-radius:17px;border-color:var(--module-border,#b8caaa);background:#fffdf6;box-shadow:0 4px 15px #25382b0a;margin-bottom:14px;min-width:0}
+:where(.module-page:not([data-module-view="fiscal-news"])) .panelhead,
+:where(.portal-workspace) .panelhead{padding:16px 20px 12px;gap:10px;align-items:flex-start;color:#1e3024}
+:where(.module-page) .panelhead>div,:where(.portal-workspace) .panelhead>div{min-width:0}
+:where(.module-page) .panelhead h2,:where(.portal-workspace) .panelhead h2{font-size:clamp(1.08rem,1.8vw,1.35rem);font-weight:800;line-height:1.28;letter-spacing:-.02em;margin:0}
+:where(.module-page) .panelhead p,:where(.portal-workspace) .panelhead p{line-height:1.45;margin:4px 0 0;color:#405147;overflow-wrap:anywhere}
+:where(.module-page:not([data-module-view="fiscal-news"])) .section,:where(.portal-workspace) .section{padding-inline:20px;min-width:0}
+:where(.module-page) .section>h3,:where(.portal-workspace) .section>h3{font-weight:800;letter-spacing:-.015em;color:#1e3024}
+:where(.module-page) .work-toolbar{gap:10px;align-items:end}
+:where(.module-page) .work-toolbar>.field,:where(.module-page) .work-toolbar>label{min-width:0}
+:where(.module-page) .work-toolbar input,:where(.module-page) .work-toolbar select{min-height:44px}
+:where(.module-page) .tablewrap,:where(.portal-workspace) .tablewrap{min-width:0;overscroll-behavior-inline:contain}
+:where(.module-page) .table th,:where(.portal-workspace) .table th{background:#e7efd9;color:#304537;font-weight:800}
+:where(.module-page) .table td,:where(.portal-workspace) .table td{color:#25382b}
+:where(.module-page) .table tbody tr:hover,:where(.portal-workspace) .table tbody tr:hover{background:#f2f6e9}
+:where(.module-page) .task-list,:where(.portal-workspace) .task-list{display:grid;gap:8px;min-width:0}
+:where(.module-page) .task-row,:where(.portal-workspace) .task-row{border:1px solid #d3dec9;border-radius:12px;padding:12px 14px;background:#fffdf6;min-width:0}
+:where(.module-page) .task-row .task-main,:where(.portal-workspace) .task-row .task-main{min-width:0}
+:where(.module-page) .task-row h3,:where(.portal-workspace) .task-row h3{font-weight:800;color:#1e3024;overflow-wrap:anywhere}
+:where(.module-page) .task-row p,:where(.portal-workspace) .task-row p{color:#405147}
+:where(.module-page) .monthly-stats>div,:where(.portal-workspace) .monthly-stats>div{background:var(--module-soft,#e7efd9);border-color:var(--module-border,#b8caaa);border-radius:13px}
+:where(.module-page) .monthly-stats b,:where(.portal-workspace) .monthly-stats b{color:#1e3024}
+:where(.module-page) .empty,:where(.portal-workspace) .empty{background:#f2f6e9;border:1px dashed #b8caaa;border-radius:13px;color:#405147;min-width:0;margin:10px 16px;padding:22px 16px;text-align:center}
+:where(.module-page) .empty h3,:where(.portal-workspace) .empty h3{color:#1e3024;font-weight:800;margin:7px 0 3px}
+:where(.module-page) .empty svg,:where(.portal-workspace) .empty svg{color:#32642e}
+.module-empty{display:flex;align-items:center;gap:14px;padding:18px;min-width:0}
+.module-empty>div{flex:1 1 210px;min-width:0}
+.module-empty h2{margin:0 0 4px;color:#1e3024;font-size:1.2rem;font-weight:800}
+.module-empty p{margin:0;color:#405147;line-height:1.5}
+.module-empty-icon,.module-card-icon{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:13px;background:#d3e5b5;color:#264d23}
+.module-empty-icon svg,.module-card-icon svg{width:25px;height:25px}
+.module-pending{display:flex;align-items:center;gap:10px;color:#405147;font-weight:700;padding:18px;background:#fffdf6;border:1px solid #b8caaa;border-radius:14px;margin:0 0 14px}
+.module-pending>span{width:16px;height:16px;border:2px solid #bfd79c;border-right-color:#32642e;border-radius:50%;animation:module-load .9s linear infinite}
+@keyframes module-load{to{transform:rotate(360deg)}}
+/* Disclosures remain native/keyboard-operable, but optional help looks like
+   a compact link action rather than a large tinted accordion bar. */
+:where(.module-page,.portal-workspace,.dashboard-modalback) details:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary{list-style:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;cursor:pointer;color:#264d23;font-weight:800;background:transparent;border:0;min-height:44px;padding:9px 12px;text-align:left;overflow-wrap:anywhere}
+:where(.module-page,.portal-workspace,.dashboard-modalback) details:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary::-webkit-details-marker{display:none}
+:where(.module-page,.portal-workspace,.dashboard-modalback) details:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary::marker{content:""}
+:where(.module-page,.portal-workspace,.dashboard-modalback) details:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary::after{content:"";width:8px;height:8px;border-right:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin:0 3px 4px auto;flex:none}
+:where(.module-page,.portal-workspace,.dashboard-modalback) details[open]:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary::after{transform:rotate(225deg);margin-top:5px}
+:where(.module-page,.portal-workspace,.dashboard-modalback) details:where(.workflow-inner-disclosure,.workflow-detail-disclosure,.module-optional,.client-directory-more,.workflow-related)>summary:hover{color:#1e3024;text-decoration:underline;text-underline-offset:3px}
+:where(.module-page) .workflow-detail-disclosure{background:transparent;border:1px solid #d3dec9;border-radius:11px;box-shadow:none}
+:where(.module-page) .workflow-inner-disclosure[open]>summary,:where(.portal-workspace) .workflow-inner-disclosure[open]>summary{border-bottom:1px solid #d3dec9}
+:where(.module-page) .workflow-inner-disclosure>summary>.mini,:where(.module-page) .workflow-inner-disclosure>summary>p{flex-basis:100%;order:3}
+:where(.module-page) .module-optional,:where(.module-page) .workflow-related{border:0;background:transparent;padding:0;margin:0;box-shadow:none;min-width:0}
+:where(.module-page) .module-optional[open],:where(.module-page) .workflow-related[open]{background:#f2f6e9;border:1px solid #d3dec9;border-radius:12px;padding:8px}
+:where(.module-page) .module-optional>summary,:where(.module-page) .client-directory-more>summary,:where(.module-page) .workflow-related>summary{display:inline-flex;padding:8px 4px;font-size:.83rem}
+:where(.module-page) .module-optional>summary svg,:where(.module-page) .module-related-icon svg{width:17px;height:17px}
+:where(.module-page) .workflow-related{margin:12px 0 20px}
+:where(.module-page) .workflow-related-grid{padding:6px 0}
+.client-directory-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;min-width:0}
+.client-directory-card{display:flex;flex-direction:column;gap:10px;padding:15px;border:1px solid #b8caaa;border-radius:15px;background:#fffdf6;min-width:0;box-shadow:0 4px 13px #25382b08}
+.client-directory-card[hidden]{display:none}
+.client-directory-title{display:flex;gap:10px;align-items:center;min-width:0}
+.client-directory-title>div{min-width:0}
+.client-directory-title h3{font-size:1.12rem;font-weight:800;color:#1e3024;margin:0 0 3px;overflow-wrap:anywhere}
+.client-directory-title p{margin:0}
+.client-directory-state{margin:0;color:#405147}
+.client-directory-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:auto}
+.client-directory-actions .btn{flex:1;min-height:44px}
+.client-directory-more{border-top:1px solid #d3dec9;padding-top:3px}
+.client-directory-more p{margin:0 0 7px;overflow-wrap:anywhere}
+#directory-empty[hidden]{display:none}
+.portal-workspace{--module-paper:#fffdf6;--module-border:#b8caaa;--module-soft:#e7efd9}
+.portal-workspace .client-welcome{background:linear-gradient(120deg,#25382b,#365c35);border-radius:20px;color:#fffdf6}
+.portal-workspace .client-welcome p{color:#e4efce}
+.portal-workspace .workflow-portal-card{background:#e7efd9;color:#1e3024;border-color:#b8caaa}
+.dashboard-modalback .modal{background:#fffdf6;border:1px solid #b8caaa;border-radius:18px}
+.dashboard-modalback .modalhead{background:#e7efd9;border-color:#b8caaa;color:#1e3024}
+.dashboard-modalback .modalhead h2{color:#1e3024;font-weight:800}
+@media(max-width:767px){
+ :where(.module-page:not([data-module-view="fiscal-news"]))>.hero,:where(.module-page:not([data-module-view="fiscal-news"]))>.intel-header,:where(.module-page:not([data-module-view="fiscal-news"])) [id$="-screen"]>.intel-header{padding:15px 14px;gap:9px;margin-bottom:12px}
+ :where(.module-page)>.hero>div{flex-basis:100%}
+ :where(.module-page)>.hero>div.flex{flex-basis:100%;flex-wrap:wrap}
+ :where(.module-page)>.hero .btn{min-height:44px}
+ :where(.module-page:not([data-module-view="fiscal-news"])) .panelhead,:where(.portal-workspace) .panelhead{padding:14px 14px 10px}
+ :where(.module-page:not([data-module-view="fiscal-news"])) .section,:where(.portal-workspace) .section{padding-inline:14px}
+ :where(.module-page) .empty,:where(.portal-workspace) .empty{margin-inline:10px;padding:17px 12px}
+ :where(.module-page) .task-row,:where(.portal-workspace) .task-row{padding:11px}
+ .module-empty{align-items:flex-start;flex-wrap:wrap;padding:14px;gap:10px}
+ .module-empty>.btn{width:100%}
+ .module-empty-icon,.module-card-icon{width:40px;height:40px}
+ .module-empty-icon svg,.module-card-icon svg{width:21px;height:21px}
+ .client-directory-grid{grid-template-columns:1fr;gap:9px}
+ .client-directory-card{padding:12px;gap:8px}
+}
+@media(prefers-reduced-motion:reduce){.module-pending>span{animation:none}:where(.module-page,.portal-workspace) :where(.hero,.panel,.metric-grid,.integration-grid){animation:none;transition:none}}
