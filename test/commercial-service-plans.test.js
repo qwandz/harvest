@@ -25,10 +25,14 @@ test('independent exact usage readings and price, zero explicitly valid, reset a
  assert.equal(commercialMeterInput({...input,to_value:input.from_value},today).total_minor,0);
  for(const v of [{...input,to_value:'10'},{...input,continuous:false},{...input,from_value:'-1'},{...input,to_value:'12.0001'},{...input,rate:'1.001'},{...input,to_date:'2025-01-02'},{...input,to_reference:''},{...input,invoice:true}])assert.throws(()=>commercialMeterInput(v,today));
 });
-function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+function adapter(db,hooks={}){return {prepare(sql){return {bind(...args){return {
+ first:async()=>{const result=db.prepare(sql).get(...args)??null;hooks.afterFirst?.(sql);return result},
+ all:async()=>{const results=db.prepare(sql).all(...args);hooks.afterAll?.(sql);return {results}},
+ run:async()=>db.prepare(sql).run(...args)
+ }}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('worker anchored occurrences and independent meter worksheets: scope, audit, CAS and no issue',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
- const client='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',same='33333333-3333-4333-8333-333333333333',origin='https://example.invalid',env={DB:adapter(db)};
+ const client='11111111-1111-4111-8111-111111111111',other='22222222-2222-4222-8222-222222222222',same='33333333-3333-4333-8333-333333333333',origin='https://example.invalid',hooks={},env={DB:adapter(db,hooks)};
  try{
   for(const w of ['w','other'])db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);
   for(const [id,w] of [[client,'w'],[other,'other'],[same,'w']])db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run(id,w,'Synthetic',id===same?'12345679':'12345678');
@@ -73,5 +77,21 @@ test('worker anchored occurrences and independent meter worksheets: scope, audit
   assert.equal(db.prepare('SELECT COUNT(*) n FROM documents').get().n,0);
   const logs=db.prepare("SELECT action,target,detail FROM audit WHERE action LIKE 'commercial_service.%'").all();
   assert.equal(logs.length,5);assert.ok(logs.every(x=>x.detail===''));assert.ok(logs.some(x=>x.target===next.id));
+  const ownerSession=db.prepare("SELECT hash,user_id,expires FROM sessions WHERE user_id='owner'").get();
+  const revoke=()=>db.prepare("DELETE FROM sessions WHERE user_id='owner'").run();
+  const restore=()=>db.prepare("INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)").run(ownerSession.hash,ownerSession.user_id,ownerSession.expires);
+  for(const [url,sqlMatch] of [[meter+'?client='+client,'FROM commercial_meter_worksheets'],[occ+'?client='+client+'&from=2024-01-01&to=2024-04-30','FROM commercial_contracts'],[occ+q,'FROM commercial_occurrence_reviews']]){
+   hooks.afterAll=sql=>{if(sql.includes(sqlMatch))revoke()};
+   const denied=await call(url,'GET',null,403);
+   assert.ok(!Object.hasOwn(denied,'rows')&&!Object.hasOwn(denied,'contracts'));
+   hooks.afterAll=null;restore();
+  }
+  // The correction commits atomically with its metadata-only audit. If the
+  // session is revoked while returning its sensitive row, no row is disclosed.
+  hooks.afterFirst=sql=>{if(sql.startsWith('SELECT * FROM commercial_meter_worksheets')&&sql.includes('EXISTS(SELECT 1 FROM sessions'))revoke()};
+  const denied=await call(meter,'POST',{...correction,version:edited.version,data:{...input,rate:'3,00'}},403);
+  assert.ok(!Object.hasOwn(denied,'record'));
+  assert.equal(db.prepare('SELECT rate_minor FROM commercial_meter_worksheets WHERE id=?').get(first.id).rate_minor,300);
+  assert.equal(db.prepare("SELECT COUNT(*) n FROM audit WHERE action LIKE 'commercial_service.%'").get().n,6);
  }finally{db.close()}
 });

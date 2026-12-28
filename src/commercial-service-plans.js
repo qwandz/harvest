@@ -47,21 +47,27 @@ export async function handleCommercialServicePlans(req,env,u,h){
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  if(![base+'/occurrences',base+'/meters'].includes(p))throw h.err(404,'Registru inexistent.');
  const meter=p.endsWith('/meters'),scope=client=>[u.workspace_id,client],today=accountingDay();
+ const tokenHash=await h.sha(h.tokenFrom(req)),sessionArgs=()=>[tokenHash,u.id,h.now(),u.workspace_id];
+ const requireOwner=async()=>{if(!await h.first(env,'SELECT 1 AS allowed WHERE '+session,...sessionArgs()))throw h.err(403,'Sesiune de cabinet indisponibilă.');};
+ if(m==='GET')await requireOwner();
  if(m==='GET'){
   const client=q.get('client'),after=q.get('after')||'',contract=q.get('contract'),from=q.get('from'),to=q.get('to');
   h.ok(client&&client.length<=80&&[...q.keys()].every(k=>q.getAll(k).length===1&&(meter?['client','after']:['client','contract','from','to']).includes(k)),'Filtru nevalid.');
   await h.checkClient(env,u,client);const s=scope(client);
   if(meter){
    h.ok(!after||uuid(after),'Cursor nevalid.');
-   const rows=await h.all(env,'SELECT * FROM commercial_meter_worksheets WHERE '+scopeSQL+' AND id>? ORDER BY id LIMIT 51',...s,after);
+   const rows=await h.all(env,'SELECT * FROM commercial_meter_worksheets WHERE '+scopeSQL+' AND id>? AND '+session+' ORDER BY id LIMIT 51',...s,after,...sessionArgs());
+   await requireOwner();
    return h.json({rows:rows.slice(0,50),next:rows.length>50?rows[49].id:null,today,limits:LIMITS});
   }
-  const contracts=await h.all(env,'SELECT '+summary+' FROM commercial_contracts WHERE '+scopeSQL+' ORDER BY archived_at IS NOT NULL,title,id LIMIT 51',...s);
+  const contracts=await h.all(env,'SELECT '+summary+' FROM commercial_contracts WHERE '+scopeSQL+' AND '+session+' ORDER BY archived_at IS NOT NULL,title,id LIMIT 51',...s,...sessionArgs());
+  await requireOwner();
   if(contracts.length>50)throw h.err(409,'Limita contractelor a fost depășită.');
   h.ok(range(from,to)&&(!contract||uuid(contract)),'Alege contractul și o perioadă de maximum 366 de zile.');
   if(!contract)return h.json({contracts,contract:null,rows:[],today,limits:LIMITS});
   const c=contracts.find(x=>x.id===contract);if(!c)throw h.err(404,'Contract inexistent.');
-  const saved=await h.all(env,'SELECT * FROM commercial_occurrence_reviews WHERE '+scopeSQL+' AND contract_id=? AND occurrence_date BETWEEN ? AND ? ORDER BY occurrence_date LIMIT 501',...s,c.id,from,to);
+  const saved=await h.all(env,'SELECT * FROM commercial_occurrence_reviews WHERE '+scopeSQL+' AND contract_id=? AND occurrence_date BETWEEN ? AND ? AND '+session+' ORDER BY occurrence_date LIMIT 501',...s,c.id,from,to,...sessionArgs());
+  await requireOwner();
   if(saved.length>500)throw h.err(409,'Peste 500 de observații; restrânge perioada.');
   let projected;try{projected=commercialOccurrences(c,from,to)}catch(e){throw h.err(409,e.message)}
   const dates=[...new Set([...projected,...saved.map(x=>x.occurrence_date)])].sort();
@@ -73,7 +79,7 @@ export async function handleCommercialServicePlans(req,env,u,h){
  await h.limit(req,env,'commercial-service-plans-'+u.workspace_id);
  const b=await readBoundedJSON(req,h.err,8192),client=b?.client;
  h.ok(shape(b,meter?['client','id','version','data','confirm']:['client','id','version','contract_id','contract_revision','data','confirm'])&&typeof client==='string'&&client.length<=80&&b.confirm===true,'Confirmă firma și datele manuale.');
- await h.checkClient(env,u,client);const s=scope(client),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id],create=b.id===undefined,id=create?h.uuid():b.id,revision=h.uuid();
+ await h.checkClient(env,u,client);const s=scope(client),sa=sessionArgs(),create=b.id===undefined,id=create?h.uuid():b.id,revision=h.uuid();
  h.ok(create?b.version===undefined:uuid(id)&&uuid(b.version),'Identificator sau revizie nevalidă.');
  let data,stmt,table;
  if(!meter){
@@ -120,7 +126,9 @@ export async function handleCommercialServicePlans(req,env,u,h){
  const action='commercial_service.'+(meter?'meter':'occurrence')+(create?'_created':'_corrected');
  const audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,action,id);
  await env.DB.batch([stmt,audit]);
- const saved=await h.first(env,'SELECT * FROM '+table+' WHERE '+scopeSQL+' AND id=?',...s,id);
+ await requireOwner();
+ const saved=await h.first(env,'SELECT * FROM '+table+' WHERE '+scopeSQL+' AND id=? AND '+session,...s,id,...sessionArgs());
+ await requireOwner();
  if(!saved||saved.version!==revision)throw h.err(409,'Revizie, sesiune, sursă, dublură, suprapunere sau continuitate nevalidă; verifică și reîncarcă.');
  return h.json({record:saved},create?201:200);
 }
