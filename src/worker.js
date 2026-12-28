@@ -47,6 +47,10 @@ import {handleStockEvidenceWork} from './stock-evidence-work.js';
 import {handleAssetEvidenceWork} from './asset-evidence-work.js';
 import {handleFinancePlans} from './finance-plans.js';
 import {handleFinanceReview} from './finance-review-work.js';
+import {handleSupplierGapSuggestions} from './supplier-gap-suggestions.js';
+import {handleActivityTariffAnnex} from './activity-tariff-annex.js';
+import {handleOwnerTaskTimer} from './owner-task-timer.js';
+import {handlePracticeLifecycleEvidence} from './practice-lifecycle-evidence.js';
 import {handleCurrentCloseEvidence} from './current-close-evidence.js';
 import {handleFiscalAccountEvidence} from './fiscal-account-evidence.js';
 import {handleChannelSettlements} from './channel-settlements.js';
@@ -275,7 +279,7 @@ async function route(req,env){
  const workspacePreset=await handleWorkspacePreset(req,env,u,helpers);if(workspacePreset)return workspacePreset;
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
-  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
+  if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
  const forwardMail=await handleMailForward(req,env,u,helpers);if(forwardMail)return forwardMail;
@@ -326,6 +330,10 @@ async function route(req,env){
  const assetEvidenceWork=await handleAssetEvidenceWork(req,env,u,helpers);if(assetEvidenceWork)return assetEvidenceWork;
  const financePlans=await handleFinancePlans(req,env,u,helpers);if(financePlans)return financePlans;
  const financeReview=await handleFinanceReview(req,env,u,helpers);if(financeReview)return financeReview;
+ const supplierGap=await handleSupplierGapSuggestions(req,env,u,helpers);if(supplierGap)return supplierGap;
+ const tariffAnnex=await handleActivityTariffAnnex(req,env,u,helpers);if(tariffAnnex)return tariffAnnex;
+ const taskTimer=await handleOwnerTaskTimer(req,env,u,helpers);if(taskTimer)return taskTimer;
+ const practiceLifecycle=await handlePracticeLifecycleEvidence(req,env,u,helpers);if(practiceLifecycle)return practiceLifecycle;
  const currentClose=await handleCurrentCloseEvidence(req,env,u,helpers);if(currentClose)return currentClose;
  const fiscalAccount=await handleFiscalAccountEvidence(req,env,u,helpers);if(fiscalAccount)return fiscalAccount;
  const channelSettlement=await handleChannelSettlements(req,env,u,helpers);if(channelSettlement)return channelSettlement;
