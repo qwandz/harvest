@@ -59,6 +59,8 @@ export const AUDIT_CATALOG=Object.freeze({
  'procurement.cancelled':{label:'Angajament de cumpărare anulat',category:'documents'},
  'workspace.preset_changed':{label:'Șablonul spațiului schimbat',category:'access'},
  'saft_validation_evidence.created':{label:'Observație validator D406 consemnată',category:'documents'},
+ 'export_evidence.review_saved':{label:'Rezultat import SAGA consemnat',category:'workflow'},
+ 'fiscal.package_reviewed':{label:'Pachet dovezi lunare revizuit',category:'documents'},
  'bank_coverage.account_created':{label:'Cont bancar așteptat creat',category:'bank'},
  'bank_coverage.account_corrected':{label:'Cont bancar așteptat corectat',category:'bank'},
  'bank_coverage.control_created':{label:'Control extras consemnat',category:'bank'},

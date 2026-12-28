@@ -1,5 +1,7 @@
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
+import {handleExportEvidenceControl} from './export-evidence-control.js';
+import {handleFiscalEvidenceWork} from './fiscal-evidence-work.js';
 import {handleBankCoverageControls} from './bank-coverage-controls.js';
 import {handleBankContinuityReview} from './bank-continuity-review.js';
 import {handlePayrollInputs} from './payroll-inputs.js';
@@ -210,6 +212,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const exportEvidence=await handleExportEvidenceControl(req,env,u,helpers);if(exportEvidence)return exportEvidence;
+ const fiscalEvidence=await handleFiscalEvidenceWork(req,env,u,helpers);if(fiscalEvidence)return fiscalEvidence;
  const bankCoverage=await handleBankCoverageControls(req,env,u,helpers);if(bankCoverage)return bankCoverage;
  const bankContinuity=await handleBankContinuityReview(req,env,u,helpers);if(bankContinuity)return bankContinuity;
  const payrollInputs=await handlePayrollInputs(req,env,u,helpers);if(payrollInputs)return payrollInputs;

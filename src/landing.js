@@ -104,6 +104,8 @@ export const FEATURE_GROUPS=[
  ['doc','Rețete și necesar materiale','Definește rețete de lucru și simulează materiale necesare pentru loturi întregi, cu stoc și diferențe. Fără consum, producție, evaluare sau postare contabilă.'],
  ['clock','Coada declarațiilor','Vezi fișele salvate în luna aleasă sau în ultimele 12 luni, filtrează pe firmă, termen depășit, recipise de verificat, corecturi și dovezi indisponibile. Deschide fișa exactă și descarcă lista CSV în limitele afișate.'],
  ['calendar','Profiluri de declarații','Salvează aplicabilitatea, periodicitatea, sursa și explicația verificate pentru fiecare firmă. Previzualizează și confirmă fișe noi cu perioada și termenul exact introduse manual; fișele existente sunt păstrate. Fără calcul sau depunere automată.'],
+ ['check','Control e-Factura locală','Compară un original UBL disponibil cu câmpurile revizuite și semnalează diferențele exacte. Nu verifică SPV, semnături, taxe ori validitatea fiscală.'],
+ ['doc','Pachet dovezi lunare','Selectează artefactele existente pentru o fotografie privată cu verificarea amprentei și revizuire, fără publicare sau expediere.'],
  ['doc','SAF-T · inspecția sursei și dovezi','Inspectează structural XML-ul original legat de o fișă D406 existentă, verifică amprenta și compară metadatele disponibile. Păstrează observații manuale despre raportul unui validator extern și contextul recipisei deja asociate; fără validare oficială, depunere sau calcul fiscal.'],
  ['users','Referințe de personal','Referințe pseudonime generate local, cu interval contractual și minute zilnice declarate. Fără CNP, date medicale sau evidență REGES.'],
  ['clock','Pontaj pregătitor lunar','Declară minute exacte de lucru și absență pe referință și lună. Fără calcul salarial sau verificarea drepturilor legale.'],
@@ -121,6 +123,8 @@ export const FEATURE_GROUPS=[
  ['plug','Sorted · România','Conectare pe firmă cu cod temporar și verificare de acces. Primește un instantaneu fictiv de stoc pentru consultare; datele reale și înregistrările contabile automate nu sunt activate.'],
  ['plug','Ecosistem software','Conectori de test pentru FGO și Oblio (previzualizare facturi), SmartBill (nomenclator TVA). Poți solicita integrarea cu CIEL, WinMENTOR, Nexus, NextUp, Facturis sau alt program. Conexiunile reale nu sunt active în pilot.'],
  ['users','Șabloane pentru spațiul de lucru','Alege la înscriere contabilitate, cabinet de avocatură (organizare internă) sau administrarea afacerii. Panoul și navigarea se adaptează; catalogul complet rămâne accesibil și datele ori permisiunile nu se schimbă.'],
+ ['check','Control pachet export SAGA','Inspectează originalul XML exportat și identitățile salvate, cu proveniență și amprentă observată. Fără import sau trimitere.'],
+ ['doc','Rezultat import SAGA declarat','Consemnează observații manuale pe identitățile exportate și diferențe cu istoric imuabil, fără a confirma postarea în SAGA.'],
  ['shield','Inventarul referințelor de stocare','Consultă pe firmă metadatele referințelor pentru originale, exporturi și rapoarte, inclusiv respinse sau revocate. Identifică referințe lipsă ori neconforme și amprente indisponibile. Nu verifică octeții din stocare și nu reprezintă copie de siguranță sau restaurare.'],
  ['shield','Securitatea contului și jurnal de activitate','Autentificare cu utilizator și parolă, 2FA opțional cu coduri de recuperare, gestionarea sesiunilor și invitațiilor. Contabilul consultă jurnalul de activitate cu acces privat.']
  ]]
