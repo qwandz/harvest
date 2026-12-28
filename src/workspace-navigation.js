@@ -8,6 +8,8 @@ export const WORKSPACE_SECTIONS=[
  ['monthly-readiness','calendar','Prioritățile lunii','Centralizator pe firme: documente, sarcini, declarații și termene salvate.'],
  ['work','calendar','Închidere lunară','Dosare, sarcini, solicitări și profiluri reutilizabile.'],
  ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
+ ['fiscal-account-comparison','receipt','Comparații ROL și Trezorerie','Consemnează separat valori observate și valori locale comparabile, cu referințe independente. Fără SPV sau stingerea obligațiilor.'],
+ ['spv-authority-register','calendar','Notificări și mandate SPV · evidență','Referințe și date declarate, dovezi locale și istoric privat, fără creare, revocare sau termen legal calculat.'],
  ['declaration-queue','clock','Coada declarațiilor','Termene salvate, recipise așteptate și corecturi din toate firmele.'],
  ['declaration-profiles','calendar','Profiluri de declarații','Aplicabilitate și periodicitate verificate, pregătirea unei fișe confirmate.'],
  ['efactura-local-audit','check','Control e-Factura locală','Compară originalul UBL disponibil și câmpurile revizuite, fără verificare live SPV sau validare fiscală.'],
@@ -84,6 +86,8 @@ export const WORKSPACE_SECTIONS=[
  ['deferred-schedules','calendar','Cheltuieli și venituri în avans','Repartizare lunară estimativă exactă, pe direcție și monedă, cu istoric.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
  ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.'],
+ ['draft-report-views','doc','Vederi salvate ale ciornelor','Reutilizează selecții explicite de conturi și filtre literale; subsetul nu este o balanță oficială.'],
+ ['current-account-rollforward','receipt','Control rulaje și solduri declarate','Compară mișcarea exactă a ciornelor cu valori inițiale/finale declarate independent, fără închidere contabilă.'],
  ['draft-account-activity','doc','Fișă de activitate pe cont · ciorne','Rulaje și mișcare cumulată pe instantaneul contului, fără solduri oficiale.'],
  ['draft-trial-balance','receipt','Balanță de control a ciornelor','Debit și credit exacte, grupate pe conturile salvate. Fără postări sau solduri statutare.']
  ]},

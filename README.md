@@ -93,3 +93,6 @@ Carantină criptată pentru redirecționarea către o adresă dedicată cabinetu
 ## Deconturi retail și online
 
 Import generic CSV explicit pentru borderouri ramburs și deconturi marketplace, cu sumele exacte și sursa fixată; comparație cu poziții bancare eligibile RON selectate și revizuire privată. Control numerar/card/altele declarate vs raport Z standard aprobat. Nu alocă plăți, nu emite bonuri/facturi, nu execută retururi și nu conectează curieri sau marketplace. [Matrice competitivă și priorități](docs/COMPETITOR_MASTER_MATRIX.md).
+
+## Control închidere și evidențe fiscale declarate
+Vederi reutilizabile ale ciornelor, control rulaje/valori inițiale și finale declarate separat, comparații ROL/Trezorerie și evidență notificări/mandate SPV cu date confirmate manual. Fără închidere oficială, legalitate, postare sau conexiuni reale. [Surse, utilizare și limite](docs/CURRENT_CLOSE_EVIDENCE.md).
