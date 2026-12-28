@@ -97,6 +97,11 @@ test('native D1 owner-private historical staging: exact source, atomicity, links
   const capped=await db.prepare('SELECT revision,state FROM historical_staging WHERE id=?').bind(e.id).first();
   await review(e.id,capped.revision,capped.state==='pending'?'reviewed':'pending','At cap',owner,409);
   assert.equal((await(await history(e.id)).json()).versions.length,HISTORICAL_LIMITS.versions);
+  const normalized=(await(await stage([make('expense','leading-zero-owner',500)],{owner:{...evidence,cui:'RO0012345678'}})).json()).rows[0];assert.equal(normalized.owner_cui,'12345678');
+  const workspace=(await db.prepare('SELECT workspace_id FROM clients WHERE id=?').bind(a.id).first()).workspace_id;
+  await db.prepare('INSERT INTO clients(id,workspace_id,name,cui,email) VALUES(?,?,?,?,?)').bind(crypto.randomUUID(),workspace,'Synthetic duplicate normalized CUI','0012345678','').run();
+  await stage([make('expense','ambiguous-owner',501)],{},owner,400);
+  assert.equal((await db.prepare("SELECT count(*) AS n FROM historical_staging WHERE source_id='ambiguous-owner'").first()).n,0);
   assert.deepEqual(await totals(),before);
  }finally{await mf.dispose()}
 });
