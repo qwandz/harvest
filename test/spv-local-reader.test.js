@@ -157,3 +157,25 @@ test('transport errors and timeout never expose credential or personal text', as
   await assert.rejects(reader.list(), code('timeout'));
   assert.equal(abortSeen, true);
 });
+
+test('timeout cancels a hanging body stream; late transport is not read after timeout', async () => {
+  let cancelled = false;
+  const reader = makeReader(async url => ({
+    status: 200, url, redirected: false, headers: new Headers({ 'content-type': 'application/json' }),
+    body: new ReadableStream({ pull() {}, cancel() { cancelled = true; } }),
+  }), { timeoutMs: 100 });
+  await assert.rejects(reader.list(), code('timeout'));
+  assert.equal(cancelled, true);
+
+  let resolveTransport, readBody = false;
+  const lateReader = makeReader(async url => new Promise(resolve => {
+    resolveTransport = () => resolve({
+      status: 200, url, redirected: false, headers: new Headers({ 'content-type': 'application/json' }),
+      get body() { readBody = true; return new ReadableStream(); },
+    });
+  }), { timeoutMs: 100 });
+  await assert.rejects(lateReader.list(), code('timeout'));
+  resolveTransport();
+  await new Promise(resolve => setTimeout(resolve, 5));
+  assert.equal(readBody, false);
+});
