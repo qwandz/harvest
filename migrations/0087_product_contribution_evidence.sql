@@ -58,3 +58,16 @@ CREATE TRIGGER product_contribution_history_insert BEFORE INSERT ON product_cont
  BEGIN SELECT RAISE(ABORT,'product_contribution_immutable'); END;
 CREATE TRIGGER product_contribution_history_update BEFORE UPDATE ON product_contribution_versions BEGIN SELECT RAISE(ABORT,'product_contribution_immutable'); END;
 CREATE TRIGGER product_contribution_history_delete BEFORE DELETE ON product_contribution_versions BEGIN SELECT RAISE(ABORT,'product_contribution_immutable'); END;
+
+-- Reciprocal guard, added after both evidence registers exist; the previous
+-- already-deployed sales delivery migration remains untouched.
+CREATE TRIGGER sales_delivery_contribution_conflict BEFORE INSERT ON sales_delivery_line_claims
+ WHEN EXISTS(
+  SELECT 1 FROM product_contribution_line_claims c
+  JOIN product_contribution_reviews r ON r.id=c.record_id AND r.workspace_id=c.workspace_id AND r.client_id=c.client_id
+  WHERE c.workspace_id=NEW.workspace_id AND c.client_id=NEW.client_id
+  AND (c.document_id=NEW.document_id OR c.invoice_identity=NEW.invoice_identity)
+  AND (c.invoice_content_hash<>NEW.invoice_content_hash OR (c.line_index=NEW.line_index AND NOT EXISTS(
+   SELECT 1 FROM commercial_work_plans p WHERE p.id=NEW.order_id AND p.workspace_id=NEW.workspace_id AND p.client_id=NEW.client_id AND p.product_id=r.product_id)))
+ )
+ BEGIN SELECT RAISE(ABORT,'sales_delivery_contribution_conflict'); END;
