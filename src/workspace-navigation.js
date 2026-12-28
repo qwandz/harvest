@@ -32,6 +32,12 @@ export const WORKSPACE_SECTIONS=[
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.'],
  ['invoice-evidence','doc','Evidența facturilor · cumpărări și vânzări','Net, TVA înscris și total reconciliate exact; excepții vizibile și monede separate, fără declarații.']
  ]},
+ {id:'space-finance-planning',title:'Planificare și control financiar',icon:'bank',tone:'blue',description:'Tranșe, scenarii de numerar, comparații valutare și confirmări de sold private.',items:[
+ ['invoice-installments','calendar','Planuri de tranșe','Planifică date și sume exacte pentru facturi urmărite, fără alocări.'],
+ ['cash-forecast','bank','Scenarii de flux de numerar','Proiectează solduri declarate și fluxuri planificate, pe o monedă.'],
+ ['fx-review','receipt','Comparații valutare','Simulează diferența dintre valori declarate cu un curs confirmat manual.'],
+ ['balance-confirmation','check','Confirmări de sold parteneri','Compară o sumă confirmată extern cu facturile eligibile selectate.']
+ ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, bugete, conturi și note de lucru.',items:[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],

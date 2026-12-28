@@ -59,6 +59,10 @@ export const FEATURE_GROUPS=[
  ['users','Registru clienți și furnizori','Consultă partenerii documentați în facturi verificate și totalurile brute eligibile pe monedă, cu linkuri către surse.'],
  ['doc','Rapoarte interne și export CSV','Situații documentare și totaluri brute ale facturilor eligibile pe perioadă, firmă și monedă. Descarcă CSV pentru consultare; nu reprezintă profit, balanță sau TVA de plată.'],
  ['doc','Evidența facturilor · cumpărări și vânzări','Consultă netul, TVA înscris și totalul din facturi aprobate/exportate eligibile, cu reconciliere exactă a liniilor, monede separate, excepții și surse. Nu este jurnal TVA oficial și nu calculează TVA de plată sau deductibilă.'],
+ ['calendar','Planuri de tranșe pentru facturi','Salvează sume și date planificate care însumează exact factura urmărită, cu sursă și revizii. Plățile înregistrate sunt distincte; fără alocare automată.'],
+ ['bank','Scenarii de flux de numerar','Introdu soldul inițial declarat, moneda și fluxurile planificate pe cel mult 180 de zile. Proiecție exactă și istoric, nu sold bancar actual.'],
+ ['receipt','Comparații valutare de lucru','Declară suma, moneda, valoarea RON de comparație și cursul cu sursă și dată. Conversie și diferență exactă, fără reevaluare sau postare contabilă.'],
+ ['check','Confirmări de sold parteneri','Selectează facturi eligibile urmărite manual, confirmă suma externă declarată și compară diferențele. Referințe, revizii și semnale de sursă schimbată, fără trimitere sau compensare.'],
  ['bank','Curs valutar BNR','Bandă animată discretă în partea de sus a cabinetului, cu EUR, USD și GBP, data reală de publicare, oprire animație și sursă oficială BNR; fără conversie automată.']
  ]],
  ['04','Instrumente comerciale și contabile','Organizează stocurile și bugetele interne, pregătește estimări și note înainte de validarea contabilă.',[
