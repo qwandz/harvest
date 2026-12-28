@@ -29,11 +29,12 @@ export function compareInvoiceEvidence(source,reviewed){
  for(const k of ['number','date','due','currency','seller.name','seller.cui','buyer.name','buyer.cui','net','vat','total','payable'])compare(k,field(source,k),field(reviewed,k),['net','vat','total','payable'].includes(k)?'number':k.endsWith('.cui')?'cui':'text');
  const a=Array.isArray(source.lines)?source.lines:[],b=Array.isArray(reviewed.lines)?reviewed.lines:[];
  compare('lines.count',a.length,Array.isArray(reviewed.lines)?b.length:null,'number');
- // Position comparison is diagnostic only; no inferred pairing. Derived VAT,
+ // Position comparison is diagnostic only; no inferred pairing. Unit is excluded
+ // because parseUBL defaults an absent unitCode to BUC. Derived VAT,
  // accounting accounts, deduction, tax flags and exchange rates are excluded.
- if(a.length===b.length&&a.length<=200&&Array.isArray(reviewed.lines))for(let i=0;i<a.length;i++)for(const k of ['description','quantity','unit','unitPrice','net','vatRate'])compare('line.'+(i+1)+'.'+k,a[i]?.[k],b[i]?.[k],['description','unit'].includes(k)?'text':'number');
+ if(a.length===b.length&&a.length<=200&&Array.isArray(reviewed.lines))for(let i=0;i<a.length;i++)for(const k of ['description','quantity','unitPrice','net','vatRate'])compare('line.'+(i+1)+'.'+k,a[i]?.[k],b[i]?.[k],k==='description'?'text':'number');
  const counts={match:0,different:0,not_comparable:0};for(const r of results)counts[r.state]++;
- return {fields:results,counts,comparison:'parsed_header_and_ordered_line_fields',official_validation:'not_run'};
+ return {fields:results,counts,comparison:'parsed_header_and_ordered_line_fields',excluded_fields:['unit','derived_line_vat','account','deduction','tax_flags'],official_validation:'not_run'};
 }
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
 const metadata=(o,mime)=>o?.httpMetadata?.contentType===mime&&!o.httpMetadata.contentEncoding;
@@ -73,11 +74,12 @@ async function packageSnapshot(env,u,h,client,period,selection,sessionArgs){
   items.push({...publicRow(r),bytes:read.bytes?.length??null,object_version:read.head?.version??null,object_etag:read.head?.etag??null,issues});
   if(r.object_key===key&&hash(r.sha256))observed.push({key,fp:read.head});
  }
- // Recheck every eligible object after all sequential reads. No file is written.
+ const snapshot={model:'fiscal_package_v1',client,period,selection:ordered,items,ready:items.every(x=>x.issues.length===0),byte_limit:L.bytes,scope:'selected_artifacts_only',published:false};
+ const fingerprint=await h.sha(JSON.stringify(snapshot));
+ // Recheck every eligible object after the hash and all sequential reads. No file is written.
  for(const x of observed)if(!same(fingerprintHead(await head(env,x.key)),x.fp))throw h.err(409,'Un artefact s-a schimbat în timpul verificării. Reîncarcă.');
  if((await read()).rows_json!==row.rows_json||!await h.first(env,'SELECT 1 AS ok WHERE '+owner,...sessionArgs()))throw h.err(409,'Selecția sau sesiunea s-a modificat.');
- const snapshot={model:'fiscal_package_v1',client,period,selection:ordered,items,ready:items.every(x=>x.issues.length===0),byte_limit:L.bytes,scope:'selected_artifacts_only',published:false};
- return {snapshot,fingerprint:await h.sha(JSON.stringify(snapshot)),rowsJson:row.rows_json,args};
+ return {snapshot,fingerprint,rowsJson:row.rows_json,args};
 }
 export async function handleFiscalEvidenceWork(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams,keys=[...q.keys()];
@@ -116,26 +118,28 @@ export async function handleFiscalEvidenceWork(req,env,u,h){
   const key=ws+'/'+b.client+'/'+r.id,max=r.mime==='application/xml'?XML_LIMITS.bytes:ZIP_LIMITS.compressed,original=await readOriginal(env,h,key,r,max,{remaining:max});
   if(original.issue)throw h.err(409,'Originalul nu poate fi verificat: '+original.issue);
   let parsed;try{parsed=r.mime==='application/xml'?parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(original.bytes)):(await decodeInvoiceZip(original.bytes)).data}catch{throw h.err(422,'Originalul UBL nu poate fi interpretat în siguranță; verifică manual.')}
-  if(!same(r,await get())||!same(original.head,fingerprintHead(await head(env,key))))throw h.err(409,'Originalul sau revizia s-a schimbat.');
-  const comparison=compareInvoiceEvidence(parsed,reviewed);
-  return h.json({client:b.client,period:b.period,document:r.id,source:r.source,original_sha256:r.sha256,reviewed_sha256:await h.sha(r.data),original_mime:r.mime,client_cui_match:[parsed.seller?.cui,parsed.buyer?.cui].some(v=>cui(v)===cui(r.client_cui)),...comparison});
+  const comparison=compareInvoiceEvidence(parsed,reviewed),reviewedSha=await h.sha(r.data);
+  if(!same(original.head,fingerprintHead(await head(env,key)))||!same(r,await get()))throw h.err(409,'Originalul sau revizia s-a schimbat.');
+  if(!await isOwner())throw h.err(403,'Sesiune expirată.');
+  return h.json({client:b.client,period:b.period,document:r.id,source:r.source,original_sha256:r.sha256,reviewed_sha256:reviewedSha,original_mime:r.mime,client_cui_match:[parsed.seller?.cui,parsed.buyer?.cui].some(v=>cui(v)===cui(r.client_cui)),...comparison});
  }
  if(check){
   h.ok(confirmed(b,['client','period']),'Confirmă reverificarea.');await scope(b.client,b.period);
   const saved=await h.first(env,'SELECT id,selection,snapshot,fingerprint,created_at,note FROM fiscal_package_reviews WHERE workspace_id=? AND client_id=? AND period=? AND id=?',ws,b.client,b.period,check[1]);
   if(!saved)throw h.err(404,'Revizuire inexistentă.');
-  try{const current=await packageSnapshot(env,u,h,b.client,b.period,JSON.parse(saved.selection),sessionArgs);return h.json({id:saved.id,stale:current.fingerprint!==saved.fingerprint,saved:{...saved,selection:JSON.parse(saved.selection),snapshot:JSON.parse(saved.snapshot)},current:current.snapshot,current_fingerprint:current.fingerprint})}
-  catch(e){if(e.status===404)return h.json({id:saved.id,stale:true,reason:'source_outside_scope'});throw e}
+  try{const current=await packageSnapshot(env,u,h,b.client,b.period,JSON.parse(saved.selection),sessionArgs);if(!await isOwner())throw h.err(403,'Sesiune expirată.');return h.json({id:saved.id,stale:current.fingerprint!==saved.fingerprint,saved:{...saved,selection:JSON.parse(saved.selection),snapshot:JSON.parse(saved.snapshot)},current:current.snapshot,current_fingerprint:current.fingerprint})}
+  catch(e){if(e.status===404){if(!await isOwner())throw h.err(403,'Sesiune expirată.');return h.json({id:saved.id,stale:true,reason:'source_outside_scope'})}throw e}
  }
  const saving=p===base+'/review';
  h.ok(confirmed(b,saving?['client','period','selection','fingerprint','note']:['client','period','selection'])&&selectionOk(b.selection)&&(!saving||hash(b.fingerprint)&&clean(b.note)),'Confirmă 1–12 artefacte distincte, iar pentru revizuire amprenta și nota.');await scope(b.client,b.period);
  const result=await packageSnapshot(env,u,h,b.client,b.period,b.selection,sessionArgs);
- if(!saving)return h.json({snapshot:result.snapshot,fingerprint:result.fingerprint});
+ if(!saving){if(!await isOwner())throw h.err(403,'Sesiune expirată.');return h.json({snapshot:result.snapshot,fingerprint:result.fingerprint})}
  if(b.fingerprint!==result.fingerprint)throw h.err(409,'Selecția a devenit diferită. Generează o previzualizare nouă.');
  const id=h.uuid(),stmt=h.sql(env,`INSERT INTO fiscal_package_reviews(id,workspace_id,client_id,period,fingerprint,selection,snapshot,note,reviewed_by)
  SELECT ?,?,?,?,?,?,?,?,? WHERE ${owner} AND (SELECT rows_json FROM (${selectedSQL}))=? AND (SELECT count(*) FROM fiscal_package_reviews WHERE workspace_id=? AND client_id=? AND period=?)<${L.reviews}`,id,ws,b.client,b.period,result.fingerprint,JSON.stringify(result.snapshot.selection),JSON.stringify(result.snapshot),b.note.trim(),u.id,...sessionArgs(),...result.args,result.rowsJson,ws,b.client,b.period);
  const audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),ws,u.id,'fiscal.package_reviewed',id);
  try{await env.DB.batch([stmt,audit])}catch(e){if(/UNIQUE constraint failed: fiscal_package_reviews/.test(String(e.message)))throw h.err(409,'Această amprentă a fost deja revizuită.');throw e}
  if(!await h.first(env,'SELECT id FROM fiscal_package_reviews WHERE id=? AND workspace_id=?',id,ws))throw h.err(409,'Selecția, sesiunea sau limita s-a modificat.');
+ if(!await isOwner())throw h.err(403,'Sesiune expirată.');
  return h.json({id,fingerprint:result.fingerprint,snapshot:result.snapshot},201);
 }
