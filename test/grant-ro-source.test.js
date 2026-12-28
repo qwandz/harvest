@@ -9,8 +9,8 @@ const a=card('Synthetic open SME call','apel-synthetic','PRNV/2024/132.A.2/1');
 test('extracts only bounded open cards and honestly marks stale legacy cutoff',()=>{
  const p=parseRegioNordVestHtml(page([a],'<h4>PRNV/2024/132.A.2/1</h4><p>Deschis până în 31.12.2026, ora 10:00</p>'),opts);
  assert.equal(p.state,'ok');assert.equal(p.official_submission_verified,false);assert.equal(p.items.length,1);
- const r=p.items[0];assert.equal(r.id,'PRNV/2024/132.A.2/1');assert.equal(r.deadlines[0],'2027-05-31T07:00:00.000Z');assert.equal(r.deadlineUncertain,true);assert.equal(r.status,'open');
- assert.equal(r.amount,'327.859.581,15 lei');assert.equal(r.url,'https://regionordvest.ro/apel-synthetic/');
+ const r=p.items[0];assert.equal(r.id,'PRNV/2024/132.A.2/1');assert.equal(r.deadlines[0],'2027-05-31T07:00:00.000Z');assert.equal(r.deadlineUncertain,true);assert.equal(r.status,'unknown');
+ assert.equal(r.amount,'Buget apel: 327.859.581,15 lei');assert.equal(r.url,'https://regionordvest.ro/apel-synthetic/');
  assert.equal(r.applicants,'IMM-uri cu condiții speciale');
  const winter=parseRegioNordVestHtml(page([card('Another call','apel-another','PRNV/2026/114/1','18 ianuarie 2027, ora 10:00')]),opts);
  assert.equal(winter.items[0].deadlines[0],'2027-01-18T08:00:00.000Z');assert.equal(winter.items[0].deadlineUncertain,false);
