@@ -4,13 +4,13 @@ import {validPeriod} from './workflow.js';
 import {isPilot} from './plans.js';
 import {fetchMailGraphAttachment} from './mail-graph.js';
 const base='/api/mail-inbox';
-export const MAIL_INBOX_LIMITS=Object.freeze({bytes:10_000_000,formBytes:10_065_536,page:25});
+export const MAIL_INBOX_LIMITS=Object.freeze({bytes:10_000_000,formBytes:10_065_536,graphBytes:5_000_000,page:25});
 const L=MAIL_INBOX_LIMITS;
 const ownerSQL="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>unixepoch() AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))";
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const clientId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
-const providerId=x=>typeof x==='string'&&x.length>=1&&x.length<=1024&&/^[A-Za-z0-9_+=\/-]+$/.test(x);
+const providerId=x=>typeof x==='string'&&x.length>=1&&x.length<=512&&/^[A-Za-z0-9_+=\/-]+$/.test(x);
 const validKind=k=>['invoice','receipt','z','bank','other'].includes(k);
 const mimeMap={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xml:'application/xml',zip:'application/zip'};
 const validName=n=>typeof n==='string'&&n.length>0&&n.length<=180&&n.trim()===n&&!/[\/\\\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(n)&&n!=='.'&&n!=='..';
@@ -85,7 +85,7 @@ export async function handleMailInbox(req,env,u,h){
   c=await scope(b);await check(ownerGuard);
   const g=await fetchMailGraphAttachment(req,env,u,h,{message_id:b.message_id,attachment_id:b.attachment_id,connection_revision:b.connection_revision});
   bytes=g.bytes;name=g.name;partMime=String(g.mime||'').toLowerCase();
-  if(!(bytes instanceof Uint8Array)||bytes.length!==g.size_bytes||g.message_id!==b.message_id||g.attachment_id!==b.attachment_id||g.connection_revision!==b.connection_revision||!uuid(g.connection_id)||typeof g.guard!=='function')throw h.err(409,'Identitatea atașamentului furnizorului nu corespunde selecției.');
+  if(!(bytes instanceof Uint8Array)||bytes.length>L.graphBytes||bytes.length!==g.size_bytes||g.message_id!==b.message_id||g.attachment_id!==b.attachment_id||g.connection_revision!==b.connection_revision||!uuid(g.connection_id)||typeof g.guard!=='function')throw h.err(409,'Identitatea atașamentului furnizorului nu corespunde selecției.');
   // Graph guard is authored solely by internal connector and rechecked during filing.
   guard=async()=>{const live=await g.guard();return {sql:'('+ownerSQL+') AND ('+live.sql+')',args:[...ownerArgs,...live.args]}};
   const tuple=['mail_graph_v1',u.workspace_id,g.connection_id,g.message_id];
