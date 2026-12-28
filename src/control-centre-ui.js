@@ -73,7 +73,7 @@ export function validateControlCentreResponse(data,period){
  for(const r of data.rows){
   if(!r||typeof r.id!=='string'||!r.id||ids.has(r.id)||typeof r.name!=='string'||typeof r.cui!=='string'||!['missing','draft','submitted'].includes(r.packet_status)||!CORE.every(k=>count(r[k])))return false;
   for(const k of ['anaf_docs','z_docs','z_review','bank_docs','bank_review','d112_records','d112_profiles'])if(r[k]!=null&&!count(r[k]))return false;
-  if(r.anaf_check_state!=null&&!['verified','failed'].includes(r.anaf_check_state))return false;
+  if(r.anaf_check_state!=null&&(typeof r.anaf_check_state!=='string'||r.anaf_check_state.length>80))return false;
   if(r.anaf_checked_at!=null&&typeof r.anaf_checked_at!=='string')return false;
   ids.add(r.id);
  }
@@ -94,9 +94,8 @@ const signal=(label,n,tone='neutral')=>count(n)&&n>0?'<span class="cc-signal cc-
 const section=(title,body,buttons='')=>'<section class="cc-detail-card"><h4>'+esc(title)+'</h4>'+body+(buttons?'<div class="cc-detail-actions">'+buttons+'</div>':'')+'</section>';
 const note=text=>'<p class="cc-note">'+esc(text)+'</p>';
 const labels=(pairs)=>'<dl class="cc-detail-pairs">'+pairs.map(([k,v])=>'<div><dt>'+esc(k)+'</dt><dd>'+esc(v)+'</dd></div>').join('')+'</dl>';
-const localCount=(n,label)=>count(n)?nr(n)+' '+label:'Date indisponibile în acest centralizator';
 function domains(r,p){
- const ana=r.anaf_check_state==='verified'?'Verificare salvată: rezultat disponibil':r.anaf_check_state==='failed'?'Verificare salvată: nereușită':'Nicio verificare salvată';
+ const ana=r.anaf_check_state==='ok'||r.anaf_check_state==='verified'?'Verificare salvată: rezultat disponibil':r.anaf_check_state==='failed'?'Verificare salvată: nereușită':r.anaf_check_state?'Stare salvată: '+r.anaf_check_state:'Nicio verificare salvată';
  return section('ANAF / e-Factura',labels([['Documente locale din sursă',nr(r.anaf_docs)],['Ultima stare',ana],['Moment salvat',r.anaf_checked_at||'Nesalvat']])+note('O verificare salvată nu confirmă acceptarea sau completitudinea SPV.'),act('anaf','Deschide ANAF',r.id,p))+
  section('Rapoarte Z / AMEF',labels([['Documente Z observate',nr(r.z_docs)],['De verificat în evidență',nr(r.z_review)]])+note('Doar observații locale; nu confirmă transmiterea AMEF sau lipsa obligației.'),act('z','Deschide rapoartele Z',r.id,p))+
  section('Bancă',labels([['Acte bancare observate',nr(r.bank_docs)],['De verificat în evidență',nr(r.bank_review)]])+note('Nu este confirmare de reconciliere sau sold bancar.'),act('bank','Deschide banca',r.id,p))+
@@ -106,7 +105,7 @@ function firmDetails(r,p){
  return '<div class="cc-detail-grid">'+
  section('Documente din luna de lucru',labels([['Total local',nr(r.docs_total)],['Verificate',nr(r.docs_verified)],['În verificare',nr(r.docs_review)],['Date indisponibile',nr(r.docs_invalid)],['Corecturi',nr(r.docs_rejected)],['Fără lună determinabilă',nr(r.unassigned_docs)]])+(!r.docs_total?note('Niciun document salvat pentru lună; nu dovedește lipsa activității.'):'')+(r.unassigned_docs?note('Data sau perioada de încadrare nu este confirmabilă pentru aceste documente.'):''),
  act('documents','Documentele lunii',r.id,p)+(r.unassigned_docs?act('unassigned','Documente fără lună',r.id,p):''))+
- section('Sarcini și dosar',labels([['Dosar',packetLabel(r.packet_status)],['Sarcini salvate',nr(r.tasks_total)],['Finalizate / deschise',nr(r.tasks_done)+' / '+nr(r.tasks_open)],['Solicitări în așteptare',nr(r.requests_waiting)],['Solicitări Primite',nr(r.requests_received)]])+(!r.tasks_total?note('Nicio sarcină salvată; pregătirea poate fi incompletă.'):'')+note('Dosarul marcat transmis nu reprezintă închiderea contabilă.'),
+ section('Sarcini și dosar',labels([['Dosar',packetLabel(r.packet_status)],['Sarcini salvate',nr(r.tasks_total)],['Finalizate / deschise',nr(r.tasks_done)+' / '+nr(r.tasks_open)],['Solicitări în așteptare',nr(r.requests_waiting)],['Solicitări primite',nr(r.requests_received)]])+(!r.tasks_total?note('Nicio sarcină salvată; pregătirea poate fi incompletă.'):'')+note('Dosarul marcat transmis nu reprezintă închiderea contabilă.'),
  act('work','Deschide dosarul',r.id,p)+(!r.tasks_total||r.packet_status==='missing'?act('prepare','Previzualizează pregătirea',r.id,p):''))+
  section('Fișe de declarații',labels([['Fișe salvate',nr(r.decl_total)],['Deschise',nr(r.decl_open)],['Recipise așteptate',nr(r.decl_receipt)],['Probleme / corecturi',nr(r.decl_problem)],['Confirmări locale',nr(r.decl_confirmed)],['Marcaje locale „nu se aplică”',nr(r.decl_not_required)]])+(!r.decl_total?note('Nicio fișă salvată în luna de lucru.'):'')+note('Confirmările sunt dovezi locale, nu verificare a conformității fiscale.'),act('declarations','Deschide declarațiile',r.id,p))+
  section('Profile declarative',labels([['Profile salvate',nr(r.profiles_total)],['Marcate aplicabile / necunoscute',nr(r.profiles_required)+' / '+nr(r.profiles_unknown)],['Marcate neaplicabile',nr(r.profiles_not_required)],['Cu fișă în luna de lucru',nr(r.profiles_with_record)],['Profile cu revizie de verificat',nr(r.profiles_stale)],['Fără fișă în luna de lucru',nr(r.profile_missing)]])+note('Marcajele sunt locale. O fișă lipsă nu dovedește întârziere legală; periodicitatea non-lunară nu este dedusă.'),act('profiles','Deschide profilurile',r.id,p))+
