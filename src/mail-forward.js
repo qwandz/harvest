@@ -59,7 +59,7 @@ export async function receiveMailForward(message,env){
   const digest=await sha(bytes);
   // No read of stale alias permitted; duplicate retained message is idempotent.
   const existing=await first(env,'SELECT i.id,i.state FROM mail_forward_items i JOIN mail_forward_addresses a ON a.workspace_id=i.workspace_id JOIN workspaces w ON w.id=a.workspace_id WHERE i.workspace_id=? AND i.source_sha256=? AND a.token=? AND a.base_sha256=? AND a.revision=? AND a.active=1 AND w.access_mode<>\'pilot\'',address.workspace_id,digest,token,baseHash,address.revision);
-  if(existing){if(existing.state!=='ready')reject(message);return}
+  if(existing){if(existing.state!=='ready')throw Error('Temporary quarantine reservation.');return}
   r={id:crypto.randomUUID(),workspace_id:address.workspace_id,address_revision:address.revision,source_sha256:digest,size_bytes:bytes.length};
   const inserted=await first(env,`INSERT INTO mail_forward_items(id,workspace_id,address_revision,source_sha256,size_bytes)
    SELECT ?,?,?,?,? WHERE EXISTS(SELECT 1 FROM (${activeSQL}) a WHERE a.workspace_id=? AND a.revision=?) RETURNING id`,r.id,r.workspace_id,r.address_revision,digest,r.size_bytes,token,baseHash,r.workspace_id,r.address_revision);
@@ -68,7 +68,13 @@ export async function receiveMailForward(message,env){
   await env.FILES.put(keyFor(r),cipher,{httpMetadata:{contentType:'application/octet-stream'}});
   const ready=await first(env,`UPDATE mail_forward_items SET state='ready' WHERE id=? AND workspace_id=? AND state='pending' AND EXISTS(SELECT 1 FROM (${activeSQL}) a WHERE a.workspace_id=? AND a.revision=?) RETURNING id`,r.id,r.workspace_id,token,baseHash,r.workspace_id,r.address_revision);
   if(!ready){await cleanup(env,r);reject(message)}
- }catch{if(reserved&&r)await cleanup(env,r);reject(message)}
+ }catch(e){
+  if(reserved&&r)await cleanup(env,r);
+  if(e?.status===400||e?.status===413||/mail_forward_quota/.test(String(e?.message||''))){reject(message);return}
+  // Temporary storage/database/crypto failure is surfaced without any raw
+  // envelope, attachment, key, or provider detail, allowing platform retry.
+  throw Error('Temporary forwarding quarantine failure.');
+ }
 }
 export async function handleMailForward(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams,keys=[...q.keys()];
