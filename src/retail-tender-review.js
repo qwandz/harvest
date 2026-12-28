@@ -54,7 +54,7 @@ export function retailTenderSnapshot(source,data){
  }
  return {source,observed,comparison,settlement};
 }
-const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
+const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const clientGuard="EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?)";
 async function authArgs(req,u,h){return [await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id]}
 async function assertOwner(req,env,u,h){if(!await h.first(env,'SELECT 1 AS ok WHERE '+owner,...await authArgs(req,u,h)))throw h.err(403,'Sesiunea proprietarului nu mai este activă.')}
