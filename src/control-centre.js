@@ -4,6 +4,14 @@ import {documentDataValid} from './document-integrity.js';
 export const CONTROL_CENTRE_LIMIT=500;
 export const CONTROL_DEADLINE_LIMIT=15;
 const uuid=v=>typeof v==='string'&&v.length===36&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
+// SQL-only internal helper. A malformed explicit intake falls back only to
+// a valid document source date; without either, the month is unknown (NULL).
+export function controlDocumentPeriod(alias='d'){
+ if(!/^[a-z][a-z0-9_]*$/i.test(alias))throw Error('Invalid internal SQL alias');
+ const intake=alias+'.intake_period',source="json_extract("+alias+".data,'$.date')";
+ return "CASE WHEN "+intake+" GLOB '20[0-9][0-9]-[0-9][0-9]' AND date("+intake+"||'-01','+0 days')="+intake+"||'-01' THEN "+intake+
+ " WHEN "+documentDataValid(alias)+" THEN CASE WHEN json_type("+alias+".data,'$.date')='text' AND "+source+" GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date("+source+",'+0 days')="+source+" THEN substr("+source+",1,7) END END";
+}
 // Every count and deadline comes from one native SQLite read snapshot.
 // No document/task preview limits, amounts, note text or credentials.
 const SQL=`WITH cfg AS (SELECT ? AS workspace,? AS client,? AS period,? AS today,? AS week,? AS user_id),
@@ -16,12 +24,9 @@ month_tasks AS (
  WHERE t.period=(SELECT period FROM cfg) AND t.status IN ('open','submitted','done')
 ), task_counts AS (
  SELECT client_id,count(*) tasks_total,sum(status='done') tasks_done,sum(status IN ('open','submitted')) tasks_open FROM month_tasks GROUP BY client_id
-), doc_base AS (
- SELECT d.id,d.workspace_id,d.client_id,d.kind,d.status,d.intake_period,d.source,d.anaf_id,${documentDataValid('d')} AS valid_data,
- CASE WHEN ${documentDataValid('d')} THEN CASE WHEN json_type(d.data,'$.date')='text' THEN json_extract(d.data,'$.date') END END AS source_date
- FROM documents d JOIN bounded c ON d.client_id=c.id AND d.workspace_id=c.workspace_id
 ), doc_months AS (
- SELECT *,CASE WHEN (intake_period GLOB '20[0-9][0-9]-[0-9][0-9]' AND date(intake_period||'-01','+0 days')=intake_period||'-01') THEN intake_period WHEN (source_date GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(source_date,'+0 days')=source_date) THEN substr(source_date,1,7) END AS month FROM doc_base
+ SELECT d.id,d.workspace_id,d.client_id,d.kind,d.status,d.source,d.anaf_id,${documentDataValid('d')} AS valid_data,${controlDocumentPeriod('d')} AS month
+ FROM documents d JOIN bounded c ON d.client_id=c.id AND d.workspace_id=c.workspace_id
 ), doc_counts AS (
  SELECT client_id,sum(month=(SELECT period FROM cfg)) docs_total,
  sum(month=(SELECT period FROM cfg) AND status='review' AND valid_data=1) docs_review,
