@@ -80,9 +80,20 @@ export async function handleMailForward(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method,q=url.searchParams,keys=[...q.keys()];
  if(p!==base&&!p.startsWith(base+'/'))return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
- if(isPilot(u)||!seg(u.workspace_id))throw h.err(403,'Redirecționarea nu este disponibilă în pilot.');
+ if(!seg(u.workspace_id))throw h.err(403,'Cabinet indisponibil.');
  const token=h.tokenFrom(req);if(!hash(token))throw h.err(401,'Autentificare necesară.');
  const ws=u.workspace_id,sessionArgs=[await h.sha(token),u.id,ws],isOwner=()=>h.first(env,'SELECT 1 AS allowed WHERE '+ownerSQL,...sessionArgs);
+ // Pilot owners may see only an honest disabled status, never aliases or items.
+ const pilotStatusSQL=ownerSQL.replace("w.access_mode<>'pilot'","w.access_mode='pilot'");
+ const livePilot=()=>h.first(env,'SELECT 1 AS allowed WHERE '+pilotStatusSQL,...sessionArgs);
+ if(isPilot(u)||await livePilot()){
+  if(!await livePilot())throw h.err(403,'Doar titularul cabinetului.');
+  if(p===base&&m==='GET'){
+   const after=q.get('after')||'';h.ok(keys.every(k=>k==='after'&&q.getAll(k).length===1)&&(!after||uuid(after)),'Cursor nevalid.');
+   return h.json({configured:false,address:null,revision:null,active:false,items:[],next:null,limits:L});
+  }
+  throw h.err(403,'Redirecționarea nu este disponibilă în pilot.');
+ }
  if(!await isOwner())throw h.err(403,'Doar titularul cabinetului.');
  const cfg=forwardConfig(env),baseHash=cfg?await sha(cfg.base):null;
  const address=()=>h.first(env,'SELECT token,base_sha256,revision,active FROM mail_forward_addresses WHERE workspace_id=?',ws);
