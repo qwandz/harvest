@@ -58,3 +58,111 @@
 .grant-catalog-detail textarea{display:block;width:100%;max-width:100%;resize:vertical}
 .grant-catalog-detail blockquote{margin:6px 0;padding:8px;border-left:3px solid #86a776;white-space:pre-wrap;overflow-wrap:anywhere}
 .grant-catalog-detail summary,.grant-catalog-body summary{min-height:44px}
+
+/* Editorial funding workspace. Original implementation informed by the
+   distinct card content/action pattern at https://designsystem.digital.gov/components/card/
+   (USWDS public-domain/open-source project; no code/assets copied). */
+.grant-discovery-intro,.grant-review-intro,.grant-portfolio-intro{
+ display:flex;align-items:center;justify-content:space-between;gap:18px;padding:clamp(18px,3vw,30px);border:1px solid #d9e2d3;border-radius:24px;background:linear-gradient(122deg,#f5f7ef 10%,#e6eedc 100%);min-width:0;
+}
+.grant-discovery-intro h2,.grant-review-intro h2,.grant-portfolio-intro h2{font-size:clamp(1.55rem,3vw,2.1rem);letter-spacing:-.045em;line-height:1.12;margin:0 0 .6rem;color:#283b28}
+.grant-discovery-intro p,.grant-review-intro p,.grant-portfolio-intro p{line-height:1.55;color:#45594a;max-width:66ch}
+.grant-intro-mark{display:grid;place-items:center;align-self:center;width:80px;height:80px;flex:none;border-radius:24px;background:#d0dfc0;color:#385333;font-size:46px;line-height:1;font-weight:600}
+.grant-discovery-layout,.grant-reviews-work,.grant-reviews-list{display:grid;gap:16px;min-width:0;margin-top:15px}
+.grant-filter-panel{display:grid;gap:12px;padding:clamp(14px,2vw,22px);border:1px solid #dbe2d4;border-radius:20px;background:#fffdf9}
+.grant-filter-heading h3{font-size:1.05rem;margin:2px 0 3px}
+.grant-filter-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));align-items:end;gap:10px}
+.grant-filter-field{display:grid;gap:5px;min-width:0;font-weight:700;font-size:.8rem;color:#3c4c3b}
+.grant-filter-field select,.grant-filter-field input{width:100%;min-width:0;min-height:44px}
+.grant-filter-refresh{align-self:end;justify-self:stretch}
+.grant-compact-disclosure{border:0!important;border-radius:0!important;background:transparent!important;margin:.2rem 0!important;padding:0!important;min-width:0}
+.grant-compact-disclosure>summary,#grant-reviews>details:not(.grant-review-card)>summary{display:inline-flex!important;align-items:center;gap:8px;max-width:100%;min-height:40px;padding:8px 13px!important;background:#f2f5ed;border:1px solid #d1dcc7;border-radius:12px;cursor:pointer;font-size:.82rem;font-weight:760;color:#385333;list-style:none}
+.grant-compact-disclosure>summary::-webkit-details-marker,#grant-reviews>details:not(.grant-review-card)>summary::-webkit-details-marker{display:none}
+.grant-compact-disclosure>summary::marker,#grant-reviews>details:not(.grant-review-card)>summary::marker{content:""}
+.grant-compact-disclosure>summary::after,#grant-reviews>details:not(.grant-review-card)>summary::after{content:"+";font-size:1rem;font-weight:800;margin-left:4px}
+.grant-compact-disclosure[open]>summary::after,#grant-reviews>details:not(.grant-review-card)[open]>summary::after{content:"−"}
+.grant-compact-disclosure>summary:focus-visible,#grant-reviews>details>summary:focus-visible,.grant-review-card>summary:focus-visible{outline:3px solid #526f43;outline-offset:3px}
+.grant-compact-disclosure[open]>:not(summary){margin-top:12px}
+.grant-preferences .section,.grant-review-preferences .section{padding:12px;background:#fffdf9;border:1px solid #dbe2d4;border-radius:14px}
+.grant-results-heading{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:5px 1px}
+.grant-results-heading h2{font-size:clamp(1.18rem,2.5vw,1.55rem);line-height:1.25}
+.grant-results-heading p{margin-top:3px}
+.grant-source-disclosure{max-width:100%;flex:none}
+.grant-source-disclosure[open]{flex:1 1 100%}
+.grant-source-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+.grant-source-tile{display:grid;gap:8px;min-width:0;overflow-wrap:anywhere;padding:12px;background:#fffdf9;border:1px solid #dbe2d4;border-radius:12px}
+.grant-source-tile .pill{justify-self:start;white-space:normal}
+.grant-source-tile small{line-height:1.45;color:#566653}
+.grant-discovery-segments{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.grant-discovery-segments .grant-portfolio-summary{min-height:72px}
+.grant-boundary{border-left:3px solid #c6a56c;padding:7px 12px;color:#5e553e;font-size:.83rem;line-height:1.5;background:#fbf7ee;border-radius:0 8px 8px 0;margin:0}
+.grant-opportunity-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px;min-width:0;align-items:start}
+.grant-opportunity-grid>.empty{grid-column:1/-1}
+.grant-opportunity-grid .grant-discovery-card{margin:0;overflow:hidden;border:1px solid #d6e1cc;border-radius:22px;background:#fffdf9;box-shadow:0 6px 18px #293f2410;min-width:0;overflow-wrap:anywhere}
+.grant-catalog-body{display:grid;gap:12px;padding:18px;min-width:0}
+.grant-card-top{display:flex;gap:9px;align-items:start;justify-content:space-between;flex-wrap:wrap}
+.grant-card-top .eyebrow,.grant-card-deadline .eyebrow{margin:0}
+.grant-card-top .pill{margin:0;white-space:normal}
+.grant-catalog-body h3,.grant-portfolio-copy h3{font-size:clamp(1.08rem,1.8vw,1.36rem);letter-spacing:-.025em;line-height:1.22;color:#283b28;margin:0}
+.grant-card-code{overflow-wrap:anywhere}
+.grant-card-excerpt{font-size:.9rem;line-height:1.55;color:#485648;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;margin:0}
+.grant-card-deadline{padding:12px;border-radius:12px;background:#edf3e7;border:1px solid #dce6d3}
+.grant-card-deadline p{margin:4px 0 0;line-height:1.48;font-weight:650;font-size:.88rem}
+.grant-card-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0}
+.grant-card-facts>div{min-width:0;border-top:1px solid #e5e8df;padding:8px 0}
+.grant-card-facts>div:last-child{grid-column:1/-1}
+.grant-card-facts dt{font-size:.72rem;font-weight:800;color:#5e705a;text-transform:uppercase;letter-spacing:.04em}
+.grant-card-facts dd{margin:4px 0 0;line-height:1.4;font-size:.86rem;overflow-wrap:anywhere}
+.grant-card-footer{display:flex;align-items:center;flex-wrap:wrap;gap:9px;border-top:1px solid #e5e8df;padding-top:13px;min-width:0}
+.grant-card-footer .btn{flex:1 1 100%;min-height:44px}
+.grant-card-footer>a{font-weight:700;font-size:.83rem;color:#375339}
+.grant-catalog-detail{padding:14px;background:#f5f7f1;border-radius:14px;line-height:1.55}
+.grant-full-summary{white-space:pre-wrap;overflow-wrap:anywhere}
+.grant-guide-box{display:grid;gap:10px;padding:12px;background:#fffdf9;border:1px solid #dbe2d4;border-radius:12px;min-width:0}
+.grant-guide-box label{display:grid;gap:5px;font-size:.83rem;font-weight:700}
+.grant-guide-box [data-guide-result] ol{padding-left:18px}
+.grant-guide-box [data-guide-result] li{overflow-wrap:anywhere}
+.grant-guide-box blockquote{font-size:.87rem;line-height:1.5;background:#f4f5ee;border-radius:8px;margin:5px 0 12px;padding:10px;white-space:pre-wrap}
+.grant-portfolio-intro{display:grid;align-items:start;gap:12px}
+.grant-portfolio-intro .grant-portfolio-grid{width:100%}
+.grant-portfolio-summary{border-radius:17px;background:#fffdf9}
+.grant-portfolio-summary.active{box-shadow:inset 0 0 0 1px #7ea36d}
+.grant-portfolio-list{display:grid;gap:15px;min-width:0}
+.grant-editorial-portfolio{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,auto);align-items:center;gap:15px;padding:18px;background:#fffdf9;border-radius:20px;border-color:#d8e1d2}
+.grant-portfolio-copy{display:grid;gap:10px;min-width:0}
+.grant-portfolio-meta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.grant-portfolio-meta>div{padding:10px;background:#f0f4eb;border-radius:12px;min-width:0}
+.grant-portfolio-meta .eyebrow,.grant-reason .eyebrow{margin:0;font-size:.7rem}
+.grant-portfolio-meta p,.grant-reason p{margin:4px 0 0;font-size:.84rem;line-height:1.45}
+.grant-reason{border-left:2px solid #cad9bf;padding-left:10px}
+.grant-portfolio-card-actions{display:grid;gap:10px;justify-items:start}
+.grant-review-card{margin:0!important;border:1px solid #d6e1cc;border-radius:18px;background:#fffdf9}
+.grant-review-card>summary{display:flex!important;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:16px!important;list-style:none;cursor:pointer}
+.grant-review-card>summary::-webkit-details-marker{display:none}.grant-review-card>summary::marker{content:""}
+.grant-review-heading{display:grid;gap:4px;min-width:0;flex:1 1 180px}
+.grant-review-heading .eyebrow{margin:0}
+.grant-review-heading strong{font-size:1.16rem;color:#283b28;line-height:1.25}
+.grant-review-summary-meta{display:grid;gap:5px;justify-items:end;min-width:0}
+.grant-review-open{display:inline-flex;gap:6px;align-items:center;color:#385333;font-size:.8rem;font-weight:800}
+.grant-review-open::after{content:"+"}.grant-review-card[open] .grant-review-open::after{content:"−"}
+#grant-reviews>details:not(.grant-review-card){border:0;background:transparent;padding:0}
+#grant-reviews>details:not(.grant-review-card)>form{margin-top:12px;background:#fffdf9;border:1px solid #dbe2d4;border-radius:14px}
+.grant-reviews-list>.grant-results-heading{align-items:end}
+.grant-empty-state{border-radius:23px;background:linear-gradient(130deg,#fffdf9,#e8efdf);border:1px solid #d7e1d0;padding:clamp(18px,4vw,30px);min-width:0}
+.grant-empty-state h3{font-size:clamp(1.5rem,4vw,2.05rem);letter-spacing:-.04em;color:#283b28;line-height:1.15}
+.grant-empty-state p{max-width:62ch;line-height:1.55;margin:9px 0 12px}
+@media(max-width:767px){
+ .grant-discovery-intro,.grant-review-intro,.grant-portfolio-intro{padding:16px;border-radius:18px;gap:9px}
+ .grant-intro-mark{width:48px;height:48px;border-radius:15px;font-size:28px}
+ .grant-discovery-intro p,.grant-review-intro p{font-size:.86rem}
+ .grant-filter-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .grant-filter-field:first-child,.grant-filter-field:nth-child(4),.grant-filter-refresh{grid-column:1/-1}
+ .grant-opportunity-grid{grid-template-columns:minmax(0,1fr);gap:12px}
+ .grant-catalog-body{padding:15px;gap:10px}
+ .grant-editorial-portfolio{grid-template-columns:minmax(0,1fr);padding:15px}
+ .grant-portfolio-card-actions{grid-template-columns:1fr;justify-items:stretch}
+ .grant-portfolio-meta{grid-template-columns:minmax(0,1fr)}
+ .grant-review-summary-meta{justify-items:start}
+ .grant-review-card>summary{padding:13px!important}
+ .grant-compact-disclosure>summary,#grant-reviews>details:not(.grant-review-card)>summary{min-height:44px}
+}
