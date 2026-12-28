@@ -59,7 +59,7 @@ test('synthetic paired database and exact-key original/export backup restores sc
  doc('r','w','c','customer','other','rejected',{},'Synthetic correction');
  doc('aa2','w','c2','u','other','review',{});
  doc('aa3','other','oc','foreign','other','review',{});
- const exportKey='w/c/exports/synthetic.xml';objects.set(exportKey,Buffer.from('<synthetic/>'));
+ const exportKey='w/exports/e';objects.set(exportKey,Buffer.from('<synthetic/>'));
  src.prepare("INSERT INTO exports(id,workspace_id,client_id,user_id,document_ids,object_key) VALUES('e','w','c','u','[\"d\"]',?)").run(exportKey);
  for(const [key,data] of objects)writeFileSync(objectPath(sourceObjects,key),data);
  src.exec("INSERT INTO workflow_tasks(id,workspace_id,client_id,period,title,kind,created_by) VALUES('t','w','c','2026-12','Synthetic request','other','u'); INSERT INTO workflow_task_documents(task_id,document_id) VALUES('t','r');");

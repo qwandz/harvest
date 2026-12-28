@@ -109,6 +109,7 @@ export const FEATURE_GROUPS=[
  ['plug','Sorted · România','Conectare pe firmă cu cod temporar și verificare de acces. Primește un instantaneu fictiv de stoc pentru consultare; datele reale și înregistrările contabile automate nu sunt activate.'],
  ['plug','Ecosistem software','Conectori de test pentru FGO și Oblio (previzualizare facturi), SmartBill (nomenclator TVA). Poți solicita integrarea cu CIEL, WinMENTOR, Nexus, NextUp, Facturis sau alt program. Conexiunile reale nu sunt active în pilot.'],
  ['users','Șabloane pentru spațiul de lucru','Alege la înscriere contabilitate, cabinet de avocatură (organizare internă) sau administrarea afacerii. Panoul și navigarea se adaptează; catalogul complet rămâne accesibil și datele ori permisiunile nu se schimbă.'],
+ ['shield','Inventarul referințelor de stocare','Consultă pe firmă metadatele referințelor pentru originale, exporturi și rapoarte, inclusiv respinse sau revocate. Identifică referințe lipsă ori neconforme și amprente indisponibile. Nu verifică octeții din stocare și nu reprezintă copie de siguranță sau restaurare.'],
  ['shield','Securitatea contului și jurnal de activitate','Autentificare cu utilizator și parolă, 2FA opțional cu coduri de recuperare, gestionarea sesiunilor și invitațiilor. Contabilul consultă jurnalul de activitate cu acces privat.']
  ]]
  ];

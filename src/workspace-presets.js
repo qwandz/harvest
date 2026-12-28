@@ -56,7 +56,7 @@ const layouts=Object.freeze({
   {id:'space-accounting',title:'Contracte și organizare internă',description:'Fișe de contract, estimări și bugete interne, fără validare juridică.',routes:['commercial','cost-centres']},
   {id:'space-stock-assets',title:'Bunuri și custodie',description:'Fișe de bunuri și predări declarate.',routes:['work-assets','asset-custody']},
   {id:'space-finance',title:'Urmărire financiară internă',description:'Urmărirea sumelor declarate, parteneri și situații interne.',routes:['tracker','partner-aging','counterparties','bank','cashbook','management']},
-  {id:'space-integrations',title:'Cabinet și securitate',description:'Activitate, echipă, acces și integrări autorizate.',routes:['audit','!team-manager','!account-security','connections','connectors']}
+  {id:'space-integrations',title:'Cabinet și securitate',description:'Activitate, echipă, acces și integrări autorizate.',routes:['recovery-integrity','audit','!team-manager','!account-security','connections','connectors']}
  ]),
  business:Object.freeze([
   {id:'space-accounting',title:'Comercial și planificare',description:'Estimări, catalog, bugete și planuri de lucru.',routes:['commercial','customer-orders','partner-price-lists','cost-centres','deferred-schedules']},
@@ -68,7 +68,7 @@ const layouts=Object.freeze({
   {id:'space-clients',title:'Clienți și colaborare',description:'Firme, comunicare, timp de lucru și importuri confirmate.',routes:['clients','prospect-intake','hub','practice-worklog','harvest-ai','harvest-migration','historical-ledger','!onboarding-open']},
   {id:'space-projects-quality',title:'Proiecte și calitate',description:'Fișe de lucru, modele de pași, bugete și revizuiri interne.',routes:['practice-projects','practice-milestones','project-budget','monthly-quality']},
   {id:'space-intelligence',title:'Finanțări și noutăți',description:'Explorează oportunități și surse publice pentru firmă.',routes:['grant-finder','grant-reviews','fiscal-news']},
-  {id:'space-integrations',title:'Integrări și acces',description:'Conectori autorizați, activitate, echipă și securitate.',routes:['sorted-cabinet','connections','connectors','audit','!team-manager','!account-security']}
+  {id:'space-integrations',title:'Integrări și acces',description:'Conectori autorizați, activitate, echipă și securitate.',routes:['sorted-cabinet','connections','connectors','recovery-integrity','audit','!team-manager','!account-security']}
  ])
 });
 
