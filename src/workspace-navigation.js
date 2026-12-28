@@ -15,6 +15,7 @@ export const WORKSPACE_SECTIONS=[
  ]},
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
+ ['prospect-intake','users','Relații și solicitări noi','Jurnal privat de prospecte și reveniri planificate, fără contact automat.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
  ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
@@ -36,10 +37,13 @@ export const WORKSPACE_SECTIONS=[
  ['invoice-installments','calendar','Planuri de tranșe','Planifică date și sume exacte pentru facturi urmărite, fără alocări.'],
  ['cash-forecast','bank','Scenarii de flux de numerar','Proiectează solduri declarate și fluxuri planificate, pe o monedă.'],
  ['fx-review','receipt','Comparații valutare','Simulează diferența dintre valori declarate cu un curs confirmat manual.'],
+ ['payment-proposals','receipt','Propuneri de plată pentru verificare','Selectează facturi eligibile și sume propuse, fără ordin de plată.'],
  ['balance-confirmation','check','Confirmări de sold parteneri','Compară o sumă confirmată extern cu facturile eligibile selectate.']
  ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, bugete, conturi și note de lucru.',items:[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
+ ['customer-orders','receipt','Comenzi clienți de lucru','Planuri private și progres declarat, fără facturare sau livrare executată.'],
+ ['partner-price-lists','receipt','Liste private de prețuri','Prețuri pe partener, articol și valabilitate; simulare de reducere exactă.'],
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],
  ['deferred-schedules','calendar','Cheltuieli și venituri în avans','Repartizare lunară estimativă exactă, pe direcție și monedă, cu istoric.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
