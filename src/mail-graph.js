@@ -45,13 +45,13 @@ async function connection(req,env,u,h,revision){
  const live=async()=>{const g=guard();if(!await h.first(env,'SELECT 1 AS ok WHERE '+g.sql,...g.args))throw h.err(409,'Conexiunea sau sesiunea s-a modificat.');};
  await live();return {row,c,token,guard,live};
 }
-const attachmentPath=(mid,aid='')=>'/me/messages/'+encodeURIComponent(mid)+'/attachments'+(aid?'/'+encodeURIComponent(aid):'');
+const attachmentPath=(mid,aid='')=>MESSAGES+'/'+encodeURIComponent(mid)+'/attachments'+(aid?'/'+encodeURIComponent(aid):'');
 const attachmentFields='id,name,contentType,size,isInline';
 function meta(x){return {attachment_id:x.id,name:clean(x.name,180),mime:clean(x.contentType,100),size_bytes:x.size,eligible:x['@odata.type']==='#microsoft.graph.fileAttachment'&&x.isInline===false&&idOk(x.id)&&fileName(x.name)&&typeof x.contentType==='string'&&x.contentType.length<=100&&Number.isSafeInteger(x.size)&&x.size>0&&x.size<=L.attachmentBytes}}
 export async function fetchMailGraphAttachment(req,env,u,h,{message_id,attachment_id,connection_revision}={}){
  h.ok(idOk(message_id)&&idOk(attachment_id),'Identitate atașament nevalidă.');
- await h.limit(req,env,'mail-graph-attachment-'+u.workspace_id);
  const ctx=await connection(req,env,u,h,connection_revision),path=GRAPH+attachmentPath(message_id,attachment_id);
+ await h.limit(req,env,'mail-graph-attachment-'+u.workspace_id);
  const raw=await graphJSON(req,h,path+'?'+new URLSearchParams({'$select':attachmentFields}),ctx.token),m=meta(raw);
  if(!m.eligible||m.attachment_id!==attachment_id)throw h.err(409,'Atașamentul nu este un fișier eligibil.');
  const bytes=await provider(req,h,path+'/$value',{headers:{Authorization:'Bearer '+ctx.token,Prefer:'IdType="ImmutableId"'}},Math.min(m.size_bytes,L.attachmentBytes));
@@ -67,6 +67,11 @@ export async function handleMailGraph(req,env,u,h){
  const status=p===BASE+'/status'&&m==='GET',sess=await session(req,env,u,h,status),c=config(env,req);
  const strict=keys=>h.ok([...q.keys()].every(k=>keys.includes(k)&&q.getAll(k).length===1),'Parametri nevalizi.');
  if(status){strict([]);const row=c&&u.access_mode!=='pilot'?await h.first(env,'SELECT id,revision,mailbox_subject,expires_at FROM mail_graph_connections WHERE workspace_id=? AND owner_id=? AND config_hash=? AND expires_at>?',u.workspace_id,u.id,await cfgFingerprint(h,c),h.now()):null;await session(req,env,u,h,true);return h.json({configured:!!c&&u.access_mode!=='pilot',connected:!!row,connection:row||null,limits:L});}
+ if(p===BASE+'/disconnect'&&m==='POST'){
+  strict([]);const b=await readBoundedJSON(req,h.err,1024);h.ok(b.confirm===true&&Object.keys(b).length===1,'Confirmă deconectarea.');
+  await env.DB.batch([h.sql(env,'DELETE FROM mail_graph_oauth_states WHERE workspace_id=? AND owner_id=? AND '+owner,u.workspace_id,u.id,...sess.args()),h.sql(env,'DELETE FROM mail_graph_connections WHERE workspace_id=? AND owner_id=? AND '+owner,u.workspace_id,u.id,...sess.args()),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'mail.graph_disconnected',?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,u.id)]);
+  await session(req,env,u,h);return h.json({connected:false});
+ }
  if(!c)throw h.err(409,'Microsoft Graph neconfigurat.');
  const cfg=await cfgFingerprint(h,c);
  if(p===BASE+'/connect'&&m==='POST'){
@@ -95,11 +100,6 @@ export async function handleMailGraph(req,env,u,h){
    const [write]=await env.DB.batch([h.sql(env,'INSERT INTO mail_graph_connections(id,workspace_id,owner_id,tenant_id,mailbox_subject,revision,token_revision,encrypted,expires_at,config_hash) SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+stateGuard+' ON CONFLICT(workspace_id,owner_id) DO UPDATE SET id=excluded.id,tenant_id=excluded.tenant_id,mailbox_subject=excluded.mailbox_subject,revision=excluded.revision,token_revision=excluded.token_revision,encrypted=excluded.encrypted,expires_at=excluded.expires_at,config_hash=excluded.config_hash RETURNING revision',id,u.workspace_id,u.id,c.tenant,subject,rev,rev,encrypted,h.now()+t.expires_in-30,cfg,...sess.args(),sh,u.workspace_id,u.id,sess.sh,cfg,h.now()),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'mail.graph_connected',?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,id),h.sql(env,'DELETE FROM mail_graph_oauth_states WHERE state_hash=? AND workspace_id=? AND owner_id=?',sh,u.workspace_id,u.id)]);
    return callbackRedirect(req,write.results?.[0]?.revision===rev);
   }catch{return callbackRedirect(req,false)}
- }
- if(p===BASE+'/disconnect'&&m==='POST'){
-  strict([]);const b=await readBoundedJSON(req,h.err,1024);h.ok(b.confirm===true&&Object.keys(b).length===1,'Confirmă deconectarea.');
-  await env.DB.batch([h.sql(env,'DELETE FROM mail_graph_oauth_states WHERE workspace_id=? AND owner_id=? AND '+owner,u.workspace_id,u.id,...sess.args()),h.sql(env,'DELETE FROM mail_graph_connections WHERE workspace_id=? AND owner_id=? AND '+owner,u.workspace_id,u.id,...sess.args()),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'mail.graph_disconnected',?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,u.id)]);
-  await session(req,env,u,h);return h.json({connected:false});
  }
  if(m==='GET'&&p===BASE+'/messages'){
   strict(['connection_revision','cursor']);await h.limit(req,env,'mail-graph-list-'+u.workspace_id);
