@@ -26,3 +26,11 @@ test('advanced catalogue groups stay closed without query and results open only 
  assert.equal((out.innerHTML.match(/<details /g)||[]).length,13);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="preset-shortcut" /g)||[]).length,119);
  input.value='SAF-T';listeners.input();assert(out.innerHTML.includes(' open>'));assert(out.innerHTML.includes('nav:saft-source'));assert(!out.innerHTML.includes('nav:clients'));
 });
+
+test('compact pilot warning remains visible and retains the exact limits and restricted services',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const source=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+ const row=source.split('\n').find(line=>line.startsWith('const pilotBanner='));
+ assert(row.includes('<details class="pilot-banner pilot-banner-compact"><summary><strong>Pilot gratuit · doar date fictive sau anonimizate</strong>'));
+ for(const required of ['PILOT.clients','PILOT.documents','75 MB','conexiunile reale ANAF/SAGA și plățile nu sunt active','href="#prezentare"'])assert(row.includes(required));
+});

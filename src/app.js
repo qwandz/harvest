@@ -168,7 +168,7 @@ const labels={invoice:'Factură',receipt:'Bon fiscal',z:'Raport Z',bank:'Extras 
 let S={user:null,workspace:null,clients:[],docs:[],exports:[],anaf:null,saga:null,checks:[],connectionClient:'',page:'home',filter:'',query:'',client:'',typeFilter:'',monthFilter:'',kind:'z',events:[],tasks:[],activeTasks:[],period:accountingDay().slice(0,7),taskClient:'',taskFilter:'',requestId:''};
 const isAccountant=()=>S.user?.role==='accountant';
 const pilotUser=()=>S.workspace?.access_mode==='pilot'||S.user?.access_mode==='pilot';
-const pilotBanner=()=>pilotUser()?'<div class="pilot-banner"><strong>Cabinet pilot · gratuit</strong>Testează doar cu date fictive sau anonimizate. '+PILOT.clients+' firme, '+PILOT.documents+' documente și 75 MB în total; conexiunile reale ANAF/SAGA și plățile nu sunt active. <a href="#prezentare">Vezi prezentarea</a>.</div>':'';
+const pilotBanner=()=>pilotUser()?'<details class="pilot-banner pilot-banner-compact"><summary><strong>Pilot gratuit · doar date fictive sau anonimizate</strong> <span>Limite și condiții</span></summary><p>'+PILOT.clients+' firme, '+PILOT.documents+' documente și 75 MB în total; conexiunile reale ANAF/SAGA și plățile nu sunt active. <a href="#prezentare">Vezi prezentarea</a>.</p></details>':'';
 const fmt=x=>x===null||x===undefined||!Number.isFinite(Number(x))?'—':new Intl.NumberFormat('ro-RO',{style:'currency',currency:'RON'}).format(Number(x));
 let toastTimer;const toast=m=>{clearTimeout(toastTimer);toastEl.textContent=m;toastEl.classList.add('show');toastTimer=setTimeout(()=>toastEl.classList.remove('show'),4200)};
 const date=x=>x?new Date(x.replace(' ','T')).toLocaleDateString('ro-RO'):'—';

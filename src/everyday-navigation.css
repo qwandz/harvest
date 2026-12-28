@@ -21,3 +21,11 @@
 @media(max-width:767px){.everyday-home,.everyday-view{gap:14px}.everyday-grid{grid-template-columns:1fr;gap:9px}.everyday-welcome{padding:16px 18px}.everyday-section-card,.everyday-card{min-height:90px;padding:13px;gap:12px}.everyday-icon{width:44px;height:44px}.everyday-icon svg{width:24px;height:24px}.everyday-card-copy strong{font-size:1.05rem}.everyday-card-copy small{font-size:.83rem}.everyday-start{padding:12px}.everyday-start .btn{min-height:44px}}
 @media(prefers-reduced-motion:reduce){.everyday-card{transition:none}}
 
+/* Always-visible pilot warning; details expose the unchanged limits and restricted services. */
+.pilot-banner.pilot-banner-compact{padding:8px 12px;margin-bottom:14px}
+.pilot-banner-compact>summary{cursor:pointer;min-height:44px;padding:7px 0;line-height:1.45;color:#3c493b}
+.pilot-banner-compact>summary strong{display:inline;margin:0;font-weight:800}
+.pilot-banner-compact>summary span{display:inline-block;color:#456445;font-size:.78rem;font-weight:750}
+.pilot-banner-compact>summary:focus-visible{outline:3px solid #376d43;outline-offset:2px;border-radius:5px}
+.pilot-banner-compact>p{margin:8px 0 2px;line-height:1.5}
+@media(min-width:768px){.pilot-banner.pilot-banner-compact{padding:5px 13px}}
