@@ -29,7 +29,8 @@ export function mailMetadataCard(parent,heading,fields){
  for(const [label,value] of fields)card.append(E('p',label+': '+metadata(value)));parent.append(card);return card;
 }
 const reasonText={empty:'Fișier gol',size_limit:'Limită depășită',nested_message:'Mesaj atașat nesuportat',inline_or_reference:'Conținut inline sau referință',unsupported:'Tip nesuportat',duplicate:'Atașament duplicat'};
-export function mountMailInbox(root,{api,post,clients=[],notify=()=>{},onFiled=()=>{},navigate=href=>window.location.assign(href),parse=parseMailEml}){
+export function mountMailInbox(root,{api,post,clients=[],notify=()=>{},onFiled=()=>{},navigate=href=>window.location.assign(href),parse=parseMailEml,mountForward=null}){
+ const forwardHost=mountForward?E('div',null,{class:'mail-forward-host'}):null;let forwardCleanup=null;
  let alive=true,seq=0,busy=false,local=null,localSelected=null,localError='',graph=null,graphError='',graphMessages=[],graphNext=null,graphMoreUnavailable=false,graphMessage=null,graphAttachments=[],graphSelected=null,graphAttachmentNext=null,evidenceClient='',evidence=[],evidenceNext=null,evidenceError='',message='',destination={client_id:'',kind:'',period:''},graphListed=false;
  const live=n=>alive&&root.isConnected&&seq===n;
  const clearGraph=()=>{graphMessages=[];graphNext=null;graphMoreUnavailable=false;graphMessage=null;graphAttachments=[];graphAttachmentNext=null;graphSelected=null;graphListed=false};
@@ -41,6 +42,7 @@ export function mountMailInbox(root,{api,post,clients=[],notify=()=>{},onFiled=(
   const intro=P(wrap,'Inbox cabinet · documente din e-mail');
   intro.append(E('p','Doar atașamente selectate și confirmate sunt clasate în dosarul unei firme. Nu se citește sau afișează corpul mesajului, nu se deschid linkuri și nu se trimit mesaje. Verifică originalul și firma înainte de clasare.',{class:'notice'}));
   if(message)intro.append(E('p',message,{role:'status'}));
+  if(forwardHost)wrap.append(forwardHost);
   const localPanel=P(wrap,'Fișier .eml local');
   localPanel.append(E('p','Fișierul este analizat local în memorie. Tipuri acceptate: PDF, JPEG, PNG și XML UBL (numai facturi); arhivele ZIP nu sunt acceptate. Mesajul integral, corpul și metadatele expeditorului nu sunt încărcate. Doar octeții atașamentului selectat sunt trimiși după confirmare.',{class:'mini'}));
   const form=E('form',null,{class:'mail-inbox-fields'});const fileLabel=E('label','Alege un fișier .eml'),file=E('input',null,{type:'file',name:'eml',accept:'.eml,message/rfc822',required:'required'});fileLabel.append(file);form.append(fileLabel,B('Analizează local','submit'));localPanel.append(form);form.onsubmit=e=>{e.preventDefault();if(!busy&&file.files?.[0])void parseLocal(file.files[0])};
@@ -102,5 +104,5 @@ export function mountMailInbox(root,{api,post,clients=[],notify=()=>{},onFiled=(
  function listAttachments(m,more){return run(async t=>{graphError='';const q=new URLSearchParams({message_id:m.message_id,connection_revision:revision()});const r=await api('/mail-graph/attachments?'+q);if(live(t)){if(!Array.isArray(r.rows))throw Error('Lista atașamentelor este nevalidă.');graphMessage=m;graphAttachments=r.rows;graphAttachmentNext=!!r.has_more;graphSelected=null}},graphFail)}
  function fileSelected(selection){return run(async t=>{let r;if(localSelected)r=await api('/mail-inbox/file-eml',{method:'POST',body:mailEmlForm(local,localSelected,selection)});else r=await post('/mail-inbox/file-graph',mailGraphFilePayload(graphMessage,graphSelected,revision(),selection));if(live(t)){message=r.duplicate?'Document deja existent: '+r.id+'. Documentul nu a fost modificat.':'Atașament clasat: '+r.id+'. Verifică documentul în dosarul firmei.';notify(message);localSelected=null;graphSelected=null;evidenceClient=selection.client_id;evidence=[];evidenceNext=null;if(!r.duplicate){try{await onFiled(r)}catch{if(live(t))message+=' Lista documentelor nu a putut fi actualizată acum; documentul este deja salvat.'}}}},e=>{message=e.message||'Clasarea nu a reușit.';if(graphSelected&&[401,403,409,410].includes(e.status))graphFail(e)})}
  function loadEvidence(more){return run(async t=>{evidenceError='';const q=new URLSearchParams({client:evidenceClient});if(more&&evidenceNext)q.set('after',evidenceNext);const r=await api('/mail-inbox?'+q);if(live(t)){evidence=r.rows;evidenceNext=r.next||null}},e=>{evidence=[];evidenceNext=null;evidenceError=e.message||'Dovezi indisponibile.'})}
- draw();void status();return ()=>{alive=false;++seq;local=null;localSelected=null;clearGraph();evidence=[];root.replaceChildren()};
+ draw();if(forwardHost)forwardCleanup=mountForward(forwardHost,{api,post,notify,onLoadEml:file=>{if(!alive||busy)throw Error('Așteaptă încheierea operațiunii curente.');return parseLocal(file)}});void status();return ()=>{forwardCleanup?.();alive=false;++seq;local=null;localSelected=null;clearGraph();evidence=[];root.replaceChildren()};
 }

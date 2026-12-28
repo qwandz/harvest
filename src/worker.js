@@ -1,3 +1,4 @@
+import {handleMailForward,receiveMailForward} from './mail-forward.js';
 import {handleMailGraph} from './mail-graph.js';
 import {handleMailInbox} from './mail-inbox.js';
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
@@ -273,6 +274,7 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const forwardMail=await handleMailForward(req,env,u,helpers);if(forwardMail)return forwardMail;
  const graphMail=await handleMailGraph(req,env,u,helpers);if(graphMail)return graphMail;
  const mailInbox=await handleMailInbox(req,env,u,helpers);if(mailInbox)return mailInbox;
  const commercialServices=await handleCommercialServicePlans(req,env,u,helpers);if(commercialServices)return commercialServices;
@@ -612,4 +614,4 @@ async function route(req,env){
  const activity=await handleAuditView(req,env,u,helpers);if(activity)return activity;
  throw err(404,'Endpoint inexistent.');
 }
-export default {async fetch(req,env){try{return await route(req,env)}catch(e){if(!e.status)console.error('Harvest request failed',e.name);return json({error:e.status?e.message:'Operațiunea a eșuat. Reîncercați sau verificați datele.'},e.status??500)}}};
+export default {async email(message,env){await receiveMailForward(message,env)},async fetch(req,env){try{return await route(req,env)}catch(e){if(!e.status)console.error('Harvest request failed',e.name);return json({error:e.status?e.message:'Operațiunea a eșuat. Reîncercați sau verificați datele.'},e.status??500)}}};
