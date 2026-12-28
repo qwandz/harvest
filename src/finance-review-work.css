@@ -1,0 +1,12 @@
+/* Scoped to the private financial review worksheets. */
+.finance-review-work .finance-fields,.finance-review-work .finance-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.finance-review-work .finance-metrics>div{border:1px solid var(--line,#d9e2db);border-radius:12px;padding:12px;min-width:0;overflow-wrap:anywhere}
+.finance-review-work .finance-metrics b,.finance-review-work .finance-metrics span{display:block}
+.finance-review-work .finance-metrics span{font-size:.82rem;color:var(--muted,#60736a);margin-top:4px}
+.finance-review-work .finance-row{align-items:flex-start;flex-wrap:wrap;gap:12px}
+.finance-review-work .finance-row .task-main{min-width:0;flex:1 1 420px;overflow-wrap:anywhere}
+.finance-review-work .finance-actions{display:flex;flex-wrap:wrap;gap:6px}
+.finance-review-work .finance-documents{max-height:280px;overflow:auto;padding:8px;border:1px solid var(--line,#d9e2db);border-radius:10px;margin-bottom:8px}
+.finance-review-work .finance-documents label{align-items:flex-start;padding:5px;overflow-wrap:anywhere}
+.finance-review-work .finance-user-data{overflow-wrap:anywhere}
+@media(max-width:580px){.finance-review-work .finance-fields,.finance-review-work .finance-metrics{grid-template-columns:minmax(0,1fr)}.finance-review-work .finance-actions{width:100%}.finance-review-work .finance-row .task-main{flex-basis:100%}}

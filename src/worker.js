@@ -27,6 +27,8 @@ import {handleStockRecipes} from './stock-recipes.js';
 import {handleProcurementWork} from './procurement-work.js';
 import {handleStockEvidenceWork} from './stock-evidence-work.js';
 import {handleAssetEvidenceWork} from './asset-evidence-work.js';
+import {handleFinancePlans} from './finance-plans.js';
+import {handleFinanceReview} from './finance-review-work.js';
 import {handleCashbook} from './cashbook.js';
 import {handleCommercialContracts} from './commercial-contracts.js';
 import {handleCommercialDrafts} from './commercial-drafts.js';
@@ -222,6 +224,8 @@ async function route(req,env){
  const procurement=await handleProcurementWork(req,env,u,helpers);if(procurement)return procurement;
  const stockEvidenceWork=await handleStockEvidenceWork(req,env,u,helpers);if(stockEvidenceWork)return stockEvidenceWork;
  const assetEvidenceWork=await handleAssetEvidenceWork(req,env,u,helpers);if(assetEvidenceWork)return assetEvidenceWork;
+ const financePlans=await handleFinancePlans(req,env,u,helpers);if(financePlans)return financePlans;
+ const financeReview=await handleFinanceReview(req,env,u,helpers);if(financeReview)return financeReview;
  const cashbook=await handleCashbook(req,env,u,helpers);if(cashbook)return cashbook;
  const contracts=await handleCommercialContracts(req,env,u,helpers);if(contracts)return contracts;
  const commercial=await handleCommercialDrafts(req,env,u,helpers);if(commercial)return commercial;

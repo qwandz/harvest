@@ -9,6 +9,16 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'installmentplan.created':{label:'Plan de tranșe salvat',category:'workflow'},
+ 'installmentplan.updated':{label:'Plan de tranșe corectat',category:'workflow'},
+ 'installmentplan.archived':{label:'Plan de tranșe anulat',category:'workflow'},
+ 'cashforecast.created':{label:'Scenariu de numerar salvat',category:'bank'},
+ 'cashforecast.updated':{label:'Scenariu de numerar corectat',category:'bank'},
+ 'cashforecast.archived':{label:'Scenariu de numerar anulat',category:'bank'},
+ 'finance_review.created':{label:'Comparație financiară salvată',category:'bank'},
+ 'finance_review.reviewed':{label:'Comparație financiară verificată',category:'bank'},
+ 'finance_review.reopened':{label:'Comparație financiară redeschisă',category:'bank'},
+ 'finance_review.cancelled':{label:'Comparație financiară anulată',category:'bank'},
  'stocklot.created':{label:'Observație lot salvată',category:'documents'},
  'stocklot.updated':{label:'Observație lot corectată',category:'documents'},
  'stocklot.archived':{label:'Observație lot anulată',category:'documents'},
