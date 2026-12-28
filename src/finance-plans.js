@@ -106,6 +106,7 @@ export async function handleFinancePlans(req,env,u,h){
    sourceArgs=[u.workspace_id,client,data.document_id,data.tracking_revision,data.source_hash,rawSource.raw_data];
   }else try{data=normalizeForecast(b.data)}catch(e){throw h.err(400,e.message)}
  }
+ if(data&&JSON.stringify(data).length>16000)throw h.err(400,'Fișa depășește limita de text. Scurtează descrierile.');
  let stmt;
  if(create)stmt=h.sql(env,'INSERT INTO finance_plans(id,workspace_id,client_id,mode,data,created_by,changed_by,revision) SELECT ?,?,?,?,?,?,?,? WHERE '+session+sourceGuard,newId,u.workspace_id,client,mode,JSON.stringify(data),u.id,u.id,revision,...sa,...sourceArgs);
  else if(archive)stmt=h.sql(env,'UPDATE finance_plans SET archived_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP,reason=?,changed_by=?,revision=? WHERE id=? AND workspace_id=? AND revision=? AND archived_at IS NULL AND '+session,reason,u.id,revision,id,u.workspace_id,b.revision,...sa);
