@@ -35,6 +35,9 @@ export const WORKSPACE_SECTIONS=[
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],
  ['work-assets','doc','Bunuri și vehicule','Fișe de bunuri, termene de service, inspecții și istoric.'],
  ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
+ ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
+ ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
+ ['stock-recipes','doc','Rețete și necesar materiale','Rețete reutilizabile și simulări cantitative fără consum sau producție executată.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
  ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.']
  ]},

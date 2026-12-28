@@ -5,7 +5,7 @@ const key=x=>x.normalize('NFKC').toLocaleLowerCase('ro').replace(/\s+/gu,' ').tr
 const uuid=x=>typeof x==='string'&&/^[a-f0-9-]{36}$/.test(x);
 const fields=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&b.confirm===true&&Object.keys(b).every(k=>keys.includes(k));
 export function quantityMilli(x){
- if(typeof x!=='string'||!/^\d{1,6}([.,]\d{1,3})?$/.test(x))throw Error('Cantitate nevalidă: maximum 6 cifre și 3 zecimale.');
+ if(typeof x!=='string'||/^\d{1,6}([.,]\d{1,3})?$/.exec(x)?.[0]!==x)throw Error('Cantitate nevalidă: maximum 6 cifre și 3 zecimale.');
  const [whole,frac='']=x.split(/[.,]/);return Number(whole)*1000+Number(frac.padEnd(3,'0'));
 }
 export function stockProjection(products,locations,moves){

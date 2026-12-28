@@ -4,7 +4,7 @@ import worker from '../src/worker.js';import {quantityMilli,stockProjection} fro
 function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('stock quantity uses exact thousandths and rejects invalid input',()=>{
  assert.equal(quantityMilli('12,003'),12003);assert.equal(quantityMilli('0.001'),1);assert.equal(quantityMilli('0'),0);
- for(const v of ['-1','1e3','0.0001','1000000','100,000.0',3])assert.throws(()=>quantityMilli(v));
+ for(const v of ['-1','1e3','0.0001','1000000','100,000.0','1\n','1\r','1.2\n',' 1','1 ',3])assert.throws(()=>quantityMilli(v));
 });
 test('stock register: firm isolation, exact levels, guarded transfers, stale revisions and immutable corrections',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
