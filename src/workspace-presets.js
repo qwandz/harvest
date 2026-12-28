@@ -39,7 +39,7 @@ export const WORKSPACE_PRESETS=Object.freeze({
    recommend('commercial','Estimări și contracte','Pregătește ciorne comerciale și consultă catalogul de lucru.'),
    recommend('invoice-evidence','Evidența facturilor','Consultă valorile înscrise și excepțiile din facturile documentate, fără emitere fiscală.'),
    recommend('bank','Bancă și extrase','Consultă extrasele importate și asocierile verificate.'),
-   recommend('stock-replenishment','Necesar de aprovizionare','Verifică pragurile și lipsurile calculate, fără comenzi automate.'),
+   recommend('purchase-commitments','Angajamente de cumpărare','Planifică achizițiile și urmărește recepțiile declarate, fără comenzi automate.'),
    recommend('tracker','Încasări și plăți','Urmărește valorile înregistrate și scadențele salvate.')
   ]
  })
@@ -58,6 +58,7 @@ const layouts=Object.freeze({
  ]),
  business:Object.freeze([
   {id:'space-accounting',title:'Comercial și gestiune',description:'Estimări, catalog, stocuri, inventare, necesar, bugete și bunuri.',routes:['commercial','stock-work','stock-counts','stock-replenishment','stock-recipes','cost-centres','work-assets','asset-depreciation','deferred-schedules']},
+  {id:'space-procurement',title:'Aprovizionare și recepție',description:'Compară oferte și verifică angajamente, recepții și facturi.',routes:['supplier-quotes','purchase-commitments','purchase-receipts','procurement-match']},
   {id:'space-finance',title:'Încasări, plăți și rapoarte',description:'Extrase, numerar, avansuri, scadențe și situații interne.',routes:['tracker','partner-aging','bank','cashbook','advance-settlement','counterparties','management','invoice-evidence']},
   {id:'space-documents',title:'Documente și activități',description:'Acte, arhivă, date salvate și activitățile de urmărit.',routes:['documents','daily-review','archive','!reminders-open','work','monthly-readiness']},
   {id:'space-clients',title:'Clienți și colaborare',description:'Firme, comunicare, timp de lucru și importuri confirmate.',routes:['clients','hub','practice-worklog','harvest-ai','harvest-migration','!onboarding-open']},
