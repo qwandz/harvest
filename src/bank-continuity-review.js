@@ -1,6 +1,6 @@
 import {readBoundedJSON} from './request-limits.js';
 import {validDueDate} from './workflow.js';
-import {bankStatementHash} from './bank-coverage-controls.js';
+import {bankStatementHash,bankStoredTotals} from './bank-coverage-controls.js';
 export const BANK_CONTINUITY_LIMITS={accounts:100,statements:24,days:366,page:25,rows:500,review_versions:50};
 export const BANK_ROW_DISPOSITIONS={investigate:'De investigat',request_document:'De solicitat document',manual_other:'Altă justificare de verificat',reviewed:'Revizuit manual (nu înseamnă alocat)'};
 const BASE='/api/bank-continuity-review',L=BANK_CONTINUITY_LIMITS;
@@ -55,7 +55,7 @@ async function continuity(env,u,h,client,account,from,to){
  const checked=[];
  for(const c of controls){
   const st=s.some(x=>x.id===c.statement_id)?await statement(env,u,h,client,account,c.statement_id):null;
-  const stale=!st||c.account_version!==account.version||c.source_hash!==await bankStatementHash(st,h);
+  let stale=true;try{if(st){bankStoredTotals(st);stale=c.account_version!==account.version||c.source_hash!==await bankStatementHash(st,h)}}catch{}
   checked.push({id:c.statement_id,control_id:c.id,version:c.version,from:c.period_from,to:c.period_to,opening_cents:c.opening_cents,closing_cents:c.closing_cents,difference_cents:c.difference_cents,source_stale:stale,source_missing:!st});
  }
  const observed=s.map(x=>({id:x.id,from:x.date_from,to:x.date_to}));
@@ -95,7 +95,7 @@ const exception=r=>!['linked','allocated'].includes(r.state);
 const reviewMeta='id,statement_id,account_id,row_index,version,source_hash,row_date,row_cents,disposition,note,reviewed_at';
 async function rowSource(env,u,h,client,account,st,offset,end){
  let rows;
- try{const j=JSON.parse(st.rows);if(!Array.isArray(j)||j.length!==st.row_count||j.length>L.rows||j.some(r=>!r||!validDueDate(r.date)||!Number.isSafeInteger(r.cents)||!r.cents||Math.abs(r.cents)>100000000000))throw Error();}catch{throw h.err(409,'Sursa extrasului este nevalidă sau depășită.')}
+ try{bankStoredTotals(st)}catch{throw h.err(409,'Sursa extrasului este nevalidă sau depășită.')}
  rows=await h.all(env,rowSQL,...rowArgs(u,client,account,st.id,offset,end));
  const stHash=await bankStatementHash(st,h),out=[];
  for(const r of rows){
@@ -134,13 +134,25 @@ export async function handleBankContinuityReview(req,env,u,h){
   const reviews=await h.all(env,`SELECT ${reviewMeta} FROM bank_row_exception_reviews r WHERE workspace_id=? AND client_id=? AND statement_id=? AND row_index>=? AND row_index<? AND version=(SELECT MAX(version) FROM bank_row_exception_reviews z WHERE z.workspace_id=r.workspace_id AND z.client_id=r.client_id AND z.statement_id=r.statement_id AND z.row_index=r.row_index)`,u.workspace_id,client,sid,offset,offset+L.page);
   return h.json({statement:{id:sid,name:st.name,date_from:st.date_from,date_to:st.date_to,row_count:st.row_count},rows:rows.map(({raw,...r})=>{const review=reviews.find(x=>x.row_index===r.row_index)||null;return {...r,review,review_stale:!!review&&review.source_hash!==r.source_hash}}),next:offset+L.page<st.row_count?offset+L.page:null,limits:L});
  }
+ if(m==='GET'&&p===BASE+'/orphaned'){
+  strict(q,h,['client','account','from','to','offset']);
+  const client=q.get('client'),aid=q.get('account'),from=q.get('from'),to=q.get('to'),offset=parseOffset(q,h);
+  h.ok(client&&client.length<=80&&uuid(aid)&&validRange(from,to),'Alege firma, contul și intervalul.');await h.checkClient(env,u,client);
+  const a=await accountFor(env,u,h,client,aid);
+  const rows=await h.all(env,`SELECT ${reviewMeta} FROM bank_row_exception_reviews r WHERE r.workspace_id=? AND r.client_id=? AND r.account_id=? AND r.row_date BETWEEN ? AND ?
+   AND version=(SELECT MAX(version) FROM bank_row_exception_reviews z WHERE z.workspace_id=r.workspace_id AND z.client_id=r.client_id AND z.statement_id=r.statement_id AND z.row_index=r.row_index)
+   AND NOT EXISTS(SELECT 1 FROM bank_statements s WHERE s.id=r.statement_id AND s.workspace_id=r.workspace_id AND s.client_id=r.client_id AND s.account=? AND s.row_count>r.row_index)
+   ORDER BY row_date,statement_id,row_index LIMIT ${L.page+1} OFFSET ?`,u.workspace_id,client,aid,from,to,a.account_key,offset);
+  return h.json({rows:rows.slice(0,L.page).map(r=>({...r,source_stale:true})),next:rows.length>L.page?offset+L.page:null});
+ }
  if(m==='GET'&&p===BASE+'/history'){
   strict(q,h,['client','account','statement','row','offset']);
   const client=q.get('client'),aid=q.get('account'),sid=q.get('statement'),row=q.get('row'),offset=parseOffset(q,h);
   h.ok(client&&client.length<=80&&uuid(aid)&&uuid(sid)&&/^\d{1,3}$/.test(row??'')&&Number(row)<L.rows,'Selectează rândul.');await h.checkClient(env,u,client);
-  await accountFor(env,u,h,client,aid);
+  const a=await accountFor(env,u,h,client,aid),st=await statement(env,u,h,client,a,sid);
+  let current=null;try{if(st)current=(await rowSource(env,u,h,client,a,st,Number(row),Number(row)+1))[0]?.source_hash??null}catch(e){if(e.status!==409)throw e}
   const history=await h.all(env,`SELECT ${reviewMeta} FROM bank_row_exception_reviews WHERE workspace_id=? AND client_id=? AND account_id=? AND statement_id=? AND row_index=? ORDER BY version DESC LIMIT ${L.page+1} OFFSET ?`,u.workspace_id,client,aid,sid,Number(row),offset);
-  return h.json({history:history.slice(0,L.page),next:history.length>L.page?offset+L.page:null});
+  return h.json({history:history.slice(0,L.page).map(r=>({...r,source_stale:r.source_hash!==current})),next:history.length>L.page?offset+L.page:null});
  }
  if(p!==BASE+'/reviews'||m!=='POST')throw h.err(405,'Operațiune nepermisă.');
  strict(q,h,[]);
