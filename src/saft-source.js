@@ -18,7 +18,8 @@ export async function handleSaftSource(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/saft-source/inspect')return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  if(req.method!=='POST'||url.search)throw h.err(405,'Metodă nepermisă.');
- const sessionHash=await h.sha(h.tokenFrom(req));
+ const token=h.tokenFrom(req);if(typeof token!=='string'||token.length!==64||!hashOk(token))throw h.err(401,'Autentificare necesară.');
+ const sessionHash=await h.sha(token);
  const sessionArgs=()=>[sessionHash,u.id,h.now(),u.workspace_id];
  if(!await h.first(env,'SELECT 1 AS allowed WHERE '+ownerSession,...sessionArgs()))throw h.err(403,'Doar proprietarul cabinetului are acces.');
  const b=await readBoundedJSON(req,h.err,1024),keys=['client','record','revision','document','confirm'];
