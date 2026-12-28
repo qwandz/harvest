@@ -27,22 +27,8 @@ CREATE TRIGGER practice_review_update BEFORE UPDATE ON practice_review_work WHEN
  OR NOT EXISTS(SELECT 1 FROM users u WHERE u.id=NEW.changed_by AND u.workspace_id=NEW.workspace_id AND u.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=u.id))
  OR (SELECT count(*) FROM practice_review_versions WHERE record_id=OLD.id)>=CASE WHEN NEW.archived_at IS NULL THEN 49 ELSE 50 END
 BEGIN SELECT RAISE(ABORT,'practice_review_guard'); END;
-CREATE UNIQUE INDEX finance_installment_active ON practice_review_work(workspace_id,client_id,json_extract(data,'$.document_id')) WHERE mode='installments' AND archived_at IS NULL;
-CREATE TRIGGER practice_review_ref_insert BEFORE INSERT ON practice_review_work WHEN NEW.mode='installments' AND NOT EXISTS(
- SELECT 1 FROM invoice_tracking t JOIN documents d ON d.id=t.document_id AND d.workspace_id=t.workspace_id AND d.client_id=t.client_id
- WHERE t.workspace_id=NEW.workspace_id AND t.client_id=NEW.client_id AND t.document_id=json_extract(NEW.data,'$.document_id') 
- AND t.revision=json_extract(NEW.data,'$.tracking_revision') AND t.source_hash=json_extract(NEW.data,'$.source_hash')
- AND t.direction=json_extract(NEW.data,'$.direction') AND t.basis=json_extract(NEW.data,'$.basis') AND t.currency=json_extract(NEW.data,'$.currency')
- AND t.amount_cents=json_extract(NEW.data,'$.amount_cents') AND d.kind='invoice' AND d.status IN ('approved','exported'))
-BEGIN SELECT RAISE(ABORT,'practice_review_guard'); END;
-CREATE TRIGGER practice_review_ref_update BEFORE UPDATE OF data ON practice_review_work WHEN NEW.mode='installments' AND (
- json_extract(NEW.data,'$.document_id') IS NOT json_extract(OLD.data,'$.document_id') OR NOT EXISTS(
- SELECT 1 FROM invoice_tracking t JOIN documents d ON d.id=t.document_id AND d.workspace_id=t.workspace_id AND d.client_id=t.client_id
- WHERE t.workspace_id=NEW.workspace_id AND t.client_id=NEW.client_id AND t.document_id=json_extract(NEW.data,'$.document_id') 
- AND t.revision=json_extract(NEW.data,'$.tracking_revision') AND t.source_hash=json_extract(NEW.data,'$.source_hash')
- AND t.direction=json_extract(NEW.data,'$.direction') AND t.basis=json_extract(NEW.data,'$.basis') AND t.currency=json_extract(NEW.data,'$.currency')
- AND t.amount_cents=json_extract(NEW.data,'$.amount_cents') AND d.kind='invoice' AND d.status IN ('approved','exported')))
-BEGIN SELECT RAISE(ABORT,'practice_review_guard'); END;
+CREATE UNIQUE INDEX practice_budget_active ON practice_review_work(workspace_id,client_id,json_extract(data,'$.project_id')) WHERE mode='budget' AND archived_at IS NULL;
+CREATE UNIQUE INDEX practice_quality_active ON practice_review_work(workspace_id,client_id,json_extract(data,'$.period')) WHERE mode='quality' AND archived_at IS NULL;
 CREATE TRIGGER practice_review_refs_0 BEFORE INSERT ON practice_review_work WHEN NEW.mode='budget' AND (
  NOT EXISTS(SELECT 1 FROM practice_projects_work p WHERE p.id=json_extract(NEW.data,'$.project_id') AND p.workspace_id=NEW.workspace_id AND p.client_id=NEW.client_id AND p.archived_at IS NULL AND p.revision=json_extract(NEW.data,'$.project_revision'))
  OR json_type(NEW.data,'$.logs') IS NOT 'array' OR json_array_length(NEW.data,'$.logs')>100
