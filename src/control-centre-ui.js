@@ -66,7 +66,7 @@ export function controlPriority(data){
 // Fail closed on incomplete/mismatched data instead of filling missing
 // evidence with zero. Optional domain counts remain explicitly unavailable.
 export function validateControlCentreResponse(data,period){
- if(!data||data.period!==period||!validPeriod(data.period)||!validDueDate(data.today)||!validDueDate(data.week)||data.week<data.today||typeof data.over_limit!=='boolean'||!count(data.limit)||!data.limit||!Array.isArray(data.rows)||!Array.isArray(data.deadlines))return false;
+ if(!data||data.period!==period||!validPeriod(data.period)||!validDueDate(data.today)||!validDueDate(data.week)||data.week!==new Date(Date.parse(data.today+'T00:00:00Z')+7*86400000).toISOString().slice(0,10)||typeof data.over_limit!=='boolean'||!count(data.limit)||!data.limit||!Array.isArray(data.rows)||!Array.isArray(data.deadlines))return false;
  if(data.over_limit)return data.rows.length===0&&data.deadlines.length===0&&data.deadline_summary===null;
  if(data.rows.length>data.limit||data.deadlines.length>15||!data.deadline_summary||!['overdue','today','week','matched'].every(k=>count(data.deadline_summary[k]))||data.deadline_summary.matched!==data.deadline_summary.overdue+data.deadline_summary.today+data.deadline_summary.week||data.deadlines.length!==Math.min(15,data.deadline_summary.matched))return false;
  const ids=new Set();
@@ -79,11 +79,12 @@ export function validateControlCentreResponse(data,period){
  }
  const ds=data.deadline_summary;
  if(ds.overdue!==data.rows.reduce((n,r)=>n+r.deadline_overdue,0)||ds.today!==data.rows.reduce((n,r)=>n+r.deadline_today,0)||ds.week!==data.rows.reduce((n,r)=>n+r.deadline_week,0))return false;
- const deadlineIds=new Set();
+ const deadlineIds=new Set(),shownCounts={overdue:0,today:0,week:0};
  for(const d of data.deadlines){
   if(!d||!Object.hasOwn(SOURCE_LABELS,d.source)||typeof d.id!=='string'||!d.id||!ids.has(d.client_id)||typeof d.client_name!=='string'||typeof d.title!=='string'||!validDueDate(d.due_date)||d.due_date>data.week)return false;
-  const k=d.source+'\u0000'+d.id;if(deadlineIds.has(k))return false;deadlineIds.add(k);
+  const k=d.source+'\u0000'+d.id;if(deadlineIds.has(k))return false;deadlineIds.add(k);shownCounts[d.due_date<data.today?'overdue':d.due_date===data.today?'today':'week']++;
  }
+ if(Object.keys(shownCounts).some(k=>shownCounts[k]>ds[k]))return false;
  return true;
 }
 const field=(name,label,element)=>'<div class="field"><label for="cc-'+esc(name)+'">'+esc(label)+'</label>'+element+'</div>';
@@ -159,8 +160,8 @@ export function mountControlCentre(root,{api,clients,notify=()=>{},onAction,init
  const change=e=>{if(!data||data.over_limit||e.target.id!=='cc-status')return;const v=e.target.value;if(v!=='all'&&!order.includes(v))return;state.status=v;state.page=0;draw();root.querySelector('#cc-status')?.focus()};
  const click=async e=>{
   const b=e.target.closest('button');if(!b||!root.contains(b)||b.disabled||!live()||!data||data.over_limit)return;
-  if(b.dataset.ccFilter){const next=b.dataset.ccFilter;if(!order.includes(next))return;state.status=state.status===next?'all':next;state.page=0;draw();scroll();return}
-  if(b.dataset.ccPage){const pages=Math.max(1,Math.ceil(controlRows(data.rows,state.status).length/CONTROL_PAGE_SIZE));state.page=Math.max(0,Math.min(pages-1,state.page+(b.dataset.ccPage==='next'?1:-1)));draw();scroll();return}
+  if(b.dataset.ccFilter){const next=b.dataset.ccFilter;if(!order.includes(next))return;state.status=state.status===next?'all':next;state.page=0;draw();root.querySelector('#cc-status')?.focus({preventScroll:true});scroll();return}
+  if(b.dataset.ccPage){const pages=Math.max(1,Math.ceil(controlRows(data.rows,state.status).length/CONTROL_PAGE_SIZE));state.page=Math.max(0,Math.min(pages-1,state.page+(b.dataset.ccPage==='next'?1:-1)));draw();const pageButton=root.querySelector('[data-cc-page="'+(b.dataset.ccPage==='next'?'next':'prev')+'"]');if(pageButton&&!pageButton.disabled)pageButton.focus({preventScroll:true});else root.querySelector('#cc-status')?.focus({preventScroll:true});scroll();return}
   const kind=b.dataset.ccKind,client=b.dataset.ccClient||'',period=b.dataset.ccPeriod||'',id=b.dataset.ccId||'';
   if(!ACTIONS.has(kind)||client&&!data.rows.some(r=>r.id===client)&&!clients.some(c=>c.id===client))return;
   if(Object.hasOwn(SOURCE_LABELS,kind)&&!data.deadlines.some(d=>d.source===kind&&d.id===id&&d.client_id===client&&(validPeriod(d.period)?d.period:'')===period))return;
