@@ -1,7 +1,7 @@
 import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 export const FEE_CURRENCIES=Object.freeze(['RON','EUR','USD','GBP','CHF','CAD','AUD','NZD','PLN','CZK','SEK','HUF','DKK','BGN']);
-export const FEE_LIMITS=Object.freeze({page:25,charges:1000,events:100,renewalVersions:50});
+export const FEE_LIMITS=Object.freeze({page:25,charges:1000,events:100,receipts:49,renewalVersions:50});
 const base='/api/practice-fees-renewals',L=FEE_LIMITS;
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x),clean=(x,n)=>typeof x==='string'&&x.trim()&&x.length<=n&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x)?x.trim():null;
 const key=x=>x.normalize('NFKC').toLocaleLowerCase('ro').replace(/\s+/gu,' ').trim();
@@ -57,8 +57,9 @@ export async function handlePracticeFeesRenewals(req,env,u,h){
    if(!await isOwner())throw h.err(403,'Sesiune expirată.');
    return h.json({mode,client,period,today,rows:page,next:eligible.length>L.page?page.at(-1).id:null,totals:feeTotals(rows),limits:L});
   }
-  const rows=await h.all(env,`SELECT ${contractCols},${renewalCols} FROM commercial_contracts c LEFT JOIN practice_contract_renewals r ON r.contract_id=c.id AND r.workspace_id=c.workspace_id AND r.client_id=c.client_id
-   WHERE c.workspace_id=? AND c.client_id=? AND c.id>? AND (c.archived_at IS NULL OR r.id IS NOT NULL) ORDER BY c.id LIMIT 26`,ws,client,after);
+  const rows=await h.all(env,`SELECT * FROM (SELECT ${contractCols},${renewalCols} FROM commercial_contracts c LEFT JOIN practice_contract_renewals r ON r.contract_id=c.id AND r.workspace_id=c.workspace_id AND r.client_id=c.client_id
+   WHERE c.workspace_id=? AND c.client_id=? AND (c.archived_at IS NULL OR r.id IS NOT NULL)
+   UNION ALL SELECT r.contract_id,json_extract(r.source_snapshot,'$.title'),json_extract(r.source_snapshot,'$.counterparty'),json_extract(r.source_snapshot,'$.reference'),json_extract(r.source_snapshot,'$.start_date'),json_extract(r.source_snapshot,'$.end_date'),json_extract(r.source_snapshot,'$.next_date'),json_extract(r.source_snapshot,'$.cadence'),NULL,'missing',${renewalCols} FROM practice_contract_renewals r WHERE r.workspace_id=? AND r.client_id=? AND NOT EXISTS(SELECT 1 FROM commercial_contracts c WHERE c.id=r.contract_id AND c.workspace_id=r.workspace_id AND c.client_id=r.client_id)) WHERE id>? ORDER BY id LIMIT 26`,ws,client,ws,client,after);
   if(!await isOwner())throw h.err(403,'Sesiune expirată.');
   return h.json({mode,client,today,rows:rows.slice(0,L.page).map(r=>({...r,source_snapshot:r.source_snapshot?JSON.parse(r.source_snapshot):null,status:renewalStatus(r,today)})),next:rows.length>L.page?rows[L.page-1].id:null,limits:L});
  }
