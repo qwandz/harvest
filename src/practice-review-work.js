@@ -29,7 +29,7 @@ export function normalizeBudget(d,project,logs,documents){
  return {project_id:project.id,project_revision:project.revision,project_title:project.title,project_reference:project.reference,project_start:project.start_date,project_end:project.end_date,currency:d.currency,planned_minutes:d.planned_minutes,estimated_fee,planned_cost,logs:selected,costs,selected_minutes,declared_cost,minutes_difference:d.planned_minutes-selected_minutes,cost_difference:planned_cost-declared_cost};
 }
 export function normalizeQuality(d,documents,today){
- if(!shape(d,['period','criteria'])||!validPeriod(d.period)||d.period>today.slice(0,7)||!Array.isArray(d.criteria)||d.criteria.length!==QUALITY_KEYS.length)throw Error('Alege luna și completează toate criteriile.');
+ if(!shape(d,['period','criteria','source_hash'])||!validPeriod(d.period)||d.period>today.slice(0,7)||!Array.isArray(d.criteria)||d.criteria.length!==QUALITY_KEYS.length)throw Error('Alege luna și completează toate criteriile.');
  const byKey=new Map(d.criteria.map(x=>[x.key,x]));
  if(byKey.size!==QUALITY_KEYS.length)throw Error('Criterii distincte necesare.');
  return {period:d.period,criteria:QUALITY_KEYS.map(key=>{
@@ -99,7 +99,7 @@ export async function handlePracticeReviewWork(req,env,u,h){
   if(mode==='budget')return h.json({...common,...await readBudget(env,u,h,client,records)});
   const current=await qualitySnapshot(env,u,h,client,period),linked=await evidence(env,u,h,client,[...new Set(records.flatMap(r=>r.data.criteria.map(c=>c.document_id).filter(Boolean)))]);
   for(const r of records)r.source_stale=current.over_limit||r.data.source_hash!==current.hash||evidenceStale(r.data.criteria,linked);
-  return h.json({...common,period,over_limit:current.over_limit,summary:current.summary});
+  return h.json({...common,period,over_limit:current.over_limit,summary:current.summary,source_hash:current.hash});
  }
  if(keys.length)throw h.err(400,'Parametri nevalizi.');
  const match=p.match(/^\/api\/practice-review-work\/([a-f0-9-]{36})(?:\/(archive|history))?$/),id=match?.[1],suffix=match?.[2];
@@ -140,6 +140,7 @@ export async function handlePracticeReviewWork(req,env,u,h){
    try{data=normalizeQuality(b.data,docs,today)}catch(e){throw h.err(400,e.message)}
    const source=await qualitySnapshot(env,u,h,client,data.period);
    if(source.over_limit)throw h.err(409,'Sursele depășesc limita; nu se salvează o revizuire parțială.');
+   if(b.data.source_hash!==source.hash)throw h.err(409,'Starea surselor s-a modificat. Actualizează și confirmă din nou.');
    data={...data,source_hash:source.hash,summary:source.summary,reviewed_on:today};
    // Atomic comparison of the exact bounded status snapshot, not only counts.
    guard=' AND ?=(SELECT snapshot FROM ('+qualitySQL+'))';
