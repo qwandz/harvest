@@ -1,0 +1,20 @@
+/* Private migration review, scoped to its dedicated page. */
+.historical-ledger{display:grid;gap:1rem;min-width:0}
+.historical-ledger .hl-fields,.historical-ledger .hl-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
+.historical-ledger .hl-card{border:1px solid var(--border,#dedfd7);border-radius:.7rem;padding:.85rem;min-width:0;overflow-wrap:anywhere}
+.historical-ledger .hl-card h3,.historical-ledger .hl-card p{margin:.4rem 0}
+.historical-ledger .hl-fields input,.historical-ledger .hl-fields select,.historical-ledger textarea{width:100%;box-sizing:border-box;min-width:0}
+.historical-ledger .hl-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}
+.historical-ledger .hl-confirm{display:flex;align-items:flex-start;gap:.65rem;margin:.8rem 0}
+.historical-ledger .hl-confirm input{flex:none;margin-top:.2rem}
+.historical-ledger .hl-scroll{overflow-x:auto;max-width:100%;margin:1rem 0;border:1px solid var(--border,#dedfd7);border-radius:.5rem}
+.historical-ledger .hl-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.historical-ledger table{border-collapse:collapse;width:100%;min-width:44rem}
+.historical-ledger th,.historical-ledger td{padding:.55rem .65rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border,#dedfd7)}
+.historical-ledger .hl-money{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.historical-ledger caption{text-align:left;font-weight:700;padding:.65rem}
+.historical-ledger details,.historical-ledger .hl-break{overflow-wrap:anywhere}
+.historical-ledger .hl-conflict{border-inline-start:3px solid #b76b14;padding-inline-start:.75rem}
+.historical-ledger summary{cursor:pointer;font-weight:600}
+@media(max-width:560px){.historical-ledger .hl-fields,.historical-ledger .hl-cards{grid-template-columns:minmax(0,1fr)}.historical-ledger .hl-actions button{flex:1 1 100%;min-height:44px;white-space:normal}.historical-ledger button{max-width:100%;min-height:44px;white-space:normal}}
+.historical-ledger .hl-difference{border-inline-start:3px solid #b76b14;color:inherit;font-weight:700}
