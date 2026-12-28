@@ -31,7 +31,7 @@ const columns='id,client_id,kind,reference,currency,snapshot,state,revision,crea
 const project=r=>({...r,snapshot:JSON.parse(r.snapshot),stale:false});
 async function loadRow(env,u,h,id){const r=await h.first(env,'SELECT '+columns+' FROM finance_review_work WHERE id=? AND workspace_id=?',id,u.workspace_id);if(!r)throw h.err(404,'Fișă inexistentă.');return project(r);}
 async function write(env,h,stmts){try{await env.DB.batch(stmts)}catch(e){if(/finance_review_guard|finance_review_immutable|UNIQUE constraint failed: finance_review_|CHECK constraint failed/.test(String(e.message)))throw h.err(409,'Referința există, sursa sau revizia s-a schimbat ori limita a fost atinsă.');throw e;}}
-async function candidates(env,u,h,client,today){
+export async function financeReviewCandidates(env,u,h,client,today=accountingDay()){
  const c=await h.checkClient(env,u,client);
  // All approved/tracked invoice identities from one bounded native snapshot.
  // Bank allocations and legacy links are presence checks only: no bank
@@ -72,7 +72,7 @@ export async function handleFinanceReview(req,env,u,h){
   const records=await h.all(env,'SELECT '+columns+' FROM finance_review_work WHERE workspace_id=? AND client_id=? AND kind=? ORDER BY created_at DESC,id LIMIT 26 OFFSET ?',u.workspace_id,client,kind,page*limits.page);
   const rows=records.slice(0,limits.page).map(project);
   if(kind==='balance'&&rows.length){
-   const live=await candidates(env,u,h,client,today);
+   const live=await financeReviewCandidates(env,u,h,client,today);
    for(const row of rows)row.stale=isStale(row,live);
    const docs=rows.map(x=>x.snapshot.document_id).filter(Boolean);
    if(docs.length){
@@ -84,7 +84,7 @@ export async function handleFinanceReview(req,env,u,h){
  }
  if(p===base+'/candidates'&&m==='GET'){
   const client=q.get('client');h.ok(keys.length===1&&uuid(client),'Alege firma.');
-  const {over_limit,groups}=await candidates(env,u,h,client,today);
+  const {over_limit,groups}=await financeReviewCandidates(env,u,h,client,today);
   const documents=await h.all(env,"SELECT id,name FROM documents WHERE workspace_id=? AND client_id=? AND status<>'rejected' ORDER BY created_at DESC,id LIMIT 101",u.workspace_id,client);
   return h.json({today,over_limit,groups,documents:documents.slice(0,100),documents_truncated:documents.length>100});
  }
@@ -107,7 +107,7 @@ export async function handleFinanceReview(req,env,u,h){
    currency=b.currency;snapshot={foreign_minor:foreign,carrying_ron_minor:carrying,rate_scaled:rate,rate_date:b.rate_date,source:b.source,converted_ron_minor:converted,difference_ron_minor:converted-carrying,foreign_text:b.foreign_amount,carrying_text:b.carrying_ron,rate_text:b.rate};
   }else{
    h.ok(fields(b,['client','reference','document_ids','confirmed_amount','confirmed_on','document_id','confirm'])&&Array.isArray(b.document_ids)&&b.document_ids.length>=1&&b.document_ids.length<=limits.documents&&b.document_ids.every(uuid)&&new Set(b.document_ids).size===b.document_ids.length&&validDueDate(b.confirmed_on)&&b.confirmed_on<=today&&(b.document_id===undefined||b.document_id===null||uuid(b.document_id)),'Confirmă facturile selectate, suma și data declarată extern.');
-   const source=await candidates(env,u,h,b.client,today),selected=b.document_ids.map(id=>source.byId.get(id)),first=selected[0];
+   const source=await financeReviewCandidates(env,u,h,b.client,today),selected=b.document_ids.map(id=>source.byId.get(id)),first=selected[0];
    if(source.over_limit||!first||selected.some(x=>!x||x.key!==first.key||x.direction!==first.direction||x.currency!==first.currency))throw h.err(409,'Selectează facturi eligibile deschise ale aceluiași partener, sens și monedă.');
    const sum=selected.reduce((n,d)=>n+d.remaining_minor,0);h.ok(Number.isSafeInteger(sum)&&sum<=25*MAX,'Suma selectată depășește limita.');
    const confirmed=decimal(financeMinor,b.confirmed_amount,h),documentId=b.document_id??null;
@@ -126,7 +126,7 @@ export async function handleFinanceReview(req,env,u,h){
   const old=await loadRow(env,u,h,id);if(old.revision!==b.revision||old.state===b.state||old.state==='cancelled')throw h.err(409,'Revizie depășită sau stare indisponibilă.');
   let liveGuard='',liveArgs=[];
   if(b.state==='reviewed'&&old.kind==='balance'){
-   const live=await candidates(env,u,h,old.client_id,today);
+   const live=await financeReviewCandidates(env,u,h,old.client_id,today);
    if(isStale(old,live))throw h.err(409,'Sursele selectate s-au modificat; creează o fișă nouă.');
    const evidence=JSON.stringify(old.snapshot.documents.map(d=>({...d,data:live.byId.get(d.id).raw_data})));
    if(new TextEncoder().encode(evidence).length>90000)throw h.err(409,'Selecția sursă este prea mare.');
