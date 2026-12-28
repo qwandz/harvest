@@ -61,6 +61,10 @@ test('native D1 private procurement evidence, scoped receipt and invoice line CA
  await call(path+'/matches','POST',{...bill,source_hash:'0'.repeat(64)},409);
  const matched=await call(path+'/matches','POST',bill,201);let detail=await call(path);assert.equal(detail.commitment.billed_milli,2000);assert.equal(detail.matches[0].net_minor,403);assert.equal(detail.matches[0].expected_net_minor,402);assert.equal(detail.matches[0].source_changed,false);
  await call(path+'/matches','POST',{...bill,revision:matched.revision},409);
+ await db.prepare('UPDATE documents SET data=? WHERE id=?').bind(JSON.stringify({...invoice,lines:[{...invoice.lines[0],description:'Changed source'}]}),doc).run();
+ assert.equal((await call(path)).matches[0].source_changed,true);
+ await db.prepare('UPDATE documents SET data=? WHERE id=?').bind(JSON.stringify(invoice),doc).run();
+ assert.equal((await call(path)).matches[0].source_changed,false);
  const reverseReceipt={revision:matched.revision,entry_kind:'receipt',entry_id:received.id,reason:'Private correction',confirm:true};
  await call(path+'/reverse','POST',reverseReceipt,409);await call(path+'/cancel','POST',{revision:matched.revision,reason:'Private cancel',confirm:true},409);
  const reversedBill=await call(path+'/reverse','POST',{revision:matched.revision,entry_kind:'match',entry_id:matched.id,reason:'Private correction',confirm:true},201);
