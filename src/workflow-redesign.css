@@ -17,3 +17,14 @@
 @media(max-width:767px){.workflow-home-grid,.workflow-stage-grid,.workflow-portal-jumps{grid-template-columns:1fr;gap:10px}.workflow-home-card{min-height:88px;padding:14px}.workflow-stage-card,.workflow-portal-card{min-height:80px;padding:15px}.workflow-stage{margin:14px 0;padding:14px}.workflow-stage-head{gap:9px}.workflow-stage-head h2{font-size:1.1rem}.workflow-related-card{width:100%}}
 @media(prefers-reduced-motion:reduce){.workflow-home-card,.workflow-stage-card,.workflow-portal-card{transition:none}}
 
+/* Preserve visible first-stage actions on smaller screens and contrast in the dark sidebar. */
+.workspace-hub{gap:14px}
+.workspace-hub .workflow-stage{margin:0}
+.workspace-hub .workspace-hub-hero{padding:20px clamp(16px,2.4vw,26px)}
+.workspace-hub .workspace-hub-hero .dash-back{margin-bottom:7px}
+.workflow-stage-intro{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 16px;align-items:center;margin:0;padding:12px 16px}
+.workflow-stage-intro h2{font-size:1.05rem;margin:0}
+.workflow-stage-intro p{grid-column:1;margin:0;font-size:.86rem;line-height:1.45}
+.workflow-stage-intro button{grid-column:2;grid-row:1 / span 2;min-height:44px}
+.workspace-sidebar-nav .workflow-nav-stage>span{color:#c4d8b9}
+@media(max-width:767px){.workflow-stage-intro{grid-template-columns:1fr;gap:5px;padding:10px 12px}.workflow-stage-intro button{grid-column:1;grid-row:auto;justify-self:start}.workspace-hub .workspace-hub-hero{padding:16px}.workspace-hub{gap:12px}}
