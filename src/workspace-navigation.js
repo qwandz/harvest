@@ -17,6 +17,7 @@ export const WORKSPACE_SECTIONS=[
  ['fiscal-artifact-package','doc','Pachet dovezi lunare','Selectează artefactele existente și pregătește o fotografie privată cu proveniență și revizuire, fără publicare.'],
  ['saft-source','doc','SAF-T · sursă și dovezi','Inspectează structural XML-ul D406 legat de fișa existentă și consemnează observații manuale ale validatorului extern, fără validare oficială.'],
  ['declaration-work','calendar','Declarații și recipise','Planificare pe firmă și perioadă, evidență de depunere și recipisă.'],
+ ['document-security-review','shield','Revizuire securitate documente · observații','Consemnează rezultate externe declarate și dispoziții private; nu scanează, nu garantează siguranța și nu blochează accesul.'],
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
  ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']
  ]},
@@ -63,6 +64,7 @@ export const WORKSPACE_SECTIONS=[
  ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
  ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],
  ['advance-settlement','receipt','Avansuri și justificări interne','Sume declarate, dovezi și restituiri declarative, corecții imuabile, fără transferuri.'],
+ ['payment-instrument-evidence','receipt','Cecuri și bilete la ordin · evidență','Referințe, sume, date și rezultate declarate; fără emitere, plată, stingere sau validitate juridică.'],
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
  ['receivable-followup-cases','clock','Cazuri de urmărire creanțe','Păstrează promisiuni, dispute și acțiuni declarate pe facturi eligibile; fără plăți sau mesaje.'],
