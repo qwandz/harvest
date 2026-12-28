@@ -13,6 +13,12 @@ test('local comparison distinguishes unavailable and real differences, no accoun
  const r=compareInvoiceEvidence(source,reviewed);
  assert.equal(r.official_validation,'not_run');assert.equal(r.fields.find(x=>x.field==='total').state,'different');assert.equal(r.fields.find(x=>x.field==='seller.cui').state,'match');assert.equal(r.fields.find(x=>x.field==='payable').state,'not_comparable');assert.ok(!r.fields.some(x=>x.field.includes('account')));
 });
+test('missing unitCode fallback never masquerades as a source match',()=>{
+ const unitless=xml.replace(/\sunitCode="[^"]*"/g,'').replace(/\sunitCode='[^']*'/g,''),source=parseUBL(unitless),reviewed=structuredClone(source);
+ assert.equal(source.lines[0].unit,'BUC');
+ assert.ok(compareInvoiceEvidence(source,reviewed).excluded_fields.includes('unit'));
+ assert.ok(!compareInvoiceEvidence(source,reviewed).fields.some(x=>x.field.endsWith('.unit')));
+});
 test('scoped original hash inspection, explicit private snapshot, immutable review and stale sources',async()=>{
  const db=new DatabaseSync(':memory:');db.exec(`
  CREATE TABLE users(id TEXT,workspace_id TEXT,role TEXT);
@@ -34,8 +40,12 @@ test('scoped original hash inspection, explicit private snapshot, immutable revi
  const reviewed=parseUBL(xml);reviewed.total=122;
  for(const [d,k,bytes,mime] of [[doc,key,xmlBytes,'application/xml'],[zip,zipKey,zipBytes,'application/zip']])run('INSERT INTO documents VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',d,ws,client,'Synthetic invoice','invoice','approved',mime,k,await sha(bytes),'anaf',period,JSON.stringify(reviewed));
  run('INSERT INTO hub_reports VALUES(?,?,?,?,?,?,?,?,?,?)',report,ws,client,'Synthetic report','situatie','published',reportKey,await sha(pdf),pdf.length,period);
- const accesses=[];
- const h={err,ok:(x,m)=>{if(!x)throw err(400,m)},accountant:u=>{if(u.role!=='accountant')throw err(403,'owner')},tokenFrom:()=>session,sha,now:()=>1,uuid:()=>crypto.randomUUID(),limit:async()=>{},checkClient:async(e,u,c)=>{if(!first('SELECT id FROM clients WHERE id=? AND workspace_id=?',c,u.workspace_id))throw err(404,'missing')},first:async(e,q,...a)=>first(q,...a)??null,all:async(e,q,...a)=>all(q,...a),sql:(e,q,...a)=>({q,a}),json:(o,status=200)=>Response.json(o,{status})};
+ const accesses=[];let revokeWhen=null,revokeOnSelection=false;
+ const restore=async()=>run('INSERT INTO sessions VALUES(?,?,100)',await sha(session),owner);
+ const revoke=()=>run('DELETE FROM sessions WHERE user_id=?',owner);
+ const guardedSha=async x=>{const result=await sha(x);if(revokeWhen&&typeof x==='string'&&x.startsWith(revokeWhen)){revokeWhen=null;revoke()}return result};
+ const guardedFirst=async(e,q,...a)=>{const result=first(q,...a)??null;if(revokeOnSelection&&q.includes('AS rows_json')){revokeOnSelection=false;revoke()}return result};
+ const h={err,ok:(x,m)=>{if(!x)throw err(400,m)},accountant:u=>{if(u.role!=='accountant')throw err(403,'owner')},tokenFrom:()=>session,sha:guardedSha,now:()=>1,uuid:()=>crypto.randomUUID(),limit:async()=>{},checkClient:async(e,u,c)=>{if(!first('SELECT id FROM clients WHERE id=? AND workspace_id=?',c,u.workspace_id))throw err(404,'missing')},first:guardedFirst,all:async(e,q,...a)=>all(q,...a),sql:(e,q,...a)=>({q,a}),json:(o,status=200)=>Response.json(o,{status})};
  const env={DB:{async batch(ss){db.exec('BEGIN');try{for(const s of ss)run(s.q,...s.a);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}},FILES:{async head(k){accesses.push(k);return files.get(k)?.meta??null},async get(k){accesses.push(k);const o=files.get(k);return o?{...o.meta,body:new Response(o.bytes).body}:null}}};
  const u={role:'accountant',workspace_id:ws,id:owner};
  async function call(path,body,status=200,user=u){try{const r=await handleFiscalEvidenceWork(new Request('https://example.invalid/api/fiscal-evidence-work'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env,user,h);assert.equal(r.status,status);return await r.json()}catch(e){if(!e.status)throw e;assert.equal(e.status,status,e.message)}}
@@ -44,14 +54,20 @@ test('scoped original hash inspection, explicit private snapshot, immutable revi
  await call('/inspect',{...b,document:doc},403,{...u,role:'collaborator'});
  await call('/inspect',{...b,document:other},404);
  const result=await call('/inspect',{...b,document:doc});assert.equal(result.fields.find(x=>x.field==='total').state,'different');
+ revokeWhen='{\"number\"';await call('/inspect',{...b,document:doc},409);await restore();
  assert.equal((await call('/inspect',{...b,document:zip})).original_mime,'application/zip');
  object(key,strToU8('corrupt'),'application/xml','v2');await call('/inspect',{...b,document:doc},409);
  object(key,xmlBytes,'application/xml','v3');
  const selection=['document:'+doc,'report:'+report],preview=await call('/preview',{...b,selection});
+ revokeWhen='{\"model\"';await call('/preview',{...b,selection},409);await restore();
  assert.equal(preview.snapshot.ready,true);assert.equal(preview.snapshot.items.length,2);assert.equal(preview.snapshot.published,false);
  await call('/review',{...b,selection,note:'Synthetic',fingerprint:'b'.repeat(64)},409);
  const reviewedPackage=await call('/review',{...b,selection,note:'Synthetic',fingerprint:preview.fingerprint},201);
  assert.equal((await call('/review/'+reviewedPackage.id+'/check',b)).stale,false);
+ revokeWhen='{\"model\"';await call('/review/'+reviewedPackage.id+'/check',b,409);await restore();
+ run('UPDATE hub_reports SET period=? WHERE id=?','2025-01',report);revokeOnSelection=true;
+ await call('/review/'+reviewedPackage.id+'/check',b,403);await restore();
+ run('UPDATE hub_reports SET period=? WHERE id=?',period,report);
  assert.equal((await call('/reviews'+q)).rows.length,1);
  assert.throws(()=>run('UPDATE fiscal_package_reviews SET note=? WHERE id=?','tamper',reviewedPackage.id),/immutable/);
  run("UPDATE hub_reports SET state='revoked' WHERE id=?",report);
