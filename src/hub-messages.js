@@ -1,7 +1,7 @@
 // Client/accountant conversation routes. The worker authenticates the caller,
 // checks request origin and reserves pilot write quotas before dispatch.
 const PAGE=50;
-const routes=new Set(['/api/hub/messages','/api/hub/messages/read','/api/hub/unread']);
+const routes=new Set(['/api/hub/messages','/api/hub/messages/read','/api/hub/unread','/api/hub/conversations']);
 const conversationId=(value,h)=>{h.ok(typeof value==='string'&&value.length>0&&value.length<=128,'Alegeți un client.');return value;};
 const messageId=(value,h)=>{h.ok(typeof value==='string'&&/^[a-f0-9-]{36}$/i.test(value),'Identificator mesaj invalid.');return value;};
 const bodyJSON=async(req,h)=>{
@@ -24,6 +24,43 @@ export async function handleHubMessages(req,env,u,h){
  if(!u)throw h.err(401,'Autentificare necesară.');
  if(!['accountant','client'].includes(u.role))throw h.err(403,'Acces nepermis.');
  const opposite=u.role==='accountant'?'client':'accountant';
+ if(p==='/api/hub/conversations'&&m==='GET'){
+  // The cabinet inbox is never exposed to portal or consultation-only staff.
+  h.accountant(u);
+  const allowed=new Set(['q','filter','sort','after']);
+  for(const key of url.searchParams.keys())h.ok(allowed.has(key)&&url.searchParams.getAll(key).length===1,'Filtre de conversații invalide.');
+  const q=(url.searchParams.get('q')??'').trim(),filter=url.searchParams.get('filter')??'all',sort=url.searchParams.get('sort')??'recent',after=url.searchParams.get('after');
+  h.ok(q.length<=100&&['all','unread'].includes(filter)&&['recent','name'].includes(sort),'Filtre de conversații invalide.');
+  if(after!==null)await h.checkClient(env,u,conversationId(after,h));
+  // Normalize Romanian diacritics for SQLite's ASCII-only lower(), and treat
+  // search as a literal substring rather than interpolation or LIKE wildcard.
+  const fold=x=>x.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  const normalized=fold(q);
+  const foldSql=x=>`lower(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(${x},'Ă','a'),'ă','a'),'Â','a'),'â','a'),'Î','i'),'î','i'),'Ș','s'),'ș','s'),'Ş','s'),'ş','s'),'Ț','t'),'ț','t'),'Ţ','t'),'ţ','t'))`;
+  if(after!==null){
+   const anchor=await h.first(env,`SELECT c.id FROM clients c WHERE c.workspace_id=? AND c.id=?
+    AND (?='' OR instr(${foldSql('c.name')},?)>0 OR instr(c.cui,?)>0)
+    ${filter==='unread'?`AND EXISTS(SELECT 1 FROM client_messages m WHERE m.workspace_id=c.workspace_id AND m.client_id=c.id AND m.author_role='client'
+      AND m.seq>COALESCE((SELECT r.last_seen_seq FROM client_message_reads r WHERE r.workspace_id=c.workspace_id AND r.client_id=c.id AND r.user_id=?),0))`:''}`,
+    u.workspace_id,after,normalized,normalized,normalized,...(filter==='unread'?[u.id]:[]));
+   if(!anchor)throw h.err(409,'Lista conversațiilor s-a schimbat. Actualizează și reia căutarea.');
+  }
+  const rows=await h.all(env,`WITH scoped AS (
+   SELECT c.id AS client_id,c.name,c.cui,COALESCE(m.seq,0) AS activity_seq,m.id AS last_id,m.author_role AS last_author_role,
+    substr(m.body,1,120) AS preview,m.created_at AS last_at,
+    (SELECT COUNT(*) FROM client_messages x WHERE x.workspace_id=c.workspace_id AND x.client_id=c.id AND x.author_role='client'
+     AND x.seq>COALESCE((SELECT r.last_seen_seq FROM client_message_reads r WHERE r.workspace_id=c.workspace_id AND r.client_id=c.id AND r.user_id=?),0)) AS unread
+   FROM clients c LEFT JOIN client_messages m ON m.seq=(SELECT MAX(y.seq) FROM client_messages y WHERE y.workspace_id=c.workspace_id AND y.client_id=c.id)
+    AND m.workspace_id=c.workspace_id AND m.client_id=c.id
+   WHERE c.workspace_id=? AND (?='' OR instr(${foldSql('c.name')},?)>0 OR instr(c.cui,?)>0)
+  ) SELECT client_id,name,cui,last_id,last_author_role,preview,last_at,unread FROM scoped s
+   WHERE (${filter==='all'?'1':'s.unread>0'})${after===null?'':sort==='recent'?' AND (s.activity_seq<(SELECT activity_seq FROM scoped WHERE client_id=?) OR (s.activity_seq=(SELECT activity_seq FROM scoped WHERE client_id=?) AND s.client_id>?))':' AND (s.name COLLATE NOCASE>(SELECT name FROM scoped WHERE client_id=?) COLLATE NOCASE OR (s.name COLLATE NOCASE=(SELECT name FROM scoped WHERE client_id=?) COLLATE NOCASE AND s.client_id>?))'}
+   ORDER BY ${sort==='recent'?'activity_seq DESC,client_id':'name COLLATE NOCASE,client_id'} LIMIT 31`,u.id,u.workspace_id,normalized,normalized,normalized,...(after===null?[]:[after,after,after]));
+  const summary=await h.first(env,`SELECT COUNT(*) AS unread_firms FROM clients c WHERE c.workspace_id=? AND EXISTS (
+   SELECT 1 FROM client_messages m WHERE m.workspace_id=c.workspace_id AND m.client_id=c.id AND m.author_role='client'
+   AND m.seq>COALESCE((SELECT r.last_seen_seq FROM client_message_reads r WHERE r.workspace_id=c.workspace_id AND r.client_id=c.id AND r.user_id=?),0))`,u.workspace_id,u.id);
+  const conversations=rows.slice(0,30);return h.json({conversations,next:rows.length>30?conversations.at(-1).client_id:null,unread_firms:summary?.unread_firms??0});
+ }
  if(p==='/api/hub/unread'&&m==='GET'){
   // Exact workspace and client scoping before counting. A client sees only
   // their firm's conversation, and counts contain no other-client metadata.
@@ -44,12 +81,17 @@ export async function handleHubMessages(req,env,u,h){
    if(!row)throw h.err(404,'Mesaj inexistent.');
    cursor=row.seq;
   }
-  const rows=await h.all(env,`SELECT cm.id,cm.author_role,COALESCE(a.name,'Utilizator') AS author_name,cm.body,d.id AS document_id,d.name AS document_name,cm.created_at
+  const rows=await h.all(env,`SELECT cm.id,cm.author_role,COALESCE(a.name,'Utilizator') AS author_name,cm.body,d.id AS document_id,d.name AS document_name,cm.created_at,
+   CASE WHEN cm.author_role=? THEN EXISTS(SELECT 1 FROM client_message_reads reads
+    JOIN users recipient ON recipient.id=reads.user_id AND recipient.workspace_id=reads.workspace_id AND recipient.role=?
+    WHERE reads.workspace_id=cm.workspace_id AND reads.client_id=cm.client_id AND reads.last_seen_seq>=cm.seq
+    AND (recipient.role='accountant' OR recipient.client_id=cm.client_id)
+    AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=recipient.id AND tm.workspace_id=recipient.workspace_id)) ELSE NULL END AS recipient_confirmed
    FROM client_messages cm
    LEFT JOIN users a ON a.id=cm.author_id AND a.workspace_id=cm.workspace_id AND a.role=cm.author_role AND (cm.author_role='accountant' OR a.client_id=cm.client_id)
    LEFT JOIN documents d ON d.id=cm.document_id AND d.workspace_id=cm.workspace_id AND d.client_id=cm.client_id
    WHERE cm.workspace_id=? AND cm.client_id=?${cursor===null?'':' AND cm.seq<?'}
-   ORDER BY cm.seq DESC LIMIT ${PAGE+1}`,u.workspace_id,client.id,...(cursor===null?[]:[cursor]));
+   ORDER BY cm.seq DESC LIMIT ${PAGE+1}`,u.role,opposite,u.workspace_id,client.id,...(cursor===null?[]:[cursor]));
   const more=rows.length>PAGE,messages=rows.slice(0,PAGE).reverse();
   const count=await h.first(env,`SELECT COUNT(*) AS unread FROM client_messages cm
    WHERE cm.workspace_id=? AND cm.client_id=? AND cm.author_role=?

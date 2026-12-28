@@ -8,7 +8,7 @@ function fixture(){
  const db=new DatabaseSync(':memory:');
  // Apply the real application schema plus messaging migration, not any
  // unrelated migrations that may be under development in parallel.
- for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>/^00(?:0[1-9]|1[0-3])_.*\.sql$/.test(n)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
+ for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>/^00(?:0[1-9]|1[0-3]|18)_.*\.sql$/.test(n)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
  const env={DB:{prepare(s){return {bind(...args){return {
   first:async()=>db.prepare(s).get(...args)??null,
   all:async()=>({results:db.prepare(s).all(...args)}),
@@ -52,7 +52,7 @@ test('private messaging and linked document scoping: tenant, client, author, no 
   assert.equal(msgs.unread,1);
   assert.deepEqual(msgs.messages.map(m=>m.id),[a.id,b.id]);
   assert.equal(msgs.last,b.id);assert.equal(msgs.older,null);
-  assert.deepEqual(Object.keys(msgs.messages[0]).sort(),['id','author_role','author_name','body','document_id','document_name','created_at'].sort());
+  assert.deepEqual(Object.keys(msgs.messages[0]).sort(),['id','author_role','author_name','body','document_id','document_name','created_at','recipient_confirmed'].sort());
   assert.equal(msgs.messages[0].author_role,'accountant');
   assert.equal(msgs.messages[0].author_name,'Test Contabil');
   assert.equal(msgs.messages[0].document_name,'d1.pdf');
@@ -117,4 +117,49 @@ test('handler only dispatches known routes and requires authorized users',async(
   await call('a','/messages','GET',undefined,400);
   await call('a','/messages','DELETE',undefined,405);
  }finally{db.close();}
+});
+
+test('cabinet inbox only: private scoped previews, firm search, unread filter and explicit receipts',async()=>{
+ const {db,call}=fixture();try{
+  db.prepare("UPDATE clients SET name='Țesături Ștefan' WHERE id='c1'").run();
+  const a=await call('a','/messages','POST',{client_id:'c1',text:'O întrebare.'},201);
+  const b=await call('b','/messages','POST',{client_id:'c1',text:'Răspuns '+('x'.repeat(300))},201);
+  await call('e','/messages','POST',{client_id:'c3',text:'Nu se poate vedea.'},201);
+  const inbox=await call('a','/conversations');
+  assert.deepEqual(inbox.conversations.map(x=>[x.client_id,x.unread]),[['c1',1],['c2',0]]);
+  assert.equal(inbox.conversations[0].last_id,b.id);assert.equal(inbox.conversations[0].preview.length,120);
+  assert.equal(inbox.conversations[1].preview,null);assert.equal(inbox.next,null);assert.equal(inbox.unread_firms,1);
+  assert.equal((await call('a','/conversations?q=tesaturi%20stefan')).conversations.length,1);
+  assert.equal((await call('a','/conversations?q=1111')).conversations.length,1);
+  assert.equal((await call('a','/conversations?q=%25')).conversations.length,0);
+  assert.equal((await call('a','/conversations?filter=unread')).conversations.length,1);
+  await call('b','/conversations','GET',undefined,403);await call('a','/conversations?after=c3','GET',undefined,404);
+  await call('d','/conversations?after=c1','GET',undefined,404);
+  assert.equal((await call('d','/conversations')).conversations[0].client_id,'c3');
+  await call('a','/conversations?sort=bad','GET',undefined,400);await call('a','/conversations?sort=','GET',undefined,400);
+  await call('a','/conversations?sort=name&sort=recent','GET',undefined,400);await call('a','/conversations?unknown=1','GET',undefined,400);
+  await call('a','/conversations?q=tesaturi&after=c2','GET',undefined,409);
+  const before=await call('a','/messages?client=c1');
+  assert.equal(before.messages[0].recipient_confirmed,0);assert.equal(before.messages[1].recipient_confirmed,null);
+  await call('b','/messages/read','POST',{client_id:'c1',message_id:a.id});
+  const ack=await call('a','/messages?client=c1');assert.equal(ack.messages[0].recipient_confirmed,1);
+  await call('a2','/messages/read','POST',{client_id:'c1',message_id:b.id});
+  assert.equal((await call('b','/messages?client=c1')).messages[1].recipient_confirmed,1);
+  // Colleague's receipt does not alter the present accountant's unread count.
+  assert.equal((await call('a','/conversations?filter=unread')).conversations.length,1);
+  await call('a','/messages/read','POST',{client_id:'c1',message_id:b.id});
+  assert.equal((await call('a','/conversations?filter=unread')).conversations.length,0);
+  await call('a','/conversations?filter=unread&after=c1','GET',undefined,409);
+ }finally{db.close()}
+});
+test('bounded cabinet inbox keyset pagination with identical names and no activity, both sorts',async()=>{
+ const {db,call}=fixture();try{
+  const add=db.prepare("INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,'w','Firmă test',?)");
+  for(let i=0;i<63;i++)add.run('f'+String(i).padStart(3,'0'),String(4000+i));
+  for(const sort of ['recent','name']){
+   const ids=[];let next=null,n=0;
+   do{const r=await call('a','/conversations?sort='+sort+(next?'&after='+next:''));assert(r.conversations.length<=30);ids.push(...r.conversations.map(x=>x.client_id));next=r.next;assert(++n<=3)}while(next);
+   assert.equal(ids.length,65);assert.equal(new Set(ids).size,65);assert(!ids.includes('c3'));
+  }
+ }finally{db.close()}
 });
