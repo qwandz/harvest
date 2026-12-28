@@ -1,0 +1,145 @@
+// Private owner-only grant preparation. No external fetch, file reads, submission or funding decision.
+import {assessGrantMatch} from './grant-match-evidence.js';
+import {readBoundedJSON} from './request-limits.js';
+import {validateGrantStudio,calculateGrantStudio,grantStudioEvidenceIds} from './grant-studio-model.js';
+const BASE='/api/grant-studio';
+const ownerGuard="EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND u.workspace_id=? AND u.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=u.id))";
+const activeReview="EXISTS(SELECT 1 FROM grant_reviews r JOIN clients c ON c.id=r.client_id AND c.workspace_id=r.workspace_id WHERE r.id=? AND r.workspace_id=? AND r.client_id=? AND r.revision=? AND r.archived_at IS NULL)";
+const eligibleDoc="d.status IN ('review','approved','exported','rejected') AND d.kind IN ('invoice','receipt','z','bank','other') AND d.object_key=d.workspace_id||'/'||d.client_id||'/'||d.id AND length(d.sha256)=64 AND d.sha256 NOT GLOB '*[^a-f0-9]*'";
+// Actual stored original metadata drives freshness, including bank_revision for same-second edits.
+// Owner-only file index shows the original filename; stamps, object keys, raw data and contents never leave this API. Frozen export omits filenames.
+const stamp="json_array(d.id,d.workspace_id,d.client_id,d.uploader,d.source,d.kind,d.name,d.mime,d.object_key,d.sha256,d.status,d.note,d.duplicate_key,d.anaf_id,d.created_at,d.updated_at,d.bank_revision,d.intake_period,d.client_correction)";
+const sourceCols="d.id AS document_id,d.name,d.object_key,d.kind,d.status,d.sha256 AS source_hash,"+stamp+" AS source_stamp";
+const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
+const segment=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
+const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
+const exact=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k));
+const scopeCols='review_id,workspace_id,client_id,review_revision,revision,data,evidence,frozen,created_at,updated_at';
+const publicSource=async(h,d)=>({document_id:d.document_id,name:String(d.name||'Document '+d.document_id.slice(0,8)).slice(0,240),kind:d.kind,status:d.status,source_hash:d.source_hash,source_version:await h.sha(d.source_stamp)});
+const toRecord=r=>r?{review_revision:r.review_revision,revision:r.revision,data:JSON.parse(r.data),evidence:JSON.parse(r.evidence),frozen:r.frozen===null?null:JSON.parse(r.frozen),created_at:r.created_at,updated_at:r.updated_at}:null;
+const label='Dosar de pregătire internă; nu este decizie de eligibilitate, cerere depusă, promisiune de finanțare sau validare oficială.';
+const evidenceShape=e=>Array.isArray(e)&&e.length<=40&&e.every(x=>exact(x,['document_id','source_hash','source_version'])&&uuid(x.document_id)&&hash(x.source_hash)&&hash(x.source_version))&&new Set(e.map(x=>x.document_id)).size===e.length;
+const refsMatch=(data,evidence)=>{const ids=grantStudioEvidenceIds(data);return ids.length===evidence.length&&ids.every(id=>evidence.some(e=>e.document_id===id));};
+// A single bound JSON value supplies the per-document stamp. This avoids D1 parameter limits,
+// and the statement checks *all* original metadata at the very instant of the CAS write.
+const documentGuard="NOT EXISTS(SELECT 1 FROM json_each(?) e WHERE NOT EXISTS(SELECT 1 FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.id=json_extract(e.value,'$.document_id') AND d.sha256=json_extract(e.value,'$.source_hash') AND "+eligibleDoc+" AND "+stamp+"=json_extract(e.value,'$.source_stamp')))";
+export async function handleGrantStudio(req,env,u,h){
+ const {pathname:p,searchParams:q}=new URL(req.url),m=req.method;
+ if(p!==BASE&&!p.startsWith(BASE+'/'))return null;
+ if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
+ const sessionHash=await h.sha(h.tokenFrom(req)),sa=()=>[sessionHash,u.id,h.now(),u.workspace_id];
+ const live=async()=>{if(!await h.first(env,'SELECT 1 AS active WHERE '+ownerGuard,...sa()))throw h.err(403,'Sesiunea proprietarului nu mai este activă.');};
+ const reply=async(value,status=200,headers={})=>{await live();return h.json(value,status,headers)};
+ const strict=keys=>h.ok([...q.keys()].every(k=>keys.includes(k)&&q.getAll(k).length===1),'Parametri nevalizi.');
+ async function scoped(client,review){
+  h.ok(segment(client)&&uuid(review),'Alege firma și fișa existentă.');
+  await h.checkClient(env,u,client);
+  const scope=[review,u.workspace_id,client];
+  const row=await h.first(env,'SELECT id,revision,title,source_url,deadline,archived_at,checklist FROM grant_reviews WHERE id=? AND workspace_id=? AND client_id=?',...scope);
+  if(!row)throw h.err(404,'Fișă inexistentă.');
+  const stored=await h.first(env,'SELECT '+scopeCols+' FROM grant_studio WHERE review_id=? AND workspace_id=? AND client_id=?',...scope);
+  const match=await h.first(env,'SELECT revision,review_revision,data FROM grant_match_evidence WHERE review_id=? AND workspace_id=? AND client_id=?',...scope);
+  return {scope,review:row,match,stored,record:toRecord(stored)};
+ }
+ async function evidenceRows(client,evidence){
+  if(!evidence.length)return [];
+  const ids=JSON.stringify(evidence.map(e=>e.document_id));
+  return h.all(env,'SELECT '+sourceCols+" FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND "+eligibleDoc+" AND d.id IN (SELECT value FROM json_each(?))",u.workspace_id,client,ids);
+ }
+ async function evidenceCheck(client,evidence){
+  const rows=await evidenceRows(client,evidence),stamps=[],sources=[],stale=[];
+  for(const item of evidence){
+   const row=rows.find(r=>r.document_id===item.document_id);
+   if(!row||row.source_hash!==item.source_hash||await h.sha(row.source_stamp)!==item.source_version){stale.push(item.document_id);continue;}
+   stamps.push({document_id:row.document_id,source_hash:row.source_hash,source_stamp:row.source_stamp,object_key:row.object_key});
+   sources.push(await publicSource(h,row));
+  }
+  return {stamps,sources,stale};
+ }
+ function matchGate(data,review,match){
+  const assessment=assessGrantMatch(review,match);
+  if(assessment.status!=='recommend_prepare')return false;
+  try{const d=JSON.parse(match.data),g=data.budget.guide;return d.guide_url===g.url&&d.guide_version===g.version&&d.source_checked_on===g.reviewedDate;}catch{return false}
+ }
+ function assessed(record,review,match,stale){
+  if(!record)return null;
+  if(record.frozen)return record.frozen.readiness;
+  const readiness=calculateGrantStudio(record.data);
+  const readinessIssues=[...readiness.readinessIssues];
+  if(review.archived_at||review.revision!==record.review_revision)readinessIssues.push('Fișa de analiză a fost modificată sau arhivată.');
+  if(!matchGate(record.data,review,match))readinessIssues.push('Potrivirea documentată trebuie să fie actuală și să aibă același ghid, versiune și dată.');
+  if(stale.length)readinessIssues.push('Metadatele dovezilor s-au modificat; selectează din nou.');
+  return {...readiness,readyToFreeze:readiness.readyToFreeze&&!review.archived_at&&review.revision===record.review_revision&&!stale.length&&matchGate(record.data,review,match),readinessIssues};
+ }
+ async function view(s){
+  const evidence_stale=s.record?(await evidenceCheck(s.scope[2],s.record.evidence)).stale:[];
+  const {checklist,...publicReview}=s.review;
+  return {review:publicReview,record:s.record,readiness:assessed(s.record,s.review,s.match,evidence_stale),evidence_stale,review_stale:!!s.record&&(s.review.revision!==s.record.review_revision||!!s.review.archived_at||!!s.record.frozen&&(s.record.frozen.match_revision!==s.match?.revision||!matchGate(s.record.data,s.review,s.match))),notice:label};
+ }
+ await live();
+ if(m==='GET'){
+  strict(p===BASE+'/documents'?['client','review','offset']:['client','review']);
+  if(![BASE,BASE+'/documents',BASE+'/export'].includes(p))throw h.err(404,'Acțiune inexistentă.');
+  const s=await scoped(q.get('client'),q.get('review'));
+  if(p===BASE)return reply(await view(s));
+  if(p===BASE+'/documents'){
+   const offset=q.get('offset')??'0';h.ok(/^\d{1,6}$/.test(offset)&&Number(offset)<=100000,'Pagină nevalidă.');
+   const rows=await h.all(env,'SELECT '+sourceCols+' FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND '+eligibleDoc+' ORDER BY d.id LIMIT 26 OFFSET ?',u.workspace_id,s.scope[2],Number(offset));
+   return reply({documents:await Promise.all(rows.slice(0,25).map(r=>publicSource(h,r))),next:rows.length>25?Number(offset)+25:null});
+  }
+  if(!s.record?.frozen)throw h.err(409,'Finalizează și fixează mai întâi instantaneul intern.');
+  // Export only the frozen private JSON, without original contents, names or paths;
+  // no unsafe spreadsheet formulas, HTML, executable content, or submission functionality.
+  return reply(s.record.frozen,200,{'Content-Disposition':'attachment; filename="harvest-grant-studio.json"','X-Content-Type-Options':'nosniff'});
+ }
+ if(m!=='POST'||![BASE+'/save',BASE+'/freeze'].includes(p))throw h.err(405,'Metodă nepermisă.');
+ strict([]);await h.limit(req,env,'grant-studio-'+u.workspace_id);
+ const b=await readBoundedJSON(req,h.err,160000),saving=p===BASE+'/save';
+ h.ok(exact(b,saving?['client','review','review_revision','revision','data','evidence','confirm']:['client','review','review_revision','revision','confirm'])&&b.confirm===true&&uuid(b.review_revision)&&(uuid(b.revision)||(saving&&b.revision===null)),'Confirmă operațiunea și reviziile.');
+ const s=await scoped(b.client,b.review);
+ if(s.review.archived_at||s.review.revision!==b.review_revision||s.record?.frozen||(s.record?.revision??null)!==b.revision)throw h.err(409,'Revizia fișei ori studioului s-a modificat sau instantaneul este fixat.');
+ if(!saving&&!s.record)throw h.err(409,'Salvează mai întâi studioul.');
+ let data,evidence;
+ if(saving){
+  try{data=validateGrantStudio(b.data)}catch(e){throw h.err(400,e.message)}
+  h.ok(evidenceShape(b.evidence)&&refsMatch(data,b.evidence),'Alege exact documentele referite, cu metadatele originale curente.');
+  evidence=b.evidence.slice().sort((a,b)=>a.document_id.localeCompare(b.document_id));
+ }else{
+  if(s.record.review_revision!==b.review_revision)throw h.err(409,'Actualizează studioul după modificarea fișei.');
+  data=s.record.data;evidence=s.record.evidence;
+  h.ok(evidenceShape(evidence)&&refsMatch(data,evidence),'Dovezi nevalide.');
+ }
+ const checked=await evidenceCheck(b.client,evidence);
+ if(checked.stale.length)throw h.err(409,'Metadatele dovezilor s-au modificat sau nu aparțin firmei.');
+ const readiness=calculateGrantStudio(data);
+ if(!saving){
+  if(!readiness.readyToFreeze||!matchGate(data,s.review,s.match))throw h.err(409,'Completează și reverifică potrivirea actuală și condițiile înainte de fixare.');
+  // Presence check only, not a rehash or certification of the original.
+  for(let i=0;i<checked.stamps.length;i+=8){
+   const heads=await Promise.all(checked.stamps.slice(i,i+8).map(x=>env.FILES.head(x.object_key)));
+   if(heads.some(x=>!x))throw h.err(409,'Cel puțin un original nu este disponibil în stocarea privată.');
+  }
+ }
+ const revision=h.uuid(),dataJSON=JSON.stringify(data),evidenceJSON=JSON.stringify(evidence);
+ h.ok(dataJSON.length<=120000&&evidenceJSON.length<=30000,'Dosarul depășește limita.');
+ const guard=ownerGuard+' AND '+activeReview+' AND '+documentGuard,guardArgs=[...sa(),...s.scope,b.review_revision,JSON.stringify(checked.stamps),u.workspace_id,b.client];
+ let stmt,event;
+ if(saving&&!s.record){
+  stmt=h.sql(env,'INSERT INTO grant_studio(review_id,workspace_id,client_id,review_revision,revision,data,evidence,created_by,changed_by) SELECT ?,?,?,?,?,?,?,?,? WHERE '+guard+' AND NOT EXISTS(SELECT 1 FROM grant_studio WHERE review_id=?)',...s.scope,b.review_revision,revision,dataJSON,evidenceJSON,u.id,u.id,...guardArgs,b.review);
+  event='grant_studio.created';
+ }else if(saving){
+  stmt=h.sql(env,'UPDATE grant_studio SET review_revision=?,revision=?,data=?,evidence=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE review_id=? AND workspace_id=? AND client_id=? AND revision=? AND frozen IS NULL AND '+guard,b.review_revision,revision,dataJSON,evidenceJSON,u.id,...s.scope,b.revision,...guardArgs);
+  event='grant_studio.revised';
+ }else{
+  const frozen=JSON.stringify({schema:1,notice:label,review:{id:s.review.id,revision:s.review.revision,title:s.review.title,source_url:s.review.source_url,deadline:s.review.deadline},studio_revision:b.revision,frozen_revision:revision,frozen_at:new Date().toISOString(),data,match_revision:s.match.revision,evidence:checked.sources.map(({name,...x})=>x),original_presence_checked:true,readiness});
+  h.ok(frozen.length<=200000,'Instantaneul depășește limita.');
+  stmt=h.sql(env,'UPDATE grant_studio SET revision=?,frozen=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE review_id=? AND workspace_id=? AND client_id=? AND revision=? AND review_revision=? AND frozen IS NULL AND '+guard+' AND EXISTS(SELECT 1 FROM grant_match_evidence m WHERE m.review_id=? AND m.workspace_id=? AND m.client_id=? AND m.revision=? AND m.review_revision=?)',revision,frozen,u.id,...s.scope,b.revision,b.review_revision,...guardArgs,...s.scope,s.match.revision,b.review_revision);
+  event='grant_studio.frozen';
+ }
+ try{
+  await env.DB.batch([stmt,h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,b.review)]);
+ }catch(e){if(/grant_studio_guard|UNIQUE constraint failed/.test(String(e.message)))throw h.err(409,'Sursa, sesiunea ori revizia s-a modificat.');throw e}
+ const result=await scoped(b.client,b.review);
+ if(result.record?.revision!==revision)throw h.err(409,'Sursa, sesiunea ori revizia s-a modificat.');
+ return reply(await view(result),201);
+}
