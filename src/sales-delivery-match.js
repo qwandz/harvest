@@ -75,7 +75,7 @@ export function salesMatchSnapshot(source,input){
   if(!shape(selected,['document_id','line_index','source_hash','product_id'])||!uuid(selected.document_id)||!Number.isSafeInteger(selected.line_index)||selected.line_index<0||selected.line_index>199||!hash(selected.source_hash)||selected.product_id!==order.product_id||seen.has(lineKey(selected)))throw Error('Confirmă explicit fiecare linie distinctă pentru articolul comenzii.');
   seen.add(lineKey(selected));
   const l=candidates.get(lineKey(selected));
-  if(!l||l.source_hash!==selected.source_hash||l.buyer_cui!==partner_cui||l.currency!==order.currency||l.unit!==normUnit(order.unit)||l.used_by_order&&l.used_by_order!==order.id)throw Error('Linie indisponibilă, deja asociată, altă monedă/unitate sau CUI neconcordant.');
+  if(!l||l.contribution_conflict||l.source_hash!==selected.source_hash||l.buyer_cui!==partner_cui||l.currency!==order.currency||l.unit!==normUnit(order.unit)||l.used_by_order&&l.used_by_order!==order.id)throw Error('Linie indisponibilă, deja asociată, altă monedă/unitate sau CUI neconcordant.');
   const {used_by_order,...line}=l;lines.push({...line,product_id:order.product_id});
  }
  const price_basis=input.price_basis,price_reference=clean(input.price_reference,180);
@@ -110,6 +110,12 @@ async function loadSource(env,h,s,orderId,period,c){
   if(claims.length>3000)throw h.err(409,'Limita referințelor deja asociate a fost depășită.');
   const byKey=new Map();for(const claim of claims){const k=lineKey(claim);if(!byKey.has(k)||claim.order_id!==orderId)byKey.set(k,claim.order_id)}
   for(const l of invoices.lines)l.used_by_order=byKey.get(lineKey(l))??null;
+  // Contribution evidence has its own immutable claims; a later delivery
+  // link may coexist only for unchanged invoice content and identical product.
+  const conflicts=await h.all(env,"SELECT DISTINCT json_extract(j.value,'$.document_id') AS document_id,json_extract(j.value,'$.line_index') AS line_index FROM json_each(?) j JOIN product_contribution_line_claims c ON c.workspace_id=? AND c.client_id=? AND (c.document_id=json_extract(j.value,'$.document_id') OR c.invoice_identity=json_extract(j.value,'$.invoice_identity')) JOIN product_contribution_reviews r ON r.id=c.record_id AND r.workspace_id=c.workspace_id AND r.client_id=c.client_id WHERE c.invoice_content_hash<>json_extract(j.value,'$.invoice_content_hash') OR (c.line_index=json_extract(j.value,'$.line_index') AND r.product_id<>?) LIMIT 1501",refs,...s,plan.order.product_id);
+  if(conflicts.length>LINE_LIMIT)throw h.err(409,'Limita referințelor de contribuție a fost depășită.');
+  const blocked=new Set(conflicts.map(lineKey));for(const l of invoices.lines)l.contribution_conflict=blocked.has(lineKey(l));
+  invoices.contribution_conflicts=blocked.size;
  }
  return {...plan,...invoices,raw:data.raw,source_hash:data.source_hash};
 }
@@ -173,6 +179,7 @@ export async function handleSalesDeliveryMatch(req,env,u,h){
   const create=b.id===undefined;h.ok(create?b.version===undefined:uuid(b.id)&&version(b.version),'Identificator sau versiune nevalidă.');
   const live=await loadSource(env,h,s,b.order_id,b.period,c);
   if(!live.source_hash||live.source_hash!==b.source_hash)throw h.err(409,'Sursa s-a modificat sau nu este eligibilă.');
+  if(Array.isArray(b.lines)&&b.lines.some(x=>x&&typeof x==='object'&&live.lines.some(l=>lineKey(l)===lineKey(x)&&l.contribution_conflict)))throw h.err(409,'Linie în conflict cu o observație de contribuție existentă (articol sau conținut factură modificat).');
   let snapshot;try{snapshot=salesMatchSnapshot(live,b)}catch(e){throw h.err(400,e.message)}
   const json=JSON.stringify(snapshot);h.ok(json.length<=40000,'Fișa depășește limita.');
   newId=create?h.uuid():b.id;
@@ -186,7 +193,7 @@ export async function handleSalesDeliveryMatch(req,env,u,h){
   expected=create?1:b.version+1;action='sales_delivery.'+(create?'created':'corrected');
  }
  const auditId=h.uuid(),audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",auditId,u.workspace_id,u.id,action,newId);
- try{await env.DB.batch([stmt,audit])}catch(e){if(/sales_delivery_claim|sales_delivery_guard|UNIQUE constraint failed: sales_delivery/.test(String(e.message)))throw h.err(409,'Linie asociată deja sau sursă schimbată.');throw e}
+ try{await env.DB.batch([stmt,audit])}catch(e){if(/sales_delivery_claim|sales_delivery_guard|sales_delivery_contribution_conflict|UNIQUE constraint failed: sales_delivery/.test(String(e.message)))throw h.err(409,'Linie asociată deja sau sursă schimbată.');throw e}
  if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND user_id=? AND action=? AND target=?',auditId,u.workspace_id,u.id,action,newId))throw h.err(409,'Sursa, sesiunea, asocierea sau versiunea s-a modificat.');
  const row=await stored(env,h,s,newId);if(!row||row.version!==expected)throw h.err(409,'Versiune depășită.');
  return reply({row:await staleRow(env,h,s,row,await h.checkClient(env,u,b.client))},expected===1?201:200);
