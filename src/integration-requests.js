@@ -1,5 +1,5 @@
 export const INTEGRATION_RECIPIENT='adrian@sorted.works';
-export const REQUEST_SOFTWARE=['SAGA Desktop','SAGA WEB','SmartBill Conta','SmartBill Facturare / Gestiune','FGO','Oblio','Facturis Online','CIEL','WinMENTOR','Nexus ERP','NextUp ERP','Alt software'];
+export const REQUEST_SOFTWARE=['SAGA Desktop','SAGA WEB','SmartBill Conta','SmartBill Facturare / Gestiune','FGO','Oblio','Facturis Online','CIEL','WinMENTOR','Nexus ERP','NextUp ERP','Keez','SeniorERP','Alt software'];
 const PURPOSES=['Import facturi și documente','Export în contabilitate','Sincronizare bancară','Rapoarte și balanțe','Alt tip de integrare'];
 export const REQUEST_PURPOSES=PURPOSES;
 export function validateRequest(input){
