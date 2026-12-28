@@ -166,6 +166,7 @@ export async function handleCurrentCloseEvidence(req,env,u,h){
   }else{
    let snapshot;try{snapshot=closeRollSnapshot(live.report,live.accounts,b)}catch(e){throw h.err(400,e.message)}
    const accountKey=key(snapshot.account),accountJson=JSON.stringify(snapshot.account),json=JSON.stringify(snapshot);
+   h.ok(json.length<=16000,'Fișa depășește limita instantaneului; nu se salvează parțial.');
    if(create)stmt=h.sql(env,'INSERT INTO current_close_rollforwards(id,workspace_id,client_id,period,account_key,account_json,source_hash,snapshot,created_by,changed_by) SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+clientGuard+' AND '+guard+' AND (SELECT count(*) FROM current_close_rollforwards WHERE workspace_id=? AND client_id=? AND period=?)<500 AND NOT EXISTS(SELECT 1 FROM current_close_rollforwards WHERE workspace_id=? AND client_id=? AND period=? AND account_key=?)',newId,...s,b.period,accountKey,accountJson,b.source_hash,json,u.id,u.id,...sa,...s,...ga,...s,b.period,...s,b.period,accountKey);
    else{
     if(old.period!==b.period||old.account_key!==accountKey)throw h.err(409,'Luna și instantaneul contului sunt stabile. Creează o fișă distinctă.');
