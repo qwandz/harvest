@@ -70,11 +70,16 @@ export async function handleOwnerTaskTimer(req,env,u,h){
   return reply({history:rows.slice(0,L.page).map(v=>({...JSON.parse(v.snapshot),task_stale:record.task_stale})),next:rows.length>L.page?off+L.page:null});
  }
  if(m!=='POST')throw h.err(405,'Metodă nepermisă.');
- strict(q,h,[]);await h.limit(req,env,'owner-task-timer-'+ws);
- const b=await readBoundedJSON(req,h.err,4096);
+ strict(q,h,[]);
  const start=p===BASE+'/start',match=p.match(/^\/api\/owner-task-timer\/([a-f0-9-]{36})\/(stop|review)$/);
  const stop=match?.[2]==='stop';
- h.ok((start||match&&uuid(match[1]))&&exact(b,start?['client','task_id','confirm']:stop?['client','revision','confirm']:['client','revision','outcome','corrected_seconds','reason','confirm'])&&b.confirm===true,'Confirmă explicit operațiunea.');
+ h.ok(start||match&&uuid(match[1]),'Operațiune nevalidă.');
+ // Closing an active interval must not be denied by a quota consumed by
+ // unrelated start/review actions. Owner/session/CAS and one active interval
+ // still bound all successful stop operations. Starts/reviews retain limits.
+ if(!stop)await h.limit(req,env,'owner-task-timer-'+ws);
+ const b=await readBoundedJSON(req,h.err,4096);
+ h.ok(exact(b,start?['client','task_id','confirm']:stop?['client','revision','confirm']:['client','revision','outcome','corrected_seconds','reason','confirm'])&&b.confirm===true,'Confirmă explicit operațiunea.');
  const scope=await scoped(b.client),id=start?h.uuid():match[1];
  let stmt,action;
  if(start){
