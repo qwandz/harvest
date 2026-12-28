@@ -127,5 +127,7 @@ export async function handlePracticeLifecycleEvidence(req,env,u,h){
    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,create?'practice_lifecycle_evidence.created':'practice_lifecycle_evidence.revised',id)]);
  }catch(e){if(/practice_lifecycle_evidence_guard|UNIQUE constraint failed/.test(String(e.message)))throw h.err(409,'Fișa, referința sau revizia s-a modificat.');throw e;}
  if(!result[0]?.results?.[0])throw h.err(409,'Referință duplicată, dovadă sau sesiune modificată ori limită atinsă.');
- return reply({record:await current(env,h,scope,id)},201);
+ const inserted=await h.first(env,'SELECT '+cols+' FROM practice_lifecycle_evidence e WHERE e.workspace_id=? AND e.client_id=? AND e.id=? AND e.revision=?',...scope,id,revision+1);
+ if(!inserted)throw h.err(409,'Revizia nu mai este disponibilă.');
+ return reply({record:publicRecord(inserted)},201);
 }
