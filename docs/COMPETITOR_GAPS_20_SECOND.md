@@ -38,3 +38,12 @@ Drepturile existente nu se extind implicit; proprietar/tenant și revizii exacte
 - Lot C: conturi bancare așteptate, control de sold aritmetic RON, continuitate intervale observate și revizuire poziții nealocate. Intervalele datei tranzacțiilor nu sunt perioada oficială a extrasului; golurile și suprapunerile sunt observații locale, nu dovezi de completitudine. Nu se modifică extrasul, asocierile/plățile ori contabilitatea. Audit fără detalii financiare, revizii și amprentă de sursă.
 
 - Lot D: control pachet export SAGA pe original local și identități salvate, rezultat extern declarat manual pe identități, comparație UBL locală cu date revizuite (fără unitatea de măsură implicită, validare fiscală sau SPV), pachet lunar fotografiat pe artefacte selectate, verificat amprenta și stare. Verificări ETag/versiune/bytes, observație de moment, nu garanție atomică între D1/R2; anteriorul export nu are hash istoric așteptat. Nicio expediere, publicare ori actualizare contabilă. Surse [Cloudflare R2](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/), [fast-xml-parser MIT](https://github.com/NaturalIntelligence/fast-xml-parser/blob/master/LICENSE) deja folosit cu gard de parsing; PHIVE conceptual, fără reguli copiate.
+
+- Lot E: revizuiri ale aparițiilor recurente proiectate din contracte deja existente, fișe de consum pe indici/rată cu referințe independente și exactitate în bani, registru privat distinct al onorariilor cabinetului și încasărilor declarate, decizii de reînnoire cu date explicite și stare neactuală la sursă modificată. Fără contract executat, factură emisă, plată, postare, semnare sau mesaj. [ERPNext GPL-3.0](https://github.com/frappe/erpnext/blob/develop/erpnext/accounts/doctype/subscription/subscription.py) conceptual; nimic copiat. Cele 20 funcții sunt implementări distincte la finalul loturilor, fără afirmație de superioritate absolută sau conformitate fiscală.
+
+## Registrul implementării
+- Lot A (1–4): [PR59](https://github.com/qwandz/harvest/pull/59), testat 282/282.
+- Lot B (5–8): [PR60](https://github.com/qwandz/harvest/pull/60), testat 286/286.
+- Lot C (9–12): [PR61](https://github.com/qwandz/harvest/pull/61), testat 290/290.
+- Lot D (13–16): [PR62](https://github.com/qwandz/harvest/pull/62), testat 299/299.
+- Lot E (17–20): revizuiri recurente, consum/tarif, onorarii și reînnoiri; verificarea exactă a livrării și publicarea sunt condiționate de CI/teste native și verificarea post-deploy.
