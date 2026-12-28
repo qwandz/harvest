@@ -89,6 +89,7 @@ export function mountHistoricalLedger(el,{api,post,clients,initialClient='',noti
    const hashes=Object.values(payload.provenance).map(x=>x.file_sha256);
    const p=projectLedgerMigration({opening:payload.opening,transactions:payload.transactions,closing:payload.closing,source:payload.owner.source_id,from:payload.from,to:payload.to,currency:payload.currency});
    if(!live()||epoch!==inputEpoch)return;
+   if(hashes.includes(payload.owner.file_sha256))throw Error('Amprenta fișierului de identificare a firmei trebuie să fie distinctă de cele trei fișiere de balanță și mișcări.');
    const sameDayNoMoves=payload.from===payload.to&&p.lines_count===0&&!p.withheld&&payload.provenance.opening.file_name!==payload.provenance.closing.file_name;
    if(hashes[1]===hashes[0]||hashes[1]===hashes[2]||hashes[0]===hashes[2]&&!sameDayNoMoves)throw Error('Fișierele de solduri trebuie să aibă amprente distincte. Numai pentru o singură zi fără mișcări se admit solduri identice, din fișiere cu nume distincte și balanță finală independentă.');
    const valid=!p.withheld&&['matched','mismatch'].includes(p.status);
