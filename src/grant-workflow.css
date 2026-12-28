@@ -48,3 +48,13 @@
  .grant-overview h2{font-size:1.12rem}
  .grant-overview p{font-size:.82rem;line-height:1.45}
 }
+.grant-catalog-body{width:100%;min-width:0;overflow-wrap:anywhere}
+.grant-catalog-body .pill{margin-left:6px}
+.grant-catalog-detail{display:grid;gap:8px;min-width:0}
+.grant-catalog-detail h4,.grant-catalog-detail p{margin:0}
+.grant-catalog-detail dl{display:grid;grid-template-columns:minmax(80px,1fr) 2fr;gap:8px;margin:0}
+.grant-catalog-detail dt{font-weight:700}
+.grant-catalog-detail dd{margin:0;min-width:0}
+.grant-catalog-detail textarea{display:block;width:100%;max-width:100%;resize:vertical}
+.grant-catalog-detail blockquote{margin:6px 0;padding:8px;border-left:3px solid #86a776;white-space:pre-wrap;overflow-wrap:anywhere}
+.grant-catalog-detail summary,.grant-catalog-body summary{min-height:44px}
