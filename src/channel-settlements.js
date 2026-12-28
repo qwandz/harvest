@@ -176,14 +176,19 @@ export async function handleChannelSettlements(req,env,u,h){
   const data=await prepare(body,h);
   if(preview){const {raw_hash,content_hash,...view}=data;return reply(view);}
   h.ok(data.source_hash===body.source_hash,'Previzualizarea nu mai corespunde sursei.');
+  // source_id must identify a unique transaction in the declared channel,
+  // not merely a line number within a single statement. Within the same
+  // firm/kind, channel labels are trimmed and compare ASCII case-insensitively
+  // (SQLite NOCASE); source_id itself is trimmed and exact/case-sensitive.
+  // Check partial overlaps in the same atomic INSERT as the revision/session guard.
   const id=h.uuid(),{kind,channel,reference,currency,source_hash,content_hash,raw_hash,rows,totals,row_count}=data;
   let result;
   try{
    result=await env.DB.batch([h.sql(env,"INSERT INTO channel_settlement_statements(id,workspace_id,client_id,kind,channel,reference,currency,source_hash,content_hash,raw_hash,row_count,rows_json,totals_json,created_by) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE "+ownerGuard+
-    " AND EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?) AND (SELECT COUNT(*) FROM channel_settlement_statements WHERE workspace_id=? AND client_id=?)<? AND NOT EXISTS(SELECT 1 FROM channel_settlement_statements WHERE workspace_id=? AND client_id=? AND kind=? AND channel=? COLLATE NOCASE AND (reference=? OR content_hash=?)) RETURNING id",
-   id,...scope,kind,channel,reference,currency,source_hash,content_hash,raw_hash,row_count,JSON.stringify(rows),JSON.stringify(totals),u.id,...await sessionArgs(),...scope,...scope,L.statements,...scope,kind,channel,reference,content_hash),audit(id,'channel_settlement.imported')]);
+    " AND EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?) AND (SELECT COUNT(*) FROM channel_settlement_statements WHERE workspace_id=? AND client_id=?)<? AND NOT EXISTS(SELECT 1 FROM channel_settlement_statements s WHERE s.workspace_id=? AND s.client_id=? AND s.kind=? AND s.channel=? COLLATE NOCASE AND (s.reference=? OR s.content_hash=? OR EXISTS(SELECT 1 FROM json_each(s.rows_json) stored WHERE json_extract(stored.value,'$.source_id') IN (SELECT value FROM json_each(?))))) RETURNING id",
+   id,...scope,kind,channel,reference,currency,source_hash,content_hash,raw_hash,row_count,JSON.stringify(rows),JSON.stringify(totals),u.id,...await sessionArgs(),...scope,...scope,L.statements,...scope,kind,channel,reference,content_hash,JSON.stringify(rows.map(r=>r.source_id))),audit(id,'channel_settlement.imported')]);
   }catch(e){if(/UNIQUE constraint failed/.test(e.message))throw h.err(409,'Centralizator duplicat.');throw e;}
-  if(!result[0]?.results?.[0])throw h.err(409,'Sursă duplicată, limită atinsă sau sesiune modificată.');
+  if(!result[0]?.results?.[0])throw h.err(409,'Sursă sau ID de poziție deja importat în același canal, limită atinsă sau sesiune modificată.');
   return reply({statement:publicStatement(await sourceStatement(env,h,scope,id))},201);
  }
  const [id,action,...rest]=p.slice(BASE.length+1).split('/');
