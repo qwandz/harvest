@@ -24,6 +24,7 @@ export const WORKSPACE_SECTIONS=[
  ['payroll-employees','users','Referințe de personal','Fișe cu referințe pseudonime și date contractuale declarate; fără CNP sau evidență oficială.'],
  ['payroll-monthly-time','clock','Pontaj pregătitor lunar','Consemnează minute de lucru și absență declarate, fără calcule salariale.'],
  ['payroll-absence-evidence','check','Control absențe declarate','Compară cantități de absență declarate cu pontajul introdus, fără drepturi legale calculate.'],
+ ['payroll-variable-evidence','receipt','Input salarial variabil · dovezi','Consemnează elemente declarate pseudonime și fotografie privată pe categorii, fără salariu sau taxă.'],
  ['payroll-handoff','doc','Dosar input salarial','Pregătește fotografia surselor și excepțiilor și confirmarea privată pentru predare; fără D112.']
  ]},
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
@@ -39,6 +40,7 @@ export const WORKSPACE_SECTIONS=[
  ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
  ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],
  ['historical-staging','doc','Registru istoric privat','Referințe din exporturi selectate explicit, cu proveniență, verificare și istoric, fără postare.'],
+ ['private-client-digest','doc','Digest lunar privat client','Selectează referințe curente de rapoarte și obligații, note declarate, fără publicare, interpretare AI sau trimitere.'],
  ['hub','message','Spațiu client','Conversații pe firme, mesaje necitite, obligații și rapoarte în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
  ]},
@@ -110,6 +112,8 @@ export const WORKSPACE_SECTIONS=[
  ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
  ['stock-lots','doc','Loturi și termene de expirare','Observații private pe articol și gestiune, cu sursă și date explicite.'],
  ['stock-landed-cost','receipt','Repartizarea costurilor accesorii','Distribuie costurile declarate exact, fără evaluarea stocului.'],
+ ['production-variance-evidence','doc','Abateri consum și rezultat','Compară cantități planificate pe rețetă cu observații independente, fără producție sau stoc.'],
+ ['product-contribution-evidence','receipt','Contribuție pe produs · selecție','Compară netul înscris al unei poziții eligibile cu costul direct declarat comparabil, fără FIFO sau profit oficial.'],
  ['stock-recipes','doc','Rețete și necesar materiale','Rețete reutilizabile și simulări cantitative fără consum sau producție executată.']
  ]},
  {id:'space-procurement',title:'Aprovizionare și recepție',icon:'check',tone:'mint',description:'Compară oferte, planifică angajamente și verifică recepțiile și facturile, fără postare.',items:[

@@ -102,3 +102,6 @@ Sugestii conservatoare din furnizori observați anterior, tarif pe volum de docu
 
 ## Vânzări și urmărire creanțe · dovezi private
 Cazuri persistente de urmărire creanțe, control comandă–livrare–factură, observații picking/packing și inspecție retururi. Fără mesaje, alocări, plăți, stoc, livrări, credit note sau efecte fiscale. [Surse și limite](docs/SALES_EVIDENCE_CONTROLS.md).
+
+## Producție de lucru, contribuție, digest și input salarial variabil
+Comparație rețetă/consum/rezultat declarat, contribuție aritmetică pe produs din surse selectate independente, digest lunar privat de referințe și anexe salariale variabile pseudonime. Fără FIFO/profit oficial, producție/stoc, publicare/AI, salarii sau efecte fiscale. [Surse și limite](docs/PRODUCTION_CLIENT_PAYROLL_EVIDENCE.md).
