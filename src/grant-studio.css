@@ -109,3 +109,8 @@
  .module-page .grant-studio .gs-step-number{width:20px;height:20px;font-size:11px}
  .module-page .grant-studio .gs-steps>button strong{font-size:11px}
 }
+.gs-pack-summary{display:grid;gap:4px;background:#e5efe0;border:1px solid #b1c4a7;border-radius:12px;padding:13px;color:#294633}
+.gs-pack-summary strong{font-size:18px}.gs-pack-summary span{font-size:12px}
+.gs-pack-files{display:grid;gap:6px;margin:0;padding:0;list-style:none;max-height:250px;overflow:auto}
+.gs-pack-files li{display:grid;gap:3px;min-width:0;padding:9px 11px;background:#f3f5ef;border:1px solid #dce3d6;border-radius:10px}
+.gs-pack-files li span,.gs-pack-files li small{overflow-wrap:anywhere}.gs-pack-files li span{font-size:13px;font-weight:750}.gs-pack-files li small{font-size:11px;color:#536350}

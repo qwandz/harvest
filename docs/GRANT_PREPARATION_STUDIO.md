@@ -40,3 +40,38 @@ Aceste surse au fost consultate pentru structura experienței, nu pentru
 precompletarea regulilor vreunui apel. Ghidul efectiv și eventualele modificări
 prevalează. Nu se afirmă eligibilitate, conformitate fiscală, validarea oficială
 a costurilor sau rezultatul finanțării.
+
+
+## Pachet local de pregătire (ZIP)
+
+În etapa Verificare finală, proprietarul poate previzualiza un dosar sigilat
+**actual** și confirma descărcarea privată. Pachetul conține manifestul sigilat,
+criteriile/condițiile declarate în revizia potrivirii, raportul HTML imprimabil,
+patru tabele CSV (cerințe, criterii, buget, prognoză) și exact originalele asociate.
+Fișierele au căi deterministe `originale/<ID>.<extensie permisă>`; numele
+original consemnat este în inventar, nu este folosit ca o cale de arhivă.
+HTML este fără scripturi sau resurse externe; textul este tratat ca date, CSV
+neutralizează prefixele de formule. Bugetul și prognoza sunt distincte, în moneda
+declarată, cu valori necunoscute explicite; fără conversii sau deducții inventate.
+
+Limită: 20 originale, 20 MiB însumat și cel mult 10.000.000 octeți per original.
+Serverul verifică proprietarul, firma, sigiliul, revizia fișei și potrivirii,
+actualitatea apelului, referințele și metadatele originale, apoi HEAD R2
+pentru dimensiune/ETag. Fiecare original este transmis doar prin accesul privat
+condiționat de ETag și revizie. Browserul limitează octeții primiți, compară din
+nou previzualizarea și verifică SHA-256 exact față de sigiliu. Abia după toate
+verificările creează arhiva fără compresie în memoria locală, folosind dependența
+existentă [fflate (MIT)](https://github.com/101arrowz/fflate/blob/master/LICENSE),
+fără încărcare într-un serviciu nou. [R2 API](https://developers.cloudflare.com/r2/api/workers/workers-api-reference/)
+oferă acces condiționat la obiect; [limitele Workers](https://developers.cloudflare.com/workers/platform/limits/)
+motivează pachetul local și limita strictă. Web Crypto SHA-256 pe HTTPS verifică
+octeții, nu scanează malware și nu certifică autenticitatea documentului.
+
+Dacă originalul lipsește, metadatele / ETag-ul / hash-ul s-au schimbat, apelul
+sau potrivirea nu este actuală ori dimensiunea depășește limitele, nu se creează
+un ZIP parțial. Manifestul istoric rămâne disponibil, iar documentele individuale
+pot fi consultate prin fluxul privat existent, cu reverificare; nu le prezentăm
+ca un pachet actual verificat. Versiunea sigilată nu se rescrie. Pentru un ghid
+modificat creează o nouă fișă de grant și un nou studio. Arhiva descărcată este
+sensibilă și necriptată: păstreaz-o în siguranță. Nu este pachet oficial de
+depunere, nu trimitem documentele și nu garantăm eligibilitatea.

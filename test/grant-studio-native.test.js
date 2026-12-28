@@ -5,6 +5,8 @@ import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import {unstable_splitSqlQuery} from 'wrangler';
 import worker from '../src/worker.js';
 import {GRANT_CHECKS} from '../src/grant-reviews.js';
+import {unzipSync,strFromU8} from 'fflate';
+import {prepareGrantPack} from '../src/grant-pack-client.js';
 import {emptyGrantStudio} from '../src/grant-studio-model.js';
 
 test('Native D1/R2 studio: registered owner, scoped originals, reviewed match, exact forecast, freeze and private manifest',{timeout:90000},async()=>{
@@ -67,6 +69,39 @@ test('Native D1/R2 studio: registered owner, scoped originals, reviewed match, e
   assert.equal(frozen.original_presence_checked,true);assert.equal(frozen.readiness.budget.ownContributionCents,11851);
   const exported=await call(base+'/export'+query,{cookie:owner});assert.match(exported.headers.get('content-disposition'),/attachment/);assert.deepEqual(await exported.json(),frozen);
   await call(base+'/export'+query,{cookie:client,code:403});
+  const scope={client:firm.id,review,revision:frozen.frozen_revision},packQuery='?'+new URLSearchParams(scope);
+  await call(base+'/pack-preview'+packQuery,{code:401});
+  await call(base+'/pack-preview'+packQuery,{cookie:client,code:403});
+  await call(base+'/pack-preview'+packQuery,{cookie:foreign,code:404});
+  await call(base+'/pack-preview'+query+'&revision='+crypto.randomUUID(),{cookie:owner,code:409});
+  const preview=await j(base+'/pack-preview'+packQuery,{cookie:owner}),f=preview.files[0];
+  assert.equal(preview.files.length,1);assert.equal(f.document_id,doc.id);assert.equal(f.size,bytes.byteLength);assert.match(f.path,/^originale\/[a-f0-9-]+\.pdf$/);assert.equal(Object.hasOwn(f,'object_key'),false);
+  const fileBody={...scope,document_id:f.document_id,etag:f.etag,size:f.size,confirm:true};
+  await call(base+'/pack-file',{cookie:client,body:fileBody,code:403});
+  await call(base+'/pack-file',{cookie:foreign,body:fileBody,code:404});
+  await call(base+'/pack-file',{cookie:owner,body:{...fileBody,confirm:false},code:400});
+  await call(base+'/pack-file',{cookie:owner,body:{...fileBody,document_id:cross.id},code:404});
+  await call(base+'/pack-file',{cookie:owner,body:{...fileBody,etag:'wrong'},code:409});
+  const file=await call(base+'/pack-file',{cookie:owner,body:fileBody});
+  assert.equal(file.headers.get('cache-control'),'private, no-store');assert.deepEqual(new Uint8Array(await file.arrayBuffer()),new Uint8Array(bytes));
+  const zip=await prepareGrantPack({api:path=>j(path,{cookie:owner}),scope,preview,confirm:true,fetcher:(_path,opt)=>call(base+'/pack-file',{cookie:owner,body:JSON.parse(opt.body)})});
+  const unpack=unzipSync(zip);assert.deepEqual(unpack[f.path],new Uint8Array(bytes));assert.equal(JSON.parse(strFromU8(unpack['manifest.json'])).frozen.frozen_revision,frozen.frozen_revision);
+  assert.match(strFromU8(unpack['raport-pregatire.html']),/Raport privat/);assert.match(strFromU8(unpack['buget.csv']),/150\.01/);
+  // HEAD size cap, conditional ETag and local SHA catch every replacement.
+  await FILES.put(original.key,new Uint8Array(10_000_001));await call(base+'/pack-preview'+packQuery,{cookie:owner,code:413});
+  await FILES.put(original.key,new Uint8Array(bytes.byteLength).fill(65));
+  await call(base+'/pack-file',{cookie:owner,body:fileBody,code:409});
+  const changed=await j(base+'/pack-preview'+packQuery,{cookie:owner});
+  await assert.rejects(prepareGrantPack({api:path=>j(path,{cookie:owner}),scope,preview:changed,confirm:true,fetcher:(_path,opt)=>call(base+'/pack-file',{cookie:owner,body:JSON.parse(opt.body)})}),/SHA-256/);
+  await FILES.delete(original.key);await call(base+'/pack-preview'+packQuery,{cookie:owner,code:409});
+  await FILES.put(original.key,bytes);
+  await DB.prepare('UPDATE documents SET note=? WHERE id=?').bind('Synthetic changed metadata',doc.id).run();
+  await call(base+'/pack-preview'+packQuery,{cookie:owner,code:409});
+  await call(base+'/pack-file',{cookie:owner,body:fileBody,code:409});
+  assert.deepEqual(await j(base+'/export'+query,{cookie:owner}),frozen);
+  await j('/grant-reviews/archive',{cookie:owner,code:201,body:{client:firm.id,review,revision:r.revision,confirm:true}});
+  await call(base+'/pack-preview'+packQuery,{cookie:owner,code:409});
+  assert.deepEqual(await j(base+'/export'+query,{cookie:owner}),frozen);
   assert.equal((await FILES.list()).objects.length,2);
   assert.deepEqual((await DB.prepare('PRAGMA foreign_key_check').all()).results,[]);
  }finally{await mf.dispose()}

@@ -1,5 +1,6 @@
 // Owner-entered application working papers. No external applicant transmission,
 // automatic drafting/submission, invented thresholds, or local forecast computation.
+import {loadGrantPackPreview,prepareGrantPack} from './grant-pack-client.js';
 import {emptyGrantStudio,grantStudioEvidenceIds} from './grant-studio-model.js';
 import {grantOfficialUrl} from './grant-reviews.js';
 
@@ -85,12 +86,25 @@ function finances(c){
  return card('Bugetul proiectului','Toate valorile sunt introduse manual în aceeași monedă. Nu schimbăm moneda prin conversie automată. Necunoscut nu înseamnă zero.',field(c,'currency','Moneda dosarului',{choices:{RON:'RON · lei',EUR:'EUR · euro'}})+budgetMetrics(c)+(lines||'<p class="gs-empty">Nicio cheltuială declarată.</p>')+(!c.readonly?btn('add-line','+ Adaugă cheltuială',true,c.draft.budget.lines.length>=120):''),'gs-accent')+
  card('Proiecții financiare și sensibilitate','Ipoteze declarate, fără garanția rezultatului. Completează luni consecutive; lasă sumele necunoscute goale, nu zero.', '<div class="gs-fields">'+field(c,'forecast.openingCashCents','Numerar inițial (poate fi negativ)',{numeric:'signed'})+field(c,'forecast.revenueChangeBps','Modificare venituri (%)',{numeric:'sensitivity'})+field(c,'forecast.costChangeBps','Modificare costuri (%)',{numeric:'sensitivity'})+field(c,'forecast.cashInChangeBps','Modificare încasări (%)',{numeric:'sensitivity'})+field(c,'forecast.cashOutChangeBps','Modificare plăți (%)',{numeric:'sensitivity'})+'</div>'+field(c,'forecast.assumptions','Ipotezele proiecției, surse și limite',{type:'textarea'})+forecastMetrics(c)+(months||'<p class="gs-empty">Nicio lună declarată.</p>')+(!c.readonly?btn('add-month','+ Adaugă lună',true,c.draft.forecast.months.length>=60):''));
 }
+function packCard(c,query){
+ if(!c.frozen)return '';
+ const unavailable=c.reviewStale||c.stale.size;
+ const p=c.packPreview;
+ const size=n=>(n/1048576).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' MiB';
+ const historic='<a class="btn secondary" href="/api/grant-studio/export?'+esc(query)+'" download>Descarcă manifestul JSON privat</a><p class="mini">Manifest istoric, fără originale. Poți consulta documentele individual din etapa Documente, verificând din nou originalele.</p>';
+ const safety='<p class="notice">Arhiva este creată local și rămâne sensibilă după descărcare. Păstreaz-o în siguranță. Nu o publicăm, nu o transmitem și nu completăm formularele oficiale în locul tău.</p>';
+ return card('Pachet privat de pregătire','Manifest sigilat, raport HTML imprimabil, patru fișiere CSV și exact originalele asociate. Maximum 20 de fișiere originale / 20 MiB.',safety+
+  (unavailable?'<p class="notice warn">Pachetul actual este blocat: fișa, potrivirea ori metadatele dovezilor s-au modificat. Nu modificăm versiunea sigilată; creează o fișă și un studio nou pentru ghidul schimbat.</p>':
+   (p?'<div class="gs-pack-summary"><strong>'+p.files.length+' originale · '+esc(size(p.total_bytes))+'</strong><span>Manifest + raport + 4 CSV</span></div><ul class="gs-pack-files">'+p.files.map(f=>'<li><span>'+esc(f.name)+'</span><small>'+esc(size(f.size))+' · '+esc(f.path)+'</small></li>').join('')+'</ul><label class="gs-check"><input type="checkbox" data-gs-pack-confirm> <span>Confirm descărcarea locală a documentelor private și verificarea exactă SHA-256. Înțeleg că trimiterea prin portalul oficial este separată.</span></label>'+btn('pack-download','Verifică și descarcă ZIP',true,true,'data-gs-pack-download')+btn('pack-preview','Reverifică previzualizarea'):
+   btn('pack-preview','Previzualizează pachetul',true)))+
+  '<p class="mini" data-gs-pack-progress role="status">'+esc(c.packProgress||'')+'</p>'+(c.packError?'<p class="notice warn" role="alert">'+esc(c.packError)+'</p>':'')+historic,'gs-accent');
+}
 function final(c,query){
  const a=c.calculation,ready=!!a?.readyToFreeze&&!c.dirty&&!c.reviewStale&&!c.stale.size;
  const issues=Array.isArray(a?.readinessIssues)?a.readinessIssues:[];
  const issueMarkup=issues.map(s=>'<li>'+esc(typeof s==='string'?s:s?.message||'Cerință de verificat')+'</li>').join('');
  const stat=a?.checklist||{};
- return card('Verificare internă','Dosar privat; nu este solicitare oficială, opinie de eligibilitate sau promisiune de aprobare.', '<div class="gs-metrics">'+metric('Cerințe marcate confirmate',Number.isInteger(stat.confirmed)?String(stat.confirmed):'Necunoscut')+metric('Neaplicabile declarate',Number.isInteger(stat.notApplicable)?String(stat.notApplicable):'Necunoscut')+metric('Rămase de clarificat',Number.isInteger(stat.remaining)?String(stat.remaining):'Necunoscut')+'</div>'+(c.dirty?'<p class="notice">Ai modificări nesalvate; verificarea se referă doar la ultima revizie salvată.</p>':'')+(c.reviewStale||c.stale.size?'<p class="notice warn">Revizia fișei sau sursele originale s-au modificat. Reconfirmă dovezile și ghidul înainte de finalizare.</p>':'')+(c.frozen?'<p class="gs-complete">Versiune internă înghețată. Nu se mai poate modifica.</p>':ready?'<p class="gs-complete">Verificările interne permit înghețarea versiunii. Confirmă ghidul și termenul în portalul oficial înainte de orice depunere.</p>':'<p class="notice">Dosarul este încă în pregătire. Nu îl considerăm gata de depunere.</p>')+(issueMarkup&&!c.dirty?'<ul class="gs-issues">'+issueMarkup+'</ul>':'')+budgetMetrics(c)+forecastMetrics(c)+(c.frozen?'<a class="btn" href="/api/grant-studio/export?'+esc(query)+'" download>Descarcă manifestul JSON privat</a><p class="mini">Doar manifestul înghețat, fără originale și fără depunere automată.</p>':c.readonly?'': '<label class="gs-check"><input type="checkbox" data-gs-freeze-confirm '+(ready?'':'disabled')+'> <span>Confirm dosarul intern în forma salvată. Înțeleg că va deveni numai pentru consultare și că depunerea rămâne distinctă.</span></label>'+btn('freeze','Îngheață versiunea internă',true,true,'data-gs-freeze-button')), 'gs-accent');
+ return packCard(c,query)+card('Verificare internă','Dosar privat; nu este solicitare oficială, opinie de eligibilitate sau promisiune de aprobare.', '<div class="gs-metrics">'+metric('Cerințe marcate confirmate',Number.isInteger(stat.confirmed)?String(stat.confirmed):'Necunoscut')+metric('Neaplicabile declarate',Number.isInteger(stat.notApplicable)?String(stat.notApplicable):'Necunoscut')+metric('Rămase de clarificat',Number.isInteger(stat.remaining)?String(stat.remaining):'Necunoscut')+'</div>'+(c.dirty?'<p class="notice">Ai modificări nesalvate; verificarea se referă doar la ultima revizie salvată.</p>':'')+(c.reviewStale||c.stale.size?'<p class="notice warn">Revizia fișei sau sursele originale s-au modificat. Reconfirmă dovezile și ghidul înainte de finalizare.</p>':'')+(c.frozen?'<p class="gs-complete">Versiune internă înghețată. Nu se mai poate modifica.</p>':ready?'<p class="gs-complete">Verificările interne permit înghețarea versiunii. Confirmă ghidul și termenul în portalul oficial înainte de orice depunere.</p>':'<p class="notice">Dosarul este încă în pregătire. Nu îl considerăm gata de depunere.</p>')+(issueMarkup&&!c.dirty?'<ul class="gs-issues">'+issueMarkup+'</ul>':'')+budgetMetrics(c)+forecastMetrics(c)+(c.frozen?'':c.readonly?'': '<label class="gs-check"><input type="checkbox" data-gs-freeze-confirm '+(ready?'':'disabled')+'> <span>Confirm dosarul intern în forma salvată. Înțeleg că va deveni numai pentru consultare și că depunerea rămâne distinctă.</span></label>'+btn('freeze','Îngheață versiunea internă',true,true,'data-gs-freeze-button')), 'gs-accent');
 }
 export function grantStudioHTML(context,query=''){
  const c=context,step=STEPS.find(x=>x[0]===c.stage)||STEPS[0];
@@ -102,7 +116,7 @@ const localIds=d=>[...new Set([...(d.budget.guide.evidenceReferences||[]),...d.b
 const unsignedTypes={amount:[false,100_000_000_000],signed:[true,100_000_000_000],rate:[false,10_000],sensitivity:[true,100_000]};
 export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)}),review,initialStage='requirements',notify=()=>{},onBack=()=>{},onUpload=()=>{},onOpenDocument=()=>{}}){
  const client=String(review.client_id),reviewId=String(review.id),query=new URLSearchParams({client,review:reviewId}).toString();
- let ctx=null,disposed=false,loadEpoch=0,busy=false;
+ let ctx=null,disposed=false,loadEpoch=0,busy=false,packAbort=null;
  let raw=new Map(),versions=new Map(),docMeta=new Map();
  const live=()=>!disposed&&el.isConnected,find=s=>el.querySelector(s);
  function error(message){const x=find('[data-gs-error]');if(x)x.textContent=String(message||'');else notify(String(message||''));}
@@ -113,6 +127,7 @@ export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POS
   const state=find('[data-gs-status]');if(state)state.textContent=ctx.dirty?'Modificări nesalvate':ctx.frozen?'Versiune internă înghețată':ctx.record?'Versiune salvată':'Nu există încă o versiune salvată';
   const save=find('[data-gs-save-button]'),saveConfirm=find('[data-gs-save-confirm]');if(save)save.disabled=busy||ctx.readonly||!saveConfirm?.checked;
   const freeze=find('[data-gs-freeze-button]'),freezeConfirm=find('[data-gs-freeze-confirm]');if(freeze)freeze.disabled=busy||ctx.readonly||ctx.dirty||ctx.reviewStale||ctx.stale.size>0||!ctx.calculation?.readyToFreeze||!freezeConfirm?.checked;
+  const pack=find('[data-gs-pack-download]');if(pack)pack.disabled=busy||!ctx.packPreview||!find('[data-gs-pack-confirm]')?.checked;
   if(freezeConfirm)freezeConfirm.disabled=busy||ctx.readonly||ctx.dirty||ctx.reviewStale||ctx.stale.size>0||!ctx.calculation?.readyToFreeze;
   for(const b of el.querySelectorAll('[data-gs-act="upload"],[data-gs-act^="open-doc:"]'))b.disabled=busy||ctx.dirty||(b.dataset.gsAct==='upload'&&ctx.readonly);
  }
@@ -163,6 +178,7 @@ export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POS
   return '';
  }
  function edit(e){
+  if(e.target.matches('[data-gs-pack-confirm]')){sync();return;}
   if(!ctx||ctx.readonly||busy)return;
   const t=e.target;if(t.matches('[data-gs-save-confirm],[data-gs-freeze-confirm]')){sync();return}
   const path=t.dataset.gsPath;if(!path)return;
@@ -208,6 +224,25 @@ export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POS
   catch(e){if(live()&&ctx===snapshot)error(e.message);}
   finally{if(live())loading(false)}
  }
+ async function packAction(download){
+  if(!ctx?.frozen||ctx.reviewStale||ctx.stale.size||busy)return;
+  const snapshot=ctx,scope={client,review:reviewId,revision:ctx.frozen.frozen_revision};
+  if(download&&(!ctx.packPreview||!find('[data-gs-pack-confirm]')?.checked))return;
+  ctx.packError='';ctx.packProgress=download?'Se reverifică originalele…':'Se verifică dimensiunea și reviziile…';
+  const progress=find('[data-gs-pack-progress]');if(progress)progress.textContent=ctx.packProgress;
+  loading(true);packAbort=new AbortController();
+  try{
+   if(!download){ctx.packPreview=await loadGrantPackPreview(api,scope);ctx.packProgress='Previzualizare actuală. Confirmă dacă dorești pachetul.';}
+   else{
+    const bytes=await prepareGrantPack({api,scope,preview:ctx.packPreview,confirm:true,signal:packAbort.signal,onProgress:(n,total)=>{const msg='Verificare locală '+n+' din '+total+' originale…';const out=find('[data-gs-pack-progress]');if(out)out.textContent=msg;}});
+    if(!live()||ctx!==snapshot)return;
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/zip'})),a=document.createElement('a');
+    a.href=url;a.download='harvest-dosar-pregatire.zip';a.rel='noopener';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+    ctx.packProgress='Pachetul privat a fost creat local. Verifică descărcările browserului.';ctx.packPreview=null;
+   }
+  }catch(e){if(live()&&ctx===snapshot){ctx.packError=e.message;ctx.packProgress='Niciun pachet incomplet nu a fost creat.';ctx.packPreview=null;}}
+  finally{packAbort=null;if(live()&&ctx===snapshot){loading(false);render();}}
+ }
  async function click(e){
   const b=e.target.closest('[data-gs-act]');if(!b||!el.contains(b)||b.disabled||busy)return;
   const [act,...args]=b.dataset.gsAct.split(':'),arg=args.join(':');
@@ -221,6 +256,7 @@ export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POS
    const offset=act==='prev-docs'?Math.max(0,ctx.offset-25):act==='next-docs'?ctx.next:ctx.offset;if(offset!=null)void loadDocs(offset);return;
   }
   if(act==='open-doc'){const doc=ctx.docs[Number(arg)];if(doc&&!ctx.dirty)try{await onOpenDocument(doc.document_id)}catch(e){error(e.message)}return;}
+  if(act==='pack-preview'||act==='pack-download'){void packAction(act==='pack-download');return;}
   if(ctx.readonly)return;
   if(act==='upload'){if(!ctx.dirty)try{await onUpload(client)}catch(e){error(e.message)}return;}
   if(act==='save'||act==='freeze'){void persist(act);return;}
@@ -253,5 +289,5 @@ export function mountGrantStudio(el,{api,post=(path,data)=>api(path,{method:'POS
  }
  el.addEventListener('click',click);el.addEventListener('input',edit);el.addEventListener('change',edit);
  void load();
- return ()=>{disposed=true;loadEpoch++;el.removeEventListener('click',click);el.removeEventListener('input',edit);el.removeEventListener('change',edit);};
+ return ()=>{disposed=true;packAbort?.abort();loadEpoch++;el.removeEventListener('click',click);el.removeEventListener('input',edit);el.removeEventListener('change',edit);};
 }
