@@ -16,7 +16,7 @@ test('native D1 Control Centre uses complete scoped snapshot, evidence, deadline
  for(const [id,w,cui,name] of [[a,'w','12345678','Firm A'],[b,'w','23456789','Firm B'],[c,'other','12345678','FOREIGN']])await db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').bind(id,w,name,cui).run();
  for(const [id,w,client,role,char] of [['owner','w',null,'accountant','a'],['client','w',a,'client','b'],['staff','w',null,'client','c'],['foreign','other',null,'accountant','d']]){
   await db.prepare('INSERT INTO users(id,workspace_id,client_id,email,name,username,role,password_hash) VALUES(?,?,?,?,?,?,?,?)').bind(id,w,client,id+'@example.invalid',id,id+'-test',role,'unused').run();
-  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(char.repeat(64)))).toString('hex');await db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').bind(hash,id,Math.floor(Date.now()/1000)+3600);
+  const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(char.repeat(64)))).toString('hex');await db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').bind(hash,id,Math.floor(Date.now()/1000)+3600).run();
  }
  await db.batch([db.prepare("INSERT INTO team_members(user_id,workspace_id,revision) VALUES('staff','w','synthetic')"),db.prepare("INSERT INTO team_grants(user_id,workspace_id,client_id) VALUES('staff','w',?)").bind(a)]);
  const today=accountingDay(),dateOffset=n=>new Date(Date.parse(today+'T00:00:00Z')+n*86400000).toISOString().slice(0,10),period='2025-04',prior='2025-03',base='/control-centre?period='+period;
@@ -57,6 +57,7 @@ test('native D1 Control Centre uses complete scoped snapshot, evidence, deadline
  await call('/declaration-profiles/update','POST',{client:a,profile:pf,revision:pf,applicability:'required',cadence:'monthly',source_url:'https://anaf.ro/',note:'PRIVATE new profile',confirm:true},201);
  await call('/declaration-profiles/create','POST',{...profileBase,form_code:'D300'},201);
  await call('/declaration-profiles/create','POST',{...profileBase,form_code:'D394',applicability:'undetermined'},201);
+ await call('/declaration-profiles/create','POST',{...profileBase,form_code:'D100',variant:'good',applicability:'not_required'},201);
  const decl=async(code,variant)=>{const id=(await call('/declaration-work/create','POST',{client:a,form_code:code,title:'Synthetic declaration',variant,report_period:'2025-04',work_month:period,due_date:dateOffset(-1),note:'PRIVATE NOTE',confirm:true},201)).id;return {id,revision:id}};
  const change=async(d,state,receiptDoc=null)=>{const r=await call('/declaration-work/update','POST',{client:a,record:d.id,revision:d.revision,state,due_date:dateOffset(-1),declaration_doc:original,receipt_doc:receiptDoc,index_ref:'PRIVATE INDEX',note:'PRIVATE NOTE',confirm:true},201);const row=await db.prepare('SELECT revision FROM declaration_work WHERE id=?').bind(d.id).first();return {id:r.id,revision:row.revision}};
  let good=await decl('D100','good');good=await change(good,'prepared');good=await change(good,'submitted');good=await change(good,'accepted',receipt);
@@ -72,7 +73,7 @@ test('native D1 Control Centre uses complete scoped snapshot, evidence, deadline
  assert.deepEqual([x.z_docs,x.z_review,x.bank_docs,x.bank_review],[2,1,1,1]);
  assert.deepEqual([x.tasks_total,x.tasks_done,x.tasks_open,x.requests_waiting,x.requests_received],[5,1,4,1,1]);
  assert.deepEqual([x.decl_total,x.decl_open,x.decl_receipt,x.decl_problem,x.decl_confirmed,x.decl_not_required],[5,1,1,1,1,1]);
- assert.deepEqual([x.profiles_total,x.profiles_required,x.profiles_unknown,x.profiles_with_record,x.profiles_stale,x.profile_missing,x.d112_records,x.d112_profiles],[3,2,1,1,1,1,1,1]);
+ assert.deepEqual([x.profiles_total,x.profiles_required,x.profiles_unknown,x.profiles_not_required,x.profiles_with_record,x.profiles_stale,x.profiles_disagree,x.profile_missing,x.d112_records,x.d112_profiles],[4,2,1,1,2,1,1,1,1,1]);
  assert.equal(x.unread_messages,1);assert.equal(y.d112_records,0);assert.equal(y.d112_profiles,0);
  assert.deepEqual([x.deadline_overdue,x.deadline_today,x.deadline_week],[2,1,2]);
  assert.deepEqual(r.deadline_summary,{overdue:18,today:1,week:2,matched:21});assert.equal(r.deadlines.length,15);assert(r.deadlines.every(d=>d.client_id===b));
