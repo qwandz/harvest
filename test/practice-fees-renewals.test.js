@@ -1,0 +1,65 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {handlePracticeFeesRenewals,feeMinor,feeTotals} from '../src/practice-fees-renewals.js';
+import {practiceFeesRenewalsHTML} from '../src/practice-fees-renewals-ui.js';
+import {accountingDay} from '../src/workflow.js';
+const id=n=>'00000000-0000-4000-8000-'+String(n).padStart(12,'0'),err=(status,message)=>Object.assign(new Error(message),{status});
+test('exact decimal and per-currency totals; void excluded',()=>{
+ assert.equal(feeMinor('0012,30'),1230);for(const x of ['0','0,00','1.001','1e2','-1','100000000',1])assert.throws(()=>feeMinor(x));
+ const totals=feeTotals([{currency:'RON',amount_minor:100,received_minor:20,remaining_minor:80},{currency:'EUR',amount_minor:200,received_minor:0,remaining_minor:200},{currency:'RON',amount_minor:500,received_minor:0,remaining_minor:0,voided:true}]);assert.deepEqual(totals,[{currency:'EUR',charged_minor:200,received_minor:0,remaining_minor:200},{currency:'RON',charged_minor:100,received_minor:20,remaining_minor:80}]);
+});
+test('private fees exact receipt balance, duplicate and stale CAS, renewal source and immutable versions',async()=>{
+ const db=new DatabaseSync(':memory:');db.exec(`
+ CREATE TABLE users(id TEXT,workspace_id TEXT,role TEXT);
+ CREATE TABLE sessions(hash TEXT,user_id TEXT,expires INTEGER);
+ CREATE TABLE team_members(user_id TEXT);
+ CREATE TABLE clients(id TEXT,workspace_id TEXT);
+ CREATE TABLE commercial_contracts(id TEXT,workspace_id TEXT,client_id TEXT,title TEXT,counterparty TEXT,reference TEXT,start_date TEXT,end_date TEXT,next_date TEXT,cadence TEXT,revision TEXT,archived_at TEXT);
+ CREATE TABLE audit(id TEXT,workspace_id TEXT,user_id TEXT,action TEXT,target TEXT,detail TEXT);
+ `);
+ db.exec(readFileSync(new URL('../migrations/0071_practice_fees_renewals.sql',import.meta.url),'utf8'));
+ const ws=id(1),owner=id(2),client=id(3),contract=id(4),revision=id(5),foreign=id(6),other=id(7),today=accountingDay(),period=today.slice(0,7);
+ const run=(q,...a)=>db.prepare(q).run(...a),first=(q,...a)=>db.prepare(q).get(...a),all=(q,...a)=>db.prepare(q).all(...a);
+ run('INSERT INTO users VALUES(?,?,?)',owner,ws,'accountant');run('INSERT INTO clients VALUES(?,?)',client,ws);run('INSERT INTO clients VALUES(?,?)',other,foreign);run('INSERT INTO sessions VALUES(?,?,100)','sessionhash',owner);
+ run('INSERT INTO commercial_contracts VALUES(?,?,?,?,?,?,?,?,?,?,?,?)',contract,ws,client,'Synthetic service','Synthetic client','S1','2020-01-01','2099-12-31',today,'monthly',revision,null);
+ const env={DB:{async batch(ss){db.exec('BEGIN');try{for(const s of ss)run(s.q,...s.a);db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const h={err,ok:(v,m)=>{if(!v)throw err(400,m)},accountant:u=>{if(u.role!=='accountant')throw err(403,'owner')},tokenFrom:()=> 'session',sha:async()=> 'sessionhash',now:()=>1,uuid:()=>crypto.randomUUID(),limit:async()=>{},checkClient:async(e,u,c)=>{if(!first('SELECT id FROM clients WHERE id=? AND workspace_id=?',c,u.workspace_id))throw err(404,'missing')},first:async(e,q,...a)=>first(q,...a)??null,all:async(e,q,...a)=>all(q,...a),sql:(e,q,...a)=>({q,a}),json:(v,status=200)=>Response.json(v,{status})};
+ const u={id:owner,workspace_id:ws,role:'accountant'};
+ async function call(path,body,status=200,user=u){try{const r=await handlePracticeFeesRenewals(new Request('https://example.invalid/api/practice-fees-renewals'+path,{method:body?'POST':'GET',headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env,user,h);assert.equal(r.status,status);return await r.json()}catch(e){if(!e.status)throw e;assert.equal(e.status,status,e.message)}}
+ const q='?mode=fees&client='+client+'&period='+period,b={client,period,label:'Synthetic service',reference:'F1',currency:'RON',amount:'100,01',charged_on:today,due_on:today,confirm:true};
+ assert.equal((await call(q)).totals.length,0);await call('/fees',b,403,{...u,role:'collaborator'});await call('/fees',{...b,client:other},404);
+ const f=await call('/fees',b,201);await call('/fees',{...b,reference:' f1 '},409);
+ const f2=await call('/fees',{...b,reference:'F2',currency:'EUR',amount:'10'},201);
+ const action=(id,a)=>'/fees/'+id+'/'+a,receipt={reference:'R1',amount:'40,01',receipt_on:today,note:'Synthetic receipt',revision:f.revision,confirm:true};
+ const r=await call(action(f.id,'receipt'),receipt,201);
+ await call(action(f.id,'receipt'),{...receipt,reference:'R2'},409);
+ await call(action(f2.id,'receipt'),{...receipt,amount:'1',revision:f2.revision},409);
+ await call(action(f.id,'receipt'),{...receipt,amount:'60,01',reference:'R2',revision:r.revision},409);
+ let history=await call(action(f.id,'history'));assert.equal(history.fee.remaining_minor,6000);
+ await call(action(f.id,'void'),{revision:r.revision,note:'Void',confirm:true},409);
+ const reversed=await call(action(f.id,'reverse'),{revision:r.revision,receipt_id:r.id,note:'Correction',confirm:true},201);
+ await call(action(f.id,'reverse'),{revision:reversed.revision,receipt_id:r.id,note:'Duplicate',confirm:true},409);
+ const v=await call(action(f.id,'void'),{revision:reversed.revision,note:'Void declaration',confirm:true},201);
+ assert.equal((await call(q)).totals.length,1);assert.equal((await call(action(f.id,'history'))).fee.voided,true);
+ assert.throws(()=>run('UPDATE practice_fee_events SET note=? WHERE id=?','tamper',r.id),/immutable/);
+ const rq='?mode=renewals&client='+client;assert.equal((await call(rq)).rows[0].status,'unset');
+ const renewal={client,contract_id:contract,source_revision:revision,revision:null,renewal_date:'2099-12-01',decision:'review',reason:'Synthetic decision',confirm:true};
+ const d=await call('/renewals',renewal,201);await call('/renewals',renewal,409);
+ const next=await call('/renewals',{...renewal,revision:d.revision,decision:'continue'},200);
+ assert.equal((await call(rq)).rows[0].status,'continue');
+ assert.equal(first('SELECT revision FROM commercial_contracts WHERE id=?',contract).revision,revision);
+ run('UPDATE commercial_contracts SET revision=? WHERE id=?',id(8),contract);
+ assert.equal((await call(rq)).rows[0].status,'stale');
+ await call('/renewals',{...renewal,revision:next.revision},409);
+ const done=await call('/renewals',{...renewal,source_revision:id(8),revision:next.revision,decision:'cancel'},200);
+ const hist=await call('/renewals/'+done.id+'/history');assert.equal(hist.versions.length,3);
+ assert.throws(()=>run('DELETE FROM practice_renewal_versions WHERE renewal_id=?',done.id),/immutable/);
+ run('DELETE FROM commercial_contracts WHERE id=?',contract);assert.equal((await call(rq)).rows[0].status,'stale');
+ run('DELETE FROM sessions WHERE user_id=?',owner);await call(q,null,403);
+ db.close();
+});
+test('Romanian UI escapes source labels and distinguishes declarations',()=>{
+ const html=practiceFeesRenewalsHTML({filters:{mode:'fees',client:id(1),period:'2026-12'},data:{today:'2026-12-01',totals:[],rows:[]}},[{id:id(1),name:'<img src=x>'}]);assert.ok(html.includes('&lt;img src=x&gt;'));assert.ok(!html.includes('<img src=x>'));assert.match(html,/Nu se preiau onorariile estimate/);
+});
