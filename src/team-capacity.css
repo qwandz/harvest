@@ -1,0 +1,13 @@
+.team-capacity .tc-panel{padding:1rem;margin-block:1rem}
+.team-capacity .tc-controls,.team-capacity .tc-form{display:flex;flex-wrap:wrap;gap:.75rem;align-items:end;margin-block:.65rem}
+.team-capacity .tc-form .tc-field{display:flex;flex-direction:column;gap:.3rem;min-width:0;flex:1 1 12rem;font-size:.88rem}
+.team-capacity .tc-field input,.team-capacity .tc-field select{width:100%;min-width:0}
+.team-capacity .tc-form fieldset{flex:1 0 100%;min-width:0;border:1px solid var(--line,#ddd);padding:.65rem}
+.team-capacity .tc-confirm{display:flex;align-items:start;gap:.45rem;flex:1 1 15rem;font-size:.88rem}
+.team-capacity .tc-confirm input{width:auto;flex:0 0 auto}
+.team-capacity .tc-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(8rem,1fr));gap:.75rem}
+.team-capacity .tc-stats div{display:flex;flex-direction:column;gap:.2rem;border:1px solid var(--line,#ddd);padding:.65rem;border-radius:.5rem}
+.team-capacity .tc-stats b{font-size:1.15rem}.team-capacity .tc-stats span{font-size:.8rem}
+.team-capacity .tc-row{border-top:1px solid var(--line,#ddd);padding:.75rem 0;overflow-wrap:anywhere}
+.team-capacity .tc-row p{margin:.3rem 0}
+@media(max-width:650px){.team-capacity .tc-form{align-items:stretch;flex-direction:column}.team-capacity .tc-form .tc-field,.team-capacity .tc-confirm{flex:0 1 auto}}
