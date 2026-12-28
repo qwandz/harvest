@@ -50,7 +50,7 @@ const currentState=(v,m)=>{
  return 'selected_fields_match';
 };
 async function readOriginal(env,key){
- const o=await env.FILES.get(key);
+ let o;try{o=await env.FILES.get(key)}catch{return {error:'unavailable_original'}}
  if(!o)return {error:'missing_original'};
  if(typeof o.size==='number'&&o.size>EXPORT_EVIDENCE_LIMITS.bytes){await o.body?.cancel?.().catch(()=>{});return {error:'over_limit'}}
  if(!o.body?.getReader)return {error:'unavailable_original'};
