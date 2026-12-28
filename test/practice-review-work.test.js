@@ -7,7 +7,7 @@ import {normalizeBudget,normalizeQuality,QUALITY_KEYS,reviewMinor} from '../src/
 test('exact budget arithmetic and explicit review criteria',()=>{
  const id=crypto.randomUUID(),rev=crypto.randomUUID(),lid=crypto.randomUUID(),doc=crypto.randomUUID();
  const p={id,revision:rev,title:'Synthetic',reference:'Ref',state:'active',start_date:'2025-01-01',end_date:'2025-01-31'},logs=[{id:lid,revision:rev,work_date:'2025-01-05',minutes:61,category:'admin'}],documents=[{id:doc,status:'approved',name:'Original',sha256:'sha'}];
- const b={project_id:id,project_revision:rev,currency:'EUR',planned_minutes:60,estimated_fee:'0',planned_cost:'100.01',log_ids:[lid],costs:[{label:'Manual',amount:'100.02',document_id:doc}]};
+ const b={project_id:id,project_revision:rev,currency:'EUR',planned_minutes:60,estimated_fee:'0',planned_cost:'100.01',log_ids:[lid],log_revisions:[rev],costs:[{label:'Manual',amount:'100.02',document_id:doc}]};
  const n=normalizeBudget(b,p,logs,documents);assert.equal(n.minutes_difference,-1);assert.equal(n.cost_difference,-1);assert.equal(n.estimated_fee,0);
  assert.equal(normalizeBudget({...b,estimated_fee:''},p,logs,documents).estimated_fee,null);
  assert.throws(()=>normalizeBudget({...b,log_ids:[lid,lid]},p,logs,documents));assert.throws(()=>normalizeBudget({...b,costs:[b.costs[0],b.costs[0]]},p,logs,documents));assert.throws(()=>normalizeBudget(b,{...p,end_date:'2025-01-02'},logs,documents));
@@ -41,14 +41,15 @@ test('native worker/D1 budget source exclusivity, exact review snapshot, history
   const doc=crypto.randomUUID();
   await db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,intake_period) VALUES(?,?,?,?,'upload','other','Synthetic.pdf','application/pdf',?,?,'approved',?,'2025-01')").bind(doc,u.workspace_id,a.id,u.id,doc,doc,JSON.stringify({date:'2024-12-31'})).run();
   const base='/practice-review-work',get=async(mode,cookie=owner,code=200,id=a.id)=>(await(await call(base+'?'+new URLSearchParams({mode,client:id,...(mode==='quality'?{period:'2025-01'}:{})}),{cookie,code})).json());
-  const bdata={project_id:p.id,project_revision:p.revision,currency:'RON',planned_minutes:60,estimated_fee:'100',planned_cost:'50.00',log_ids:[l.id],costs:[{label:'Declared',amount:'50.01',document_id:doc}]};
+  const bdata={project_id:p.id,project_revision:p.revision,currency:'RON',planned_minutes:60,estimated_fee:'100',planned_cost:'50.00',log_ids:[l.id],log_revisions:[l.revision],costs:[{label:'Declared',amount:'50.01',document_id:doc}]};
   const body={client:a.id,mode:'budget',data:bdata,confirm:true};
   assert.equal((await get('budget')).logs.length,1);
   await post(base,{...body,data:{...bdata,project_id:pOther.id,project_revision:pOther.revision}},owner,400);await post(base,{...body,client:foreign.id},owner,404);await post(base,body,portal,403);
   const r=(await(await post(base,body,owner,201)).json()).record;assert.equal(r.data.cost_difference,-1);assert.equal(r.data.minutes_difference,-1);
-  await post(base,body,owner,409);await post(base,{...body,data:{...bdata,project_id:p2.id,project_revision:p2.revision,costs:[]}},owner,409);await post(base,{...body,data:{...bdata,project_id:p2.id,project_revision:p2.revision,log_ids:[]}},owner,409);
+  await post(base,body,owner,409);await post(base,{...body,data:{...bdata,project_id:p2.id,project_revision:p2.revision,costs:[]}},owner,409);await post(base,{...body,data:{...bdata,project_id:p2.id,project_revision:p2.revision,log_ids:[],log_revisions:[]}},owner,409);
   await call('/practice-worklog/logs/'+l.id,{method:'PATCH',cookie:owner,body:{revision:l.revision,reason:'Synthetic correction',work_date:l.work_date,minutes:60,category:l.category,note:'Synthetic',confirm:true}});
   assert.equal((await get('budget')).records[0].source_stale,true);
+  const latest=(await get('budget')).logs.find(x=>x.id===l.id);bdata.log_revisions=[latest.revision];
   const patch={revision:r.revision,reason:'Correct selection',data:bdata,confirm:true};
   const attempts=await Promise.all([call(base+'/'+r.id,{method:'PATCH',cookie:owner,body:patch,code:null}),call(base+'/'+r.id,{method:'PATCH',cookie:owner,body:patch,code:null})]);assert.deepEqual(attempts.map(x=>x.status).sort(),[200,409]);
   const updated=(await attempts.find(x=>x.status===200).json()).record;assert.equal(updated.data.minutes_difference,0);
