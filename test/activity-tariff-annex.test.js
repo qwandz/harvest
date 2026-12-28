@@ -21,14 +21,17 @@ async function fixture(db,handler){
   let response;try{response=await handler(req,env,users[who],h)}catch(e){if(!e.status)throw e;response=h.json({error:e.message},e.status)}
   assert.equal(response.status,status,p+' '+(response.status===status?'':await response.clone().text()));return response.json();
  };
- const addDoc=(kind,status,data,intake,c=client)=>{const id=crypto.randomUUID();db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,duplicate_key,intake_period) VALUES(?,'w',?,'owner','upload',?,'Synthetic','application/pdf',?,?,?,?,?,?)").run(id,c,kind,'synthetic/'+id,id,status,typeof data==='string'?data:JSON.stringify(data),'synthetic:'+id,intake);return id};
+ const addDoc=(kind,status,data,intake,c=client,opts={})=>{const id=crypto.randomUUID(),sha256=opts.sha256??id.replaceAll('-','').repeat(2);let duplicate='synthetic:'+id;
+  if(kind==='invoice'){if(typeof data==='object'&&data){data={...data,number:data.number??id,seller:data.seller??{cui:'87654321',country:'RO',name:'Synthetic vendor'}};duplicate=[String(data.seller.cui??'').toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''),data.number.trim().toUpperCase(),data.date].every(Boolean)?[String(data.seller.cui).toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''),data.number.trim().toUpperCase(),data.date].join('|'):null}else duplicate=null}
+  if(Object.hasOwn(opts,'duplicate_key'))duplicate=opts.duplicate_key;
+  db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,duplicate_key,intake_period) VALUES(?,'w',?,'owner','upload',?,'Synthetic','application/pdf',?,?,?,?,?,?)").run(id,c,kind,'synthetic/'+id,sha256,status,typeof data==='string'?data:JSON.stringify(data),duplicate,intake);return id};
  return {env,h,call,addDoc,limitCalls:()=>limits};
 }
 function database(){const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));return db}
 
 const period='2026-02',rates=[{kind:'invoice',included_qty:1,unit:'1.01'},{kind:'receipt',included_qty:0,unit:'0.50'},{kind:'z',included_qty:0,unit:'0'},{kind:'bank',included_qty:0,unit:'0.25'},{kind:'other',included_qty:0,unit:'0'}];
 const profileInput={name:'Synthetic tariff',period_from:'2026-01',period_to:'2026-03',fixed:'10',rates};
-const row=(kind,status='approved',intake_period=period,date=period+'-03',valid_data=1)=>({id:crypto.randomUUID(),kind,status,intake_period,date,valid_data});
+const row=(kind,status='approved',intake_period=period,date=period+'-03',valid_data=1)=>{const id=crypto.randomUUID(),number=id,seller_cui='87654321';return {id,kind,status,intake_period,date,valid_data,number,seller_cui,sha256:id.replaceAll('-','').repeat(2),duplicate_key:kind==='invoice'?[seller_cui,number.toUpperCase(),date].join('|'):null,duplicate_sha:0,duplicate_identity:0}};
 test('explicit RON pricing and stored evidence count, exact excess, unknown distinct from zero',()=>{
  assert.equal(tariffMinor('0'),0);assert.equal(tariffMinor('0,01'),1);
  for(const m of [0,null,'-1','1e3',' 1','1.001','100000000'])assert.throws(()=>tariffMinor(m));
@@ -40,13 +43,14 @@ test('explicit RON pricing and stored evidence count, exact excess, unknown dist
  let estimate=activityTariffEstimate(profile,source);assert.equal(estimate.complete,true);assert.equal(estimate.total_minor,1176);
  const unknown=activityTariffCounts([...rows,row('invoice','approved',period,null,0),row('other','review',null,null,0)],period);
  estimate=activityTariffEstimate(profile,unknown);assert.equal(estimate.complete,false);assert.equal(estimate.known_estimate_minor,1176);assert.equal(estimate.total_minor,null);assert.equal(unknown.unknown_unassigned,1);
+ const bad=activityTariffCounts([{...row('invoice'),duplicate_sha:1},{...row('invoice'),duplicate_identity:1},{...row('invoice'),duplicate_key:'wrong'},{...row('invoice'),sha256:'legacy-invalid'},{...row('invoice','review'),duplicate_identity:1}],period);assert.equal(bad.counts[0].eligible,0);assert.equal(bad.counts[0].unknown,4);assert.equal(bad.counts[0].review,1);assert.deepEqual(bad.unknown_reasons,{duplicate:2,invalid_sha:1,invalid_identity:1,invalid_data:0});
  assert.equal(activityTariffCounts(Array.from({length:501},()=>row('invoice')),period).withheld,true);
  assert.throws(()=>activityTariffCounts([rows[0],rows[0]],period));
 });
 test('native profile non-overlap, count annex and revision freshness, owner expiry and no charges',async()=>{
  const db=database();try{
   const {env,h,call,addDoc,limitCalls}=await fixture(db,handleActivityTariffAnnex);
-  const date=period+'-03';addDoc('invoice','approved',{date},period);addDoc('invoice','exported',{date},null);addDoc('receipt','approved',{date},period);addDoc('bank','approved',{date},period);
+  const date=period+'-03';const firstInvoice=addDoc('invoice','approved',{date},period);addDoc('invoice','exported',{date},null);addDoc('receipt','approved',{date},period);addDoc('bank','approved',{date},period);
   addDoc('invoice','review',{date},period);addDoc('invoice','rejected',{date},period);addDoc('other','approved',{date},'2026-01');addDoc('invoice','approved',{date},period,same);
   const base='/api/activity-tariff-annex',profiles=base+'/profiles',annexes=base+'/annexes',preview=base+'/preview?client='+client+'&period='+period,list=annexes+'?client='+client+'&period='+period;
   await call(preview,'GET',null,403,'b');await call(preview,'GET',null,404,'c');
@@ -55,6 +59,10 @@ test('native profile non-overlap, count annex and revision freshness, owner expi
   await call(profiles,'POST',{...payload,name:'Overlapping synthetic',period_from:'2026-03',period_to:'2026-04'},409);
   await call(profiles,'POST',{...payload,name:'Adjacent synthetic',period_from:'2026-04',period_to:'2026-05'},201);
   live=await call(preview);assert.equal(live.estimate.total_minor,1176);assert.equal(live.profile.id,profile.id);
+  const sourceHash=live.source_hash,dupKey=db.prepare('SELECT duplicate_key FROM documents WHERE id=?').get(firstInvoice).duplicate_key;
+  const duplicate=addDoc('invoice','review',{date},period,client,{duplicate_key:dupKey});
+  live=await call(preview);assert.equal(live.counts[0].eligible,1);assert.equal(live.counts[0].unknown,1);assert.equal(live.unknown_reasons.duplicate,1);assert.equal(live.estimate.total_minor,null);
+  db.prepare('DELETE FROM documents WHERE id=?').run(duplicate);live=await call(preview);assert.equal(live.source_hash,sourceHash);
   const annexPayload={client,period,profile_id:profile.id,profile_version:profile.version,source_hash:live.source_hash,confirm:true};
   await call(annexes,'POST',{...annexPayload,source_hash:'0'.repeat(64)},409);
   const annex=(await call(annexes,'POST',annexPayload,201)).row;
