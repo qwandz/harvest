@@ -43,7 +43,6 @@ test('native D1: selected private digest, same scope, exact source CAS, immutabl
    if(status!==null)assert.equal(res.status,status,path+' '+(res.status===status?'':await res.clone().text()));return {status:res.status,data:await res.json()};
   };
   const post=(p,body,status=201,u=owner)=>call(p,{method:'POST',body,status,u});
-  const payload=(mode,data,firm=a)=>({client:firm,mode,data,confirm:true});
   const before=async()=>Object.fromEntries(await Promise.all(['hub_reports','hub_obligations','commercial_contracts','journal_drafts','team_members'].map(async t=>[t,(await db.prepare('SELECT * FROM '+t+' ORDER BY 1').all()).results])));
   await sql(env,'INSERT INTO team_members(user_id,workspace_id,active,revision) VALUES(?,?,?,?)',staff.id,staff.workspace_id,1,'synthetic').run();
 
