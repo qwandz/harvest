@@ -115,7 +115,7 @@ export async function handleProcurementWork(req,env,u,h){
    h.ok(fields(b,['revision','reference','date','accepted','rejected','document_id','confirm'])&&raw(b.reference,100)&&validDueDate(b.date)&&b.date<=today&&(b.document_id===undefined||b.document_id===null||uuid(b.document_id)),'Confirmă referința, data și dovada opțională.');
    const accepted=decimal(procurementQuantity,b.accepted,h),rejected=decimal(procurementQuantity,b.rejected,h);
    h.ok(accepted+rejected>0&&key(b.reference).length<=200,'Introdu cantitatea recepționată sau respinsă.');
-   if(accepted>c.remaining_milli)throw h.err(409,'Cantitatea acceptată depășește restul angajamentului.');
+   if(accepted+rejected>c.remaining_milli)throw h.err(409,'Cantitatea acceptată depășește restul angajamentului.');
    Object.assign(v,{kind:'receipt',reference:b.reference,reference_key:key(b.reference),date:b.date,accepted_milli:accepted,rejected_milli:rejected,document_id:b.document_id??null});event='procurement.receipt_added';
   }else if(suffix==='matches'){
    h.ok(fields(b,['revision','document_id','line_index','source_hash','confirm'])&&uuid(b.document_id)&&Number.isInteger(b.line_index)&&b.line_index>=0&&b.line_index<200&&typeof b.source_hash==='string'&&/^[a-f0-9]{64}$/.test(b.source_hash),'Selectează explicit linia facturii și confirmă asocierea.');
