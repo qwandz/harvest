@@ -39,11 +39,13 @@ CREATE INDEX procurement_event_refs ON procurement_events(workspace_id,client_id
 CREATE TRIGGER procurement_offer_guard BEFORE INSERT ON procurement_offers WHEN
  NOT EXISTS(SELECT 1 FROM stock_products p WHERE p.id=NEW.product_id AND p.workspace_id=NEW.workspace_id AND p.client_id=NEW.client_id AND p.name=NEW.product_name AND p.sku=NEW.sku AND p.unit=NEW.unit)
  OR NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.created_by AND workspace_id=NEW.workspace_id AND role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=NEW.created_by))
+ OR NEW.total_minor<>(NEW.quantity_milli/1000)*NEW.unit_price_minor+((NEW.quantity_milli%1000)*NEW.unit_price_minor+500)/1000
  OR (SELECT count(*) FROM procurement_offers WHERE workspace_id=NEW.workspace_id)>=1000
 BEGIN SELECT RAISE(ABORT,'procurement_guard'); END;
 CREATE TRIGGER procurement_commitment_guard BEFORE INSERT ON procurement_commitments WHEN
  NOT EXISTS(SELECT 1 FROM stock_products p WHERE p.id=NEW.product_id AND p.workspace_id=NEW.workspace_id AND p.client_id=NEW.client_id AND p.name=NEW.product_name AND p.sku=NEW.sku AND p.unit=NEW.unit)
  OR NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.created_by AND workspace_id=NEW.workspace_id AND role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=NEW.created_by))
+ OR NEW.total_minor<>(NEW.quantity_milli/1000)*NEW.unit_price_minor+((NEW.quantity_milli%1000)*NEW.unit_price_minor+500)/1000
  OR (SELECT count(*) FROM procurement_commitments WHERE workspace_id=NEW.workspace_id)>=1000
  OR (NEW.offer_id IS NOT NULL AND NOT EXISTS(SELECT 1 FROM procurement_offers o WHERE o.id=NEW.offer_id AND o.workspace_id=NEW.workspace_id AND o.client_id=NEW.client_id AND o.product_id=NEW.product_id AND o.unit=NEW.unit AND o.supplier=NEW.supplier AND o.currency=NEW.currency AND o.quantity_milli=NEW.quantity_milli AND o.unit_price_minor=NEW.unit_price_minor AND o.total_minor=NEW.total_minor))
 BEGIN SELECT RAISE(ABORT,'procurement_guard'); END;
@@ -53,8 +55,8 @@ CREATE TRIGGER procurement_event_guard BEFORE INSERT ON procurement_events WHEN
  OR NEW.ordinal<>coalesce((SELECT max(ordinal) FROM procurement_events WHERE commitment_id=NEW.commitment_id),0)+1
  OR EXISTS(SELECT 1 FROM procurement_events WHERE commitment_id=NEW.commitment_id AND kind='cancel')
  OR (NEW.kind<>'cancel' AND NEW.reversal_of IS NULL AND (SELECT count(*) FROM procurement_events WHERE commitment_id=NEW.commitment_id AND reversal_of IS NULL)>=100)
- OR (NEW.reversal_of IS NULL AND NEW.kind='receipt' AND (NEW.accepted_milli<0 OR NEW.rejected_milli<0 OR NEW.accepted_milli+NEW.rejected_milli<=0 OR NEW.rejected_milli>999999999 OR NEW.reason<>''))
- OR (NEW.reversal_of IS NULL AND NEW.kind='match' AND (NEW.quantity_milli<=0 OR NEW.net_minor<0 OR NEW.expected_net_minor<0 OR NEW.reason<>''))
+ OR (NEW.reversal_of IS NULL AND NEW.kind='receipt' AND (NEW.accepted_milli<0 OR NEW.rejected_milli<0 OR NEW.accepted_milli+NEW.rejected_milli<=0 OR NEW.rejected_milli>999999999 OR coalesce((SELECT sum(accepted_milli) FROM procurement_events WHERE commitment_id=NEW.commitment_id),0)+NEW.accepted_milli+NEW.rejected_milli>(SELECT quantity_milli FROM procurement_commitments WHERE id=NEW.commitment_id) OR NEW.reason<>''))
+ OR (NEW.reversal_of IS NULL AND NEW.kind='match' AND (NEW.quantity_milli<=0 OR NEW.net_minor<0 OR NEW.expected_net_minor<0 OR NEW.reason<>'' OR NEW.expected_net_minor<>(SELECT (NEW.quantity_milli/1000)*c.unit_price_minor+((NEW.quantity_milli%1000)*c.unit_price_minor+500)/1000 FROM procurement_commitments c WHERE c.id=NEW.commitment_id)))
  OR (NEW.document_id IS NOT NULL AND NEW.reversal_of IS NULL AND NOT EXISTS(SELECT 1 FROM documents d WHERE d.id=NEW.document_id AND d.workspace_id=NEW.workspace_id AND d.client_id=NEW.client_id AND d.status<>'rejected' AND (NEW.kind<>'match' OR (d.kind='invoice' AND d.status IN ('approved','exported')))))
  OR (NEW.kind='receipt' AND NEW.reversal_of IS NULL AND EXISTS(SELECT 1 FROM procurement_events e WHERE e.workspace_id=NEW.workspace_id AND e.client_id=NEW.client_id AND e.reference_key=NEW.reference_key AND e.reversal_of IS NULL AND NOT EXISTS(SELECT 1 FROM procurement_events r WHERE r.reversal_of=e.id)))
  OR (NEW.kind='match' AND NEW.reversal_of IS NULL AND EXISTS(SELECT 1 FROM procurement_events e WHERE e.workspace_id=NEW.workspace_id AND e.client_id=NEW.client_id AND e.document_id=NEW.document_id AND e.line_index=NEW.line_index AND e.reversal_of IS NULL AND NOT EXISTS(SELECT 1 FROM procurement_events r WHERE r.reversal_of=e.id)))
