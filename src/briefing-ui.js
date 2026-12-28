@@ -1,7 +1,7 @@
 // Owner briefing: public headline evidence, not legal/fiscal advice or
 // funding eligibility. Shared rolling publication window, no article content.
 import {FISCAL_REFERENCE_SOURCES} from './intelligence-catalog.js';
-import {isRecentBriefingItem} from './briefing-window.js';
+import {isRecentBriefingItem,BRIEFING_WINDOW_MS} from './briefing-window.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const categories={fiscal:'Fiscal și afaceri',funding:'Finanțări · noutăți'};
 const topics={fiscal:'Fiscal',business:'Afaceri',funding:'Finanțări'};
@@ -11,7 +11,6 @@ const label=(map,key,fallback)=>Object.hasOwn(map,key)?map[key]:fallback;
 const readKey=owner=>'harvest-fiscal-read:'+owner;
 const validOwner=owner=>typeof owner==='string'&&owner.length>0;
 const MAX_READ=500;
-const WINDOW_MS=14*24*60*60*1000;
 const nowDate=now=>now instanceof Date?now:new Date(now);
 function safeLink(value,labelText,cls=''){
  try{const u=new URL(value);if(u.protocol!=='https:'||u.username||u.password||u.port)return '';return '<a '+(cls?'class="'+esc(cls)+'" ':'')+'href="'+esc(u.href)+'" target="_blank" rel="noopener noreferrer">'+esc(labelText)+' ↗</a>'}catch{return ''}
@@ -65,7 +64,7 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
   if(!live())return;clearTimeout(expiryTimer);const now=new Date();el.innerHTML=briefingHTML(data,read,{tab,now,loading,error});visibleIds=new Set(currentBriefingItems(data,now).filter(i=>tabFor(i)===tab).map(i=>i.id));
   // A page left open must not keep an item visible past the exact window.
   const oldest=currentBriefingItems(data,now).at(-1);
-  if(oldest){const delay=Math.max(1,Date.parse(oldest.publishedAt)+WINDOW_MS-+now+1);expiryTimer=setTimeout(()=>{if(live()){render();onData(data,read)}},delay)}
+  if(oldest){const delay=Math.max(1,Date.parse(oldest.publishedAt)+BRIEFING_WINDOW_MS-+now+1);expiryTimer=setTimeout(()=>{if(live()){render();onData(data,read)}},delay)}
  };
  function publish(){if(live())onData(data,read)}
  async function load(refocus=false){
