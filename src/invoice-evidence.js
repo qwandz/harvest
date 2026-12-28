@@ -1,3 +1,4 @@
+import {privateCsvCell as safe} from './reviewed-invoice-csv.js';
 import {validDueDate,validPeriod} from './workflow.js';
 export const INVOICE_EVIDENCE_LIMIT=500;
 export const INVOICE_EVIDENCE_LINE_LIMIT=10000;
@@ -58,7 +59,7 @@ export function summarizeInvoiceEvidence(rows,clientCui){
 }
 export const evidenceMoney=n=>n==null?'':Math.floor(n/100)+'.'+String(n%100).padStart(2,'0');
 export const evidenceDirection=v=>v==='purchase'?'Cumpărare':v==='sale'?'Vânzare':'Neclasificat';
-const safe=v=>'"'+String(v??'').replace(/^[\s\uFEFF]*[=+\-@]/,m=>"'"+m).replace(/"/g,'""')+'"';
+
 export function invoiceEvidenceCSV(r){
  if(r.over_limit)throw Error('Lista depășește limita.');
  return '\uFEFF'+[['Evidență internă, nu registru fiscal','Firmă','Perioadă','Data de la','Data până la','Stare rând','ID document','Document','Număr','Data facturii','Stare document','Sens','Partener','Identificator partener','Monedă','Net înscris','TVA înscris','Total înscris','Motive excludere'],...[...r.included,...r.excluded].map(x=>['Doar documente aprobate/exportate',r.client.name,r.period,r.from,r.to,x.reasons.length?'Exclus':'Inclus în subtotal',x.id,x.name,x.number,x.date,x.status,evidenceDirection(x.direction),x.party,x.party_id,x.currency,...[x.net_cents,x.vat_cents,x.gross_cents].map(evidenceMoney),x.reasons.map(y=>EVIDENCE_REASONS[y]).join('; ')])].map(row=>row.map(safe).join(';')).join('\r\n')+'\r\n';
