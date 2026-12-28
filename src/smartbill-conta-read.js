@@ -29,7 +29,18 @@ async function request(path,headers,payload,fetcher){
  const reader=response.body.getReader(),decoder=new TextDecoder('utf-8',{fatal:true});let count=0,txt='';
  try{
   for(;;){const {done,value}=await reader.read();if(done)break;count+=value.length;if(count>LIMIT){await reader.cancel();throw invalid()}txt+=decoder.decode(value,{stream:true})}
-  return JSON.parse(txt+decoder.decode());
+  const json=txt+decoder.decode();
+  if(path==='/reporting/transactionsRegistry'){
+   // JSON numbers may lose excess lexical precision before a reviver sees
+   // their Number value. Require the engine's original primitive source;
+   // unsupported runtimes fail closed rather than using rounded amounts.
+   return JSON.parse(json,(key,value,context)=>{
+    if(key!=='amountInNationalCurrencyProcessed')return value;
+    if(typeof value!=='number'||typeof context?.source!=='string')throw invalid();
+    return baniFromSource(context.source);
+   });
+  }
+  return JSON.parse(json);
  }catch{await reader.cancel().catch(()=>{});throw invalid()}finally{reader.releaseLock()}
 }
 
@@ -70,13 +81,17 @@ const accountIdentifier=x=>typeof x==='string'&&/^\d{1,12}(?:\.\d{1,20}){0,3}$/.
 // No multiplication/float accumulation: parse the provider literal's decimal
 // representation into bani, rejecting fractions beyond two digits and unsafe
 // integers. A non-conforming response stops the preview instead of rounding.
-function bani(value){
- const str=typeof value==='number'&&Number.isFinite(value)?String(value):'';
+function baniFromSource(str){
  if(!/^-?(?:0|[1-9]\d{0,10})(?:\.\d{1,2})?$/.test(str))throw invalid();
  const [whole,frac='']=str.replace(/^-/,'').split('.');
  const n=Number(whole)*100+Number(frac.padEnd(2,'0'));
  if(!Number.isSafeInteger(n))throw invalid();
  return str.startsWith('-')?-n:n;
+}
+
+function checkedBani(value){
+ if(!Number.isSafeInteger(value))throw invalid();
+ return value;
 }
 
 export async function previewSmartBillContaTransactions(input,{fetcher}={}){
@@ -100,7 +115,7 @@ export async function previewSmartBillContaTransactions(input,{fetcher}={}){
   const key=accountingDate+'|'+documentId+'|'+id;if(keys.has(key))throw invalid();keys.add(key);
   if(previous&&(accountingDate<previous.date||(accountingDate===previous.date&&(BigInt(documentId)<previous.documentId||(BigInt(documentId)===previous.documentId&&BigInt(id)<=previous.id)))))throw invalid();
   previous={date:accountingDate,documentId:BigInt(documentId),id:BigInt(id)};
-  return {day:accountingDate.slice(0,10),completed,debitAccount:debitAccountIdentifier,creditAccount:creditAccountIdentifier,sourceAmountBani:bani(row.amountInNationalCurrencyProcessed),isReversedNote,noteType,documentTypeId};
+  return {day:accountingDate.slice(0,10),completed,debitAccount:debitAccountIdentifier,creditAccount:creditAccountIdentifier,sourceAmountBani:checkedBani(row.amountInNationalCurrencyProcessed),isReversedNote,noteType,documentTypeId};
  });
  if(rows.length){
   const last=rows.at(-1),k=p.endKey;

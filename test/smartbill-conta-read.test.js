@@ -96,3 +96,17 @@ test('malformed totals, duplicates, cursor/order, out of range and overly wide i
   const m=mock();await assert.rejects(previewSmartBillContaTransactions({...period,...bad},m),/interval/);assert.equal(m.calls.length,0);
  }
 });
+
+test('JSON lexical amounts are checked before Number rounding, not after it',async()=>{
+ const source=JSON.stringify(page([transaction]));
+ for(const bad of ['-50.05000000000000000001','-50.050','-5.005e1','"-50.05"','null']){
+  let calls=0;
+  const fetcher=async()=>++calls===1?response(login()):new Response(source.replace('-50.05',bad),{headers:{'content-type':'application/json'}});
+  await assert.rejects(previewSmartBillContaTransactions(period,{fetcher}),/nevalid/);
+  assert.equal(calls,2);
+ }
+ let calls=0;
+ const fetcher=async()=>++calls===1?response(login()):new Response(source.replace('-50.05','-50.00'),{headers:{'content-type':'application/json'}});
+ const valid=await previewSmartBillContaTransactions(period,{fetcher});
+ assert.equal(valid.rows[0].sourceAmountBani,-5000);
+});
