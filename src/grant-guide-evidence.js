@@ -20,7 +20,7 @@ export const GRANT_GUIDE_ISSUES=Object.freeze({
 // the input is performed: original letters, accents, spacing and punctuation
 // remain exact. The match location is expressed in JS UTF-16 offsets.
 const documentCue=/(?<![\p{L}\p{N}_])(?:cerer(?:e|ea|i|ile)\s+de\s+finan[țţt]are|plan(?:ul)?\s+de\s+afaceri|situa[țţt]i(?:i|ile|a)\s+financiar[ăae]|document(?:e|ele|elor|ul|ului)?|documenta[țţt]i(?:e|a|ei)|declara[țţt]i(?:e|a|i|ile|ei)|certificat(?:e|ul|ele|ului|elor)?|anex(?:[ăa]|e|ele|ei|elor)|formular(?:e|ul|ele|ului|elor)?|bilan[țţt](?:ul|uri|urile)?|dov(?:ad[ăa]|ezi|ada|ezile)|supporting\s+documents?|application\s+forms?|business\s+plan|financial\s+statements?|documents?|declarations?|certificates?|annex(?:es)?|attachments?|templates?|forms?)(?![\p{L}\p{N}_])/giu;
-const actionCue=/(?<![\p{L}\p{N}_])(?:se\s+(?:depun(?:e)?|[îi]ncarc[ăa]|completeaz[ăa]|semneaz[ăa]|transmit(?:e)?|anexeaz[ăa]|ata[șşt]eaz[ăa]|prezint[ăa]|[îi]nregistreaz[ăa]|verific[ăa])|(?:va|vor)\s+(?:depune|[îi]nc[ăa]rca|completa|semna|transmite|anexa|ata[șşt]a|prezenta|[îi]nregistra|verifica)|depunerea|[îi]nc[ăa]rcarea|completarea|semnarea|transmiterea|anexarea|ata[șşt]area|[îi]nregistrarea|submit(?:ted|ting|s)?|upload(?:ed|ing|s)?|complete(?:d|s)?|sign(?:ed|ing|s)?|provide(?:d|s)?|attach(?:ed|ing|es)?|register(?:ed|ing|s)?)(?![\p{L}\p{N}_])/giu;
+const actionCue=/(?<![\p{L}\p{N}_])(?:se\s+(?:depun(?:e)?|[îi]ncarc[ăa]|completeaz[ăa]|semneaz[ăa]|transmit(?:e)?|anexeaz[ăa]|ata[șşs]eaz[ăa]|prezint[ăa]|[îi]nregistreaz[ăa]|verific[ăa])|(?:va|vor)\s+(?:depune|[îi]nc[ăa]rca|completa|semna|transmite|anexa|ata[șşs]a|prezenta|[îi]nregistra|verifica)|depunerea|[îi]nc[ăa]rcarea|completarea|semnarea|transmiterea|anexarea|ata[șşs]area|[îi]nregistrarea|submit(?:ted|ting|s)?|upload(?:ed|ing|s)?|complete(?:d|s)?|sign(?:ed|ing|s)?|provide(?:d|s)?|attach(?:ed|ing|es)?|register(?:ed|ing|s)?)(?![\p{L}\p{N}_])/giu;
 const invalid=(code,line_count=0)=>({status:'invalid',issues:[code],line_count,matched_lines:0,candidates:[],omitted_long_lines:0,omitted_limit:0,complete:false});
 const orderedMatches=line=>{
  const all=[];
@@ -45,7 +45,7 @@ export function extractGrantGuideEvidence(text){
  if(!text.trim())return invalid('empty_text');
  // Reject controls that can hide or reorder displayed evidence; tabs and
  // conventional line endings remain literal and are not silently replaced.
- if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/u.test(text))return invalid('unsupported_control');
+ if(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f\u2028-\u202e\u2066-\u2069]/u.test(text))return invalid('unsupported_control');
  const lines=text.split(/\r\n|\r|\n/);
  if(lines.length>lim.lines)return invalid('line_limit',lines.length);
  const candidates=[];let matched_lines=0,omitted_long_lines=0,omitted_limit=0;
