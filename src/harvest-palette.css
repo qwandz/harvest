@@ -65,3 +65,6 @@ body{background:radial-gradient(ellipse at 100% 5%,#d8e5c1 0,transparent 45%),ra
 
 .grant-prep-empty>details{margin-top:14px}
 .grant-empty-state .grant-portfolio-actions>.btn{min-height:44px}
+/* The decorative hero glow has negative insets; do not let it veil the
+   next section's text/icons. Preserve the strip's geometry. */
+.market-strip{position:relative;z-index:1}
