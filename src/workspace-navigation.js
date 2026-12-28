@@ -25,6 +25,7 @@ export const WORKSPACE_SECTIONS=[
  {id:'space-finance',title:'Bancă și rapoarte',icon:'bank',tone:'blue',description:'Extrase, reconciliere, facturi și situații interne.',items:[
  ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
  ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],
+ ['advance-settlement','receipt','Avansuri și justificări interne','Sume declarate, dovezi și restituiri declarative, corecții imuabile, fără transferuri.'],
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
  ['partner-aging','clock','Scadențe și fișe parteneri','Diferențe pe monedă, urmărire manuală și reconciliere separată.'],
@@ -34,6 +35,8 @@ export const WORKSPACE_SECTIONS=[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['cost-centres','receipt','Centre de cost','Bugete lunare, cheltuieli declarate și abateri interne.'],
  ['work-assets','doc','Bunuri și vehicule','Fișe de bunuri, termene de service, inspecții și istoric.'],
+ ['asset-depreciation','doc','Proiecții de amortizare internă','Costuri, rezidual și acumulat declarate; planuri exacte pe lună, fără efect fiscal.'],
+ ['deferred-schedules','calendar','Cheltuieli și venituri în avans','Repartizare lunară estimativă exactă, pe direcție și monedă, cu istoric.'],
  ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
  ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
  ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
