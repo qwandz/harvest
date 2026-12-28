@@ -29,6 +29,7 @@ CREATE TRIGGER finance_review_insert BEFORE INSERT ON finance_review_work WHEN
    OR abs(json_extract(NEW.snapshot,'$.foreign_minor'))>999999999999 OR abs(json_extract(NEW.snapshot,'$.carrying_ron_minor'))>999999999999
    OR json_extract(NEW.snapshot,'$.rate_scaled') NOT BETWEEN 1 AND 999999999999
    OR abs(json_extract(NEW.snapshot,'$.converted_ron_minor'))>999999999999
+   OR json_extract(NEW.snapshot,'$.converted_ron_minor')<>(CASE WHEN json_extract(NEW.snapshot,'$.foreign_minor')<0 THEN -1 ELSE 1 END)*((abs(json_extract(NEW.snapshot,'$.foreign_minor'))/1000000)*json_extract(NEW.snapshot,'$.rate_scaled')+((abs(json_extract(NEW.snapshot,'$.foreign_minor'))%1000000)*json_extract(NEW.snapshot,'$.rate_scaled')+500000)/1000000)
    OR json_extract(NEW.snapshot,'$.difference_ron_minor')<>json_extract(NEW.snapshot,'$.converted_ron_minor')-json_extract(NEW.snapshot,'$.carrying_ron_minor')
  ))
  OR (NEW.kind='balance' AND (
