@@ -33,7 +33,7 @@ test('native D1 private advances exact declarations, scope, CAS, reversal and ze
  const official=['documents','exports','journal_drafts','invoice_tracking','invoice_tracking_payments','bank_allocations','stock_moves'];
  const counts=async()=>Object.fromEntries(await Promise.all(official.map(async t=>[t,(await db.prepare('SELECT count(*) n FROM '+t).first()).n])));
  const before=await counts(),create={client:'c1',holder:'Private holder code',reference:'A-01',issued_on:'2025-01-01',amount:'100,01',currency:'RON',confirm:true};
- for(const bad of [{amount:'0'},{amount:100},{amount:'1e3'},{issued_on:'2025-02-30'},{issued_on:tomorrow},{holder:'x\x00'},{currency:'JPY'},{confirm:false},{cnp:'not-allowed'},{iban:'not-allowed'}])await call(base,'POST',{...create,...bad},400);
+ for(const bad of [{amount:'0'},{amount:100},{amount:'1e3'},{issued_on:'2025-02-30'},{issued_on:tomorrow},{holder:'x\x00'},{holder:'1234567890123'},{holder:'RO49 AAAA 1B31 0075 9384 0000'},{currency:'JPY'},{confirm:false},{cnp:'not-allowed'},{iban:'not-allowed'}])await call(base,'POST',{...create,...bad},400);
  await call(base,'POST',{...create,client:'c3'},404);await call(base,'POST',create,403,'b');await call(base,'POST',create,403,'c');
  const a=(await call(base,'POST',create,201)).advance,path=base+'/'+a.id;
  assert.equal(a.amount_minor,10001);assert.equal(a.amount_text,'100,01');assert.equal(a.state,'open');assert.equal(a.revision,'');
