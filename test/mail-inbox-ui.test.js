@@ -51,3 +51,19 @@ test('mount requests only Graph status; unconfigured does not present active con
  cleanup();assert.equal(root.children.length,0);
  }finally{globalThis.document=old}
 });
+
+test('file success refreshes cached documents once; refresh failure leaves saved outcome; duplicates skip refresh',async()=>{
+ const oldDoc=globalThis.document,oldForm=globalThis.FormData;globalThis.document={createElement:t=>new Node(t)};
+ globalThis.FormData=class{constructor(form){this.values=Object.entries(form.elements).map(([k,v])=>[k,v.value])}[Symbol.iterator](){return this.values[Symbol.iterator]()}};
+ const root=new Node('div'),calls=[],refresh=[],notices=[];let duplicate=false;
+ const tick=()=>new Promise(resolve=>setTimeout(resolve,0)),find=text=>root.desc().find(n=>n.textContent===text),click=async text=>{const el=find(text);assert.ok(el,text);el.onclick();await tick()};
+ const submit=async()=>{const form=root.desc().find(n=>n.tag==='form'&&n.desc().some(x=>x.textContent==='Clasează atașamentul'));assert.ok(form);Object.assign(form.elements.client_id,{value:'synthetic'});Object.assign(form.elements.kind,{value:'invoice'});Object.assign(form.elements.period,{value:'2026-02'});form.elements.confirm.checked=true;form.onsubmit({preventDefault(){}});await tick()};
+ try{
+  const cleanup=mountMailInbox(root,{api:async p=>{calls.push(p);if(p==='/mail-graph/status')return {configured:true,connected:true,connection:{revision:'revision'}};if(p.startsWith('/mail-graph/messages'))return {rows:[{message_id:'M',subject:'Subject',has_attachments:true}],next:null};if(p.startsWith('/mail-graph/attachments'))return {rows:[{attachment_id:'A',name:'test.pdf',mime:'application/pdf',size_bytes:7,eligible:true}],has_more:false};throw Error('unexpected API call')},post:async(p,data)=>{assert.equal(p,'/mail-inbox/file-graph');assert.equal(data.client_id,'synthetic');return {id:'doc-test',duplicate}},clients:[{id:'synthetic',name:'Fictiv'}],notify:m=>notices.push(m),onFiled:async r=>{refresh.push(r);throw Error('synthetic refresh failure')}});
+  await tick();await click('Citește lista mesajelor');await click('Citește lista atașamentelor');await click('Selectează atașamentul');await submit();
+  assert.equal(refresh.length,1);assert.equal(refresh[0].id,'doc-test');assert.ok(root.desc().some(n=>n.textContent.includes('documentul este deja salvat')));
+  duplicate=true;await click('Selectează atașamentul');await submit();
+  assert.equal(refresh.length,1);assert.ok(notices.some(m=>m.includes('Document deja existent')));
+  cleanup();
+ }finally{globalThis.document=oldDoc;globalThis.FormData=oldForm}
+});
