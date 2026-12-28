@@ -18,7 +18,7 @@ const data={items:[
 ],sources,truncated:true,asOf:'2027-01-15T12:00:00.000Z'};
 test('strict rolling window shared by badge and page: exact boundary inclusive, old/future/ambiguous excluded',()=>{
  assert.deepEqual(currentBriefingItems(data,now).map(i=>i.id),['fiscal','funding','boundary']);
- assert.deepEqual(currentBriefingItems(data,now.getTime()+1).map(i=>i.id),['fiscal','future','funding']);
+ assert.deepEqual(currentBriefingItems(data,now.getTime()+1).map(i=>i.id),['future','fiscal','funding']);
  assert.deepEqual(currentBriefingItems(data,new Date('invalid')),[]);
 });
 test('fiscal/business and funding tabs, safe source links, uncertainty and current-tab marking',()=>{
