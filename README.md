@@ -96,3 +96,6 @@ Import generic CSV explicit pentru borderouri ramburs și deconturi marketplace,
 
 ## Control închidere și evidențe fiscale declarate
 Vederi reutilizabile ale ciornelor, control rulaje/valori inițiale și finale declarate separat, comparații ROL/Trezorerie și evidență notificări/mandate SPV cu date confirmate manual. Fără închidere oficială, legalitate, postare sau conexiuni reale. [Surse, utilizare și limite](docs/CURRENT_CLOSE_EVIDENCE.md).
+
+## Cabinet · sugestii, tarif și instrucțiuni
+Sugestii conservatoare din furnizori observați anterior, tarif pe volum de documente stocate și anexă estimativă, cronometru explicit al titularului pe sarcină, dovezi angajamente și instrucțiuni permanente versionate pe firmă. Fără cereri automate, facturare, salarii, supraveghere, efect juridic sau schimbări de acces. [Surse și limite](docs/PRACTICE_EVIDENCE_CONTROLS.md).

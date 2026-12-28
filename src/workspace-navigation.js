@@ -3,6 +3,7 @@
 export const WORKSPACE_SECTIONS=[
  {id:'space-documents',title:'Documente și lună',icon:'doc',tone:'sage',description:'Colectare, verificare, solicitări și închidere lunară.',items:[
  ['mail-inbox','message','Inbox cabinet · email','Atașamente din EML local sau Microsoft Graph de lucru configurat, citire manuală și clasare explicită spre verificare.'],
+ ['supplier-gap-suggestions','search','Sugestii documente recurente','Observă furnizori eligibili în lunile precedente și semnalează dovezi de verificat; fără solicitări automate.'],
  ['daily-review','check','Biroul de lucru zilnic','Priorități operative între firme: documente, solicitări și conversații necitite.'],
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
  ['monthly-readiness','calendar','Prioritățile lunii','Centralizator pe firme: documente, sarcini, declarații și termene salvate.'],
@@ -28,6 +29,9 @@ export const WORKSPACE_SECTIONS=[
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
  ['prospect-intake','users','Relații și solicitări noi','Jurnal privat de prospecte și reveniri planificate, fără contact automat.'],
+ ['activity-tariff-annex','receipt','Tarife după volum și anexe','Compară tarife declarate cu numărul documentelor eligibile stocate; estimare exactă privată, fără factură.'],
+ ['engagement-evidence','doc','Dovezi angajamente și contracte','Referințe de originale revizuite, date declarate și istoric; fără validarea semnăturii sau mandatului.'],
+ ['practice-runbook','doc','Instrucțiuni permanente pe firmă','Runbook privat cu surse, versiuni și observații de predare, fără schimbări de acces.'],
  ['practice-fees','receipt','Onorarii și încasări declarate','Evidență privată a onorariilor cabinetului și încasărilor declarate, separat de facturile clientului.'],
  ['contract-renewal-decisions','calendar','Decizii de reînnoire contracte','Consemnează decizia internă pe contract existent și dată explicită, fără prelungire automată.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
@@ -40,6 +44,7 @@ export const WORKSPACE_SECTIONS=[
  ]},
  {id:'space-projects-quality',title:'Proiecte, echipă și calitate',icon:'check',tone:'sage',description:'Responsabilități, capacitate, predare, proiecte și revizuirea lunară a dovezilor locale.',items:[
  ['team-firm-responsibilities','users','Responsabili pe firme','Consemnează responsabilul principal și de rezervă din echipa cu acces deja acordat, fără modificări de acces.'],
+ ['owner-task-timer','clock','Cronometru privat pe sarcină','Titularul pornește/oprește explicit un interval, cu corecții și istoric; fără monitorizare sau facturare.'],
  ['team-task-responsibilities','check','Responsabili pe sarcini','Atribuie responsabilitatea de lucru pentru sarcini existente, fără schimbarea sarcinii sau permisiunilor.'],
  ['team-capacity','clock','Capacitatea echipei','Compară minutele planificate cu sarcinile repartizate explicit; fără calcul salarial.'],
  ['team-handover','calendar','Predări și acoperire echipă','Consemnează predări planificate și verificări private, fără schimbarea accesului.'],
