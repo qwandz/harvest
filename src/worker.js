@@ -1,3 +1,4 @@
+import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
 import {handleHistoricalStaging} from './historical-staging.js';
 import {handleDraftLedgerReports} from './draft-ledger-reports.js';
@@ -153,17 +154,17 @@ async function route(req,env){
  if(p==='/api/integration-relay-key'&&m==='GET')return json({publicKey:env.HARVEST_RELAY_PUBLIC_KEY||null});
  const body=()=>readBoundedJSON(req,err,['/api/setup','/api/register','/api/login','/api/invite/redeem'].includes(p)?REQUEST_LIMITS.auth:p.startsWith('/api/documents/')?REQUEST_LIMITS.documentEdit:REQUEST_LIMITS.json);
  if(p==='/api/setup'&&m==='GET')return json({needsSetup:!(await first(env,'SELECT id FROM workspaces LIMIT 1')),configured:!!env.BOOTSTRAP_SECRET});
- if(p==='/api/setup'&&m==='POST'){await limit(req,env,'setup');const b=await body();if(!env.BOOTSTRAP_SECRET||env.BOOTSTRAP_SECRET.length<24||!equal(String(b.secret??''),env.BOOTSTRAP_SECRET))throw err(403,'Cheie configurare invalidă.');if(await first(env,'SELECT id FROM workspaces LIMIT 1'))throw err(409,'Deja configurat.');ok(validEmail(email(b.email))&&passwordOk(b.password)&&clean(b.name)&&clean(b.workspace),'Nume, cabinet, email și parolă min. 12 caractere.');ok(validUsername(username(b.username)),usernameError);const u={id:uuid(),workspace_id:'harvest-owner',email:email(b.email),username:username(b.username),name:clean(b.name),role:'accountant',client_id:null};await env.DB.batch([sql(env,'INSERT INTO workspaces(id,name) VALUES(?,?)',u.workspace_id,clean(b.workspace)),sql(env,'INSERT INTO users(id,workspace_id,email,username,name,role,password_hash) VALUES(?,?,?,?,?,?,?)',u.id,u.workspace_id,u.email,u.username,u.name,u.role,await pwhash(b.password))]);return login(req,env,u)}
+ if(p==='/api/setup'&&m==='POST'){await limit(req,env,'setup');const b=await body();if(!env.BOOTSTRAP_SECRET||env.BOOTSTRAP_SECRET.length<24||!equal(String(b.secret??''),env.BOOTSTRAP_SECRET))throw err(403,'Cheie configurare invalidă.');if(await first(env,'SELECT id FROM workspaces LIMIT 1'))throw err(409,'Deja configurat.');ok(validEmail(email(b.email))&&passwordOk(b.password)&&clean(b.name)&&clean(b.workspace),'Nume, cabinet, email și parolă min. 12 caractere.');ok(validUsername(username(b.username)),usernameError);const u={id:uuid(),workspace_id:'harvest-owner',email:email(b.email),username:username(b.username),name:clean(b.name),role:'accountant',client_id:null};const preset=workspacePresetInput(b,{ok});await env.DB.batch([sql(env,'INSERT INTO workspaces(id,name,presentation_preset) VALUES(?,?,?)',u.workspace_id,clean(b.workspace),preset),sql(env,'INSERT INTO users(id,workspace_id,email,username,name,role,password_hash) VALUES(?,?,?,?,?,?,?)',u.id,u.workspace_id,u.email,u.username,u.name,u.role,await pwhash(b.password))]);return login(req,env,u)}
  if(p==='/api/register'&&m==='POST'){
   if(await me(req,env))throw err(409,'Deconectează-te înainte de a crea un cabinet nou.');
   if(!await first(env,"SELECT id FROM workspaces WHERE access_mode!='pilot' LIMIT 1"))throw err(503,'Înregistrarea nu este disponibilă încă.');
-  await signupRate(req,env);const b=await body(),alias=username(b.username),name=clean(b.name,100),workspace=clean(b.workspace,120);
+  await signupRate(req,env);const b=await body(),alias=username(b.username),name=clean(b.name,100),workspace=clean(b.workspace,120),preset=workspacePresetInput(b,{ok});
   ok(name&&workspace&&validUsername(alias)&&passwordOk(b.password)&&b.password===b.password_confirmation&&b.pilot_ack===true&&!b.website,'Completează numele, cabinetul, utilizatorul, parolele identice și confirmarea pilotului.');
   if(await first(env,'SELECT id FROM users WHERE username=?',alias))throw err(409,'Numele de utilizator este deja folosit.');
   const id=uuid(),w='pilot-'+uuid(),u={id,workspace_id:w,client_id:null,email:'pilot-'+id+'@example.invalid',username:alias,name,role:'accountant',access_mode:'pilot'};
   const hash=await pwhash(b.password);
   try{await env.DB.batch([
-   sql(env,"INSERT INTO workspaces(id,name,access_mode) SELECT ?,?,'pilot' WHERE (SELECT count(*) FROM workspaces WHERE access_mode='pilot')<?",w,workspace,PILOT.workspaces),
+   sql(env,"INSERT INTO workspaces(id,name,access_mode,presentation_preset) SELECT ?,?,'pilot',? WHERE (SELECT count(*) FROM workspaces WHERE access_mode='pilot')<?",w,workspace,preset,PILOT.workspaces),
    sql(env,"INSERT INTO users(id,workspace_id,email,username,name,role,password_hash) SELECT ?,id,?,?,?,'accountant',? FROM workspaces WHERE id=?",id,u.email,alias,name,hash,w),
    sql(env,"INSERT INTO pilot_usage(workspace_id) SELECT id FROM workspaces WHERE id=?",w),
    sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,id,?,'workspace.registered',id,'pilot' FROM workspaces WHERE id=?",uuid(),id,w)
@@ -176,13 +177,14 @@ async function route(req,env){
  if(p==='/api/invite/redeem'&&m==='POST'){if(await me(req,env))throw err(409,'Deconectează-te înainte de activarea contului.');await limit(req,env,'invite');const b=await body(),h=await sha(String(b.code??'')),i=await first(env,'SELECT * FROM invitations WHERE hash=? AND expires>? AND consumed=0',h,now());if(!i)throw err(400,'Invitație invalidă sau expirată.');ok(passwordOk(b.password)&&clean(b.name),'Nume și parolă min. 12 caractere.');if(await first(env,'SELECT id FROM users WHERE email=?',i.email))throw err(409,'Contul există deja.');const alias=username(b.username);ok(validUsername(alias),usernameError);if(await first(env,'SELECT id FROM users WHERE username=?',alias))throw err(409,'Numele de utilizator este deja folosit. Alege altul.');const u={id:uuid(),workspace_id:i.workspace_id,client_id:i.client_id,email:i.email,username:alias,name:clean(b.name),role:'client'};await env.DB.batch([sql(env,'INSERT INTO users(id,workspace_id,client_id,email,username,name,role,password_hash) SELECT ?,workspace_id,client_id,email,?,?,?,? FROM invitations WHERE hash=? AND consumed=0 AND expires>?',u.id,u.username,u.name,'client',await pwhash(b.password),h,now()),sql(env,'UPDATE invitations SET consumed=1 WHERE hash=?',h)]);if(!await first(env,'SELECT id FROM users WHERE id=?',u.id))throw err(409,'Invitație deja utilizată.');return login(req,env,u)}
  const u=await me(req,env);if(!u)throw err(401,'Autentificare necesară.');
  if(u.role==='collaborator'&&!allowedStaffRoute(p,m))throw err(403,'Accesul colaboratorului este limitat la firmele atribuite.');
- if(p==='/api/me')return json({user:u,workspace:await first(env,'SELECT name,access_mode FROM workspaces WHERE id=?',u.workspace_id)});
+ if(p==='/api/me')return json({user:u,workspace:await first(env,u.role==='accountant'?'SELECT name,access_mode,presentation_preset AS preset,presentation_revision AS preset_revision FROM workspaces WHERE id=?':'SELECT name,access_mode FROM workspaces WHERE id=?',u.workspace_id)});
  if(p==='/api/logout'&&m==='POST'){await run(env,'DELETE FROM sessions WHERE hash=?',await sha(tokenFrom(req)));return json({ok:true},200,{'Set-Cookie':cookie(req,'',0)})}
  const helpers={sha,tokenFrom,all,first,sql,run,json,ok,err,now,limit,passwordOk,pwhash,equal,rand,uuid,cookie,accountant,checkClient,encryptionReady,crypt};
  const mfa=await handleMfa(req,env,u,helpers);if(mfa)return mfa;
  const security=await handleAccountSecurity(req,env,u,helpers);if(security)return security;
  const team=await handleTeam(req,env,u,{...helpers,clean,email,validEmail});if(team)return team;
  if(u.role==='collaborator')throw err(403,'Acces nepermis colaboratorului.');
+ const workspacePreset=await handleWorkspacePreset(req,env,u,helpers);if(workspacePreset)return workspacePreset;
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
