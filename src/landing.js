@@ -83,6 +83,8 @@ export const FEATURE_GROUPS=[
  ['receipt','Contribuție pe produs · selecție','Compară netul unei poziții eligibile cu costul direct declarat comparabil; nu este FIFO, profit oficial sau postcalcul statutar.'],
  ['doc','Digest lunar privat client','Pregătește o fotografie de referințe și note declarate din rapoarte și obligații selectate, fără AI, publicare sau trimitere.'],
  ['receipt','Input salarial variabil · dovezi','Elemente pseudonime declarate și fotografie separată pe categorii, cu sume exacte sau necunoscute; fără calcul salarial.'],
+ ['receipt','Cecuri și bilete la ordin · evidență','Sume, date și rezultate declarate cu istoric privat; fără emitere, încasare, plată, decontare sau efect juridic.'],
+ ['shield','Revizuire securitate documente · observații','Rezultate externe declarate și dispoziții private legate de metadate. Nu este antivirus, carantină, garanție de siguranță sau blocare tehnică.'],
  ['receipt','Borderouri ramburs curier','Importă un CSV generic confirmat, cu proveniență, ramburs, comisioane, restituiri și ajustări declarate; fără integrare curier.'],
  ['receipt','Deconturi marketplace','Verifică brutul, comisionul, restituirile și costurile declarate și netul exact, în monede separate; fără conectare marketplace.'],
  ['bank','Comparație decont–extras','Alege poziții bancare existente eligibile cu sursa fixată și compară sumele, fără alocare sau confirmarea plății.'],

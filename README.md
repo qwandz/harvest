@@ -105,3 +105,6 @@ Cazuri persistente de urmărire creanțe, control comandă–livrare–factură,
 
 ## Producție de lucru, contribuție, digest și input salarial variabil
 Comparație rețetă/consum/rezultat declarat, contribuție aritmetică pe produs din surse selectate independente, digest lunar privat de referințe și anexe salariale variabile pseudonime. Fără FIFO/profit oficial, producție/stoc, publicare/AI, salarii sau efecte fiscale. [Surse și limite](docs/PRODUCTION_CLIENT_PAYROLL_EVIDENCE.md).
+
+## Instrumente de plată declarate și revizuire securitate documente
+Cecuri/bilete la ordin: valori, date și rezultate declarate, fără efect juridic sau plată. Observații de securitate declarate extern și coadă manuală privată; nu există scanner antivirus, verificare fișier curat, carantină sau blocare acces. [Surse și limite](docs/FINAL_PRIVATE_EVIDENCE.md), [matrice și praguri de lansare](docs/COMPETITOR_MASTER_MATRIX.md).

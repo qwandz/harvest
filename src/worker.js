@@ -47,6 +47,8 @@ import {handleStockEvidenceWork} from './stock-evidence-work.js';
 import {handleAssetEvidenceWork} from './asset-evidence-work.js';
 import {handleFinancePlans} from './finance-plans.js';
 import {handleFinanceReview} from './finance-review-work.js';
+import {handlePaymentInstrumentEvidence} from './payment-instrument-evidence.js';
+import {handleDocumentSecurityReview} from './document-security-review.js';
 import {handleProductionVarianceEvidence} from './production-variance-evidence.js';
 import {handleProductContributionEvidence} from './product-contribution-evidence.js';
 import {handlePrivateClientDigest} from './private-client-digest.js';
@@ -337,6 +339,8 @@ async function route(req,env){
  const assetEvidenceWork=await handleAssetEvidenceWork(req,env,u,helpers);if(assetEvidenceWork)return assetEvidenceWork;
  const financePlans=await handleFinancePlans(req,env,u,helpers);if(financePlans)return financePlans;
  const financeReview=await handleFinanceReview(req,env,u,helpers);if(financeReview)return financeReview;
+ const instrumentEvidence=await handlePaymentInstrumentEvidence(req,env,u,helpers);if(instrumentEvidence)return instrumentEvidence;
+ const documentSecurity=await handleDocumentSecurityReview(req,env,u,helpers);if(documentSecurity)return documentSecurity;
  const productionVariance=await handleProductionVarianceEvidence(req,env,u,helpers);if(productionVariance)return productionVariance;
  const productContribution=await handleProductContributionEvidence(req,env,u,helpers);if(productContribution)return productContribution;
  const clientDigest=await handlePrivateClientDigest(req,env,u,helpers);if(clientDigest)return clientDigest;
