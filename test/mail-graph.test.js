@@ -16,7 +16,7 @@ test('native D1 Graph OAuth state, PKCE, tenant/owner CAS and bounded mock attac
  const u=await db.prepare('SELECT u.id,u.workspace_id,u.role,w.access_mode FROM users u JOIN workspaces w ON w.id=u.workspace_id').first();
  const err=(status,message)=>Object.assign(Error(message),{status}),sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',typeof x==='string'?new TextEncoder().encode(x):x)),b=>b.toString(16).padStart(2,'0')).join('');
  const bytes=new TextEncoder().encode('%PDF-synthetic'),meta={'@odata.type':'#microsoft.graph.fileAttachment',id:'attachment==',name:'Synthetic.pdf',contentType:'application/pdf',size:bytes.length,isInline:false};
- let calls=[],challenge='',race=false,invalidNext=false;
+ let calls=[],challenge='',race=false,nextLink=null;
  const h={accountant:u=>{if(u.role!=='accountant')throw err(403,'owner')},ok:(v,m)=>{if(!v)throw err(400,m)},err,sha,now:()=>Math.floor(Date.now()/1000),uuid:()=>crypto.randomUUID(),tokenFrom:r=>r.headers.get('cookie')?.split('=')[1],
  sql:(e,s,...a)=>e.DB.prepare(s).bind(...a),first:(e,s,...a)=>e.DB.prepare(s).bind(...a).first(),limit:async()=>{},json:(o,status=200)=>Response.json(o,{status}),
  fetcher:async(url,options)=>{
@@ -29,7 +29,7 @@ test('native D1 Graph OAuth state, PKCE, tenant/owner CAS and bounded mock attac
   }
   assert.equal(z.hostname,'graph.microsoft.com');assert.equal(options.headers.Authorization,'Bearer synthetic-access-token-never-real');
   if(z.pathname==='/v1.0/me')return Response.json({id:subject,userType:'Member'});
-  if(z.pathname==='/v1.0/me/mailFolders/inbox/messages')return Response.json({value:[{id:'message==',receivedDateTime:'2024-01-01T01:00:00Z',subject:'Synthetic subject',from:{emailAddress:{address:'fake@example.invalid'}},hasAttachments:true}],...(invalidNext?{'@odata.nextLink':'https://example.invalid/steal'}:{})});
+  if(z.pathname==='/v1.0/me/mailFolders/inbox/messages')return Response.json({value:[{id:'message==',receivedDateTime:'2024-01-01T01:00:00Z',subject:'Synthetic subject',from:{emailAddress:{address:'fake@example.invalid'}},hasAttachments:true}],...(nextLink?{'@odata.nextLink':nextLink}:{})});
   if(z.pathname.endsWith('/attachments'))return Response.json({value:[meta,{...meta,id:'inline==',isInline:true}]});
   if(z.pathname.endsWith('/$value')){if(race)await db.prepare('DELETE FROM mail_graph_connections WHERE owner_id=?').bind(u.id).run();return new Response(bytes)}
   if(z.pathname.includes('/attachments/'))return Response.json(meta);
@@ -42,9 +42,15 @@ test('native D1 Graph OAuth state, PKCE, tenant/owner CAS and bounded mock attac
  const state=await connect();assert.equal(calls.length,0);
  const cb=await invoke('/callback?'+new URLSearchParams({state,code:'mock-auth-code'}),{},303);assert.equal(cb.headers.get('location'),origin+'/#mail-inbox');
  const oldCalls=calls.length;const replay=await invoke('/callback?'+new URLSearchParams({state,code:'mock-auth-code'}),{},303);assert.ok(replay.headers.get('location').endsWith('-error'));assert.equal(calls.length,oldCalls);
- const connected=await(await invoke('/status')).json(),rev=connected.connection.revision;assert.equal(connected.connection.mailbox_subject,subject);
+ const connected=await(await invoke('/status')).json(),rev=connected.connection.revision;assert.equal(connected.connection.label,'Cutie profesională conectată');assert.ok(!Object.hasOwn(connected.connection,'mailbox_subject'));assert.ok(!JSON.stringify(connected).includes(subject));
  const stored=await db.prepare('SELECT encrypted FROM mail_graph_connections').first();assert.ok(!stored.encrypted.includes('synthetic-access-token'));
- invalidNext=true;const messages=await(await invoke('/messages?connection_revision='+rev)).json();assert.equal(messages.rows[0].subject,'Synthetic subject');assert.equal(messages.next,null);assert.equal(messages.has_more,true);
+ const listURL='https://graph.microsoft.com/v1.0/me/mailFolders/inbox/messages?',select='id,receivedDateTime,subject,from,hasAttachments';
+ for(const bad of ['https://example.invalid/steal',listURL+new URLSearchParams({'$select':select+',body','$top':'25'}),listURL+'$select='+encodeURIComponent(select)+'&$top=25&$top=1',listURL+new URLSearchParams({'$select':select,'$top':'26'}),listURL+new URLSearchParams({'$top':'25'})]){
+  nextLink=bad;const messages=await(await invoke('/messages?connection_revision='+rev)).json();assert.equal(messages.rows[0].subject,'Synthetic subject');assert.equal(messages.next,null);assert.equal(messages.has_more,true);
+ }
+ nextLink=listURL+new URLSearchParams({'$select':select,'$top':'25','$skip':'25','$orderby':'receivedDateTime desc'});
+ const page=await(await invoke('/messages?connection_revision='+rev)).json();assert.ok(page.next);assert.ok(!page.next.includes('graph.microsoft.com'));nextLink=null;
+ const paged=await(await invoke('/messages?'+new URLSearchParams({connection_revision:rev,cursor:page.next}))).json();assert.equal(paged.rows.length,1);assert.equal(paged.next,null);
  const att=await(await invoke('/attachments?'+new URLSearchParams({connection_revision:rev,message_id:'message=='}))).json();assert.equal(att.rows[0].eligible,true);assert.equal(att.rows[1].eligible,false);
  const payload={connection_revision:rev,message_id:'message==',attachment_id:'attachment=='};
  const result=await fetchMailGraphAttachment(request('/virtual'),env,u,h,payload);assert.deepEqual(result.bytes,bytes);assert.equal(result.name,meta.name);const guard=result.guard();assert.ok(await h.first(env,'SELECT 1 AS ok WHERE '+guard.sql,...guard.args));
