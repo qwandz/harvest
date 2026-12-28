@@ -1,3 +1,4 @@
+import {privateCsvCell as csvCell} from './reviewed-invoice-csv.js';
 import {readBoundedJSON} from './request-limits.js';
 import {quantityMilli,stockProjection} from './stock-work.js';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/.test(v);
@@ -20,7 +21,7 @@ export function validateReplenishmentLines(lines,items){
   return {...byId.get(line.product_id),planned:quantity,supplier};
  });
 }
-const csvCell=v=>'"'+String(v??'').replace(/^[\s\uFEFF]*[=+\-@]/,m=>"'"+m).replace(/"/g,'""')+'"';
+
 export function replenishmentCSV(draft){
  return '\uFEFF'+[['Stare plan intern','Cod','Produs','UM','Stoc actual','Minim','Deficit','Cantitate planificată','Furnizor declarat'],...draft.lines.map(r=>[draft.state,r.sku,r.name,r.unit,replenishmentQty(r.actual),replenishmentQty(r.minimum),replenishmentQty(r.shortfall),replenishmentQty(r.planned),r.supplier])].map(r=>r.map(csvCell).join(';')).join('\r\n')+'\r\n';
 }
