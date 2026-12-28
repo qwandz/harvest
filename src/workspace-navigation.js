@@ -29,7 +29,8 @@ export const WORKSPACE_SECTIONS=[
  ['tracker','receipt','Încasări și plăți','Urmărește scadențe și valori rămase pe monedă.'],
  ['counterparties','users','Furnizori și clienți','Parteneri documentați în facturile verificate.'],
  ['partner-aging','clock','Scadențe și fișe parteneri','Diferențe pe monedă, urmărire manuală și reconciliere separată.'],
- ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.']
+ ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.'],
+ ['invoice-evidence','doc','Evidența facturilor · cumpărări și vânzări','Net, TVA înscris și total reconciliate exact; excepții vizibile și monede separate, fără declarații.']
  ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, stocuri, bugete, conturi și note de lucru.',items:[
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
@@ -42,7 +43,9 @@ export const WORKSPACE_SECTIONS=[
  ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],
  ['stock-recipes','doc','Rețete și necesar materiale','Rețete reutilizabile și simulări cantitative fără consum sau producție executată.'],
  ['work-accounts','doc','Plan de conturi de lucru','Definește conturile interne pentru fiecare firmă.'],
- ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.']
+ ['journal-drafts','doc','Ciorne note contabile','Debit și credit echilibrate, fără postare; istoric.'],
+ ['draft-account-activity','doc','Fișă de activitate pe cont · ciorne','Rulaje și mișcare cumulată pe instantaneul contului, fără solduri oficiale.'],
+ ['draft-trial-balance','receipt','Balanță de control a ciornelor','Debit și credit exacte, grupate pe conturile salvate. Fără postări sau solduri statutare.']
  ]},
  {id:'space-taxi',title:'Taxi și transport',icon:'receipt',tone:'gold',description:'Rapoarte Z, dosare, vehicule, formulare AMEF și declarații.',items:[
  ['taxi-desk','receipt','Dosar taxi','Alege firma și luna: documente, rapoarte Z, vehicule și declarații.']
