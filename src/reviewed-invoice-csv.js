@@ -11,6 +11,9 @@ export function csvCell(v){
  if(/^[\s\p{Cf}]*[=+@＝＋＠－-]/u.test(s))s="'"+s;
  return '"'+s.replaceAll('"','""')+'"';
 }
+// Private ledgers may contain negative exact integer movements. Keep those numeric;
+// all user-controlled text uses the same invisible/fullwidth formula guard.
+export function privateCsvCell(v){return typeof v==='number'&&Number.isSafeInteger(v)?'"'+String(v)+'"':csvCell(v);}
 export function romanianMinor(cents){
  if(!Number.isSafeInteger(cents)||cents<0)throw Error('Valoare neeligibilă.');
  return String(Math.floor(cents/100))+','+String(cents%100).padStart(2,'0');
