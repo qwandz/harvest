@@ -31,7 +31,10 @@ test('non-accounting dashboard shortcuts link only to tools present in the canon
 test('complete searchable catalog has each canonical action exactly once and searches accent-insensitively',()=>{
  const rows=filterTools('').flatMap(g=>g.items);assert.equal(rows.length,allToolsCount);
  assert.equal(new Set(rows.map(i=>i[0])).size,rows.length);
- assert.deepEqual(rows,WORKSPACE_SECTIONS.flatMap(g=>g.items));
+ assert.equal(rows.length,51);
+ assert.equal(rows.filter(i=>i[0]==='accountant-control').length,1);
+ assert.deepEqual(rows.filter(i=>i[0]!=='accountant-control'),WORKSPACE_SECTIONS.flatMap(g=>g.items));
+ assert.ok(filterTools('centrul de control').some(g=>g.items.some(i=>i[0]==='accountant-control')));
  assert.ok(filterTools('declaratii').some(g=>g.items.some(i=>i[0]==='declaration-work')));
  assert.ok(filterTools('stocuri').some(g=>g.items.some(i=>i[0]==='stock-work')));
  assert.deepEqual(filterTools('zzzzzzzzzz'),[]);
