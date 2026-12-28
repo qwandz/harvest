@@ -67,8 +67,27 @@ test('owner-private studio drafts, same-firm source metadata, CAS and immutable 
  await post('/save',{...update,revision:saved.revision,evidence:[select(currentDoc)]},409);
  const fresh=(await post('/save',{...update,revision:saved.revision,review_revision:changedReview,evidence:[select(currentDoc)]})).record;
  assert.equal(fresh.review_revision,changedReview);
+ const ready=emptyGrantStudio();
+ Object.assign(ready.budget.guide,{url:'https://ec.europa.eu/guide',version:'v1',date:'2025-01-01',reviewedDate:'2025-02-01',rateBps:5000,capCents:6000,capRule:'capped',vatRule:'ineligible',rateReference:'p.1',capReference:'p.2',vatReference:'p.3',conditions:'Owner confirmed test conditions',conditionsReference:'p.4',verified:true,requirementsComplete:true,currentReviewConfirmed:true,ownWritingRule:'prohibited',ownWritingReference:'p.5',evidenceReferences:[document]});
+ ready.budget.lines=[{id:'l1',label:'Equipment',netCents:15001,vatCents:2850,eligibility:'eligible',reference:'p.6',evidenceReferences:[document]}];
+ ready.forecast={months:[{month:'2025-01',revenueCents:10001,costCents:7000,cashInCents:8000,cashOutCents:5000}],openingCashCents:2000,revenueChangeBps:0,costChangeBps:0,cashInChangeBps:0,cashOutChangeBps:0,assumptions:'Owner estimates'};
+ for(const k of Object.keys(ready.project))ready.project[k]='Owner notes';
+ ready.checklist=[{id:'r1',label:'Registration',status:'confirmed',reference:'p.8',rationale:'',evidenceReferences:[document]}];
+ const finalDraft=await post('/save',{...update,revision:fresh.revision,review_revision:changedReview,data:ready,evidence:[select(currentDoc)]});
+ assert.equal(finalDraft.readiness.readyToFreeze,true);
+ const freezeBody={client:a,review,review_revision:changedReview,revision:finalDraft.record.revision,confirm:true};
+ const fixed=await post('/freeze',freezeBody);
+ const snapshot=fixed.record.frozen;
+ assert.equal(snapshot.review.revision,changedReview);assert.equal(snapshot.readiness.readyToFreeze,true);
+ assert.equal(snapshot.evidence[0].document_id,document);assert.ok(!JSON.stringify(snapshot).includes('PRIVATE'));
+ assert.deepEqual(await call('/export'+query),snapshot);
+ await post('/freeze',freezeBody,409);
+ await post('/save',{...update,revision:fixed.record.revision,review_revision:changedReview,data:ready,evidence:[select(currentDoc)]},409);
+ sql("UPDATE documents SET note='later edit' WHERE id=?",document);
+ const changed=await call(query);
+ assert.deepEqual(changed.evidence_stale,[document]);assert.deepEqual(changed.record.frozen,snapshot);
+ assert.deepEqual(await call('/export'+query),snapshot);
  // SQL trigger prevents any mutation or deletion once fixed, even outside the API.
- sql("UPDATE grant_studio SET revision=?,frozen='{}' WHERE review_id=?",uid(),review);
  assert.throws(()=>sql('UPDATE grant_studio SET revision=? WHERE review_id=?',uid(),review),/grant_studio_guard/);
  assert.throws(()=>sql('DELETE FROM grant_studio WHERE review_id=?',review),/grant_studio_immutable/);
  assert.equal(db.prepare('SELECT raw_text FROM documents WHERE id=?').get(document).raw_text,'PRIVATE RAW CONTENT');
