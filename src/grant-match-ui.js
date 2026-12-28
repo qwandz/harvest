@@ -66,7 +66,7 @@ export function mountGrantMatch(el,{api,post=(path,data)=>api(path,{method:'POST
   }catch(e){if(live()&&n===epoch){list.innerHTML='';err.textContent=e.message}}
  }
  const dirty=()=>{if(current&&!current.review_archived_at)assessment.innerHTML=panel('2. Evaluare de recalculat','Ai modificări nesalvate.','<p class="notice">Evaluarea anterioară nu se aplică noilor date. Salvează analiza pentru recalculare.</p>')};
- const change=e=>{if(f.contains(e.target))clear();else if(editor.contains(e.target)){const c=editor.querySelector('[name="confirm"]');if(c&&e.target!==c){c.checked=false;dirty()}}};
+ const change=e=>{if(f.contains(e.target))clear();else if(editor.contains(e.target)){const c=editor.querySelector('[name="confirm"]'),full=editor.querySelector('[name="full_rules_confirmed"]');if(c&&e.target!==c){c.checked=false;if(full&&e.target!==full)full.checked=false;dirty()}}};
  const click=e=>{
   const b=e.target.closest('[data-gm-act]');if(!b||!el.contains(b)||b.disabled||busy)return;
   const [act,key]=b.dataset.gmAct.split(':');
@@ -76,7 +76,7 @@ export function mountGrantMatch(el,{api,post=(path,data)=>api(path,{method:'POST
    const section=b.closest('[data-gm-category]');if(section?.dataset.gmCategory!==key)return;
    const target=section.querySelector('[data-gm-rules]');target.insertAdjacentHTML('beforeend',ruleHTML(key));target.lastElementChild.querySelector('textarea')?.focus();refreshCount();
   }else if(act==='remove'){const row=b.closest('[data-gm-rule]');if(row){const section=row.closest('[data-gm-category]');row.remove();refreshCount();section.querySelector('summary').focus()}}
-  const c=form.elements.confirm;if(c)c.checked=false;dirty();
+  const c=form.elements.confirm;if(c)c.checked=false;if(form.elements.full_rules_confirmed)form.elements.full_rules_confirmed.checked=false;dirty();
  };
  const submit=async e=>{
   const form=e.target,type=form.dataset.gmForm;if(!type||!el.contains(form))return;e.preventDefault();if(busy)return;
