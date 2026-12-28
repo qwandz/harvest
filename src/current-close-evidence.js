@@ -104,7 +104,7 @@ export async function handleCurrentCloseEvidence(req,env,u,h){
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  const match=p.match(/^\/api\/current-close-evidence\/(views|rollforwards)(?:\/([a-f0-9-]{36})\/(history|archive|review))?$/),kind=match?.[1],id=match?.[2],suffix=match?.[3],preview=p===base+'/preview';
  if(!preview&&(!kind||(id&&!uuid(id))||suffix==='archive'&&kind!=='views'||suffix==='review'&&kind!=='rollforwards'))throw h.err(404,'Registru inexistent.');
- await assertOwner(req,env,u,h);await h.limit(req,env,'current-close-evidence-'+u.workspace_id);
+ await assertOwner(req,env,u,h);if(m==='POST')await h.limit(req,env,'current-close-evidence-'+u.workspace_id);
  const reply=async (value,status=200)=>{await assertOwner(req,env,u,h);return h.json(value,status)};
  if(m==='GET'){
   const client=q.get('client'),period=q.get('period');
