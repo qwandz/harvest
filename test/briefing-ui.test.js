@@ -63,3 +63,16 @@ test('bounded pages keep category counts and render only ten current headlines',
  assert.match(first,/Pagina 1 \/ 3/);assert.match(last,/Pagina 3 \/ 3/);
  assert.match(first,/24 necitite/);
 });
+test('editorial masthead integrates real counts and semantic topic cards with accessible icons',()=>{
+ const html=briefingHTML(data,new Set(['fiscal']),{now,tab:'fiscal'});
+ assert.match(html,/<header class="briefing-masthead">.*role="tablist".*<\/header>/);
+ assert.match(html,/data-topic="fiscal"[^>]*role="tab"/);
+ assert.match(html,/briefing-tab-count">1 necitite/);
+ assert.match(html,/data-brief-topic="fiscal"/);
+ assert.match(html,/briefing-publication/);
+ assert.match(html,/aria-hidden="true" focusable="false"/);
+ assert.doesNotMatch(html,/↗/);
+ const pending=briefingHTML(data,new Set(),{now,loading:true});
+ assert.match(pending,/briefing-masthead is-refreshing/);
+ assert.match(pending,/data-briefing="refresh" disabled/);
+});
