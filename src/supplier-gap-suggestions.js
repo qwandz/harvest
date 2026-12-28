@@ -2,6 +2,8 @@ import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {normalizeClientCui} from './client-import.js';
 import {priorPracticePeriod} from './practice-worklog.js';
+import {documentDataValid} from './document-integrity.js';
+import {duplicateKey} from './documents.js';
 const base='/api/supplier-gap-suggestions',LIMIT=500,CANDIDATE_LIMIT=100,PAGE=25,VERSION_LIMIT=50;
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v),version=v=>Number.isSafeInteger(v)&&v>=1&&v<VERSION_LIMIT;
@@ -24,7 +26,7 @@ export function projectSupplierGaps(rows,packets,period,clientCui){
  const prior_periods=supplierGapPeriods(period),own=normalizeClientCui(clientCui);
  if(!prior_periods||!own||!Array.isArray(rows)||!Array.isArray(packets))throw Error('Firma sau perioada nu este validă.');
  const coverage=prior_periods.map(period=>({period,submitted:packets.some(p=>p.period===period&&p.status==='submitted'),eligible_count:0}));
- const result={period,prior_periods,coverage,withheld:false,reason:null,candidates:[],excluded_historical:0,current_ambiguous:0,unassigned:0};
+ const result={period,prior_periods,coverage,withheld:false,reason:null,candidates:[],excluded_historical:0,historical_duplicate_excluded:0,historical_invalid_excluded:0,current_ambiguous:0,unassigned:0};
  const withhold=reason=>({...result,withheld:true,reason,candidates:[]});
  if(rows.length>LIMIT)return withhold('Limita de 500 de facturi observate a fost depășită.');
  const groups=new Map(),present=new Set();
@@ -40,8 +42,11 @@ export function projectSupplierGaps(rows,packets,period,clientCui){
   }
   if(!prior_periods.includes(issue)&&!prior_periods.includes(intake))continue;
   const supplier=domestic(r.seller_cui,r.seller_country,true),name=clean(r.seller_name,120),number=clean(r.number,100);
-  const eligible=['approved','exported'].includes(r.status)&&prior_periods.includes(issue)&&(!r.intake_period||intake===issue)&&supplier&&buyer===own&&supplier!==own&&name&&number&&(r.credit_note==null||r.credit_note===0)&&(r.invoice_type==null||/^\d{3}$/.test(r.invoice_type)&&r.invoice_type!=='381')&&typeof r.total==='number'&&Number.isFinite(r.total)&&r.total>=0;
-  if(!eligible){result.excluded_historical++;continue}
+  const canonical=issue&&number&&supplier?duplicateKey({kind:'invoice',seller:{cui:r.seller_cui},number:r.number,date:r.date}):null;
+  const duplicate=r.duplicate_sha===1||r.duplicate_identity===1;
+  const integrity=r.valid_data===1&&hash(r.sha256)&&canonical!==null&&r.duplicate_key===canonical;
+  const eligible=integrity&&!duplicate&&['approved','exported'].includes(r.status)&&prior_periods.includes(issue)&&(!r.intake_period||intake===issue)&&supplier&&buyer===own&&supplier!==own&&name&&number&&(r.credit_note==null||r.credit_note===0)&&(r.invoice_type==null||/^\d{3}$/.test(r.invoice_type)&&r.invoice_type!=='381')&&typeof r.total==='number'&&Number.isFinite(r.total)&&r.total>=0;
+  if(!eligible){result.excluded_historical++;if(duplicate)result.historical_duplicate_excluded++;if(!integrity)result.historical_invalid_excluded++;continue}
   coverage.find(x=>x.period===issue).eligible_count++;
   const g=groups.get(supplier)||{supplier_key:'RO:'+supplier,supplier_cui:supplier,names:new Set(),months:new Map()};
   g.names.add(name);const docs=g.months.get(issue)||[];docs.push({id:r.id,number,date:r.date});g.months.set(issue,docs);groups.set(supplier,g);
@@ -63,8 +68,8 @@ const numField=(path,boolean=false)=>"CASE WHEN json_valid(data) THEN CASE WHEN 
 const dateExpr=textField('$.date',10);
 const validDate="issue_date IS NOT NULL AND issue_date GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(issue_date,'+0 days')=issue_date";
 const validIntake="intake_period IS NOT NULL AND length(intake_period)=7 AND substr(intake_period,1,2)='20' AND date(intake_period||'-01','+0 days')=intake_period||'-01'";
-const fields=['id','status','intake_period','issue_date','sha256','duplicate_key','updated_at',textField('$.number',100)+' AS number',textField('$.seller.cui',32)+' AS seller_cui',textField('$.seller.country',10)+' AS seller_country',textField('$.seller.name',120)+' AS seller_name',textField('$.buyer.cui',32)+' AS buyer_cui',textField('$.buyer.country',10)+' AS buyer_country',numField('$.creditNote',true)+' AS credit_note',textField('$.invoiceTypeCode',10)+' AS invoice_type',numField('$.total')+' AS total'].join(',');
-const docsSQL=`(WITH scoped AS(SELECT id,status,intake_period,sha256,duplicate_key,updated_at,data,${dateExpr} AS issue_date FROM documents WHERE workspace_id=? AND client_id=? AND kind='invoice'), selected AS(SELECT ${fields} FROM scoped WHERE (coalesce((${validDate}),0)=1 AND substr(issue_date,1,7) BETWEEN ? AND ?) OR (coalesce((${validIntake}),0)=1 AND intake_period BETWEEN ? AND ?) OR (coalesce((${validDate}),0)=0 AND coalesce((${validIntake}),0)=0) ORDER BY id LIMIT 501) SELECT json_group_array(json_object('id',id,'status',status,'intake_period',intake_period,'date',issue_date,'sha256',sha256,'duplicate_key',duplicate_key,'updated_at',updated_at,'number',number,'seller_cui',seller_cui,'seller_country',seller_country,'seller_name',seller_name,'buyer_cui',buyer_cui,'buyer_country',buyer_country,'credit_note',credit_note,'invoice_type',invoice_type,'total',total)) FROM selected)`;
+const fields=['id','status','intake_period','issue_date','sha256','duplicate_key','updated_at','valid_data','duplicate_sha','duplicate_identity',textField('$.number',100)+' AS number',textField('$.seller.cui',32)+' AS seller_cui',textField('$.seller.country',10)+' AS seller_country',textField('$.seller.name',120)+' AS seller_name',textField('$.buyer.cui',32)+' AS buyer_cui',textField('$.buyer.country',10)+' AS buyer_country',numField('$.creditNote',true)+' AS credit_note',textField('$.invoiceTypeCode',10)+' AS invoice_type',numField('$.total')+' AS total'].join(',');
+const docsSQL=`(WITH scoped AS(SELECT d.id,d.status,d.intake_period,d.sha256,d.duplicate_key,d.updated_at,d.data,${dateExpr} AS issue_date,${documentDataValid('d')} AS valid_data,EXISTS(SELECT 1 FROM documents x WHERE x.client_id=d.client_id AND x.sha256=d.sha256 AND x.workspace_id=d.workspace_id AND x.kind='invoice' AND x.id<>d.id) AS duplicate_sha,EXISTS(SELECT 1 FROM documents x WHERE x.client_id=d.client_id AND x.duplicate_key=d.duplicate_key AND x.workspace_id=d.workspace_id AND x.kind='invoice' AND x.id<>d.id) AS duplicate_identity FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.kind='invoice'), selected AS(SELECT ${fields} FROM scoped WHERE (coalesce((${validDate}),0)=1 AND substr(issue_date,1,7) BETWEEN ? AND ?) OR (coalesce((${validIntake}),0)=1 AND intake_period BETWEEN ? AND ?) OR (coalesce((${validDate}),0)=0 AND coalesce((${validIntake}),0)=0) ORDER BY id LIMIT 501) SELECT json_group_array(json_object('id',id,'status',status,'intake_period',intake_period,'date',issue_date,'sha256',sha256,'duplicate_key',duplicate_key,'updated_at',updated_at,'valid_data',valid_data,'duplicate_sha',duplicate_sha,'duplicate_identity',duplicate_identity,'number',number,'seller_cui',seller_cui,'seller_country',seller_country,'seller_name',seller_name,'buyer_cui',buyer_cui,'buyer_country',buyer_country,'credit_note',credit_note,'invoice_type',invoice_type,'total',total)) FROM selected)`;
 const packetsSQL="(SELECT json_group_array(json_object('period',p.period,'status',p.status,'submitted_at',p.submitted_at)) FROM (SELECT period,status,submitted_at FROM monthly_packets WHERE workspace_id=? AND client_id=? AND period BETWEEN ? AND ? ORDER BY period LIMIT 4) p)";
 const docArgs=(s,period)=>[...s,supplierGapPeriods(period)[0],period,supplierGapPeriods(period)[0],period];
 const packetArgs=(s,period)=>[...s,supplierGapPeriods(period)[0],period];
@@ -113,7 +118,7 @@ export async function handleSupplierGapSuggestions(req,env,u,h){
  const c=await h.checkClient(env,u,b.client),s=[u.workspace_id,b.client],live=await loadSource(env,h,s,b.period,c);
  const candidate=live.report.candidates.find(x=>x.supplier_key===b.supplier_key);
  if(!candidate||live.source_hash!==b.source_hash)throw h.err(409,'Observația nu mai este disponibilă; reîncarcă sursa.');
- const snapshot=JSON.stringify({...candidate,coverage:live.report.coverage,prior_periods:live.report.prior_periods,basis:'local_observation_only'});
+ const snapshot=JSON.stringify({...candidate,coverage:live.report.coverage,prior_periods:live.report.prior_periods,historical_duplicate_excluded:live.report.historical_duplicate_excluded,historical_invalid_excluded:live.report.historical_invalid_excluded,basis:'local_observation_only'});
  h.ok(snapshot.length<=128000,'Observația depășește limita fișei.');
  const newId=create?h.uuid():b.id,sa=await authArgs(req,u,h),ga=sourceArgs(s,b.period,live);let stmt;
  if(create)stmt=h.sql(env,'INSERT INTO supplier_gap_decisions(id,workspace_id,client_id,period,supplier_key,source_hash,snapshot,decision,reason,created_by,changed_by) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+clientGuard+' AND '+sourceGuard+' AND (SELECT count(*) FROM supplier_gap_decisions WHERE workspace_id=? AND client_id=? AND period=?)<100 AND NOT EXISTS(SELECT 1 FROM supplier_gap_decisions WHERE workspace_id=? AND client_id=? AND period=? AND supplier_key=?)',newId,...s,b.period,b.supplier_key,b.source_hash,snapshot,b.decision,b.reason.trim(),u.id,u.id,...sa,...s,c.cui,...ga,...s,b.period,...s,b.period,b.supplier_key);
