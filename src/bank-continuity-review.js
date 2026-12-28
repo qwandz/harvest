@@ -111,8 +111,7 @@ export async function handleBankContinuityReview(req,env,u,h){
  const url=new URL(req.url),q=url.searchParams,p=url.pathname,m=req.method;
  if(p!==BASE&&!p.startsWith(BASE+'/'))return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
- const ownerArgs=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
- const liveOwner=async()=>{if(!await h.first(env,`SELECT 1 AS active WHERE ${ownerGuard}`,...ownerArgs))throw h.err(401,'Sesiunea nu mai este activă.');};
+ const liveOwner=async()=>{if(!await h.first(env,`SELECT 1 AS active WHERE ${ownerGuard}`,await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id))throw h.err(401,'Sesiunea nu mai este activă.');};
  const readReply=async value=>{await liveOwner();return h.json(value)};
  if(m==='GET')await liveOwner();
  if(m==='GET'&&p===BASE){
