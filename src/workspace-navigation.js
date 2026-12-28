@@ -2,6 +2,7 @@
 // Leaf routes remain the original app modules; action items open existing dialogs.
 export const WORKSPACE_SECTIONS=[
  {id:'space-documents',title:'Documente și lună',icon:'doc',tone:'sage',description:'Colectare, verificare, solicitări și închidere lunară.',items:[
+ ['mail-inbox','message','Inbox cabinet · email','Atașamente din EML local sau Microsoft Graph de lucru configurat, citire manuală și clasare explicită spre verificare.'],
  ['daily-review','check','Biroul de lucru zilnic','Priorități operative între firme: documente, solicitări și conversații necitite.'],
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
  ['monthly-readiness','calendar','Prioritățile lunii','Centralizator pe firme: documente, sarcini, declarații și termene salvate.'],
