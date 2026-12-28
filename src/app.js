@@ -97,6 +97,7 @@ import {declarationQueueHTML,bindDeclarationQueue} from './declaration-queue-ui.
 import {mountDeclarationProfiles} from './declaration-profiles-ui.js';
 import {mountGrantFinder} from './intelligence-ui.js';
 import {mountBriefing,currentBriefingItems,getBriefingRead} from './briefing-ui.js';
+import {BRIEFING_WINDOW_MS} from './briefing-window.js';
 import './briefing.css';
 import {GRANT_CATEGORIES} from './intelligence-catalog.js';
 import {grantReviewsHTML,bindGrantReviewForms,preferredGrantCategories} from './grant-reviews-ui.js';
@@ -303,11 +304,13 @@ function loadBnrPanel(){
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadBnrPanel()});
 setInterval(()=>{if(!document.hidden)loadBnrPanel()},30*60*1000);
-let fiscalData=null,fiscalFetchedAt=0,fiscalPending=null,grantReviewState=null,grantReviewPrefill=null,grantMode='discover',grantMatchPrefill=null,grantModeEpoch=0;
+let fiscalData=null,fiscalFetchedAt=0,fiscalPending=null,fiscalExpiryTimer=null,grantReviewState=null,grantReviewPrefill=null,grantMode='discover',grantMatchPrefill=null,grantModeEpoch=0;
 function newsBadgeHTML(){return '<button class="intel-news-shortcut" data-act="nav:fiscal-news" title="Noutăți fiscale, afaceri și finanțări">'+ic('doc')+'<span class="intel-news-label">Noutăți</span><span id="news-count" aria-live="polite"></span></button>'}
-function updateNewsCount(){const target=document.querySelector('#news-count');if(!target||!isAccountant()||!fiscalData)return;const read=getBriefingRead(S.user.id),count=currentBriefingItems(fiscalData).filter(i=>!read.has(i.id)).length;target.textContent=count?String(count):'';target.closest('button').setAttribute('aria-label','Noutăți fiscale și finanțări'+(count?' · '+count+' necitite':''))}
+function updateNewsCount(){clearTimeout(fiscalExpiryTimer);const target=document.querySelector('#news-count');if(!target||!isAccountant()||!fiscalData)return;const read=getBriefingRead(S.user.id),items=currentBriefingItems(fiscalData),count=items.filter(i=>!read.has(i.id)).length;target.textContent=count?String(count):'';target.closest('button').setAttribute('aria-label','Noutăți fiscale și finanțări'+(count?' · '+count+' necitite':''));const oldest=items.at(-1);if(oldest)fiscalExpiryTimer=setTimeout(updateNewsCount,Math.max(1,Date.parse(oldest.publishedAt)+BRIEFING_WINDOW_MS-Date.now()+1))}
+
 function loadNewsBadge(){if(!document.querySelector('#news-count')||!isAccountant())return;updateNewsCount();if(fiscalPending||Date.now()-fiscalFetchedAt<30*60*1000)return;fiscalPending=api('/fiscal-news').then(d=>{fiscalData=d;fiscalFetchedAt=Date.now();updateNewsCount()}).catch(()=>{fiscalFetchedAt=Date.now()}).finally(()=>{fiscalPending=null})}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadNewsBadge()});
+window.addEventListener('storage',e=>{if(S.user&&e.key==='harvest-fiscal-read:'+S.user.id)updateNewsCount()});
 setInterval(()=>{if(!document.hidden)loadNewsBadge()},30*60*1000);
 async function loadGrantReviews(){const owner=S.user?.id;const data=await api('/grant-reviews');if(S.user?.id===owner)grantReviewState=data;}
 function grantWorkflowHeader(){

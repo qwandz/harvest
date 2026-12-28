@@ -1,0 +1,48 @@
+/* Compact briefing; read state is textual as well as visual. */
+.briefing-work{display:grid;gap:12px;min-width:0;max-width:1120px;margin:0 auto}
+.briefing-work>.intel-header{background:linear-gradient(125deg,#fffdf6,#d3e5b5);border:1px solid #95ad7a;border-radius:20px;padding:20px;margin:0}
+.briefing-work>.intel-header h1{font-size:clamp(25px,3.3vw,38px);line-height:1.15;margin:6px 0;color:#1e3024}
+.briefing-work>.intel-header p{margin:6px 0 12px;color:#405147}
+.briefing-work .panel{margin-bottom:0;overflow-wrap:anywhere}
+.briefing-quick-links h2{font-size:1.05rem;margin:0 0 10px;color:#1e3024}
+.briefing-link-grid,.briefing-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.briefing-link-card{padding:10px 12px;border:1px solid #a9bc90;border-radius:12px;background:#fffdf6;min-width:0}
+.briefing-link-card a{display:flex;align-items:center;min-height:44px;color:#264d23;font-weight:800;overflow-wrap:anywhere}
+.briefing-link-card p{margin:0;color:#405147}
+.briefing-tab{min-height:68px;border:1px solid #a9bc90;border-radius:15px;color:#1e3024;background:#fffdf6;text-align:left;display:grid;align-content:center;gap:4px;padding:12px;min-width:0}
+.briefing-tab strong{font-size:1rem;font-weight:800}
+.briefing-tab span{font-size:.84rem;color:#405147}
+.briefing-tab.active{background:#cfe1ad;border-color:#32642e}
+.briefing-work .notice{margin:0;padding:10px 12px}
+.briefing-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.briefing-actions .btn{min-height:44px}
+.briefing-actions p{margin:0;flex:1 1 200px}
+.briefing-item-grid{display:grid;gap:12px;margin-top:10px}
+.briefing-item{border:1px solid #b3c5a1;min-width:0}
+.briefing-item.briefing-unread{border-left:5px solid #32642e}
+.briefing-item-meta{display:flex;justify-content:space-between;gap:8px;align-items:center;flex-wrap:wrap}
+.briefing-item h3{font-size:clamp(1.06rem,2vw,1.32rem);margin:8px 0;color:#1e3024}
+.briefing-item p{margin:6px 0;color:#405147;line-height:1.5}
+.briefing-item .briefing-actions{margin-top:12px}
+.briefing-source-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.briefing-source-card{border:1px solid #d2d8c4;border-radius:12px;padding:12px;min-width:0}
+.briefing-source-card h3{font-size:1rem;margin:0 0 6px}
+.briefing-source-card p{margin:4px 0;overflow-wrap:anywhere}
+.briefing-work button:focus-visible,.briefing-work a:focus-visible,.briefing-work summary:focus-visible{outline:3px solid #264d23;outline-offset:2px}
+@media(min-width:1000px){.briefing-link-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:767px){
+ .briefing-work{gap:9px}
+ .briefing-work>.intel-header{padding:13px}
+ .briefing-work>.intel-header h1{font-size:24px}
+ .briefing-work>.intel-header p{font-size:.87rem}
+ .briefing-quick-links.section{padding:12px}
+ .briefing-link-card{padding:6px 8px}
+ .briefing-link-card a{font-size:.81rem;min-height:44px}
+ .briefing-link-card p{display:none}
+ .briefing-tab{padding:9px;min-height:58px}
+ .briefing-tab strong{font-size:.9rem}
+ .briefing-tab span{font-size:.75rem}
+ .briefing-work>.intel-header .briefing-actions .btn{flex:1 1 130px;font-size:.79rem;padding:8px}
+ .briefing-item .briefing-actions .btn{flex:1 1 135px}
+ .briefing-source-grid{grid-template-columns:1fr}
+}
