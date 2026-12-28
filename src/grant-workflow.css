@@ -180,3 +180,5 @@
 .grant-workflow-header .grant-mode-card.active .everyday-icon{background:#c5d9b6;color:#2b3c29}
 .grant-workflow-header .grant-mode-card:focus-visible{outline:3px solid #e9f3de;outline-offset:3px}
 @media(max-width:767px){.grant-workflow-header .grant-workflow-nav .grant-mode-card{min-height:54px;padding:9px 5px}.grant-workflow-header .grant-mode-card .everyday-card-copy strong{line-height:1.2;font-size:.8rem}}
+
+.grant-review-intro{display:grid;align-items:start;gap:5px}
