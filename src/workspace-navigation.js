@@ -11,6 +11,7 @@ export const WORKSPACE_SECTIONS=[
  ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
  ['fiscal-account-comparison','receipt','Comparații ROL și Trezorerie','Consemnează separat valori observate și valori locale comparabile, cu referințe independente. Fără SPV sau stingerea obligațiilor.'],
  ['spv-authority-register','calendar','Notificări și mandate SPV · evidență','Referințe și date declarate, dovezi locale și istoric privat, fără creare, revocare sau termen legal calculat.'],
+ ['fiscal-dossier','check','Centru de raportare · dosar fiscal','Verifică surse oficiale pe versiuni, originale asociate, observații de validator și controale private pe perioada declarată. Fără depunere sau certificare.'],
  ['declaration-queue','clock','Coada declarațiilor','Termene salvate, recipise așteptate și corecturi din toate firmele.'],
  ['declaration-profiles','calendar','Profiluri de declarații','Aplicabilitate și periodicitate verificate, pregătirea unei fișe confirmate.'],
  ['efactura-local-audit','check','Control e-Factura locală','Compară originalul UBL disponibil și câmpurile revizuite, fără verificare live SPV sau validare fiscală.'],

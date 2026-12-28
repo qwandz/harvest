@@ -11,7 +11,7 @@ const clients=make('clients','Clienți și documente','Clienți','users','Adaug�
  topic('communication','Comunicare','Conversații și solicitări adresate clienților.','hub private-client-digest')]);
 const work=make('work','Lucru și termene','Lucru','calendar','Organizează activitatea, termenele și predările.',[
  topic('today','Ce fac azi?','Vezi prioritățile și acțiunile restante.','accountant-control daily-review !reminders-open'),
- topic('month','Dosarul lunii','Urmărește documentele și obligațiile declarate.','work monthly-readiness declaration-queue'),
+ topic('month','Dosarul lunii','Urmărește documentele și obligațiile declarate.','work monthly-readiness fiscal-dossier declaration-queue'),
  topic('team','Echipă și proiecte','Organizează sarcinile și timpul.','practice-projects team-task-responsibilities practice-worklog')]);
 const money=make('money','Evidență și bani','Bani','bank','Consultă facturile, banca și evidențele de lucru.',[
  topic('bank','Bancă și scadențe','Importă extrase și urmărește valorile rămase.','bank tracker partner-aging'),

@@ -15,7 +15,7 @@ export const WORKSPACE_PRESETS=Object.freeze({
   recommended:[
    recommend('daily-review','Biroul zilnic','Verifică documentele, solicitările și conversațiile de urmărit.'),
    recommend('monthly-readiness','Prioritățile lunii','Consultă evidențele salvate pe firme și lună.'),
-   recommend('declaration-queue','Coada declarațiilor','Deschide fișele și termenele declarative salvate.'),
+   recommend('fiscal-dossier','Dosar fiscal','Verifică sursele, versiunile și dovezile private pe fișele declarate.'),
    recommend('documents','Documente','Organizează actele primite și verificările.')
   ]
  }),

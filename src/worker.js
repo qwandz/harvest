@@ -15,6 +15,7 @@ import {handleTeamResponsibilities} from './team-responsibilities.js';
 import {handleTeamCapacity} from './team-capacity.js';
 import {handleRecoveryIntegrity} from './recovery-integrity.js';
 import {canonicalRecoveryObjectKey} from './recovery-integrity-model.js';
+import {handleFiscalDossier} from './fiscal-dossier.js';
 import {handleSaftSource} from './saft-source.js';
 import {handleSaftValidationEvidence} from './saft-validation-evidence.js';
 import {handleHistoricalLedger} from './historical-ledger.js';
@@ -307,6 +308,7 @@ async function route(req,env){
  const teamResponsibilities=await handleTeamResponsibilities(req,env,u,helpers);if(teamResponsibilities)return teamResponsibilities;
  const teamCapacity=await handleTeamCapacity(req,env,u,helpers);if(teamCapacity)return teamCapacity;
  const recoveryIntegrity=await handleRecoveryIntegrity(req,env,u,helpers);if(recoveryIntegrity)return recoveryIntegrity;
+ const fiscalDossier=await handleFiscalDossier(req,env,u,helpers);if(fiscalDossier)return fiscalDossier;
  const saftSource=await handleSaftSource(req,env,u,helpers);if(saftSource)return saftSource;
  const saftEvidence=await handleSaftValidationEvidence(req,env,u,helpers);if(saftEvidence)return saftEvidence;
  const historicalLedger=await handleHistoricalLedger(req,env,u,helpers);if(historicalLedger)return historicalLedger;
