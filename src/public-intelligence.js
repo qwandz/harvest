@@ -1,3 +1,5 @@
+import {fetchGrantCatalogPage,refreshGrantCatalogItems} from './grant-catalog-source.js';
+import {RO_GRANT_SOURCES,fetchRomanianGrantSource} from './grant-ro-source.js';
 // Public source discovery only. Nothing about a cabinet or its clients is
 // passed to ANAF or the European Commission. No LLM inference or eligibility claim.
 import {XMLParser,XMLValidator} from 'fast-xml-parser';
@@ -143,4 +145,29 @@ export async function getGrantPage(db,{category='all',page=1,fetcher=fetch,now=M
  const items=data.items.filter(x=>x.deadlineUncertain||!x.deadlines.length||x.deadlines.some(d=>Date.parse(d)>=now*1000))
   .map(x=>({...x,deadlines:x.deadlines.filter(d=>Date.parse(d)>=now*1000)}));
  return {category,page,pageSize:GRANT_PAGE_SIZE,totalResults:data.totalResults??null,...data,items};
+}
+
+// Separate cache namespace: legacy discovery remains compatible, while the
+// catalogue never uses a legacy open/forthcoming payload to assert current state.
+export async function getGrantCatalog(db,{category='all',page=1,fetcher=fetch,now=Math.floor(Date.now()/1000)}={}){
+ normalizeGrantPage(category,page);
+ const instant=new Date(now*1000), euKey='grant-catalog:v1:eu:'+category+':'+page;
+ const [eu,...ro]=await Promise.all([
+  cached(db,euKey,()=>fetchGrantCatalogPage({category,page,fetcher,now:instant}),now,900),
+  ...RO_GRANT_SOURCES.map(source=>cached(db,'grant-catalog:v1:'+source.id,async()=>{
+   const result=await fetchRomanianGrantSource(source.id,{fetchImpl:fetcher,now:()=>instant});
+   if(result.state!=='ok')throw Error('Sursă indisponibilă');
+   return result;
+  },now,900))
+ ]);
+ const fresh=d=>d.status==='ok'&&Date.parse(d.successAt)<=+instant&&+instant-Date.parse(d.successAt)<900000;
+ const statusFor=(row,d)=>fresh(d)&&row.status==='open'&&!row.deadlineUncertain&&row.deadlines?.some(t=>Date.parse(t)>+instant)?'open':'unknown';
+ const sources=[{id:'eu',title:'UE · Funding & Tenders',url:EU_FUNDING_PORTAL,status:eu.status,successAt:eu.successAt,checkedAt:eu.checkedAt,note:'Apeluri publice UE, domeniul și pagina selectate; eligibilitatea în România se verifică în ghid.'},...RO_GRANT_SOURCES.map((s,i)=>({...s,status:ro[i].status,successAt:ro[i].successAt,checkedAt:ro[i].checkedAt,note:fresh(ro[i])?ro[i].note||'Lista sursei, independent de domeniul UE.':'Starea actuală nu este confirmată.'}))];
+ const rows=[...(page===1?ro.flatMap(d=>(d.items||[]).map(row=>({...row,status:statusFor(row,d)}))):[]),...refreshGrantCatalogItems(eu.items||[],instant).map(row=>({...row,sourceId:'eu',sourceTitle:'UE · Funding & Tenders',summary:row.summary||row.callTitle||row.title,status:statusFor(row,eu)}))];
+ const seen=new Set(),items=[];
+ for(const row of rows){
+  const key=row.sourceId+'|'+row.id;if(seen.has(key))continue;seen.add(key);
+  items.push(row);
+ }
+ return {page,category,pageSize:GRANT_PAGE_SIZE,totalResults:eu.totalResults??null,items,sources};
 }
