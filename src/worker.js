@@ -1,3 +1,4 @@
+import {handleFgoReport,reserveFgoRead} from './fgo-report-api.js';
 import {handleAnafValidator} from './anaf-validator-api.js';
 import {handleAnafTransportRead} from './anaf-transport-read-api.js';
 import {handleInstitutionEvidence,sagaReadbackEnabled,viesReadEnabled} from './institution-evidence-api.js';
@@ -296,6 +297,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
  }
+ const fgoReport=await handleFgoReport(req,env,u,helpers);if(fgoReport)return fgoReport;
  const validator=await handleAnafValidator(req,env,u,helpers);if(validator)return validator;
  const transportRead=await handleAnafTransportRead(req,env,u,helpers);if(transportRead)return transportRead;
  const institutionEvidence=await handleInstitutionEvidence(req,env,u,helpers);if(institutionEvidence)return institutionEvidence;
@@ -440,6 +442,7 @@ async function route(req,env){
   if(p==='/api/connectors/preview'&&row.state!=='verified')throw err(409,'Verifică accesul înainte de previzualizare.');
   let bundle;try{bundle=await crypt(env,'decrypt',row.encrypted)}catch{throw err(409,'Cheia nu poate fi decriptată. Configurează din nou.')}
   if(bundle.workspace!==u.workspace_id||bundle.client!==c.id||bundle.cui!==c.cui||bundle.provider!==provider)throw err(409,'Configurarea nu corespunde firmei.');
+  if(provider==='fgo')await reserveFgoRead(env,helpers,c.cui);
   let output;try{output=await readConnector(provider,bundle.credentials,c.cui,{preview:p.endsWith('/preview')});}
   catch(e){
    const updated=await first(env,"UPDATE external_connections SET state='failed',checked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND provider=? AND revision=? RETURNING revision",u.workspace_id,c.id,provider,row.revision);

@@ -14,7 +14,7 @@ Bază PR85, fără servicii noi cu plată sau activări reale. Alegi firma, apoi
 ## Fundații revizuite, fără rută live sau credențiale noi
 
 - SmartBill Conta: `docs/ROMANIAN_ACCOUNTING_CONNECTOR_MATRIX.md`, `smartbill-conta-read.js`; oficial username/parolă și JWT larg pe utilizator, necesită flux autorizat separat. Nu o confundăm cu adaptorul existent Facturare.
-- FGO rapoarte: `docs/FGO_REPORT_CONNECTION.md`, `fgo-report-read.js`; v2 contabilitate/solduri scopes distincte, abonament provider și verificare drepturi, fără activare.
+- FGO rapoarte: `docs/FGO_REPORT_CONNECTION.md`, `fgo-report-read.js`, `fgo-report-api.js`; rută/Studio pregătite pentru v2 contabilitate/solduri, scopes distincte, abonament provider și verificare drepturi. Exemple locale, două flaguri de activare reală absente.
 - SPV: `docs/SPV_LOCAL_READ_CONTRACT.md`, `spv-local-reader.js`; mTLS local, filtrare strictă CUI, listă + descărcare PDF verificată prin apartenență, fără `/cerere`, fără certificat în cloud; transport concret și autorizare titular încă lipsesc.
 - REGES: `docs/REGES_INTEGRATION_FOUNDATION.md`, `reges-evidence.js`; [repo oficial de integrare](https://github.com/reges-ro/integrare), DEV/producție separate; GET Profile fără schemă răspuns verificată, metadata/profil local doar. Nicio operațiune de coadă, export automat, angajare/contract sau credențiale live. Ghidul dă pașii portalului/mandatului, fără solicitare prematură de chei.
 - VIES, e-Transport, FGO, SmartBill, SPV și REGES au fundațiile și testele independente incluse din drafturile PR84/86–90, revizuite împreună. Nicio pretenție de conexiune oficială activă pentru modulele nelegate la rută. Nicio depunere, modificare, plată sau contact instituțional.

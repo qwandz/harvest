@@ -34,7 +34,7 @@ export const INSTITUTIONS=Object.freeze([
  {group:'Programe contabile · 10 familii',items:[
   ['SAGA WEB / Desktop','Adaptor condiționat și fișiere','WEB: cheie administrator, citire test sold; Desktop: XML documentat. 10 citiri documentate, real dezactivat până la validare.','https://web.sagasoft.ro/DocumentatieAPI'],
   ['SmartBill · Facturare și Conta','Facturare: adaptor · Conta: neconectat','API Facturare V3: numai cote TVA. Conta are API distinct de citire și necesită cont autorizat și validare; nu confunda tokenurile.','https://ajutorconta.smartbill.ro/article/1276-integrare-api-smartbill-conta','connectors'],
-  ['FGO','Adaptor v2 disponibil','Cheie pe firmă și drept facturi:citire; previzualizare facturi emise. Endpointuri balanță/rapoarte documentate, încă neintegrate.','https://api.fgo.ro/docs','connectors'],
+  ['FGO','Facturi v2 · rapoarte pregătite','Cheie pe firmă; facturi:citire pentru facturi. Balanță contabilitate:citire, solduri solduri:citire. Citiri separate, exemple locale; activare reală rapoarte dezactivată.','https://api.fgo.ro/docs','connectors'],
   ['Oblio','Adaptor disponibil','API autorizat: verificarea firmei și previzualizare facturi emise, fără import automat.','https://www.oblio.eu/api/','connectors'],
   ['WinMENTOR / Enterprise','În plan · fișiere / server local','REST Enterprise este modul specific; WinMENTOR clasic acceptă importuri pe instalarea locală. Fără scriere directă baze de date.','https://portal.winmentor.ro/wme/produse/web-rest-server/','connectors'],
   ['Symfonia / NextUp','Sandbox documentat · neconectat','API JSON-RPC documentat; verifică ediția, accesul și contractul operațiunii în mediul de test. Fără cheie în pilot.','https://sandbox.nextup.ro/intro/','connectors'],
