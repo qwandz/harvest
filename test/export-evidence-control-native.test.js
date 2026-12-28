@@ -27,15 +27,22 @@ const fixture=()=>{
  `);db.exec(migration);
  const add=db.prepare("INSERT INTO documents VALUES(?,'w','c',?,'invoice','exported','2026-12-05')");
  add.run('doc-a',JSON.stringify(invoice('0007')));add.run('doc-b',JSON.stringify(invoice('0008')));
- const files=new Map([['w/exports/e',xml],['v/exports/foreign-e','foreign']]),reads=[];
+ const files=new Map([['w/exports/e',xml],['v/exports/foreign-e','foreign']]),reads=[],heads=[],hooks={};
+ const versions=new Map([...files.keys()].map(key=>[key,1]));
+ const mapSet=files.set.bind(files);
+ files.set=(key,value)=>{versions.set(key,(versions.get(key)||0)+1);return mapSet(key,value)};
+ const fileObject=key=>{const value=files.get(key);if(value===undefined)return null;const bytes=typeof value==='string'?new TextEncoder().encode(value):value;return {bytes,key,size:bytes.length,etag:createHash('md5').update(bytes).digest('hex'),version:'version-'+versions.get(key)}};
  const err=(status,message)=>Object.assign(Error(message),{status}),first=(env,sql,...args)=>db.prepare(sql).get(...args);
  const h={err,ok:(yes,msg)=>{if(!yes)throw err(400,msg)},accountant:u=>{if(u.role!=='accountant')throw err(403,'role')},first,all:(env,sql,...args)=>db.prepare(sql).all(...args),sql:(env,sql,...args)=>({sql,args}),uuid:randomUUID,sha:async x=>x,tokenFrom:req=>req.headers.get('Cookie'),now:()=>100,limit:async()=>{},async checkClient(env,u,id){const row=first(env,'SELECT id FROM clients WHERE id=? AND workspace_id=?',id,u.workspace_id);if(!row)throw err(404,'client');return row},json:(v,status=200)=>Response.json(v,{status})};
- const env={FILES:{async get(key){reads.push(key);const value=files.get(key);if(value===undefined)return null;const bytes=typeof value==='string'?new TextEncoder().encode(value):value;return {size:bytes.length,body:new Response(bytes).body}}},DB:{async batch(stmts){db.exec('BEGIN');try{const r=stmts.map(s=>db.prepare(s.sql).run(...s.args));db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
+ const env={FILES:{
+  async head(key){heads.push(key);hooks.beforeHead?.(key,heads.length);const f=fileObject(key);if(!f)return null;const {bytes,...meta}=f;return meta},
+  async get(key,options){reads.push(key);hooks.beforeGet?.(key,options);const f=fileObject(key);if(!f)return null;const {bytes,...meta}=f;assert.equal(typeof options?.onlyIf?.etagMatches,'string');if(meta.etag!==options.onlyIf.etagMatches)return meta;const body=new Response(bytes).body;hooks.afterGet?.(key);return {...meta,body}}
+ },DB:{async batch(stmts){db.exec('BEGIN');try{const r=stmts.map(s=>db.prepare(s.sql).run(...s.args));db.exec('COMMIT');return r}catch(e){db.exec('ROLLBACK');throw e}}}};
  const owner={id:'owner',workspace_id:'w',role:'accountant'},other={id:'other',workspace_id:'v',role:'accountant'},staff={id:'staff',workspace_id:'w',role:'collaborator'};
  const call=async(path,body=null,user=owner,code=200)=>{
   const req=new Request('https://synthetic.invalid/api/export-evidence-control'+path,{method:body?'POST':'GET',headers:{Cookie:user?.id+'-cookie','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});let r;try{r=await handleExportEvidenceControl(req,env,user,h)}catch(e){assert.equal(e.status,code,String(e.stack));return null}assert.equal(r.status,code);return r.json()
  };
- return {db,call,files,reads,owner,other,staff};
+ return {db,call,files,reads,heads,hooks,owner,other,staff};
 };
 const resultBody=(d,over={})=>({source_sha256:d.source_sha256,manifest_sha256:d.manifest_sha256,revision:d.review?.revision??null,results:[{document_id:'doc-a',state:'matched',reference:'Synthetic result 7',note:''},{document_id:'doc-b',state:'unknown',reference:'',note:'Not yet checked'}],confirm:true,...over});
 test('real generator XML preserves GUID and leading zero identity; unsafe structures reject',()=>{
@@ -46,16 +53,16 @@ test('real generator XML preserves GUID and leading zero identity; unsafe struct
  assert.throws(()=>parseExportEvidence(xml.replace('doc-a',' doc-a ')));
 });
 test('manifest reads only canonical in-scope original and reports exact observed digest',async()=>{
- const {db,call,reads,other,staff,files}=fixture();try{
-  await call('/e',null,other,404);await call('/e',null,staff,403);assert.deepEqual(reads,[]);
-  const bad=await call('/bad-e');assert.equal(bad.source_state,'invalid_reference');assert.deepEqual(reads,[]);
+ const {db,call,reads,heads,other,staff,files}=fixture();try{
+  await call('/e',null,other,404);await call('/e',null,staff,403);assert.deepEqual(reads,[]);assert.deepEqual(heads,[]);
+  const bad=await call('/bad-e');assert.equal(bad.source_state,'invalid_reference');assert.deepEqual(reads,[]);assert.deepEqual(heads,[]);
   const d=await call('/e');assert.equal(d.source_state,'observed');assert.equal(d.can_review,true);assert.equal(d.source_sha256,createHash('sha256').update(xml).digest('hex'));assert.equal(d.manifest.invoices[0].current_state,'selected_fields_match');
   db.exec("UPDATE exports SET document_ids='[\"doc-a\",\"doc-missing\"]' WHERE id='e'");
   const mismatch=await call('/e');assert.equal(mismatch.source_state,'identity_mismatch');assert.equal(mismatch.can_review,false);assert.deepEqual(mismatch.manifest.missing_intended_ids,['doc-missing']);assert.deepEqual(mismatch.manifest.unexpected_ids,['doc-b']);
   db.exec("UPDATE exports SET document_ids='[\"doc-a\",\"doc-b\"]' WHERE id='e'");
   files.delete('w/exports/e');assert.equal((await call('/e')).source_state,'missing_original');
   files.set('w/exports/e','<invalid>');assert.equal((await call('/e')).source_state,'invalid_xml');
-  assert.ok(reads.every(k=>k==='w/exports/e'));
+  assert.ok(reads.every(k=>k==='w/exports/e'));assert.ok(heads.every(k=>k==='w/exports/e'));
  }finally{db.close()}
 });
 test('manual result immutable exact IDs, source and revision CAS; no change to export or docs',async()=>{
@@ -85,5 +92,37 @@ test('list scope, keyset limit, owner session and no read on list',async()=>{
   const end=await call('?client=c&after='+list.next);assert.equal(end.exports.length,7);assert.equal(end.next,null);
   assert.deepEqual(reads,[]);await call('?client=foreign',null,undefined,404);
   db.exec("DELETE FROM sessions WHERE user_id='owner'");await call('/e',null,undefined,403);assert.deepEqual(reads,[]);
+ }finally{db.close()}
+});
+
+test('R2 object replacement or deletion fails closed, including equal bytes and final pre-write HEAD',async()=>{
+ const {db,call,files,heads,hooks}=fixture();try{
+  // Conditional GET returns metadata but no body if etag changed.
+  hooks.beforeGet=()=>files.set('w/exports/e',xml+'\n');
+  await call('/e',null,undefined,409);hooks.beforeGet=null;files.set('w/exports/e',xml);
+  // ETag and size can be identical after a fresh upload: the version must match.
+  hooks.beforeGet=()=>files.set('w/exports/e',xml);
+  await call('/e',null,undefined,409);hooks.beforeGet=null;
+  // Simulate the original being replaced after its body stream is opened.
+  hooks.afterGet=()=>files.set('w/exports/e',xml+'\n');
+  await call('/e',null,undefined,409);hooks.afterGet=null;files.set('w/exports/e',xml);
+  // The object disappears after the post-stream HEAD, while D1 metadata is read.
+  let start=heads.length;
+  hooks.beforeHead=(key,count)=>{if(count===start+3)files.delete(key)};
+  await call('/e',null,undefined,409);hooks.beforeHead=null;files.set('w/exports/e',xml);
+  const original=await call('/e');
+  files.set('w/exports/e',xml);
+  const replacement=await call('/e');
+  assert.equal(original.source_sha256,replacement.source_sha256);
+  assert.notEqual(original.manifest_sha256,replacement.manifest_sha256);
+  await call('/e',resultBody(original),undefined,409);
+  // Deletion in the final HEAD before D1 persistence cannot create a review or audit.
+  start=heads.length;hooks.beforeHead=(key,count)=>{if(count===start+4)files.delete(key)};
+  await call('/e',resultBody(replacement),undefined,409);hooks.beforeHead=null;
+  assert.equal(db.prepare('SELECT count(*) n FROM export_evidence_reviews').get().n,0);
+  assert.equal(db.prepare('SELECT count(*) n FROM audit').get().n,0);
+  files.set('w/exports/e',xml);const fresh=await call('/e');assert.equal(fresh.observation_scope,'observed_at_read_not_atomic_across_stores');
+  await call('/e',resultBody(fresh),undefined,201);
+  assert.equal(db.prepare('SELECT count(*) n FROM export_evidence_reviews').get().n,1);
  }finally{db.close()}
 });

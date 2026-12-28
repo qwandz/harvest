@@ -49,18 +49,36 @@ const currentState=(v,m)=>{
  if(v.number!==m.number||v.date!==date||v.seller_cui!==m.seller_cui||v.buyer_cui!==m.buyer_cui||v.currency!==m.currency||m.status!=='exported')return 'differs_current';
  return 'selected_fields_match';
 };
+// R2 exposes etag, a unique upload version and byte size. Bind the read to
+// all three; an equal-byte replacement still has a different upload version.
+// D1 and R2 cannot commit atomically, so this is a bounded observation, not
+// a proof that bytes remained unchanged after the last successful HEAD.
+const storageStamp=(o,key)=>o?.key===key&&typeof o.etag==='string'&&o.etag.length>0&&o.etag.length<=256&&typeof o.version==='string'&&o.version.length>0&&o.version.length<=256&&Number.isSafeInteger(o.size)&&o.size>=0?{etag:o.etag,version:o.version,size:o.size}:null;
+const sameStorage=(a,b)=>!!a&&!!b&&a.etag===b.etag&&a.version===b.version&&a.size===b.size;
+async function storageStillCurrent(env,key,stamp){
+ try{return sameStorage(stamp,storageStamp(await env.FILES.head(key),key))}
+ catch{return false}
+}
+async function assertOriginalCurrent(env,key,stamp,h){
+ if(!await storageStillCurrent(env,key,stamp))throw h.err(409,'Originalul s-a modificat sau nu mai poate fi confirmat. Reinspectează lotul.');
+}
 async function readOriginal(env,key){
- let o;try{o=await env.FILES.get(key)}catch{return {error:'unavailable_original'}}
- if(!o)return {error:'missing_original'};
- if(typeof o.size==='number'&&o.size>EXPORT_EVIDENCE_LIMITS.bytes){await o.body?.cancel?.().catch(()=>{});return {error:'over_limit'}}
- if(!o.body?.getReader)return {error:'unavailable_original'};
- const reader=o.body.getReader(),buffer=new Uint8Array(EXPORT_EVIDENCE_LIMITS.bytes);let used=0;
+ let head;try{head=await env.FILES.head(key)}catch{return {error:'unavailable_original'}}
+ if(!head)return {error:'missing_original'};
+ const stamp=storageStamp(head,key);
+ if(!stamp)return {error:'unavailable_original'};
+ if(stamp.size>EXPORT_EVIDENCE_LIMITS.bytes)return {error:'over_limit'};
+ let o;try{o=await env.FILES.get(key,{onlyIf:{etagMatches:stamp.etag}})}catch{return {error:await storageStillCurrent(env,key,stamp)?'unavailable_original':'source_changed'}}
+ if(!sameStorage(stamp,storageStamp(o,key))||!o?.body?.getReader){await o?.body?.cancel?.().catch(()=>{});return {error:'source_changed'}}
+ const reader=o.body.getReader(),buffer=new Uint8Array(stamp.size);let used=0,failed=false,changed=false;
  try{
-  for(;;){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||value.length>buffer.length-used){try{await reader.cancel()}catch{}return {error:'over_limit'}}buffer.set(value,used);used+=value.length}
- }catch{return {error:'unavailable_original'}}finally{reader.releaseLock()}
+  for(;;){const {done,value}=await reader.read();if(done)break;if(!(value instanceof Uint8Array)||value.length>buffer.length-used){changed=true;try{await reader.cancel()}catch{}break}buffer.set(value,used);used+=value.length}
+ }catch{failed=true}finally{reader.releaseLock()}
+ if(!await storageStillCurrent(env,key,stamp)||changed||!failed&&used!==stamp.size)return {error:'source_changed'};
+ if(failed)return {error:'unavailable_original'};
  const bytes=buffer.subarray(0,used),source_sha256=await hash(bytes);
- try{return {source_sha256,size_bytes:used,invoices:parseExportEvidence(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}}
- catch{return {source_sha256,size_bytes:used,error:'invalid_xml'}}
+ try{return {source_sha256,size_bytes:used,invoices:parseExportEvidence(new TextDecoder('utf-8',{fatal:true}).decode(bytes)),storage_stamp:stamp}}
+ catch{return {source_sha256,size_bytes:used,error:'invalid_xml',storage_stamp:stamp}}
 }
 const projection=e=>({id:e.id,client_id:e.client_id,client_name:e.client_name,created_at:e.created_at,saga_state:e.saga_state});
 const recentSQL='SELECT id,version_no,revision,source_sha256,manifest_sha256,result_json,created_at FROM export_evidence_reviews WHERE export_id=? AND workspace_id=? AND client_id=? ORDER BY version_no DESC LIMIT 1';
@@ -68,12 +86,14 @@ const reviewProjection=r=>r?{id:r.id,version_no:r.version_no,revision:r.revision
 async function disclose(env,h,e){
  const key=canonicalRecoveryObjectKey('export',e),ids=intendedIds(e.document_ids);
  const review=reviewProjection(await h.first(env,recentSQL,e.id,e.workspace_id,e.client_id));
- const info={export:projection(e),limits:EXPORT_EVIDENCE_LIMITS,review,review_state:review?'unavailable':'none',source_sha256:null,manifest_sha256:null,manifest:null,can_review:false};
+ const info={export:projection(e),observation_scope:'observed_at_read_not_atomic_across_stores',limits:EXPORT_EVIDENCE_LIMITS,review,review_state:review?'unavailable':'none',source_sha256:null,manifest_sha256:null,manifest:null,can_review:false};
  if(!key||key!==e.object_key)return {...info,source_state:'invalid_reference'};
  if(!ids)return {...info,source_state:'invalid_intended_ids'};
  const original=await readOriginal(env,key);
- if(original.error)return {...info,source_sha256:original.source_sha256??null,size_bytes:original.size_bytes??null,source_state:original.error};
+ if(original.error==='source_changed')throw h.err(409,'Originalul s-a modificat în timpul citirii. Reinspectează lotul.');
+ if(original.error)return {...info,source_sha256:original.source_sha256??null,size_bytes:original.size_bytes??null,source_state:original.error,_storage_stamp:original.storage_stamp??null};
  const m=await h.first(env,metadataSQL,JSON.stringify(ids),e.workspace_id,e.client_id);
+ await assertOriginalCurrent(env,key,original.storage_stamp,h);
  const snapshot=m.snapshot,metadata=JSON.parse(snapshot),source_sha256=original.source_sha256;
  const invoices=original.invoices.map(v=>{
   const cur=metadata.find(r=>r.document_id===v.document_id);
@@ -83,10 +103,10 @@ async function disclose(env,h,e){
  const manifest={identity_set_matches:complete,intended_ids:ids,invoice_count:invoices.length,invoices,missing_intended_ids:ids.filter(id=>!invoices.some(v=>v.document_id===id)),unexpected_ids:invoices.filter(v=>!v.intended).map(v=>v.document_id)};
  // The digest binds the original observed now and selected current metadata.
  // It is not a historical baseline or proof of content/financial correctness.
- const manifest_json=JSON.stringify({source_sha256,manifest,current_metadata:metadata});
+ const manifest_json=JSON.stringify({source_sha256,storage_observation:original.storage_stamp,manifest,current_metadata:metadata});
  const manifest_sha256=await textHash(manifest_json);
  const review_state=review?(review.source_sha256===source_sha256&&review.manifest_sha256===manifest_sha256?'current':'stale'):'none';
- return {...info,manifest,manifest_sha256,source_sha256,size_bytes:original.size_bytes,source_state:complete?'observed':'identity_mismatch',review_state,can_review:complete&&(review?.version_no??0)<EXPORT_EVIDENCE_LIMITS.reviews,_snapshot:snapshot,_manifest_json:manifest_json};
+ return {...info,manifest,manifest_sha256,source_sha256,size_bytes:original.size_bytes,source_state:complete?'observed':'identity_mismatch',review_state,can_review:complete&&(review?.version_no??0)<EXPORT_EVIDENCE_LIMITS.reviews,_snapshot:snapshot,_manifest_json:manifest_json,_storage_stamp:original.storage_stamp};
 }
 const exact=(b,allowed)=>Object.keys(b).length===allowed.length&&allowed.every(k=>Object.hasOwn(b,k));
 const clean=x=>typeof x==='string'&&x.length<=EXPORT_EVIDENCE_LIMITS.field&&x===x.trim()&&!/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(x);
@@ -128,11 +148,17 @@ export async function handleExportEvidenceControl(req,env,u,h){
  const latest=await lookup();
  if(!latest||latest.object_key!==e.object_key||latest.client_id!==e.client_id||latest.document_ids!==e.document_ids)throw h.err(409,'Metadatele lotului s-au schimbat.');
  if(!await isOwner())throw h.err(403,'Sesiune indisponibilă.');
- if(m==='GET'){const {_snapshot,_manifest_json,...out}=d;return h.json(out)}
+ if(m==='GET'){
+  if(d._storage_stamp)await assertOriginalCurrent(env,e.object_key,d._storage_stamp,h);
+  if(!await isOwner())throw h.err(403,'Sesiune indisponibilă.');
+  const {_snapshot,_manifest_json,_storage_stamp,...out}=d;return h.json(out)
+ }
  if(!d.can_review||d.source_sha256!==b.source_sha256||d.manifest_sha256!==b.manifest_sha256||(d.review?.revision??null)!==b.revision)throw h.err(409,'Sursa, revizia sau limita de verificare s-a modificat. Reinspectează lotul.');
  h.ok(sameSet(d.manifest.intended_ids,b.results),'Rezultatul trebuie să conțină exact toate identitățile exportate.');
  const ordered=d.manifest.invoices.map(v=>b.results.find(r=>r.document_id===v.document_id)),result_json=JSON.stringify(ordered);
  const revision=h.uuid(),target=h.uuid(),version=(d.review?.version_no??0)+1;
+ // This final HEAD narrows, but cannot remove, the non-atomic R2/D1 window.
+ await assertOriginalCurrent(env,e.object_key,d._storage_stamp,h);
  const stmt=h.sql(env,`INSERT INTO export_evidence_reviews(id,workspace_id,client_id,export_id,version_no,revision,previous_revision,source_sha256,manifest_sha256,manifest_json,result_json,created_by)
  SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${ownerSession}
  AND EXISTS(SELECT 1 FROM exports e JOIN clients c ON c.id=e.client_id AND c.workspace_id=e.workspace_id WHERE e.id=? AND e.workspace_id=? AND e.client_id=? AND e.object_key=? AND e.document_ids=?)
