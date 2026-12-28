@@ -1,3 +1,6 @@
+import {BRIEFING_SOURCES,fetchBriefingSource} from './briefing-sources.js';
+import {isRecentBriefingItem,parseBriefingPublicationDate} from './briefing-window.js';
+import {classifyBriefingHeadline} from './briefing-relevance.js';
 import {fetchGrantCatalogPage,refreshGrantCatalogItems} from './grant-catalog-source.js';
 import {RO_GRANT_SOURCES,fetchRomanianGrantSource} from './grant-ro-source.js';
 // Public source discovery only. Nothing about a cabinet or its clients is
@@ -30,18 +33,6 @@ function explicitIso(v){
  if(!/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,3})?(?:Z|[+-](?:0\d|1[0-4]):?[0-5]\d)$/.test(s)||!validYMD(s.slice(0,10)))return null;
  const n=Date.parse(s);return Number.isFinite(n)?new Date(n).toISOString():null;
 }
-function rssDate(v,now){
- const s=str(v);let iso=explicitIso(s);
- if(!iso){
-  const m=s.match(/^(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun),\s+)?(\d{1,2})\s+(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{4})\s+((?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?)\s+(GMT|UT|UTC|[+-](?:0\d|1[0-4]):?[0-5]\d)$/i);
-  if(m){
-   const mon=['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].indexOf(m[2].toLowerCase())+1;
-   const date=m[3]+'-'+String(mon).padStart(2,'0')+'-'+m[1].padStart(2,'0');
-   iso=explicitIso(date+'T'+m[4]+(m[4].length===5?':00':'')+(/^[A-Za-z]/.test(m[5])?'Z':m[5]));
-  }
- }
- return iso&&Date.parse(iso)<=now*1000+300_000?iso:null;
-}
 export function parseAnafRss(xml,now=Math.floor(Date.now()/1000)){
  if(typeof xml!=='string'||xml.length>maxRss||/<!DOCTYPE|<!ENTITY/i.test(xml)||XMLValidator.validate(xml)!==true)throw Error('Flux RSS ANAF invalid');
  const channel=parser.parse(xml)?.rss?.channel;
@@ -50,7 +41,7 @@ export function parseAnafRss(xml,now=Math.floor(Date.now()/1000)){
  for(const row of array(channel.item).slice(0,100)){
   if(!row||typeof row!=='object')continue;
   const title=cleanTitle(scalar(row.title)),url=officialUrl(scalar(row.link).replace(/&amp;/g,'&'),'anaf.ro');
-  const publishedAt=rssDate(scalar(row.pubDate),now);
+  const publishedAt=parseBriefingPublicationDate(scalar(row.pubDate));
   if(!title||!url||!publishedAt||seen.has(url))continue;
   seen.add(url);items.push({id:url,title,url,publishedAt});
  }
@@ -60,7 +51,7 @@ export function parseAnafRss(xml,now=Math.floor(Date.now()/1000)){
  // ANAF explicitly uses a title-only placeholder when no notices are active.
  const emptyNotice=rows.length===1&&!rows[0]?.link&&!rows[0]?.pubDate&&/^nu exist[ăa] anun[țt]uri active,? în acest moment\.?$/iu.test(cleanTitle(scalar(rows[0]?.title)).replace(/\bin\b/giu,'în'));
  if(rows.length&&!items.length&&!emptyNotice)throw Error('Nicio intrare RSS validă');
- return items.sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,40);
+ return items.filter(item=>isRecentBriefingItem(item,new Date(now*1000))).sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,40);
 }
 export function normalizeGrantPage(category,page){
  if(!GRANT_CATEGORIES.some(c=>c.id===category)||!Number.isInteger(page)||page<1||page>GRANT_MAX_PAGE)throw Error('Filtru sau pagină de finanțare invalidă');
@@ -129,13 +120,40 @@ async function cached(db,key,loader,now,ttl){
  }
  return report(await get());
 }
+// Canonicalize only unambiguous tracking parameters. Paths and all meaningful
+// identifiers remain distinct; no trust in publication refresh time.
+function briefingLink(raw){try{const u=new URL(raw);u.hash='';for(const k of [...u.searchParams.keys()])if(/^utm_(source|medium|campaign|term|content|id)$/i.test(k))u.searchParams.delete(k);return u.href}catch{return null}}
 export async function getFiscalNews(db,{fetcher=fetch,now=Math.floor(Date.now()/1000)}={}){
- const sources=await Promise.all(ANAF_SOURCES.map(async source=>({...source,...await cached(db,'anaf:'+source.id,()=>loadAnaf(source,fetcher,now),now,7200)})));
- const byLink=new Map();
- for(const source of sources)for(const item of source.items){
-  if(!byLink.has(item.url)||item.publishedAt>byLink.get(item.url).publishedAt)byLink.set(item.url,{...item,sourceId:source.id,sourceTitle:source.title});
+ const clock=new Date(now*1000);
+ const definitions=[...ANAF_SOURCES.map(s=>({...s,attribution:'ANAF · titlu, dată și link public',licenseNote:'Consultare directă; reutilizarea comercială necesită verificare.'})),...BRIEFING_SOURCES];
+ const records=await Promise.all(definitions.map(async source=>{
+  const data=await cached(db,'briefing:v1:'+source.id,async()=>{
+   if(ANAF_SOURCES.some(s=>s.id===source.id))return loadAnaf(source,fetcher,now);
+   const result=await fetchBriefingSource(source.id,{fetcher,now:clock});
+   if(result.status!=='ok')throw Error('Sursă indisponibilă');
+   return {items:result.items};
+  },now,7200);
+  return {source,data};
+ }));
+ const byLink=new Map(),sources=[];
+ for(const {source,data} of records){
+  let relevant=0;
+  for(const item of (Array.isArray(data.items)?data.items:[])){
+   if(!isRecentBriefingItem(item,clock))continue;
+   const id=briefingLink(item.url);if(!id)continue;
+   const relevance=classifyBriefingHeadline({title:item.title,sourceId:source.id});
+   if(!relevance.relevant)continue;
+   relevant++;
+   const row={...item,id,url:id,sourceId:source.id,sourceTitle:source.title,...relevance};
+   // The oldest observed publication date wins for duplicate links, avoiding
+   // accidental rejuvenation of a headline by a republished feed.
+   const previous=byLink.get(id);
+   if(!previous||row.publishedAt<previous.publishedAt)byLink.set(id,row);
+  }
+  sources.push({...source,status:data.status,checkedAt:data.checkedAt,successAt:data.successAt,relevantCount:relevant});
  }
- return {sources,items:[...byLink.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)).slice(0,120)};
+ const items=[...byLink.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.id.localeCompare(b.id));
+ return {sources,items:items.slice(0,200),truncated:items.length>200,windowDays:14,asOf:clock.toISOString(),since:new Date(+clock-14*86400000).toISOString()};
 }
 export async function getGrantPage(db,{category='all',page=1,fetcher=fetch,now=Math.floor(Date.now()/1000)}={}){
  normalizeGrantPage(category,page);
