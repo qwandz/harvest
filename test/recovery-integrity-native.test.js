@@ -35,12 +35,13 @@ test('native D1 recovery metadata inventory is exact, paginated, owner-only and 
    docs.push(doc(id,{status:i===0?'rejected':i===1?'approved':i===2?'exported':'review',...(i===1?{key:'foreign/key/SYNTHETIC SECRET',sha:''}:i===2?{sha:'SYNTHETIC INVALID DIGEST'}:{})}));
    exports.push(exp(eid,i===0?{key:'w/firm/exports/wrong'}:{}));
   }
-  await db.batch([...docs,...exports,report('R001'),report('R002',{state:'revoked',size:1}),
+  const seed=[...docs,...exports,report('R001'),report('R002',{state:'revoked',size:1}),
    doc('SECOND-D',{c:'second'}),exp('SECOND-E',{c:'second'}),report('SECOND-R',{c:'second'}),
    doc('FOREIGN-D',{w:'peerw',c:'foreign'}),exp('FOREIGN-E',{w:'peerw',c:'foreign'}),report('FOREIGN-R',{w:'peerw',c:'foreign'}),
    // Foreign keys exist separately in the legacy schema. Exact scope joins
    // must exclude corrupted rows whose firm and workspace disagree.
-   doc('BAD-SCOPE-D',{w:'peerw',c:'firm'}),exp('BAD-SCOPE-E',{w:'peerw',c:'firm'}),report('BAD-SCOPE-R',{w:'peerw',c:'firm'})]);
+   doc('BAD-SCOPE-D',{w:'peerw',c:'firm'}),exp('BAD-SCOPE-E',{w:'peerw',c:'firm'}),report('BAD-SCOPE-R',{w:'peerw',c:'firm'})];
+  for(let i=0;i<seed.length;i+=40)await db.batch(seed.slice(i,i+40));
   let r2Calls=0,afterRead=null;
   const env={DB:db};Object.defineProperty(env,'FILES',{get(){r2Calls++;throw Error('R2 access forbidden')}});
   const h={sha:hash,now,err,tokenFrom:req=>req.headers.get('Cookie')?.match(/harvest_session=([a-f0-9]{64})/)?.[1],
