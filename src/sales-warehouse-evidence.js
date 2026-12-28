@@ -46,6 +46,8 @@ const archived=p=>"EXISTS(SELECT 1 FROM commercial_work_events a WHERE a.plan_id
 const active=e=>e+".kind='fulfill' AND NOT EXISTS(SELECT 1 FROM commercial_work_events z WHERE z.reversal_of="+e+".id)";
 const orderCols="p.id,p.reference,p.product_id,p.product_name,p.sku,p.unit,p.quantity_milli,"+rev('p')+" AS revision,"+archived('p')+" AS archived,COALESCE((SELECT SUM(f.quantity_milli) FROM commercial_work_events f WHERE f.plan_id=p.id AND "+active('f')+"),0) AS fulfilled_milli";
 const orderPublic=o=>({...o,archived:!!o.archived});
+export const validWarehouseOrder=o=>!!o&&Number.isSafeInteger(o.quantity_milli)&&o.quantity_milli>=1&&o.quantity_milli<=999999999&&Number.isSafeInteger(o.fulfilled_milli)&&o.fulfilled_milli>=0&&o.fulfilled_milli<=o.quantity_milli;
+export const validWarehouseEvent=(f,o,today=accountingDay())=>validWarehouseOrder(o)&&!!f&&Number.isSafeInteger(f.quantity_milli)&&f.quantity_milli>0&&f.quantity_milli<=o.quantity_milli&&f.quantity_milli<=o.fulfilled_milli&&validDueDate(f.observed_on)&&f.observed_on<=today;
 const latest="NOT EXISTS(SELECT 1 FROM sales_warehouse_evidence n WHERE n.id=r.id AND n.revision>r.revision)";
 const stale="NOT EXISTS(SELECT 1 FROM commercial_work_plans p WHERE p.id=r.order_id AND p.workspace_id=r.workspace_id AND p.client_id=r.client_id AND p.mode='orders' AND "+rev('p')+"=r.order_revision AND (r.event_id IS NOT NULL OR NOT "+archived('p')+") AND (r.event_id IS NULL OR EXISTS(SELECT 1 FROM commercial_work_events f WHERE f.id=r.event_id AND f.plan_id=p.id AND "+active('f')+")))";
 const cols="r.id,r.mode,r.revision,r.data_json,r.source_json,r.created_at,"+stale+" AS source_stale";
@@ -63,7 +65,8 @@ export async function handleSalesWarehouseEvidence(req,env,u,h){
  async function scopeFor(client){h.ok(segment(client),'Alege firma.');await h.checkClient(env,u,client);return [u.workspace_id,client]}
  async function order(scope,id){
   const o=await h.first(env,'SELECT '+orderCols+" FROM commercial_work_plans p WHERE p.workspace_id=? AND p.client_id=? AND p.id=? AND p.mode='orders'",...scope,id);
-  if(!o)throw h.err(404,'Comandă inexistentă.');return orderPublic(o);
+  if(!o)throw h.err(404,'Comandă inexistentă.');
+  if(!validWarehouseOrder(o))throw h.err(409,'Cantități sursă nevalide.');return orderPublic(o);
  }
  async function current(scope,id){
   const r=await h.first(env,'SELECT '+cols+' FROM sales_warehouse_evidence r WHERE r.workspace_id=? AND r.client_id=? AND r.id=? AND '+latest,...scope,id);
@@ -85,6 +88,7 @@ export async function handleSalesWarehouseEvidence(req,env,u,h){
   if(ep&&uuid(ep[1])){
    const o=await order(scope,ep[1]),pg=page(await h.all(env,'SELECT f.id,f.quantity_milli,f.observed_on FROM commercial_work_events f WHERE f.plan_id=? AND '+active('f')+' ORDER BY f.ordinal LIMIT ? OFFSET ?',o.id,L.page+1,off),off,x=>x);
    const again=await order(scope,o.id);if(o.revision!==again.revision)throw h.err(409,'Comanda s-a modificat.');
+   if(pg.rows.some(f=>!validWarehouseEvent(f,o)))throw h.err(409,'Observație sursă nevalidă.');
    return reply({events:pg.rows,next:pg.next,order:o});
   }
   const [id,action,...rest]=p.slice(BASE.length+1).split('/');h.ok(uuid(id)&&!rest.length&&(!action||action==='history'),'Fișă nevalidă.');
@@ -107,6 +111,7 @@ export async function handleSalesWarehouseEvidence(req,env,u,h){
  if(mode==='rma'){
   event=await h.first(env,'SELECT f.id,f.quantity_milli,f.observed_on FROM commercial_work_events f WHERE f.plan_id=? AND f.id=? AND '+active('f'),o.id,eventId);
   if(!event)throw h.err(409,'Observația de livrare declarată nu mai este activă.');
+  if(!validWarehouseEvent(event,o))throw h.err(409,'Observație sursă nevalidă.');
   if(data.observed_on<event.observed_on)throw h.err(400,'Inspecția nu poate preceda observația sursă.');
  }
  if(total>(event?.quantity_milli??o.quantity_milli))throw h.err(400,'Cantitatea depășește sursa declarată.');
