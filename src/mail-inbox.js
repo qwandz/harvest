@@ -1,10 +1,10 @@
 import {readBoundedBytes,readBoundedJSON} from './request-limits.js';
-import {parseUBL,decodeInvoiceZip,cui} from './documents.js';
+import {parseUBL,cui} from './documents.js';
 import {validPeriod} from './workflow.js';
 import {isPilot} from './plans.js';
 import {fetchMailGraphAttachment} from './mail-graph.js';
 const base='/api/mail-inbox';
-export const MAIL_INBOX_LIMITS=Object.freeze({bytes:10_000_000,formBytes:10_065_536,graphBytes:5_000_000,page:25});
+export const MAIL_INBOX_LIMITS=Object.freeze({bytes:5_242_880,formBytes:5_308_416,graphBytes:5_000_000,page:25});
 const L=MAIL_INBOX_LIMITS;
 const ownerSQL="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>unixepoch() AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))";
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
@@ -12,22 +12,23 @@ const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
 const clientId=x=>typeof x==='string'&&/^[A-Za-z0-9_-]{1,80}$/.test(x);
 const providerId=x=>typeof x==='string'&&x.length>=1&&x.length<=512&&/^[A-Za-z0-9_+=\/-]+$/.test(x);
 const validKind=k=>['invoice','receipt','z','bank','other'].includes(k);
-const mimeMap={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xml:'application/xml',zip:'application/zip'};
+const mimeMap={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',xml:'application/xml'};
 const validName=n=>typeof n==='string'&&n.length>0&&n.length<=180&&n.trim()===n&&!/[\/\\\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(n)&&n!=='.'&&n!=='..';
 const declaredMime=x=>typeof x==='string'&&/^[a-zA-Z0-9.+-]+\/[a-zA-Z0-9.+-]+$/.test(x)&&x.length<=100;
 export function mailAttachmentMime(bytes,name){
  if(!(bytes instanceof Uint8Array)||!bytes.length||bytes.length>L.bytes||!validName(name))return null;
  const ext=name.split('.').at(-1).toLowerCase(),m=mimeMap[ext];if(!m)return null;
- const magic=m==='application/pdf'?new TextDecoder().decode(bytes.slice(0,5))==='%PDF-':m==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:m==='image/png'?[137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x):m==='application/zip'?[80,75,3,4].every((x,i)=>bytes[i]===x):m==='application/xml'?new TextDecoder().decode(bytes.slice(0,200)).trimStart().startsWith('<'):false;
+ const magic=m==='application/pdf'?new TextDecoder().decode(bytes.slice(0,5))==='%PDF-':m==='image/jpeg'?bytes[0]===255&&bytes[1]===216&&bytes[2]===255:m==='image/png'?[137,80,78,71,13,10,26,10].every((x,i)=>bytes[i]===x):m==='application/xml'?new TextDecoder().decode(bytes.slice(0,200)).trimStart().startsWith('<'):false;
  return magic?m:null;
 }
 const compatible=(reported,actual)=>declaredMime(reported)&&[actual,'application/octet-stream',...(actual==='application/xml'?['text/xml']:[])].includes(reported.toLowerCase());
-async function validateAttachment(h,bytes,name,mime,c){
+async function validateAttachment(h,bytes,name,mime,c,kind){
  const actual=mailAttachmentMime(bytes,name);h.ok(actual&&compatible(mime,actual),'Atașament nesuportat, tip sau semnătură de fișier neconformă.');
- if(actual==='application/xml'||actual==='application/zip'){
+ if(actual==='application/xml'){
+  h.ok(kind==='invoice','Pentru un original UBL selectează explicit tipul Factură.');
   // The safe UBL parser rejects ambiguous XML, malicious entities, unsupported
   // archives and oversized data. Unknown XML/ZIP remains outside this intake.
-  let data;try{data=actual==='application/xml'?parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(bytes)):(await decodeInvoiceZip(bytes)).data}catch{throw h.err(422,'Originalul XML/ZIP nu este o factură UBL interpretabilă în siguranță; folosește fluxul obișnuit pentru verificare manuală.')}
+  let data;try{data=parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(bytes))}catch{throw h.err(422,'Originalul XML nu este o factură UBL interpretabilă în siguranță; folosește fluxul obișnuit pentru verificare manuală.')}
   if(!cui(c.cui)||![data.seller?.cui,data.buyer?.cui].some(v=>cui(v)===cui(c.cui)))throw h.err(400,'CUI-ul firmei selectate nu corespunde facturii UBL.');
  }
  return actual;
@@ -40,7 +41,7 @@ async function emlForm(req,h){
  const allowed=['attachment','client_id','kind','period','confirm','source_sha256','attachment_sha256','part_index','part_mime','part_encoding'],seen=new Set();
  for(const [k,v] of form){
   h.ok(allowed.includes(k)&&!seen.has(k),'Câmp multipart necunoscut sau repetat.');seen.add(k);
-  if(k==='attachment')h.ok(v instanceof File&&v.size>0&&v.size<=L.bytes,'Selectează un singur atașament de maximum 10 MB.');
+  if(k==='attachment')h.ok(v instanceof File&&v.size>0&&v.size<=L.bytes,'Selectează un singur atașament de maximum 5 MiB.');
   else h.ok(typeof v==='string'&&v.length<=1024,'Câmp multipart invalid.');
  }
  h.ok(seen.size===allowed.length,'Toate metadatele selecției sunt obligatorii.');
@@ -91,7 +92,7 @@ export async function handleMailInbox(req,env,u,h){
   const tuple=['mail_graph_v1',u.workspace_id,g.connection_id,g.message_id];
   provenance={id:h.uuid(),source_type:'graph',verification:'provider_observed',source_sha256:await h.sha(JSON.stringify([...tuple,g.attachment_id])),message_sha256:await h.sha(JSON.stringify(tuple)),attachment_sha256:await h.sha(bytes),source_name_hash:await h.sha(name),part_index:null,part_mime:partMime,part_encoding:null};
  }
- await validateAttachment(h,bytes,name,partMime,c);
+ provenance.part_mime=await validateAttachment(h,bytes,name,partMime,c,b.kind);
  const g=await check(guard);
  const result=await h.fileMailDocument(env,u,c,{bytes,name,kind:b.kind,intakePeriod:b.period,sourceProvenance:provenance,guard_sql:g.sql,guard_args:g.args,guard});
  await check(guard);
