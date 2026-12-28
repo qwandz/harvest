@@ -48,7 +48,7 @@ test('only clicked item downloads for local callback; secret rotation requires c
  const get=()=>({configured:true,address:active?'forward-secret@example.invalid':null,active,revision:active?revision:null,items:[{id,source_sha256:sourceHash,size_bytes:3,state:'ready',discardable:1,created_at:'2026-01-01',subject:'private',sender:'private',body:'private'}],next:null,limits:{page:50}});
  try{
   const cleanup=mountMailForward(root,{api:async()=>get(),post:async(path,payload)=>{posts.push([path,payload]);active=true;return get()},fetcher:async path=>{requests.push(path);return new Response(Uint8Array.from([1,2,3]),{headers:{'Content-Type':'application/octet-stream'}})},onLoadEml:async f=>loads.push(f)});
-  const click=async label=>{const n=root.desc().find(x=>x.textContent===label);assert.ok(n,label);n.onclick();await tick()};
+  const click=async label=>{const n=root.desc().find(x=>x.textContent===label);assert.ok(n,label);await n.onclick();await tick()};
   await click('Verifică configurația și lista carantinei');assert.equal(loads.length,0);assert.equal(requests.length,0);
   assert.ok(!root.desc().some(n=>n.textContent==='private'));
   await click('Generează adresă secretă');const form=root.desc().find(n=>n.tag==='form');assert.ok(form);

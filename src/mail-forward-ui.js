@@ -51,7 +51,7 @@ export function mountMailForward(root,{api,post,onLoadEml=()=>{},notify=()=>{},f
    const card=E('article',null,{class:'mail-forward-record'});card.append(E('h4','Mesaj '+metadata(item.id)),E('p','Primit: '+metadata(item.created_at)+' · '+String(item.size_bytes)+' octeți'),E('p','Amprentă sursă: '+metadata(item.source_sha256),{class:'mini'}));
    card.append(E('p',item.state==='ready'?'Original disponibil':item.state==='pending'?'Primire în curs sau întreruptă':item.state==='discarding'?'Eliminare nefinalizată':'Stare necunoscută',{class:'mini'}));
    if(uuid(item.id)){
-    if(item.state==='ready'){const open=B('Descarcă pentru analiză locală');open.onclick=()=>{if(!busy)void download(item)};card.append(open)}
+    if(item.state==='ready'){const open=B('Descarcă pentru analiză locală');open.onclick=()=>{if(!busy)return download(item)};card.append(open)}
     if(item.discardable===1||item.discardable===true){const discard=B('Elimină mesajul');discard.onclick=()=>{if(!busy){prompt={type:'discard',id:item.id};draw()}};card.append(discard)}
    }
    list.append(card);

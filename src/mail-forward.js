@@ -39,11 +39,26 @@ async function decrypt(cfg,r,bytes){
 const first=(env,q,...a)=>env.DB.prepare(q).bind(...a).first();
 const run=(env,q,...a)=>env.DB.prepare(q).bind(...a).run();
 const activeSQL="SELECT a.workspace_id,a.revision FROM mail_forward_addresses a JOIN workspaces w ON w.id=a.workspace_id WHERE a.token=? AND a.base_sha256=? AND a.active=1 AND w.access_mode<>'pilot'";
-const reject=message=>{try{message.setReject('Forwarding unavailable or message not accepted.')}catch{}};
+const reject=message=>{try{message.setReject('Forwarding unavailable or message not accepted.')}catch{throw Error('Temporary forwarding quarantine failure.')}};
 async function cleanup(env,r){
- // Keep reservation charged if object deletion fails. Never drop metadata while
- // a ciphertext might remain in storage.
- try{await env.FILES.delete(keyFor(r));await run(env,"DELETE FROM mail_forward_items WHERE id=? AND workspace_id=? AND state IN ('pending','discarding')",r.id,r.workspace_id)}catch{}
+ // D1 responses can fail after COMMIT. Never delete ciphertext unless its
+ // reservation is authoritatively in the irreversible discarding state.
+ // A ready row (even after an ambiguous update result) is preserved.
+ const read=()=>first(env,'SELECT state FROM mail_forward_items WHERE id=? AND workspace_id=?',r.id,r.workspace_id);
+ try{
+  let current=await read();
+  if(current?.state==='ready')return 'ready';
+  if(current?.state==='pending'){
+   const marked=await first(env,"UPDATE mail_forward_items SET state='discarding' WHERE id=? AND workspace_id=? AND state='pending' RETURNING id",r.id,r.workspace_id);
+   if(marked)current={state:'discarding'};
+   else current=await read();
+  }
+  if(current?.state==='ready')return 'ready';
+  if(current?.state!=='discarding')return 'uncertain';
+  await env.FILES.delete(keyFor(r));
+  await run(env,"DELETE FROM mail_forward_items WHERE id=? AND workspace_id=? AND state='discarding'",r.id,r.workspace_id);
+  return 'discarded';
+ }catch{return 'uncertain'}
 }
 // Cloudflare email event entry: no outbound, forward(), reply(), DNS or
 // synchronous MIME parser. Encrypt the bounded raw message only.
@@ -67,9 +82,9 @@ export async function receiveMailForward(message,env){
   const cipher=await encrypt(cfg,r,bytes);
   await env.FILES.put(keyFor(r),cipher,{httpMetadata:{contentType:'application/octet-stream'}});
   const ready=await first(env,`UPDATE mail_forward_items SET state='ready' WHERE id=? AND workspace_id=? AND state='pending' AND EXISTS(SELECT 1 FROM (${activeSQL}) a WHERE a.workspace_id=? AND a.revision=?) RETURNING id`,r.id,r.workspace_id,token,baseHash,r.workspace_id,r.address_revision);
-  if(!ready){await cleanup(env,r);reject(message)}
+  if(!ready){const result=await cleanup(env,r);reserved=false;if(result!=='discarded')throw Error('Temporary quarantine finalization uncertainty.');reject(message)}
  }catch(e){
-  if(reserved&&r)await cleanup(env,r);
+  if(reserved&&r){const result=await cleanup(env,r);if(result!=='discarded')throw Error('Temporary forwarding quarantine failure.')}
   if(e?.status===400||e?.status===413||/mail_forward_quota/.test(String(e?.message||''))){reject(message);return}
   // Temporary storage/database/crypto failure is surfaced without any raw
   // envelope, attachment, key, or provider detail, allowing platform retry.
