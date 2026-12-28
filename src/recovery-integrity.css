@@ -1,0 +1,15 @@
+/* Recovery inventory is read-only and scoped to its own UI. */
+.recovery-integrity-work{display:grid;gap:1rem;min-width:0}
+.recovery-integrity-work .ri-grid,.recovery-integrity-work .ri-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem}
+.recovery-integrity-work .ri-card{padding:.85rem;border:1px solid var(--border,#dedfd7);border-radius:.7rem;min-width:0;overflow-wrap:anywhere}
+.recovery-integrity-work .ri-card p,.recovery-integrity-work .ri-card h3{margin:.4rem 0}
+.recovery-integrity-work .ri-fields select,.recovery-integrity-work .ri-fields input{width:100%;min-width:0;box-sizing:border-box}
+.recovery-integrity-work .ri-actions{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;margin:.8rem 0}
+.recovery-integrity-work .ri-warning{border-inline-start:3px solid #b76b14;padding-inline-start:.75rem}
+.recovery-integrity-work .ri-scroll{overflow-x:auto;max-width:100%;margin:1rem 0;border:1px solid var(--border,#dedfd7);border-radius:.5rem}
+.recovery-integrity-work .ri-scroll:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.recovery-integrity-work table{border-collapse:collapse;min-width:45rem;width:100%}
+.recovery-integrity-work th,.recovery-integrity-work td{padding:.55rem .65rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--border,#dedfd7);overflow-wrap:anywhere}
+.recovery-integrity-work caption{text-align:left;font-weight:700;padding:.65rem}
+.recovery-integrity-work .ri-id{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.recovery-integrity-work .ri-grid,.recovery-integrity-work .ri-fields{grid-template-columns:minmax(0,1fr)}.recovery-integrity-work .ri-actions button{flex:1 1 100%;min-height:44px;white-space:normal}.recovery-integrity-work button{max-width:100%;min-height:44px;white-space:normal}}
