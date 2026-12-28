@@ -16,9 +16,9 @@ test('reduced motion displays only the completed suffix and hides the cursor',()
 });
 test('public catalogue describes shipped workflow groups without advertising unverified commercial features',()=>{
  const html=PUBLIC_ROUTES.map(r=>landingHTML(()=>'',false,r)).join('');
- for(const label of ['Scanare din telefon','Calendar rapoarte Z','șabloane și termene','import CSV','Portal client și corecturi','Echipă și permisiuni','MT940','Reconciliere bancară flexibilă','Registru clienți și furnizori','Scadențe și fișe parteneri','Curs valutar BNR','Jurnal intern de numerar','Estimări comerciale non-fiscale','Catalog produse și servicii','Contracte și estimări repetate','exemplu fictiv fără salvare','uita mapările cabinetului','CSV UTF-8','Gestiune stocuri','Centre de cost și bugete','Sorted · România','Dosar taxi și transport','Bunuri și vehicule','Declarații și recipise','Prioritățile lunii','Biroul de lucru zilnic','Planul cabinetului și jurnalul de timp','Analiză exporturi contabile · Harvest AI','Registru istoric privat','Coada declarațiilor','Profiluri de declarații','Plan de conturi de lucru','Ciorne de note contabile','istoricul versiunilor','FGO și Oblio','CIEL','2FA opțional','jurnal de activitate','Stadiu pilot','nu se emit facturi','Conexiunile reale'])assert.ok(html.includes(label),label);
+ for(const label of ['Scanare din telefon','Calendar rapoarte Z','șabloane și termene','import CSV','Portal client și corecturi','Echipă și permisiuni','MT940','Reconciliere bancară flexibilă','Registru clienți și furnizori','Scadențe și fișe parteneri','Curs valutar BNR','Jurnal intern de numerar','Estimări comerciale non-fiscale','Catalog produse și servicii','Contracte și estimări repetate','exemplu fictiv fără salvare','uita mapările cabinetului','CSV UTF-8','Gestiune stocuri','Centre de cost și bugete','Sorted · România','Dosar taxi și transport','Bunuri și vehicule','Declarații și recipise','Prioritățile lunii','Biroul de lucru zilnic','Planul cabinetului și jurnalul de timp','Analiză exporturi contabile · Harvest AI','Registru istoric privat','Coada declarațiilor','Profiluri de declarații','Plan de conturi de lucru','Ciorne de note contabile','istoricul versiunilor','FGO și Oblio','CIEL','2FA opțional','jurnal de activitate','Șabloane pentru spațiul de lucru','Cabinet de avocatură','Administrare afacere','Stadiu pilot','nu se emit facturi','Conexiunile reale'])assert.ok(html.includes(label),label);
  assert.equal((html.match(/class="market-feature-group"/g)||[]).length,5);
- assert.equal(FEATURE_GROUPS.reduce((n,g)=>n+g[3].length,0),51);
+ assert.equal(FEATURE_GROUPS.reduce((n,g)=>n+g[3].length,0),52);
  assert.match(html,/href="#inscriere"/);assert.match(landingHTML(()=>'',true),/href="#cabinet"/);
 });
 
@@ -33,3 +33,5 @@ test('multi-page navigation exposes all product modules without rendering a mara
  assert.match(landingHTML(()=>'',false,'#intrebari'),/Pot emite facturi/);
  assert.match(signupHTML(()=>''),/name="pilot_ack" required/);
 });
+
+test('signup presents exactly three reversible choices with accountant default and no choices for an existing signed-in user',()=>{const html=signupHTML(()=>'',{});assert.equal((html.match(/name="workspace_preset"/g)||[]).length,3);assert.match(html,/name="workspace_preset" value="accountant" checked required/);assert.match(html,/value="law" required/);assert.match(html,/value="business" required/);assert.match(html,/toate instrumentele rămân disponibile/i);assert.doesNotMatch(signupHTML(()=>'',{loggedIn:true}),/name="workspace_preset"/);});
