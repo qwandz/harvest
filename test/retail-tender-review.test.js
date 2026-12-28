@@ -64,6 +64,16 @@ test('native SQLite/D1-shaped private handler: cross-tenant, stale/duplicate/sou
   assert.equal((await call(detail)).stale,true);
   const newSource=await call(detail),fixed=(await call(api,'POST',{...payload,id:made.id,version:3,source_hash:newSource.source_hash})).row;
   assert.equal(fixed.state,'pending');assert.equal(fixed.version,4);
+  // Force session expiration between preflight and the atomic write. A stale
+  // application timestamp cannot bypass the SQL wall-clock guard.
+  const originalBatch=env.DB.batch;
+  h.now=()=>now()-7200;
+  env.DB.batch=async function(stmts){db.prepare("UPDATE sessions SET expires=? WHERE user_id='owner'").run(now()-60);return originalBatch.call(this,stmts)};
+  await call(review,'POST',{client,version:4,state:'reviewed',reason:'Expired during write',confirm:true},409);
+  env.DB.batch=originalBatch;
+  await call(path,'GET',null,403);
+  db.prepare("UPDATE sessions SET expires=? WHERE user_id='owner'").run(now()+3600);h.now=now;
+  assert.equal((await call(detail)).control.version,4);
   db.prepare('DELETE FROM documents WHERE id=?').run(docId);assert.equal((await call(detail)).stale,true);
   const cancelled=(await call(review,'POST',{client,version:4,state:'cancelled',reason:'Missing original',confirm:true})).row;assert.equal(cancelled.version,5);
   assert.equal((await call(history)).versions.length,5);

@@ -29,7 +29,7 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   const sha=async s=>Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s))).toString('hex');
   const h={sql,err,sha,uuid:()=>crypto.randomUUID(),now:()=>Math.floor(Date.now()/1000),tokenFrom:r=>r.headers.get('X-Token'),accountant:u=>{if(u.role!=='accountant')throw err(403,'Role')},ok:(x,m)=>{if(!x)throw err(400,m)},first:(env,s,...a)=>sql(env,s,...a).first(),all:async(env,s,...a)=>(await sql(env,s,...a).all()).results,checkClient:async(env,u,c)=>{if(!await sql(env,'SELECT id FROM clients WHERE id=? AND workspace_id=?',c,u.workspace_id).first())throw err(404,'Firm')},limit:async()=>{},json:(v,s=200)=>Response.json(v,{status:s})};
   const owner={id:'owner',workspace_id:'w',role:'accountant'},peer={id:'peer',workspace_id:'other',role:'accountant'},client={id:'client',workspace_id:'w',role:'client'};
-  const a=crypto.randomUUID(),b=crypto.randomUUID(),foreign=crypto.randomUUID(),aid=crypto.randomUUID(),sid=crypto.randomUUID(),otherSid=crypto.randomUUID();
+  const a=crypto.randomUUID(),b=crypto.randomUUID(),foreign=crypto.randomUUID(),aid=crypto.randomUUID(),sid=crypto.randomUUID(),otherSid=crypto.randomUUID(),overlapSid=crypto.randomUUID();
   for(const w of ['w','other'])await sql(env,'INSERT INTO workspaces(id,name) VALUES(?,?)',w,w).run();
   for(const [id,w,cui] of [[a,'w','12345678'],[b,'w','23456789'],[foreign,'other','12345678']])await sql(env,'INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)',id,w,'Synthetic',cui).run();
   for(const u of [owner,peer,client]){
@@ -39,6 +39,7 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   await sql(env,"INSERT INTO bank_expected_accounts(id,workspace_id,client_id,account_key,currency,expected_from) VALUES(?,'w',?,'SYNTH','RON','2026-01-01')",aid,a).run();
   const statementRows=[{date:'2026-02-03',cents:6000,description:'Synthetic payout A',reference:'X'},{date:'2026-02-04',cents:3600,description:'Synthetic payout B',reference:'Y'},{date:'2026-02-04',cents:-50,description:'Synthetic debit',reference:'Z'}];
   for(const [id,c] of [[sid,a],[otherSid,b]])await sql(env,"INSERT INTO bank_statements(id,workspace_id,client_id,user_id,account,name,format,signature,source,rows,row_count,date_from,date_to,credit,debit) VALUES(?,'w',?,'owner','SYNTH','Synthetic','csv','signature','synthetic',?,3,'2026-02-03','2026-02-04',9600,50)",id,c,JSON.stringify(statementRows)).run();
+  await sql(env,"INSERT INTO bank_statements(id,workspace_id,client_id,user_id,account,name,format,signature,source,rows,row_count,date_from,date_to,credit,debit) VALUES(?,'w',?,'owner','SYNTH','Overlap synthetic','csv','different signature','synthetic overlap',?,1,'2026-02-03','2026-02-03',6000,0)",overlapSid,a,JSON.stringify([{...statementRows[0],description:'  Synthetic   payout A  '}])).run();
   const base='/api/channel-settlements',query='?client='+a;
   const call=async(path,{method='GET',body,u=owner,status=200}={})=>{
    let res;
@@ -59,11 +60,20 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   const s=(await post('',data,201)).data.statement;assert.equal(s.revision,0);assert.equal(s.row_count,1);
   await post('',data,409);
   const duplicate={...payload,reference:'Batch B'},dupPreview=(await post('/preview',duplicate)).data;await post('',{...duplicate,source_hash:dupPreview.source_hash,confirm:true},409);
+  const overlapping={...payload,channel:'synthetic courier',reference:'Overlap',raw:courier(['x;2026-02-01;OTHER;AWB-2;55;1;0;0','y;2026-02-01;;;60;0;0;0'])};
+  const ov=(await post('/preview',overlapping)).data;
+  await post('',{...overlapping,source_hash:ov.source_hash,confirm:true},409);
+  const independent={...overlapping,channel:'Other courier'},ip=(await post('/preview',independent)).data;
+  await post('',{...independent,source_hash:ip.source_hash,confirm:true},201);
   const bank=(await call('/bank-rows'+query+'&statement='+sid)).data.rows;assert.equal(bank.length,2);
   await call('/bank-rows'+query+'&statement='+otherSid,{status:404});
+  const overlapBank=(await call('/bank-rows'+query+'&statement='+overlapSid)).data.rows[0];
+  assert.equal(overlapBank.fingerprint,bank[0].fingerprint);assert.notEqual(overlapBank.source_hash,bank[0].source_hash);
   const selection=bank.map(({statement_id,row_index,source_hash})=>({statement_id,row_index,source_hash}));
+  const overlapSelection={statement_id:overlapBank.statement_id,row_index:overlapBank.row_index,source_hash:overlapBank.source_hash};
   const path='/'+s.id;
   await post(path+'/compare',{client:a,revision:0,rows:[selection[0],selection[0]],confirm:true},400);
+  await post(path+'/compare',{client:a,revision:0,rows:[selection[0],overlapSelection],confirm:true},400);
   await post(path+'/compare',{client:a,revision:0,rows:[{...selection[0],source_hash:'a'.repeat(64)}],confirm:true},409);
   const e=(await post(path+'/compare',{client:a,revision:0,rows:selection,confirm:true},201)).data.event;
   assert.equal(e.comparison.difference_cents,0);assert.equal(e.comparison.bank_cents,9600);
@@ -74,7 +84,8 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   const second={...payload,kind:'marketplace',channel:'Synthetic market',reference:'Marketplace A',raw:market(['x;2026-02-01;;100;2;1;1'])};
   const mp=(await post('/preview',second)).data,m=(await post('',{...second,source_hash:mp.source_hash,confirm:true},201)).data.statement;
   await post('/'+m.id+'/compare',{client:a,revision:0,rows:selection,confirm:true},409);
-  const foreignCurrency={...second,reference:'EUR',currency:'EUR'};
+  await post('/'+m.id+'/compare',{client:a,revision:0,rows:[overlapSelection],confirm:true},409);
+  const foreignCurrency={...second,reference:'EUR',currency:'EUR',raw:market(['fx;2026-02-01;;100;2;1;1'])};
   const fp=(await post('/preview',foreignCurrency)).data,fx=(await post('',{...foreignCurrency,source_hash:fp.source_hash,confirm:true},201)).data.statement;
   await post('/'+fx.id+'/compare',{client:a,revision:0,rows:selection,confirm:true},400);
   await sql(env,'UPDATE bank_statements SET name=? WHERE id=?','Changed label',sid).run(); // name is not identity.
