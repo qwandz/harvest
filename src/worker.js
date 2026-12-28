@@ -24,6 +24,7 @@ import {handleStockWork} from './stock-work.js';
 import {handleStockCounts} from './stock-counts.js';
 import {handleStockReplenishment} from './stock-replenishment.js';
 import {handleStockRecipes} from './stock-recipes.js';
+import {handleProcurementWork} from './procurement-work.js';
 import {handleCashbook} from './cashbook.js';
 import {handleCommercialContracts} from './commercial-contracts.js';
 import {handleCommercialDrafts} from './commercial-drafts.js';
@@ -216,6 +217,7 @@ async function route(req,env){
  const resultStockCounts=await handleStockCounts(req,env,u,helpers);if(resultStockCounts)return resultStockCounts;
  const resultStockReplenishment=await handleStockReplenishment(req,env,u,helpers);if(resultStockReplenishment)return resultStockReplenishment;
  const resultStockRecipes=await handleStockRecipes(req,env,u,helpers);if(resultStockRecipes)return resultStockRecipes;
+ const procurement=await handleProcurementWork(req,env,u,helpers);if(procurement)return procurement;
  const cashbook=await handleCashbook(req,env,u,helpers);if(cashbook)return cashbook;
  const contracts=await handleCommercialContracts(req,env,u,helpers);if(contracts)return contracts;
  const commercial=await handleCommercialDrafts(req,env,u,helpers);if(commercial)return commercial;

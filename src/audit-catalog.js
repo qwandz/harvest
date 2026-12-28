@@ -9,6 +9,12 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'procurement.offer_created':{label:'Ofertă furnizor înregistrată',category:'documents'},
+ 'procurement.commitment_created':{label:'Angajament de cumpărare salvat',category:'documents'},
+ 'procurement.receipt_added':{label:'Recepție declarată adăugată',category:'documents'},
+ 'procurement.bill_matched':{label:'Poziție factură verificată în aprovizionare',category:'documents'},
+ 'procurement.reversed':{label:'Dovadă aprovizionare corectată',category:'documents'},
+ 'procurement.cancelled':{label:'Angajament de cumpărare anulat',category:'documents'},
  'workspace.preset_changed':{label:'Șablonul spațiului schimbat',category:'access'},
  'historical_staging.created':{label:'Referință istorică depusă',category:'documents'},
  'historical_staging.reviewed':{label:'Referință istorică verificată',category:'documents'},

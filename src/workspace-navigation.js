@@ -47,6 +47,12 @@ export const WORKSPACE_SECTIONS=[
  ['draft-account-activity','doc','Fișă de activitate pe cont · ciorne','Rulaje și mișcare cumulată pe instantaneul contului, fără solduri oficiale.'],
  ['draft-trial-balance','receipt','Balanță de control a ciornelor','Debit și credit exacte, grupate pe conturile salvate. Fără postări sau solduri statutare.']
  ]},
+ {id:'space-procurement',title:'Aprovizionare și recepție',icon:'check',tone:'mint',description:'Compară oferte, planifică angajamente și verifică recepțiile și facturile, fără postare.',items:[
+ ['supplier-quotes','search','Oferte furnizori','Compară oferte pe același articol, cantitate și monedă.'],
+ ['purchase-commitments','receipt','Angajamente de cumpărare','Salvează planul privat de achiziție, termenul și sursa ofertei.'],
+ ['purchase-receipts','doc','Recepții declarate și diferențe','Urmărește cantitățile acceptate, respinse și rămase, fără mișcare de stoc.'],
+ ['procurement-match','check','Control comandă–recepție–factură','Asociază explicit dovezi aprobate și verifică diferențele, fără postare sau plată.']
+ ]},
  {id:'space-taxi',title:'Taxi și transport',icon:'receipt',tone:'gold',description:'Rapoarte Z, dosare, vehicule, formulare AMEF și declarații.',items:[
  ['taxi-desk','receipt','Dosar taxi','Alege firma și luna: documente, rapoarte Z, vehicule și declarații.']
  ]},
