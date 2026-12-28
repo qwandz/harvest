@@ -46,3 +46,18 @@
  .briefing-item .briefing-actions .btn{flex:1 1 135px}
  .briefing-source-grid{grid-template-columns:1fr}
 }
+/* Prioritize the two categories and first headline, not repeated introductions. */
+.briefing-work>.intel-header{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:13px 18px}
+.briefing-work>.intel-header .eyebrow{grid-column:1/-1}
+.briefing-work>.intel-header h1{grid-column:1;grid-row:2;font-size:clamp(24px,3vw,34px);margin:0}
+.briefing-work>.intel-header p{grid-column:1;grid-row:3;margin:0;font-size:.87rem}
+.briefing-work>.intel-header .briefing-actions{grid-column:2;grid-row:2/4}
+.briefing-work .briefing-boundary,.briefing-work .briefing-coverage{margin:0;color:#405147;line-height:1.4}
+.briefing-work .briefing-link-card{padding:4px 8px}
+.briefing-work .briefing-quick-links h2{margin-bottom:6px}
+@media(max-width:767px){
+ .briefing-work>.intel-header{padding:12px}
+ .briefing-work>.intel-header h1{font-size:22px}
+ .briefing-work>.intel-header .briefing-actions .btn{padding:8px;font-size:.76rem}
+ .briefing-work .briefing-boundary,.briefing-work .briefing-coverage{font-size:.8rem}
+}

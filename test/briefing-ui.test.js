@@ -27,13 +27,14 @@ test('fiscal/business and funding tabs, safe source links, uncertainty and curre
  assert.match(html,/id="briefing-tab-fiscal"[^>]+aria-selected="true"/);
  assert.match(html,/data-brief-id="boundary"/);assert.match(html,/Marchează necitită/);
  assert.doesNotMatch(html,/data-brief-id="funding"|data-brief-id="expired"|data-brief-id="future"|data-brief-id="ambiguous"/);
- assert.match(html,/data-act="nav:grant-finder"/);
+ assert.doesNotMatch(html,/data-act="nav:grant-finder"/);
  assert.match(html,/Portal legislativ|Monitorul Oficial/);
  assert.match(html,/De ce apare aici/);assert.match(html,/Ce verifici în sursa originală/);
  assert.match(html,/Sursă indisponibilă/);assert.match(html,/Listă limitată/);
  assert.match(html,/Nu depunem cereri/);
  assert.match(html,/Titlu &lt;script&gt;fiscal/);assert.doesNotMatch(html,/<script>|href="javascript/);
  const fund=briefingHTML(data,new Set(),{now,tab:'funding'});
+ assert.match(fund,/data-act="nav:grant-finder"/);
  assert.match(fund,/id="briefing-tab-funding"[^>]+aria-selected="true"/);
  assert.match(fund,/data-brief-id="funding"/);assert.doesNotMatch(fund,/data-brief-id="fiscal"|data-brief-id="boundary"/);
 });

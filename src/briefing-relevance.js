@@ -32,6 +32,18 @@ const next={
  guidance:'Consultă versiunea actuală a ghidului și actele pe care le explică; nu deduce obligații doar din ghid.',
  other:'Deschide sursa pentru a verifica subiectul, stadiul și aplicabilitatea.'
 };
+// More specific title cues supply a useful next investigation, never a
+// conclusion about an individual firm or a legal change.
+const specific=[
+ ['fiscal',/\b(?:tva|vat|e tva)\b/,'TVA / tratament fiscal','Verifică operațiunile și categoriile de contribuabili eventual vizate.'],
+ ['fiscal',/\b(?:impozit(?:ul|ului|area|e)?|tax|taxes)\b/,'Impozite / tratament fiscal','Verifică tipul impozitului, perioada și contribuabilii eventual vizați.'],
+ ['fiscal',/\b(?:acciza|accizei|accize|accizelor|excise)\b/,'Accize','Verifică produsul, perioada și condițiile exacte ale măsurii.'],
+ ['fiscal',/\b(?:cbam|customs|vamal|vamala|vamale)\b/,'Vamă / comerț exterior','Verifică fluxurile de import/export și operatorii eventual vizați.'],
+ ['fiscal',/\b(?:saft|saf t|d406|d300|d112|d394|d390|d212|d100|d101|efactura|e factura|spv)\b/,'Raportare / documente fiscale','Verifică formularul sau sistemul, versiunea și perioada aplicabilă.'],
+ ['funding',/\b(?:horizon europe|orizont europa|innovation fund|programul life)\b/,'Program european de finanțare','Consultă catalogul apelurilor și ghidul actual pentru fiecare firmă.'],
+ ['funding',/\b(?:finantare|finantarea|finantari|finantarii|funding|granturi|grant scheme)\b/,'Instrument de finanțare','Verifică dacă este un apel, un instrument financiar, un anunț sau un rezultat.'],
+ ['business',/\b(?:imm|imm uri|sme|smes|intreprinder(?:e|i|ilor)|antreprenor(?:i|ilor|iat)?)\b/,'Întreprinderi / IMM','Verifică tipul de întreprindere și domeniul măsurii.']
+];
 const sourceFallback=new Map([['taxud','fiscal']]);
 export function classifyBriefingHeadline(input={}){
  const {title,sourceId}=input??{};
@@ -49,6 +61,7 @@ export function classifyBriefingHeadline(input={}){
  // mentioned as their subject. No stage is inferred solely from source ID.
  let type=proposals.test(s.replace(/\bcerer(?:e|ea|i) de propuneri\b/g,' '))?'proposal':topic==='funding'&&awards.test(s)?'award':reports.test(s)?'report':guidance.test(s)?'guidance':topic==='funding'&&calls.test(s)?'call':announcements.test(s)?'announcement':'other';
  if(topic==='other')type='other';
- return {topic,type,reason:basis==='specialized_source'?(topic==='fiscal'?'Sursă specializată în fiscalitate; relevanța concretă a titlului trebuie confirmată.':'Sursă specializată și indiciu de selecție; verifică dacă este vorba de finanțare.'):reason[topic],
-  nextCheck:next[type],relevant:topic!=='other',basis};
+ const cue=specific.find(([t,match])=>t===topic&&match.test(s));
+ return {topic,type,reason:cue?'Indiciu din titlu: '+cue[2]+'.':basis==='specialized_source'?(topic==='fiscal'?'Sursă specializată în fiscalitate; relevanța concretă a titlului trebuie confirmată.':'Sursă specializată și indiciu de selecție; verifică dacă este vorba de finanțare.'):reason[topic],
+  nextCheck:next[type]+(cue?' '+cue[3]:''),relevant:topic!=='other',basis};
 }
