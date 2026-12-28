@@ -83,7 +83,7 @@ export async function handleHistoricalStaging(req,env,u,h){
  const old=await row(env,h,u,id);
  if(old.revision!==b.revision||old.state===b.state)throw h.err(409,'Revizie depășită sau stare neschimbată.');
  const revision=h.uuid(),event={pending:'reopened',reviewed:'reviewed',rejected:'rejected'}[b.state];
- const results=await write(env,h,[h.sql(env,'UPDATE historical_staging SET state=?,reason=?,revision=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND '+session,b.state,b.reason,revision,u.id,id,u.workspace_id,b.revision,...sa),audit(env,h,u,'historical_staging.'+event,id)]);
- if(Number(results[0]?.meta?.changes)!==1)throw h.err(409,'Revizie depășită sau sesiune expirată.');
+ const results=await write(env,h,[h.sql(env,'UPDATE historical_staging SET state=?,reason=?,revision=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND '+session+' RETURNING revision',b.state,b.reason,revision,u.id,id,u.workspace_id,b.revision,...sa),audit(env,h,u,'historical_staging.'+event,id)]);
+ if(results[0]?.results?.[0]?.revision!==revision)throw h.err(409,'Revizie depășită sau sesiune expirată.');
  return h.json({row:await row(env,h,u,id)});
 }
