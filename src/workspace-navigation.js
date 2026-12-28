@@ -33,7 +33,7 @@ export const WORKSPACE_SECTIONS=[
  ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
  ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],
  ['historical-staging','doc','Registru istoric privat','Referințe din exporturi selectate explicit, cu proveniență, verificare și istoric, fără postare.'],
- ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
+ ['hub','message','Spațiu client','Conversații pe firme, mesaje necitite, obligații și rapoarte în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
  ]},
  {id:'space-projects-quality',title:'Proiecte, echipă și calitate',icon:'check',tone:'sage',description:'Responsabilități, capacitate, predare, proiecte și revizuirea lunară a dovezilor locale.',items:[
