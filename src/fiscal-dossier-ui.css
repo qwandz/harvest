@@ -93,3 +93,7 @@
 .fiscal-dossier .fd-ref .fd-pairs>div:has(.fd-hash){grid-column:1/-1}
 .fiscal-dossier .fd-stage h3[tabindex="-1"]{scroll-margin-top:12px}
 @media(max-width:560px){.fiscal-dossier .fd-hero-tag{display:none}.fiscal-dossier .fd-hero{padding:14px 15px}.fiscal-dossier .fd-note{padding:8px 10px}.fiscal-dossier .fd-ref .fd-pairs{gap:9px 13px}.fiscal-dossier .fd-stage-head{padding:0 3px}}
+/* Readable evidence tables retain their native semantics in a focusable scroll region. */
+.fiscal-dossier .fd-table th,.fiscal-dossier .fd-table td{min-width:98px;word-break:normal}
+.fiscal-dossier .fd-table th:first-child,.fiscal-dossier .fd-table td:first-child{min-width:132px}
+@media(max-width:560px){.fiscal-dossier .fd-table-wrap{overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch}.fiscal-dossier .fd-table{width:max-content;min-width:100%;max-width:none}.fiscal-dossier .fd-table th,.fiscal-dossier .fd-table td{min-width:110px;max-width:210px}.fiscal-dossier .fd-table-wrap::before{content:'Glisează tabelul pentru toate coloanele.';display:block;position:sticky;left:0;padding:8px 10px;background:#f0f5eb;color:#425b41;font-size:11px;line-height:1.4;border-bottom:1px solid #d2dfcd}}

@@ -3,7 +3,7 @@ import worker from '../src/worker.js';import {auditDefaultRange,AUDIT_PAGE} from
 const adapter=db=>({prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}}});
 test('audit descriptions are allow-listed and default dates are explicit UTC',()=>{
  assert.deepEqual(auditDefaultRange(new Date('2026-12-31T23:55:00Z')),{from:'2026-12-02',to:'2026-12-31',category:'all',action:'all'});
- assert.equal(auditDescriptor('task.profile_archive').category,'workflow');assert.equal(auditDescriptor('some-secret-token').action,'other');assert.equal(auditDescriptor('__proto__').category,'other');
+ assert.equal(auditDescriptor('task.profile_archive').category,'workflow');assert.equal(auditDescriptor('fiscal.dossier_inspected').category,'documents');assert.equal(auditDescriptor('fiscal.dossier_validator_reported').category,'documents');assert.equal(auditDescriptor('some-secret-token').action,'other');assert.equal(auditDescriptor('__proto__').category,'other');
 });
 test('audit pages are private, stable despite concurrent additions, filtered, opaque and redact all raw payloads',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
