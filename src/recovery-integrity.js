@@ -24,7 +24,7 @@ function parseCursor(client,value){
 // Take at most N+1 from each ordered family before merging, so we never transfer
 // or materialize an unbounded result in the Worker. Existing indexes constrain
 // document/report scope; exact counts necessarily inspect matching metadata.
-const pageCTE=(name,table,alias,ordinal,hash,size,state)=>name+" AS (SELECT "+ordinal+" AS family_order,'"+families[ordinal]+"' AS family,"+bounded(alias+".id",fieldLimit)+" AS id,"+alias+".workspace_id,"+alias+".client_id,"+bounded(alias+".object_key",keyLimit)+" AS object_key,"+hash+" AS sha256,"+size+" AS size_bytes,"+state+" AS record_state FROM "+table+" "+alias+" JOIN scope c ON c.id="+alias+".client_id AND c.workspace_id="+alias+".workspace_id CROSS JOIN cursor k WHERE k.family_order<"+ordinal+" OR (k.family_order="+ordinal+" AND "+alias+".id COLLATE BINARY>k.id COLLATE BINARY) ORDER BY "+alias+".id COLLATE BINARY LIMIT "+(pageSize+1)+")";
+const pageCTE=(name,table,alias,ordinal,hash,size,state)=>name+" AS (SELECT "+ordinal+" AS family_order,'"+families[ordinal]+"' AS family,"+alias+".id AS sort_id,"+bounded(alias+".id",fieldLimit)+" AS id,"+alias+".workspace_id,"+alias+".client_id,"+bounded(alias+".object_key",keyLimit)+" AS object_key,"+hash+" AS sha256,"+size+" AS size_bytes,"+state+" AS record_state FROM "+table+" "+alias+" JOIN scope c ON c.id="+alias+".client_id AND c.workspace_id="+alias+".workspace_id CROSS JOIN cursor k WHERE k.family_order<"+ordinal+" OR (k.family_order="+ordinal+" AND "+alias+".id COLLATE BINARY>k.id COLLATE BINARY) ORDER BY "+alias+".id COLLATE BINARY LIMIT "+(pageSize+1)+")";
 const inventoryQuery="WITH scope AS (SELECT c.id,c.workspace_id FROM clients c WHERE c.id=? AND c.workspace_id=? AND "+ownerSession+"), cursor AS (SELECT ? AS family_order,? AS id), counts AS (SELECT "+
  "(SELECT COUNT(*) FROM documents d WHERE d.workspace_id=c.workspace_id AND d.client_id=c.id) AS document_count,"+
  "(SELECT COUNT(*) FROM exports e WHERE e.workspace_id=c.workspace_id AND e.client_id=c.id) AS export_count,"+
@@ -32,8 +32,8 @@ const inventoryQuery="WITH scope AS (SELECT c.id,c.workspace_id FROM clients c W
  pageCTE('doc_page','documents','d',0,bounded('d.sha256',65),'NULL','d.status')+', '+
  pageCTE('export_page','exports','e',1,'NULL','NULL',"'recorded'")+', '+
  pageCTE('report_page','hub_reports','r',2,bounded('r.sha256',65),'r.size_bytes','r.state')+
- ", page AS (SELECT * FROM (SELECT * FROM doc_page UNION ALL SELECT * FROM export_page UNION ALL SELECT * FROM report_page) ORDER BY family_order,id COLLATE BINARY LIMIT "+(pageSize+1)+") "+
- "SELECT counts.*,page.* FROM counts LEFT JOIN page ON 1=1 ORDER BY family_order,id COLLATE BINARY";
+ ", page AS (SELECT * FROM (SELECT * FROM doc_page UNION ALL SELECT * FROM export_page UNION ALL SELECT * FROM report_page) ORDER BY family_order,sort_id COLLATE BINARY LIMIT "+(pageSize+1)+") "+
+ "SELECT counts.*,page.family_order,page.family,page.id,page.workspace_id,page.client_id,page.object_key,page.sha256,page.size_bytes,page.record_state FROM counts LEFT JOIN page ON 1=1 ORDER BY family_order,sort_id COLLATE BINARY";
 
 export async function handleRecoveryIntegrity(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/recovery-integrity')return null;
