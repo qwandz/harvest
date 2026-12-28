@@ -1,4 +1,5 @@
 // Private owner-only grant preparation. No external fetch, file reads, submission or funding decision.
+import {GRANT_PACK_MAX_FILES,GRANT_PACK_MAX_BYTES,grantPackPath,grantPackEtag,grantPackSize} from './grant-pack-common.js';
 import {assessGrantMatch} from './grant-match-evidence.js';
 import {readBoundedJSON} from './request-limits.js';
 import {validateGrantStudio,calculateGrantStudio,grantStudioEvidenceIds} from './grant-studio-model.js';
@@ -9,7 +10,7 @@ const eligibleDoc="d.status IN ('review','approved','exported','rejected') AND d
 // Actual stored original metadata drives freshness, including bank_revision for same-second edits.
 // Owner-only file index shows the original filename; stamps, object keys, raw data and contents never leave this API. Frozen export omits filenames.
 const stamp="json_array(d.id,d.workspace_id,d.client_id,d.uploader,d.source,d.kind,d.name,d.mime,d.object_key,d.sha256,d.status,d.note,d.duplicate_key,d.anaf_id,d.created_at,d.updated_at,d.bank_revision,d.intake_period,d.client_correction)";
-const sourceCols="d.id AS document_id,d.name,d.object_key,d.kind,d.status,d.sha256 AS source_hash,"+stamp+" AS source_stamp";
+const sourceCols="d.id AS document_id,d.name,d.mime,d.object_key,d.kind,d.status,d.sha256 AS source_hash,"+stamp+" AS source_stamp";
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const segment=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/.test(x);
 const hash=x=>typeof x==='string'&&/^[a-f0-9]{64}$/.test(x);
@@ -76,7 +77,75 @@ export async function handleGrantStudio(req,env,u,h){
   const {checklist,...publicReview}=s.review;
   return {review:publicReview,record:s.record,readiness:assessed(s.record,s.review,s.match,evidence_stale),evidence_stale,review_stale:!!s.record&&(s.review.revision!==s.record.review_revision||!!s.review.archived_at||!!s.record.frozen&&(s.record.frozen.match_revision!==s.match?.revision||!matchGate(s.record.data,s.review,s.match))),notice:label};
  }
+ // The packet is never written to R2. Its preview and each original are
+ // independently revalidated against the immutable frozen scope and current evidence.
+ function packGate(s,revision){
+  const f=s.record?.frozen;
+  if(!f||!uuid(revision)||s.record.revision!==revision||f.frozen_revision!==revision||
+     s.review.archived_at||s.review.revision!==s.record.review_revision||
+     f.review?.revision!==s.review.revision||f.match_revision!==s.match?.revision||
+     !f.readiness?.readyToFreeze||!matchGate(s.record.data,s.review,s.match))
+   throw h.err(409,'Pachetul actual nu este disponibil: revizia, apelul sau potrivirea s-a modificat. Manifestul istoric rămâne disponibil; creează o fișă nouă dacă ghidul s-a schimbat.');
+  const e=s.record.evidence;
+  if(!evidenceShape(e)||!refsMatch(s.record.data,e)||!Array.isArray(f.evidence)||f.evidence.length!==e.length||
+     !e.every(x=>f.evidence.some(y=>x.document_id===y.document_id&&x.source_hash===y.source_hash&&x.source_version===y.source_version)))
+   throw h.err(409,'Dovezile sigilate sunt incomplete sau nevalide.');
+  return e;
+ }
+ async function packRows(s,revision){
+  const e=packGate(s,revision);
+  if(!e.length||e.length>GRANT_PACK_MAX_FILES)throw h.err(413,'Pachetul local este limitat la 20 de originale și 20 MiB. Descarcă manifestul istoric și consultă originalele individual.');
+  const rows=await evidenceRows(s.scope[2],e);
+  if(rows.length!==e.length)throw h.err(409,'Un original sigilat nu mai este disponibil.');
+  for(const x of e){
+   const row=rows.find(y=>y.document_id===x.document_id);
+   if(!row||row.source_hash!==x.source_hash||await h.sha(row.source_stamp)!==x.source_version)
+    throw h.err(409,'Metadatele unui original sigilat s-au modificat. Nu se creează pachetul.');
+  }
+  return rows.sort((a,b)=>a.document_id.localeCompare(b.document_id));
+ }
+ async function packPreview(s,revision){
+  const rows=await packRows(s,revision),files=[];
+  let total=0;
+  // Stay below the six simultaneously waiting connection limit.
+  for(let i=0;i<rows.length;i+=4){
+   const group=rows.slice(i,i+4),heads=await Promise.all(group.map(x=>env.FILES.head(x.object_key)));
+   for(let j=0;j<group.length;j++){
+    const row=group[j],o=heads[j];
+    if(!o)throw h.err(409,'Un original sigilat lipsește din stocarea privată.');
+    if(!grantPackSize(o.size)||!grantPackEtag(o.etag))throw h.err(413,'Un original depășește limita locală sau are metadate de stocare indisponibile.');
+    total+=o.size;
+    if(total>GRANT_PACK_MAX_BYTES)throw h.err(413,'Pachetul depășește 20 MiB. Descarcă manifestul istoric și consultă originalele individual.');
+    files.push({...await publicSource(h,row),mime:row.mime,path:grantPackPath(row.document_id,row.mime),size:o.size,etag:o.etag});
+   }
+  }
+  // Check the same immutable review, match and metadata after asynchronous HEADs.
+  const fresh=await scoped(s.scope[2],s.scope[0]);await packRows(fresh,revision);
+  const firm=await h.first(env,'SELECT id,name,cui FROM clients WHERE id=? AND workspace_id=?',fresh.scope[2],u.workspace_id);
+  if(!firm)throw h.err(409,'Firma nu mai este disponibilă.');
+  return {schema:1,revision,firm:{id:firm.id,name:String(firm.name),cui:String(firm.cui)},manifest:fresh.record.frozen,match:JSON.parse(fresh.match.data),legacy_checklist:JSON.parse(fresh.review.checklist),files,total_bytes:total,max_files:GRANT_PACK_MAX_FILES,max_bytes:GRANT_PACK_MAX_BYTES};
+ }
  await live();
+ if(p===BASE+'/pack-preview'){
+  if(m!=='GET')throw h.err(405,'Metodă nepermisă.');
+  strict(['client','review','revision']);await h.limit(req,env,'grant-pack-preview-'+u.workspace_id);
+  const s=await scoped(q.get('client'),q.get('review'));
+  return reply(await packPreview(s,q.get('revision')));
+ }
+ if(p===BASE+'/pack-file'){
+  if(m!=='POST')throw h.err(405,'Metodă nepermisă.');
+  strict([]);await h.limit(req,env,'grant-pack-file-'+u.workspace_id);
+  const b=await readBoundedJSON(req,h.err,4000);
+  h.ok(exact(b,['client','review','revision','document_id','etag','size','confirm'])&&b.confirm===true&&uuid(b.document_id)&&grantPackEtag(b.etag)&&grantPackSize(b.size),'Confirmă originalul și previzualizarea pachetului.');
+  const s=await scoped(b.client,b.review),rows=await packRows(s,b.revision),row=rows.find(x=>x.document_id===b.document_id);
+  if(!row)throw h.err(404,'Originalul nu aparține pachetului sigilat.');
+  const o=await env.FILES.get(row.object_key,{onlyIf:{etagMatches:b.etag}});
+  if(!o||!o.body||o.etag!==b.etag||o.size!==b.size){await o?.body?.cancel();throw h.err(409,'Originalul s-a modificat după previzualizare.');}
+  // Revalidate after obtaining the conditional R2 body before exposing bytes.
+  try{const fresh=await scoped(b.client,b.review);await packRows(fresh,b.revision);await live();}
+  catch(e){await o.body.cancel();throw e;}
+  return new Response(o.body,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(o.size),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Disposition':'attachment; filename="'+grantPackPath(row.document_id,row.mime).split('/')[1]+'"'}});
+ }
  if(m==='GET'){
   strict(p===BASE+'/documents'?['client','review','offset']:['client','review']);
   if(![BASE,BASE+'/documents',BASE+'/export'].includes(p))throw h.err(404,'Acțiune inexistentă.');
