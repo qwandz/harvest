@@ -61,9 +61,11 @@ export function mountMailInbox(root,{api,post,clients=[],notify=()=>{},onFiled=(
   if(graph?.configured===true&&!connected()){
    const connect=E('form',null,{class:'mail-inbox-fields'}),label=E('label','Confirm conectarea Microsoft și acordul pentru permisiunile de citire a e-mailului (Mail.Read și permisiunile necesare sesiunii).',{class:'mail-inbox-check'});label.prepend(E('input',null,{type:'checkbox',name:'confirm',required:'required'}));connect.append(label,B('Conectează Microsoft','submit'));connect.onsubmit=e=>{e.preventDefault();if(!busy&&connect.elements.confirm.checked)void connectGraph()};gp.append(connect);
   }
+  if(connected()||graph?.has_connection===true){
+   const disconnect=E('form',null,{class:'mail-inbox-fields'}),label=E('label','Confirm deconectarea locală și eliminarea tokenurilor salvate; nu trimite e-mailuri și nu șterge mesaje.',{class:'mail-inbox-check'});label.prepend(E('input',null,{type:'checkbox',name:'confirm',required:'required'}));disconnect.append(label,B('Deconectează','submit'));disconnect.onsubmit=e=>{e.preventDefault();if(!busy&&disconnect.elements.confirm.checked)void disconnectGraph()};gp.append(disconnect);
+  }
   if(connected()){
    const list=B('Citește lista mesajelor');list.onclick=()=>{if(!busy)void listMessages(false)};gp.append(list);
-   const disconnect=E('form',null,{class:'mail-inbox-fields'}),label=E('label','Confirm deconectarea locală și eliminarea tokenurilor salvate; nu trimite e-mailuri și nu șterge mesaje.',{class:'mail-inbox-check'});label.prepend(E('input',null,{type:'checkbox',name:'confirm',required:'required'}));disconnect.append(label,B('Deconectează','submit'));disconnect.onsubmit=e=>{e.preventDefault();if(!busy&&disconnect.elements.confirm.checked)void disconnectGraph()};gp.append(disconnect);
    if(graphListed&&!graphMessages.length)gp.append(E('p','Lista returnată nu conține mesaje.'));
    for(const m of graphMessages){const card=mailMetadataCard(gp,'Mesaj',[['Expeditor',typeof m.from==='string'?m.from:m.from?.address||m.from?.emailAddress?.address],['Subiect',m.subject],['Dată',m.received_at]]);const btn=B('Citește lista atașamentelor');btn.disabled=!m.has_attachments;btn.onclick=()=>{if(!busy&&m.has_attachments)void listAttachments(m,false)};card.append(btn)}
    if(graphListed&&graphNext){const next=B('Pagina următoare de mesaje');next.onclick=()=>{if(!busy)void listMessages(true)};gp.append(next)}

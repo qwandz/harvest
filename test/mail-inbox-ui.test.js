@@ -67,3 +67,5 @@ test('file success refreshes cached documents once; refresh failure leaves saved
   cleanup();
  }finally{globalThis.document=oldDoc;globalThis.FormData=oldForm}
 });
+
+test('retained connection can be removed even when expired or provider unconfigured',async()=>{const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};const root=new Node('div');try{const cleanup=mountMailInbox(root,{api:async()=>({configured:false,connected:false,has_connection:true,connection:null}),post:async()=>{throw Error('unexpected POST')},clients:[]});await new Promise(r=>setTimeout(r,0));assert.ok(root.desc().some(n=>n.textContent==='Deconectează'));assert.ok(!root.desc().some(n=>n.textContent==='Citește lista mesajelor'));cleanup()}finally{globalThis.document=old}});
