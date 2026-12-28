@@ -11,17 +11,17 @@ export const LEDGER_MIGRATION_HEADERS=Object.freeze({
 export const LEDGER_MIGRATION_LIMITS=Object.freeze({fileBytes:500000,totalBytes:1200000,rows:2000,accounts:500,amountMinor:9999999999,id:80});
 const issue=(code,table,record)=>({code,...(table?{table}:{}),...(record?{record}:{})});
 const bad=(code,table,record)=>{throw issue(code,table,record)};
-const exactId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$/.test(x);
-const exactAccount=x=>typeof x==='string'&&/^[A-Z0-9][A-Z0-9._-]{0,31}$/.test(x);
+const exactId=x=>typeof x==='string'&&/^[A-Za-z0-9][A-Za-z0-9._:-]{0,79}$(?![\s\S])/.test(x);
+const exactAccount=x=>typeof x==='string'&&/^[A-Z0-9][A-Z0-9._-]{0,31}$(?![\s\S])/.test(x);
 const dateOk=x=>{
- if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(x))return false;
+ if(typeof x!=='string'||!/^\d{4}-\d{2}-\d{2}$(?![\s\S])/.test(x))return false;
  const [year,month,day]=x.split('-').map(Number);
  if(year<1||month<1||month>12||day<1)return false;
  const leap=year%4===0&&(year%100!==0||year%400===0);
  return day<=[31,leap?29:28,31,30,31,30,31,31,30,31,30,31][month-1];
 };
 const amount=x=>{
- if(!/^(?:0|[1-9][0-9]{0,9})$/.test(x))return null;
+ if(!/^(?:0|[1-9][0-9]{0,9})$(?![\s\S])/.test(x))return null;
  const n=Number(x);
  return Number.isSafeInteger(n)&&n<=LEDGER_MIGRATION_LIMITS.amountMinor?n:null;
 };
@@ -40,6 +40,7 @@ const columns=(line,table,record)=>{
 function parseCsv(csv,table,context){
  const headers=LEDGER_MIGRATION_HEADERS[table],lines=csv.replace(/^\uFEFF/,'').split(/\r?\n/);
  if(lines.at(-1)==='')lines.pop();
+ if(lines.some(line=>/[\r\n]/.test(line)))bad('csv_line_endings',table);
  const header=columns(lines[0]||'',table,1);
  if(header.length!==headers.length||header.some((v,i)=>v!==headers[i]))bad('header',table,1);
  if(lines.length-1>LEDGER_MIGRATION_LIMITS.rows)bad('row_limit',table);
