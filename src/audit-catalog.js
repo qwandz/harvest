@@ -9,6 +9,20 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'practice_projects.project_created':{label:'Proiect privat creat',category:'workflow'},
+ 'practice_projects.project_updated':{label:'Proiect privat modificat',category:'workflow'},
+ 'practice_projects.project_archived':{label:'Proiect privat arhivat',category:'workflow'},
+ 'practice_projects.template_created':{label:'Model de pași creat',category:'workflow'},
+ 'practice_projects.template_updated':{label:'Model de pași modificat',category:'workflow'},
+ 'practice_projects.template_archived':{label:'Model de pași arhivat',category:'workflow'},
+ 'practice_projects.instantiated':{label:'Jaloane private pregătite',category:'workflow'},
+ 'practice_projects.step_reviewed':{label:'Stare jalon consemnată',category:'workflow'},
+ 'projectbudget.created':{label:'Buget proiect salvat',category:'workflow'},
+ 'projectbudget.updated':{label:'Buget proiect corectat',category:'workflow'},
+ 'projectbudget.archived':{label:'Buget proiect arhivat',category:'workflow'},
+ 'monthlyquality.created':{label:'Revizuire lunară consemnată',category:'workflow'},
+ 'monthlyquality.updated':{label:'Revizuire lunară actualizată',category:'workflow'},
+ 'monthlyquality.archived':{label:'Revizuire lunară arhivată',category:'workflow'},
  'commercial_work.created':{label:'Fișă comercială de lucru creată',category:'documents'},
  'commercial_work.fulfill':{label:'Livrare declarată înregistrată',category:'documents'},
  'commercial_work.reverse':{label:'Livrare declarată corectată',category:'documents'},

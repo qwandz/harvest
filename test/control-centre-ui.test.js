@@ -50,7 +50,7 @@ test('rendering is bounded, escaped, explicit about missing data and guarded aga
  assert.match(m,/Ce necesită atenție azi/);assert.match(m,/Portofoliu/i);assert.match(m,/&lt;script&gt;alert\(1\)&lt;\/script&gt;/);assert.doesNotMatch(m,/<script>/);
  assert.equal((m.match(/class="cc-firm cc-firm-/g)||[]).length,CONTROL_PAGE_SIZE);
  assert.match(m,/Pagina 1 \/ 2/);assert.match(m,/Fără fișă în luna de lucru/);assert.match(m,/O fișă lipsă nu dovedește întârziere legală/);assert.match(m,/Periodicitatea|periodicitatea non-lunară/);
- assert.match(m,/data-cc-kind="unassigned"/);assert.match(m,/data-cc-kind="anaf"/);assert.match(m,/data-cc-kind="z"/);assert.match(m,/data-cc-kind="bank"/);assert.match(m,/data-cc-kind="payroll"/);assert.match(m,/data-cc-kind="messages"/);
+ assert.match(m,/data-cc-kind="unassigned"/);assert.match(m,/data-cc-kind="anaf"/);assert.match(m,/data-cc-kind="z"/);assert.match(m,/data-cc-kind="bank"/);assert.match(m,/data-cc-kind="payroll"/);assert.match(m,/data-cc-kind="messages"/);assert.match(m,/data-cc-kind="quality" data-cc-client="firm0" data-cc-period="2026-12"/);
  assert.match(m,/Verificare salvată: rezultat disponibil/);assert.match(m,/2026-12-01T12:00:00Z/);assert.match(m,/Zero în evidența locală nu înseamnă neaplicabilitate/);
  assert.match(m,/F4109/);assert.match(m,/REGES-ONLINE/);assert.match(m,/Recipise ANAF/);assert.doesNotMatch(m,/100% conform|Conform fiscal|Salarizare finalizată|AMEF transmis/i);
  assert.equal((html(d,{page:1}).match(/class="cc-firm cc-firm-/g)||[]).length,2);
@@ -76,6 +76,7 @@ test('mount sends only explicit navigation actions, omits empty client, persists
   const button={disabled:false,isConnected:true,dataset:{ccKind:'task',ccClient:'a',ccPeriod:'2026-11',ccId:'late'}};
   await listeners.get('click')({target:{closest:()=>button}});assert.deepEqual(actions,[{kind:'task',client:'a',period:'2026-11',id:'late'}]);
   const forged={...button,dataset:{...button.dataset,ccId:'forged'}};await listeners.get('click')({target:{closest:()=>forged}});assert.equal(actions.length,1);
+  await listeners.get('click')({target:{closest:()=>({...button,dataset:{ccKind:'quality',ccClient:'a',ccPeriod:period,ccId:''}})}});assert.deepEqual(actions.at(-1),{kind:'quality',client:'a',period,id:''});
   const submit=values=>listeners.get('submit')({target:{id:'cc-filter-form',values},preventDefault(){}});
   submit({period,client:'a'});submit({period,client:'b'});assert.deepEqual(filters,[{period,client:'a'},{period,client:'b'}]);
   assert.equal(requests[1].path,'/control-centre?period=2026-12&client=a');assert.equal(requests[2].path,'/control-centre?period=2026-12&client=b');

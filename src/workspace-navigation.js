@@ -23,6 +23,12 @@ export const WORKSPACE_SECTIONS=[
  ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
  ]},
+ {id:'space-projects-quality',title:'Proiecte și calitate',icon:'check',tone:'sage',description:'Proiecte private, jaloane, bugete și revizuirea lunară a dovezilor locale.',items:[
+ ['practice-projects','doc','Proiecte și angajamente interne','Fișe private de lucru pe firmă, independente de luna contabilă.'],
+ ['practice-milestones','calendar','Modele de pași și jaloane','Previzualizează și confirmă pași cu date explicite, fără notificări.'],
+ ['project-budget','receipt','Buget și timp pe proiect','Comparație între plan, minute selectate și costuri declarate.'],
+ ['monthly-quality','check','Revizuire lunară de calitate','Consemnează criterii manuale și surse locale cu istoric, fără certificare fiscală.']
+ ]},
  {id:'space-finance',title:'Bancă și rapoarte',icon:'bank',tone:'blue',description:'Extrase, reconciliere, facturi și situații interne.',items:[
  ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
  ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],

@@ -32,3 +32,11 @@ Proiecte consultate pentru concepte, nu preluarea de cod: [InvenTree MIT](https:
 ## Criterii de fiecare livrare
 
 Acces doar proprietar autorizat, verificare tenant/firmă, validări exacte de dată și unitate, revizii/atomicitate și istoric, niciun efect contabil/fiscal/plată involuntară. UX română, date sintetice, toate instrumentele disponibile independent de șablon; teste native D1 și interfață, catalog public doar pentru funcții livrate. Nicio informație privilegiată sau reală în pilot.
+
+## Registrul implementării
+
+- Livrarea 1: [PR 51](https://github.com/qwandz/harvest/pull/51) — oferte, angajamente, recepții și control facturi.
+- Livrarea 2: [PR 52](https://github.com/qwandz/harvest/pull/52) — loturi, costuri accesorii, custodie și kilometraj.
+- Livrarea 3: [PR 53](https://github.com/qwandz/harvest/pull/53) — tranșe, scenarii de numerar, comparații valutare și confirmări sold.
+- Livrarea 4: [PR 54](https://github.com/qwandz/harvest/pull/54) — comenzi clienți, liste de prețuri, propuneri de plată și prospecte.
+- Livrarea 5: proiecte, modele de pași/jaloane, buget și timp de proiect, revizuire lunară privată; legătură directă din centrul de control către firma și luna alese. Toate cele 20 de lacune au implementări separate, fără afirmație de echivalență cu un ERP fiscal ori de superioritate a produsului. Publicarea fiecărui lot rămâne supusă CI, testelor și verificării după deploy.
