@@ -11,12 +11,12 @@ test('strict source date and timestamp parsing; midnight source dates are not su
  assert.equal(catalogDeadline('2027-04-21').precision,'date');
 });
 test('open English grant topic projection, stable IDs, source links and exact page completeness',()=>{
- const rows=[row('ABC-1',['2027-04-21T00:00:00.000+0000']),row('abc-1',[]),row('ABC-2',['2027-04-21T17:00:00+0200']),row('ABC-3',['2027-04-19']),row('ABC-4',['2027-04-20']),row('ABC-5',[]),row('ABC-6',[],{status:['31094501']}),row('ABC-7',[],{type:['2']}),row('ABC-8',[],{language:['ro']}),row('../bad',[])];
+ const rows=[row('ABC-1',['2027-04-21T00:00:00.000+0000'],{descriptionByte:['<p>Source text &amp; evidence</p><script>do not show</script>']}),row('abc-1',[]),row('ABC-2',['2027-04-21T17:00:00+0200']),row('ABC-3',['2027-04-19']),row('ABC-4',['2027-04-20']),row('ABC-5',[]),row('ABC-6',[],{status:['31094501']}),row('ABC-7',[],{type:['2']}),row('ABC-8',[],{language:['ro']}),row('../bad',[])];
  const x=parseGrantCatalogPage(payload(rows),{now});
  assert.deepEqual(x.items.map(i=>i.id),['ABC-1','ABC-2','ABC-4','ABC-5']);
  assert.deepEqual(x.excluded,{nonOpen:3,invalid:1,duplicate:1,past:1});
  assert.equal(x.items[0].url,'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/ABC-1');
- assert.equal(x.items[0].deadlineUncertain,true);assert.equal(x.items[0].deadline_utc,null);assert.equal(x.items[1].deadline_utc,'2027-04-21T15:00:00.000Z');assert.equal(x.items[2].deadlineState,'unknown');
+ assert.equal(x.items[0].summary,'Source text & evidence');assert.equal(x.items[0].summarySource,'descriptionByte');assert.equal(x.items[0].deadlineUncertain,true);assert.equal(x.items[0].deadline_utc,null);assert.equal(x.items[1].deadline_utc,'2027-04-21T15:00:00.000Z');assert.equal(x.items[2].deadlineState,'unknown');
  const refreshed=refreshGrantCatalogItems(x.items,new Date('2027-04-21T15:00:00Z'));assert.deepEqual(refreshed.map(i=>i.id),['ABC-1','ABC-5']);assert.equal(refreshed[0].deadlineState,'unknown');
  assert.throws(()=>parseGrantCatalogPage(payload(rows,100),{now}));assert.throws(()=>parseGrantCatalogPage(payload(rows),{page:2,now}));
  const p=parseGrantCatalogPage(payload(Array.from({length:20},(_,i)=>row('X-'+i,[])),21),{now});assert.equal(p.nextPage,2);
