@@ -1,4 +1,7 @@
 import {handleHistoricalStaging} from './historical-staging.js';
+import {handleDeferredSchedules} from './deferred-schedules.js';
+import {handleAssetDepreciation} from './asset-depreciation.js';
+import {handleAdvanceSettlement} from './advance-settlement.js';
 import {handlePracticeWorklog} from './practice-worklog.js';
 import {handleDailyReview} from './daily-review.js';
 import {handleMonthlyReadiness} from './monthly-readiness.js';
@@ -182,6 +185,9 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const historicalStaging=await handleHistoricalStaging(req,env,u,helpers);if(historicalStaging)return historicalStaging;
+ const resultDeferredSchedules=await handleDeferredSchedules(req,env,u,helpers);if(resultDeferredSchedules)return resultDeferredSchedules;
+ const resultAssetDepreciation=await handleAssetDepreciation(req,env,u,helpers);if(resultAssetDepreciation)return resultAssetDepreciation;
+ const resultAdvanceSettlement=await handleAdvanceSettlement(req,env,u,helpers);if(resultAdvanceSettlement)return resultAdvanceSettlement;
  const practiceWorklog=await handlePracticeWorklog(req,env,u,helpers);if(practiceWorklog)return practiceWorklog;
  const dailyReview=await handleDailyReview(req,env,u,helpers);if(dailyReview)return dailyReview;
  const monthlyReadiness=await handleMonthlyReadiness(req,env,u,helpers);if(monthlyReadiness)return monthlyReadiness;
