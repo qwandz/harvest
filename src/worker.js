@@ -1,3 +1,4 @@
+import {handleAnafValidator} from './anaf-validator-api.js';
 import {handleAnafTransportRead} from './anaf-transport-read-api.js';
 import {handleInstitutionEvidence,sagaReadbackEnabled,viesReadEnabled} from './institution-evidence-api.js';
 import {handleMailForward,receiveMailForward} from './mail-forward.js';
@@ -295,6 +296,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
  }
+ const validator=await handleAnafValidator(req,env,u,helpers);if(validator)return validator;
  const transportRead=await handleAnafTransportRead(req,env,u,helpers);if(transportRead)return transportRead;
  const institutionEvidence=await handleInstitutionEvidence(req,env,u,helpers);if(institutionEvidence)return institutionEvidence;
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
