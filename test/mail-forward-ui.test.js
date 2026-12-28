@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {forwardAddressPayload,downloadForwardEml,mountMailForward} from '../src/mail-forward-ui.js';
 const id='11111111-1111-4111-8111-111111111111',revision='22222222-2222-4222-8222-222222222222';
+const digest=async bytes=>Buffer.from(await crypto.subtle.digest('SHA-256',bytes)).toString('hex');
 test('address mutations explicit with CAS; selected raw bytes only, bounded response',async()=>{
  assert.deepEqual(forwardAddressPayload('rotate',null,true),{action:'rotate',revision:null,confirm:true});
  assert.deepEqual(forwardAddressPayload('revoke',revision,true),{action:'revoke',revision,confirm:true});
@@ -9,6 +10,8 @@ test('address mutations explicit with CAS; selected raw bytes only, bounded resp
  const bytes=Uint8Array.from([1,2,3,4]);let calls=0;
  const file=await downloadForwardEml(async(path,opts)=>{calls++;assert.equal(path,'/api/mail-forward/items/'+id+'/file');assert.equal(opts.credentials,'same-origin');return new Response(bytes,{headers:{'Content-Type':'application/octet-stream','Content-Length':String(bytes.length)}})},id);
  assert.equal(file.name,'forwarded.eml');assert.deepEqual(new Uint8Array(await file.arrayBuffer()),bytes);assert.equal(calls,1);
+ assert.equal((await downloadForwardEml(async()=>new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}),id,8,await digest(bytes))).size,4);
+ await assert.rejects(downloadForwardEml(async()=>new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}),id,8,'0'.repeat(64)));
  await assert.rejects(downloadForwardEml(async()=>new Response(bytes,{headers:{'Content-Type':'text/html'}}),id));
  await assert.rejects(downloadForwardEml(async()=>new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}),id,3));
  await assert.rejects(downloadForwardEml(async()=>new Response(bytes,{headers:{'Content-Type':'application/octet-stream','Content-Length':'7'}}),id));
@@ -41,8 +44,8 @@ test('manual status and list, unconfigured never advertises an active route or g
 test('only clicked item downloads for local callback; secret rotation requires checkbox; no sender/body rendering',async()=>{
  const old=globalThis.document;globalThis.document={createElement:t=>new Node(t)};
  const root=new Node('div'),loads=[],posts=[],requests=[];
- let active=false;
- const get=()=>({configured:true,address:active?'forward-secret@example.invalid':null,active,revision:active?revision:null,items:[{id,source_sha256:'a'.repeat(64),size_bytes:3,created_at:'2026-01-01',subject:'private',sender:'private',body:'private'}],next:null,limits:{page:50}});
+ let active=false;const sourceHash=await digest(Uint8Array.from([1,2,3]));
+ const get=()=>({configured:true,address:active?'forward-secret@example.invalid':null,active,revision:active?revision:null,items:[{id,source_sha256:sourceHash,size_bytes:3,created_at:'2026-01-01',subject:'private',sender:'private',body:'private'}],next:null,limits:{page:50}});
  try{
   const cleanup=mountMailForward(root,{api:async()=>get(),post:async(path,payload)=>{posts.push([path,payload]);active=true;return get()},fetcher:async path=>{requests.push(path);return new Response(Uint8Array.from([1,2,3]),{headers:{'Content-Type':'application/octet-stream'}})},onLoadEml:async f=>loads.push(f)});
   const click=async label=>{const n=root.desc().find(x=>x.textContent===label);assert.ok(n,label);n.onclick();await tick()};
