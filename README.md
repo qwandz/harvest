@@ -88,4 +88,4 @@ Alege perioada contabilă în pagina **Închidere lunară**, generează lista in
 Pentru configurarea și verificarea conexiunilor, deschide pagina **Conexiuni** și urmează [ghidul de integrare](INTEGRARI.md).
 
 ## Inbox de cabinet
-Import EML local și clasare explicită a unui atașament spre verificare; conexiune Microsoft Graph de lucru condiționată de configurare autorizată, exclusiv citire. [Configurare și limite](docs/MAIL_INBOX.md). Nu acceptă credențiale în chat, nu activează conexiuni reale în pilot, nu trimite mesaje și nu clasează automat. Nu este activată nicio conectare reală în producție.
+Carantină criptată pentru redirecționarea către o adresă dedicată cabinetului (neconfigurată până la activarea separată a rutei). Import EML local și clasare explicită a unui atașament spre verificare; conexiune Microsoft Graph de lucru condiționată de configurare autorizată, exclusiv citire. [Configurare și limite](docs/MAIL_INBOX.md). Nu acceptă credențiale în chat, nu activează conexiuni reale în pilot, nu trimite mesaje și nu clasează automat. Nu este activată nicio conectare reală în producție.
