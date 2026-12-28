@@ -55,7 +55,7 @@ test('private historical ledger: native D1 source evidence, reconciliation, immu
   const race=await Promise.all([review(row.id,row.revision,'reviewed',owner,null),review(row.id,row.revision,'reviewed',owner,null)]);
   assert.deepEqual(race.map(x=>x.status).sort(),[200,409]);
   const latest=(await race.find(x=>x.status===200).json()).row;
-  assert.equal(latest.state,'reviewed');
+  assert.equal(latest.state,'reviewed');await review(row.id,latest.revision,'rejected',owner,409);
   const mismatch=(await(await stage(payload('02',true))).json()).row;
   assert.equal(mismatch.projection_status,'mismatch');await review(mismatch.id,mismatch.revision,'reviewed',owner,400);
   const acknowledged=(await(await review(mismatch.id,mismatch.revision,'acknowledged')).json()).row;
@@ -66,9 +66,11 @@ test('private historical ledger: native D1 source evidence, reconciliation, immu
   await assert.rejects(db.prepare("UPDATE historical_ledger SET opening='changed' WHERE id=?").bind(row.id).run(),/historical_ledger/);
   await assert.rejects(db.prepare('DELETE FROM historical_ledger_versions WHERE ledger_id=?').bind(row.id).run(),/historical_ledger/);
   await assert.rejects(db.prepare('DELETE FROM historical_ledger_sources WHERE ledger_id=?').bind(row.id).run(),/historical_ledger/);
-  const sources=await db.prepare('SELECT count(*) n FROM historical_ledger_sources').first();assert.equal(sources.n,6);
+  const noMove=(period,sameDay=false)=>{const b=payload(period);if(sameDay)b.to=b.from;b.transactions=txnHead;b.closing=b.opening.replaceAll(b.from,b.to);for(const k of ['transactions','closing'])b.provenance[k].file_sha256=sha(b[k]);return b;};
+  const zero1=(await(await stage(noMove('03'))).json()).row,zero2=(await(await stage(noMove('04',true))).json()).row;assert.equal(zero1.projection_status,'matched');assert.equal(zero2.projection_status,'matched');
+  const sources=await db.prepare('SELECT count(*) n FROM historical_ledger_sources').first();assert.equal(sources.n,12);
   const audit=(await db.prepare("SELECT action,detail FROM audit WHERE action LIKE 'historical_ledger.%'").all()).results;
-  assert.equal(audit.length,5);assert(audit.every(v=>v.detail===''));
+  assert.equal(audit.length,7);assert(audit.every(v=>v.detail===''));
   assert.deepEqual(await totals(),before);
  }finally{await mf.dispose()}
 });

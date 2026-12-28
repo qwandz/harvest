@@ -68,10 +68,11 @@ export async function handleHistoricalLedger(req,env,u,h){
   h.ok(matching.length===1&&matching[0].id===client.id,'CUI-ul sursă nu identifică unic firma în cabinet.');
   h.ok(keys(b.provenance,kinds)&&kinds.every(k=>keys(b.provenance[k],['file_name','file_sha256','table_name'])&&locator(b.provenance[k])&&typeof b[k]==='string'),'Proveniență incompletă sau invalidă.');
   const hashes=await Promise.all(kinds.map(k=>h.sha(b[k])));
-  h.ok(hashes.every((hash,i)=>hash===b.provenance[kinds[i]].file_sha256)&&new Set(hashes).size===3&&!hashes.includes(o.file_sha256),'Amprentele SHA-256 nu corespund celor trei surse CSV independente.');
+  h.ok(hashes.every((hash,i)=>hash===b.provenance[kinds[i]].file_sha256)&&hashes[1]!==hashes[0]&&hashes[1]!==hashes[2]&&(hashes[0]!==hashes[2]||b.from===b.to&&b.provenance.opening.file_name!==b.provenance.closing.file_name)&&!hashes.includes(o.file_sha256),'Amprentele SHA-256 nu corespund celor trei surse CSV independente.');
   h.ok(typeof b.from==='string'&&typeof b.to==='string'&&b.to<=accountingDay(),'Perioada istorică nu poate include date viitoare.');
   const projection=await projectLedgerMigration({opening:b.opening,transactions:b.transactions,closing:b.closing,source:o.source_id,from:b.from,to:b.to,currency:b.currency});
   h.ok(projection&&['matched','mismatch'].includes(projection.status)&&projection.withheld!==true,'Dovezile nu formează un set istoric valid; corectează sursele înainte de import.');
+  h.ok(hashes[0]!==hashes[2]||projection.lines_count===0,'Soldurile sursă identice în aceeași zi sunt acceptate numai fără mișcare.');
   const canonical=jsonFingerprint(projection);
   h.ok(canonical!==null,'Proiecția istorică este incompletă.');
   const fingerprint=await h.sha(canonical),id=h.uuid(),revision=h.uuid();
@@ -83,7 +84,7 @@ export async function handleHistoricalLedger(req,env,u,h){
  }
  h.ok(keys(b,['revision','state','reason','confirm'])&&b.confirm===true&&uuid(b.revision)&&states.includes(b.state)&&raw(b.reason,180),'Confirmă revizia, starea și motivul.');
  const old=await detail(env,h,u,id);
- if(old.revision!==b.revision||old.state===b.state)throw h.err(409,'Revizie depășită sau stare neschimbată.');
+ if(old.revision!==b.revision||old.state===b.state||old.state!=='pending'&&b.state!=='pending')throw h.err(409,'Revizie depășită, stare neschimbată sau necesită redeschiderea verificării.');
  h.ok((b.state!=='reviewed'||old.projection_status==='matched')&&(b.state!=='acknowledged'||old.projection_status==='mismatch'),'Diferențele pot fi consemnate, dar nu marcate drept reconciliate.');
  const revision=h.uuid(),event=b.state==='pending'?'reopened':b.state;
  const results=await write(env,h,[h.sql(env,'UPDATE historical_ledger SET state=?,reason=?,revision=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND '+ownerGuard+' RETURNING revision',b.state,b.reason,revision,u.id,id,u.workspace_id,b.revision,...sa),audit(env,h,u,event,id)]);
