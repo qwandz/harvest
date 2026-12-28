@@ -1,6 +1,7 @@
 import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {documentDataValid} from './document-integrity.js';
+import {duplicateKey} from './documents.js';
 const base='/api/activity-tariff-annex',KINDS=['invoice','receipt','z','bank','other'],LIMIT=500,PAGE=25,PROFILE_LIMIT=100,ANNEX_LIMIT=500,VERSION_LIMIT=50;
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
 const hash=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v),version=v=>Number.isSafeInteger(v)&&v>=1&&v<VERSION_LIMIT;
@@ -23,8 +24,8 @@ export function activityTariffInput(b){
 const emptyCounts=()=>KINDS.map(kind=>({kind,eligible:0,review:0,rejected:0,unknown:0}));
 export function activityTariffCounts(rows,period){
  if(!validPeriod(period)||!Array.isArray(rows))throw Error('Perioadă sau sursă nevalidă.');
- if(rows.length>LIMIT)return {counts:[],unknown_unassigned:null,withheld:true};
- const counts=emptyCounts(),seen=new Set();let unknown_unassigned=0;
+ if(rows.length>LIMIT)return {counts:[],unknown_unassigned:null,unknown_reasons:null,withheld:true};
+ const counts=emptyCounts(),seen=new Set(),unknown_reasons={duplicate:0,invalid_sha:0,invalid_identity:0,invalid_data:0};let unknown_unassigned=0;
  for(const row of rows){
   if(!uuid(row.id)||seen.has(row.id))throw Error('Identități de document nevalide.');
   seen.add(row.id);const issue=validDueDate(row.date)?row.date.slice(0,7):null,intake=validPeriod(row.intake_period)?row.intake_period:null;
@@ -34,12 +35,15 @@ export function activityTariffCounts(rows,period){
   if(month!==period)continue;
   const c=counts.find(x=>x.kind===row.kind);
   if(!c){unknown_unassigned++;continue}
-  if(row.valid_data!==1||!['approved','exported','review','rejected'].includes(row.status))c.unknown++;
-  else if(row.status==='review')c.review++;
-  else if(row.status==='rejected')c.rejected++;
-  else c.eligible++;
+  if(row.status==='review'){c.review++;continue}
+  if(row.status==='rejected'){c.rejected++;continue}
+  const canonical=row.kind==='invoice'&&validDueDate(row.date)&&typeof row.number==='string'&&typeof row.seller_cui==='string'?duplicateKey({kind:'invoice',seller:{cui:row.seller_cui},number:row.number,date:row.date}):null;
+  // One primary reason per unknown unit; reviewed/rejected rows are instead
+  // explicit exclusions even when their identities are duplicated.
+  const reason=row.duplicate_sha===1||row.duplicate_identity===1?'duplicate':!hash(row.sha256)?'invalid_sha':row.valid_data!==1||!['approved','exported'].includes(row.status)?'invalid_data':row.kind==='invoice'&&(!canonical||canonical!==row.duplicate_key)?'invalid_identity':null;
+  if(reason){c.unknown++;unknown_reasons[reason]++}else c.eligible++;
  }
- return {counts,unknown_unassigned,withheld:false};
+ return {counts,unknown_unassigned,unknown_reasons,withheld:false};
 }
 export function activityTariffEstimate(profile,source){
  if(!profile||source.withheld)return null;
@@ -61,9 +65,10 @@ export function activityTariffEstimate(profile,source){
 // Count-affecting fields, identity, original hash and saved update timestamp
 // are the source fingerprint; unrelated invoice monetary fields are not used.
 const dateExpr="CASE WHEN json_valid(d.data) THEN CASE WHEN json_type(d.data,'$.date')='text' AND length(json_extract(d.data,'$.date'))=10 THEN json_extract(d.data,'$.date') END END";
+const textField=(path,max)=>"CASE WHEN json_valid(d.data) THEN CASE WHEN json_type(d.data,'"+path+"')='text' AND length(json_extract(d.data,'"+path+"'))<="+max+" THEN json_extract(d.data,'"+path+"') END END";
 const validDate="issue_date IS NOT NULL AND issue_date GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(issue_date,'+0 days')=issue_date";
 const validIntake="intake_period IS NOT NULL AND length(intake_period)=7 AND substr(intake_period,1,2)='20' AND date(intake_period||'-01','+0 days')=intake_period||'-01'";
-const docsSQL=`(WITH scoped AS(SELECT d.id,d.kind,d.status,d.intake_period,d.sha256,d.updated_at,d.duplicate_key,${dateExpr} AS issue_date,${documentDataValid('d')} AS valid_data FROM documents d WHERE d.workspace_id=? AND d.client_id=?), selected AS(SELECT * FROM scoped WHERE intake_period=? OR (intake_period IS NULL AND coalesce((${validDate}),0)=1 AND substr(issue_date,1,7)=?) OR (coalesce((${validIntake}),0)=0 AND (intake_period IS NOT NULL OR coalesce((${validDate}),0)=0)) ORDER BY id LIMIT 501) SELECT json_group_array(json_object('id',id,'kind',kind,'status',status,'intake_period',intake_period,'date',issue_date,'sha256',sha256,'updated_at',updated_at,'duplicate_key',duplicate_key,'valid_data',valid_data)) FROM selected)`;
+const docsSQL=`(WITH scoped AS(SELECT d.id,d.kind,d.status,d.intake_period,d.sha256,d.updated_at,d.duplicate_key,${dateExpr} AS issue_date,${documentDataValid('d')} AS valid_data,${textField('$.number',100)} AS number,${textField('$.seller.cui',32)} AS seller_cui,EXISTS(SELECT 1 FROM documents x WHERE x.client_id=d.client_id AND x.sha256=d.sha256 AND x.workspace_id=d.workspace_id AND x.kind=d.kind AND x.id<>d.id) AS duplicate_sha,EXISTS(SELECT 1 FROM documents x WHERE x.client_id=d.client_id AND x.duplicate_key=d.duplicate_key AND x.workspace_id=d.workspace_id AND x.kind=d.kind AND x.id<>d.id) AS duplicate_identity FROM documents d WHERE d.workspace_id=? AND d.client_id=?), selected AS(SELECT * FROM scoped WHERE intake_period=? OR (intake_period IS NULL AND coalesce((${validDate}),0)=1 AND substr(issue_date,1,7)=?) OR (coalesce((${validIntake}),0)=0 AND (intake_period IS NOT NULL OR coalesce((${validDate}),0)=0)) ORDER BY id LIMIT 501) SELECT json_group_array(json_object('id',id,'kind',kind,'status',status,'intake_period',intake_period,'date',issue_date,'sha256',sha256,'updated_at',updated_at,'duplicate_key',duplicate_key,'valid_data',valid_data,'number',number,'seller_cui',seller_cui,'duplicate_sha',duplicate_sha,'duplicate_identity',duplicate_identity)) FROM selected)`;
 const profilesSQL="(SELECT json_group_array(json_object('id',p.id,'client_id',p.client_id,'name',p.name,'period_from',p.period_from,'period_to',p.period_to,'currency',p.currency,'fixed_minor',p.fixed_minor,'rates',p.rates,'version',p.version,'state',p.state)) FROM (SELECT id,client_id,name,period_from,period_to,currency,fixed_minor,rates,version,state FROM activity_tariff_profiles WHERE workspace_id=? AND client_id=? AND state='active' AND period_from<=? AND period_to>=? ORDER BY id LIMIT 2) p)";
 const docArgs=(s,p)=>[...s,p,p],profileArgs=(s,p)=>[...s,p,p];
 const sourceGuard='('+docsSQL+'=? AND '+profilesSQL+'=?)';
@@ -161,7 +166,7 @@ export async function handleActivityTariffAnnex(req,env,u,h){
    h.ok(shape(b,['client','period','profile_id','profile_version','source_hash','confirm','id','version'])&&periodOK(b.period)&&uuid(b.profile_id)&&Number.isSafeInteger(b.profile_version)&&b.profile_version>=1&&b.profile_version<=VERSION_LIMIT&&hash(b.source_hash),'Alege luna, profilul și sursa.');
    const live=await currentSource(env,h,s,b.period,b.source_hash);
    if(live.profile.id!==b.profile_id||live.profile.version!==b.profile_version)throw h.err(409,'Profilul nu mai corespunde lunii și reviziei.');
-   const snapshot=JSON.stringify({profile:live.profile,counts:live.counts,unknown_unassigned:live.unknown_unassigned,estimate:live.estimate,basis:'eligible_stored_documents_only'});
+   const snapshot=JSON.stringify({profile:live.profile,counts:live.counts,unknown_unassigned:live.unknown_unassigned,unknown_reasons:live.unknown_reasons,estimate:live.estimate,basis:'eligible_stored_documents_only'});
    const ga=sourceArgs(s,b.period,live);
    if(create)stmt=h.sql(env,'INSERT INTO activity_tariff_annexes(id,workspace_id,client_id,period,profile_id,profile_version,source_hash,snapshot,created_by,changed_by) SELECT ?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+clientGuard+' AND '+sourceGuard+' AND (SELECT count(*) FROM activity_tariff_annexes WHERE workspace_id=? AND client_id=?)<500 AND NOT EXISTS(SELECT 1 FROM activity_tariff_annexes WHERE workspace_id=? AND client_id=? AND period=?)',newId,...s,b.period,b.profile_id,b.profile_version,b.source_hash,snapshot,u.id,u.id,...sa,...s,...ga,...s,...s,b.period);
    else{
