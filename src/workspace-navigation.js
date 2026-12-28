@@ -19,6 +19,7 @@ export const WORKSPACE_SECTIONS=[
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
  ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
+ ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],
  ['historical-staging','doc','Registru istoric privat','Referințe din exporturi selectate explicit, cu proveniență, verificare și istoric, fără postare.'],
  ['hub','message','Spațiu client','Mesaje, obligații și rapoarte publicate în portal.'],
  ['!onboarding-open','check','Ghid de pornire','Pași practici pentru configurarea cabinetului.']
