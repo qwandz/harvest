@@ -70,9 +70,13 @@ test('native bank continuity and private exception versions: no links or posting
   assert.equal(rows.rows.length,1);let row=rows.rows[0];assert.equal(row.state,'unallocated');assert.equal(row.remaining_cents,1000);
   const review={...rowScope,row_index:row.row_index,version:0,source_hash:row.source_hash,disposition:'request_document',note:'Synthetic note',confirm:true};
   await post(base+'/reviews',review,portal,403);await post(base+'/reviews',{...review,source_hash:'0'.repeat(64)},owner,409);
-  await post(base+'/reviews',review,owner,201);await post(base+'/reviews',review,owner,409);
+  const firstReview=(await(await post(base+'/reviews',review,owner,201)).json());await post(base+'/reviews',review,owner,409);
+  const auditRows=async()=> (await db.prepare("SELECT action,target,detail FROM audit WHERE workspace_id=? AND action='bank.exception_reviewed' ORDER BY target").bind(u.workspace_id).all()).results;
+  assert.deepEqual(await auditRows(),[{action:'bank.exception_reviewed',target:firstReview.id,detail:''}]);
   rows=await get('/rows',rowScope);assert.equal(rows.rows[0].review.version,1);assert.equal(rows.rows[0].review_stale,false);
-  await post(base+'/reviews',{...review,version:1,disposition:'reviewed'},owner,201);
+  const secondReview=(await(await post(base+'/reviews',{...review,version:1,disposition:'reviewed'},owner,201)).json());
+  assert.deepEqual((await auditRows()).map(r=>r.target).sort(),[firstReview.id,secondReview.id].sort());
+  assert.ok((await auditRows()).every(r=>r.detail===''));
   const history=await get('/history',{...rowScope,row:0});assert.equal(history.history.length,2);
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM bank_links').first()).n,0);
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM bank_allocations').first()).n,0);
@@ -82,6 +86,7 @@ test('native bank continuity and private exception versions: no links or posting
   await db.prepare('INSERT INTO bank_links(statement_id,row_index,document_id,user_id) VALUES(?,?,?,?)').bind(s1,0,doc,u.id).run();
   row=(await get('/rows',rowScope)).rows[0];assert.equal(row.state,'linked');assert.equal(row.review_stale,true);
   await post(base+'/reviews',{...review,version:2,source_hash:row.source_hash},owner,409);
+  assert.equal((await auditRows()).length,2);
   await db.prepare('DELETE FROM bank_links WHERE statement_id=?').bind(s1).run();
   await call('/bank/statements/'+s1,{method:'DELETE',cookie:owner,body:{confirm:true}});
   const orphaned=await get('/orphaned',scope);assert.equal(orphaned.rows.length,1);assert.equal(orphaned.rows[0].source_stale,true);
