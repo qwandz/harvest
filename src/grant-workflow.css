@@ -166,3 +166,17 @@
  .grant-review-card>summary{padding:13px!important}
  .grant-compact-disclosure>summary,#grant-reviews>details:not(.grant-review-card)>summary{min-height:44px}
 }
+
+/* Shared funding masthead: distinct dark editorial header with three compact
+   destinations; app keeps the existing current-state controls and actions. */
+.grant-workflow-header{background:radial-gradient(ellipse at 95% 0,#56634d 0,transparent 52%),linear-gradient(125deg,#2b342c,#364338);color:#f7faf2;border-color:#364338;box-shadow:0 10px 28px #25372b20}
+.grant-workflow-header h1,.grant-workflow-header h2{color:#fffdf6}
+.grant-workflow-header>p{color:#dfe9d9}
+.grant-workflow-header .eyebrow{color:#c3d6b4}
+.grant-workflow-header .grant-workflow-nav .grant-mode-card{min-height:64px;border:1px solid #ffffff35;background:#ffffff0c;color:#f0f5ec;border-radius:13px;box-shadow:none}
+.grant-workflow-header .grant-mode-card .everyday-card-copy strong,.grant-workflow-header .grant-mode-card .everyday-card-copy small{color:inherit}
+.grant-workflow-header .grant-mode-card .everyday-icon{background:#ffffff15;color:#dce9d5}
+.grant-workflow-header .grant-mode-card.active{background:#dce9cf;border-color:#dce9cf;color:#2b3c29}
+.grant-workflow-header .grant-mode-card.active .everyday-icon{background:#c5d9b6;color:#2b3c29}
+.grant-workflow-header .grant-mode-card:focus-visible{outline:3px solid #e9f3de;outline-offset:3px}
+@media(max-width:767px){.grant-workflow-header .grant-workflow-nav .grant-mode-card{min-height:54px;padding:9px 5px}.grant-workflow-header .grant-mode-card .everyday-card-copy strong{line-height:1.2;font-size:.8rem}}
