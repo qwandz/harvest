@@ -119,3 +119,9 @@
 }
 @media(max-width:350px){.cc-filters{grid-template-columns:minmax(0,1fr)}.cc-stat{padding:6px}.cc-stat strong{font-size:17px}.cc-metric{padding:9px}.cc-deadline-row{grid-template-columns:minmax(0,1fr)}.cc-deadline-row>.cc-action{grid-column:auto}.cc-deadline-date{flex-direction:row;justify-content:space-between;align-items:center}.cc-deadline-date span{text-align:right}.cc-detail-pairs>div{grid-template-columns:minmax(0,1fr) minmax(0,.8fr)}}
 @media(prefers-reduced-motion:reduce){.cc-metric,.cc-disclosure{transition:none}.cc-metric:hover{transform:none}}
+
+/* Home now has a single primary workspace, not the former paired greeting/focus cards. */
+.dashboard-home:has(>#control-centre-screen){grid-template-columns:minmax(0,1fr)}
+.dashboard-home:has(>#control-centre-screen)>.dash-greeting{min-height:0}
+#control-centre-screen{min-width:0}
+.cc-filters .cc-refresh{min-width:max-content;justify-content:center}
