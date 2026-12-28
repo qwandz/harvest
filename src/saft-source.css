@@ -1,0 +1,15 @@
+/* Standalone private D406 source review; all selectors scoped. */
+.saft-source-work{display:grid;gap:1rem;min-width:0}
+.saft-source-work .ss-fields,.saft-source-work .ss-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,16rem),1fr));gap:.75rem}
+.saft-source-work .ss-fields input,.saft-source-work .ss-fields select,.saft-source-work textarea{width:100%;min-width:0;box-sizing:border-box}
+.saft-source-work .ss-card{padding:.85rem;border:1px solid var(--border,#dedfd7);border-radius:.7rem;min-width:0;overflow-wrap:anywhere}
+.saft-source-work .ss-card p,.saft-source-work .ss-card h3{margin:.45rem 0}
+.saft-source-work .ss-actions{display:flex;flex-wrap:wrap;gap:.65rem;align-items:center;margin:.8rem 0}
+.saft-source-work .ss-confirm{display:flex;gap:.65rem;align-items:flex-start;margin:.8rem 0}
+.saft-source-work .ss-confirm input{flex:none;margin-top:.2rem}
+.saft-source-work .ss-hash,.saft-source-work .ss-note{overflow-wrap:anywhere;white-space:pre-wrap}
+.saft-source-work .ss-warning{border-inline-start:3px solid #b76b14;padding-inline-start:.75rem}
+.saft-source-work dl{margin:.5rem 0}
+.saft-source-work dt{font-weight:700}
+.saft-source-work dd{margin:.2rem 0 .55rem;overflow-wrap:anywhere}
+@media(max-width:560px){.saft-source-work .ss-fields,.saft-source-work .ss-grid{grid-template-columns:minmax(0,1fr)}.saft-source-work .ss-actions button,.saft-source-work .ss-actions a{flex:1 1 100%;min-height:44px;white-space:normal}.saft-source-work button{max-width:100%;min-height:44px;white-space:normal}}

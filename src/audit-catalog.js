@@ -58,6 +58,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'procurement.reversed':{label:'Dovadă aprovizionare corectată',category:'documents'},
  'procurement.cancelled':{label:'Angajament de cumpărare anulat',category:'documents'},
  'workspace.preset_changed':{label:'Șablonul spațiului schimbat',category:'access'},
+ 'saft_validation_evidence.created':{label:'Observație validator D406 consemnată',category:'documents'},
  'historical_ledger.created':{label:'Balanță istorică depusă',category:'documents'},
  'historical_ledger.reviewed':{label:'Control istoric consemnat',category:'documents'},
  'historical_ledger.acknowledged':{label:'Diferențe istorice consemnate',category:'documents'},

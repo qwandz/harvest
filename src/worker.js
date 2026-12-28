@@ -1,5 +1,7 @@
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
+import {handleSaftSource} from './saft-source.js';
+import {handleSaftValidationEvidence} from './saft-validation-evidence.js';
 import {handleHistoricalLedger} from './historical-ledger.js';
 import {handleHistoricalStaging} from './historical-staging.js';
 import {handleDraftLedgerReports} from './draft-ledger-reports.js';
@@ -200,6 +202,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const saftSource=await handleSaftSource(req,env,u,helpers);if(saftSource)return saftSource;
+ const saftEvidence=await handleSaftValidationEvidence(req,env,u,helpers);if(saftEvidence)return saftEvidence;
  const historicalLedger=await handleHistoricalLedger(req,env,u,helpers);if(historicalLedger)return historicalLedger;
  const historicalStaging=await handleHistoricalStaging(req,env,u,helpers);if(historicalStaging)return historicalStaging;
  const draftLedgerReports=await handleDraftLedgerReports(req,env,u,helpers);if(draftLedgerReports)return draftLedgerReports;
