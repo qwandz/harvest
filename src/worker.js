@@ -1,3 +1,4 @@
+import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
 import {handleHistoricalStaging} from './historical-staging.js';
 import {handleDraftLedgerReports} from './draft-ledger-reports.js';
 import {handleInvoiceEvidence} from './invoice-evidence.js';
@@ -186,6 +187,7 @@ async function route(req,env){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF și SAGA nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
+ const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
  const historicalStaging=await handleHistoricalStaging(req,env,u,helpers);if(historicalStaging)return historicalStaging;
  const draftLedgerReports=await handleDraftLedgerReports(req,env,u,helpers);if(draftLedgerReports)return draftLedgerReports;
  const invoiceEvidence=await handleInvoiceEvidence(req,env,u,helpers);if(invoiceEvidence)return invoiceEvidence;
@@ -410,18 +412,20 @@ async function route(req,env){
  if(p==='/api/clients'&&m==='POST'){accountant(u);const b=await body(),c={id:uuid(),name:clean(b.name),cui:cui(b.cui),email:isPilot(u)?'':email(b.email)};ok(c.name&&/^\d{2,10}$/.test(c.cui)&&(!c.email||validEmail(c.email)),'Nume, CUI valid, email opțional.');if(await first(env,'SELECT id FROM clients WHERE workspace_id=? AND cui=?',u.workspace_id,c.cui))throw err(409,'CUI existent.');if(isPilot(u)){const saved=await first(env,'INSERT INTO clients(id,workspace_id,name,cui,email) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM clients WHERE workspace_id=?)<? RETURNING id',c.id,u.workspace_id,c.name,c.cui,c.email,u.workspace_id,PILOT.clients);if(!saved)throw err(429,'Pilotul include maximum '+PILOT.clients+' firme de test.');await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'client.created',c.id,'')}else await env.DB.batch([sql(env,'INSERT INTO clients(id,workspace_id,name,cui,email) VALUES(?,?,?,?,?)',c.id,u.workspace_id,c.name,c.cui,c.email),audit(env,u,'client.created',c.id)]);return json({client:c},201)}
  if(p==='/api/invite'&&m==='POST'){accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id),e=isPilot(u)?'client-'+c.id+'@example.invalid':email(b.email||c.email);ok(validEmail(e),'Email valid obligatoriu.');if(await first(env,'SELECT id FROM users WHERE email=?',e))throw err(409,'Acest email are deja un cont.');const code=rand();await env.DB.batch([...(isPilot(u)?[sql(env,'UPDATE invitations SET consumed=1 WHERE workspace_id=? AND client_id=? AND consumed=0',u.workspace_id,c.id)]:[]),sql(env,'INSERT INTO invitations(hash,workspace_id,client_id,email,expires) VALUES(?,?,?,?,?)',await sha(code),u.workspace_id,c.id,e,now()+86400*7),audit(env,u,'invite.generated',c.id)]);return json({link:url.origin+'/#invite='+code,expiresDays:7})}
  if(p==='/api/archive'&&m==='GET'){
-  accountant(u);const q=url.searchParams,query=q.get('q')||'',client=q.get('client')||'',kind=q.get('kind')||'',status=q.get('status')||'',period=q.get('period')||'';
+  accountant(u);const q=url.searchParams,query=q.get('q')||'',client=q.get('client')||'',kind=q.get('kind')||'',status=q.get('status')||'',period=q.get('period')||'',periodScope=q.get('period_scope')||'intake';
+  ok(['intake','work','unknown'].includes(periodScope)&&q.getAll('period_scope').length<=1&&!(periodScope==='unknown'&&period),'Alege atribuirea lunii; pentru perioada necunoscută lasă luna necompletată.');
   let match;try{match=archiveMatch(query,u.workspace_id)}catch(e){throw err(400,e.message)}
   const terms=['d.workspace_id=?','c.workspace_id=d.workspace_id'],args=[u.workspace_id];
   if(client){await checkClient(env,u,client);terms.push('d.client_id=?');args.push(client)}
   if(kind){ok(['invoice','receipt','z','bank','other'].includes(kind),'Tip document invalid.');terms.push('d.kind=?');args.push(kind)}
   if(status){ok(['review','approved','exported','rejected'].includes(status),'Stare invalidă.');terms.push('d.status=?');args.push(status)}
-  if(period){ok(validPeriod(period),'Luna dosarului este invalidă.');terms.push('d.intake_period=?');args.push(period)}
+  if(periodScope==='unknown')terms.push('('+controlDocumentPeriod('d')+') IS NULL');
+  else if(period){ok(validPeriod(period),'Luna dosarului este invalidă.');terms.push(periodScope==='work'?'('+controlDocumentPeriod('d')+')=?':'d.intake_period=?');args.push(period)}
   if(match){terms.push('document_archive_fts MATCH ?');args.push(match)}
   const before=q.get('before')||'',beforeId=q.get('before_id')||'';
   if(before||beforeId){ok(/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(before)&&/^[a-zA-Z0-9_-]{1,80}$/.test(beforeId),'Cursor invalid.');terms.push('(d.created_at<? OR (d.created_at=? AND d.id<?))');args.push(before,before,beforeId)}
   const from=match?'document_archive_fts JOIN documents d ON d.rowid=document_archive_fts.rowid':'documents d';
-  const rows=await all(env,"SELECT d.id,d.client_id,c.name AS client_name,d.kind,d.name,d.status,d.source,d.created_at,d.intake_period,d.note,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.number') END AS number,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.total') END AS total,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.currency') END AS currency,CASE WHEN json_valid(d.data) THEN json_type(d.data)<>'object' ELSE 1 END AS invalid_data FROM "+from+" JOIN clients c ON c.id=d.client_id WHERE "+terms.join(' AND ')+" ORDER BY d.created_at DESC,d.id DESC LIMIT ?",...args,ARCHIVE_PAGE+1);
+  const rows=await all(env,"SELECT d.id,d.client_id,c.name AS client_name,d.kind,d.name,d.status,d.source,d.created_at,d.intake_period,d.note,"+controlDocumentPeriod('d')+" AS work_period,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.number') END AS number,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.total') END AS total,CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.currency') END AS currency,CASE WHEN json_valid(d.data) THEN json_type(d.data)<>'object' ELSE 1 END AS invalid_data FROM "+from+" JOIN clients c ON c.id=d.client_id WHERE "+terms.join(' AND ')+" ORDER BY d.created_at DESC,d.id DESC LIMIT ?",...args,ARCHIVE_PAGE+1);
   const more=rows.length>ARCHIVE_PAGE,page=rows.slice(0,ARCHIVE_PAGE),last=page.at(-1);
   return json({documents:page.map(({number,total,currency,invalid_data,...r})=>({...r,...(invalid_data?{data:null,data_issue:'invalid_json'}:{data:{number,total,currency}})})),next:more?{before:last.created_at,before_id:last.id}:null});
  }
