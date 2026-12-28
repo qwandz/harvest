@@ -22,8 +22,8 @@ test('packet exact paths, report escapes, spreadsheet formulas neutralized, loca
  const p=await fixture();assert.equal(p.manifest.readiness.readyToFreeze,true);
  assert.throws(()=>grantPackPath('../path','application/pdf'));assert.equal(grantPackPath(id,'text/html'),'originale/'+id+'.bin');
  const report=grantPackReport(p);assert.ok(report['raport-pregatire.html'].includes('&lt;script&gt;'));assert.ok(!report['raport-pregatire.html'].includes('<script>'));assert.ok(!report['raport-pregatire.html'].includes('<img'));assert.match(report['raport-pregatire.html'],/Content-Security-Policy/);assert.match(report['raport-pregatire.html'],/50\.25 %/);
- assert.match(report['buget.csv'],/"'=HYPERLINK/);assert.match(report['cerinte.csv'],/"'\t=1\+1/);assert.match(report['buget.csv'],/150\.01/);
- for(const x of ['=x','  +x','\uFEFF@x','\rfoo','-x'])assert.ok(grantPackCSVCell(x).startsWith('"\''));
+ assert.match(report['buget.csv'],/"'=HYPERLINK/);assert.match(report['cerinte.csv'],/"'\t=1\+1/);assert.match(report['buget.csv'],/150\.01/);assert.match(report['prognoza.csv'],/User supplied assumptions/);assert.equal(grantPackCSVCell('-1.00'),'"-1.00"');
+ for(const x of ['=x','  +x','\uFEFF@x','\rfoo','-x','\x01=bad'])assert.ok(grantPackCSVCell(x).startsWith('"\''));
  const zip=await buildGrantPack(p,new Map([[id,bytes]])),entries=unzipSync(zip);
  assert.deepEqual(Object.keys(entries).sort(),['manifest.json','raport-pregatire.html','cerinte.csv','criterii.csv','buget.csv','prognoza.csv',p.files[0].path].sort());
  assert.deepEqual(entries[p.files[0].path],bytes);const m=JSON.parse(strFromU8(entries['manifest.json']));assert.equal(m.originals[0].name,'../../evil<script>.pdf');assert.equal('etag' in m.originals[0],false);
