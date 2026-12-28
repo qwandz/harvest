@@ -60,6 +60,13 @@ export const WORKSPACE_SECTIONS=[
  ['management','receipt','Rapoarte interne','Situații pe firmă, perioadă și monedă; export CSV.'],
  ['invoice-evidence','doc','Evidența facturilor · cumpărări și vânzări','Net, TVA înscris și total reconciliate exact; excepții vizibile și monede separate, fără declarații.']
  ]},
+ {id:'space-commerce-control',title:'Deconturi retail și online',icon:'receipt',tone:'mint',description:'Borderouri, deconturi, comparații bancare și verificare numerar/card fără alocare sau fiscalizare.',items:[
+ ['courier-settlements','receipt','Borderouri ramburs curier','Importă un borderou CSV explicit și compară rambursul, comisionul, restituirile și ajustările declarate.'],
+ ['marketplace-settlements','receipt','Deconturi marketplace','Importă un decont CSV explicit cu brut, comision, restituiri și alte costuri declarate.'],
+ ['settlement-bank-compare','bank','Comparație decont–extras','Selectează poziții bancare existente eligibile și compară exact un decont, fără alocare.'],
+ ['settlement-exception-review','check','Revizuire excepții decont','Consemnează decizii private și istoricul de verificare, fără confirmarea plății.'],
+ ['retail-tender-review','receipt','Control încasări retail · Z','Compară numerar/card/altele declarate cu sursa Z standard aprobată, fără bon sau fiscalizare.']
+ ]},
  {id:'space-finance-planning',title:'Planificare și control financiar',icon:'bank',tone:'blue',description:'Tranșe, scenarii de numerar, comparații valutare și confirmări de sold private.',items:[
  ['invoice-installments','calendar','Planuri de tranșe','Planifică date și sume exacte pentru facturi urmărite, fără alocări.'],
  ['cash-forecast','bank','Scenarii de flux de numerar','Proiectează solduri declarate și fluxuri planificate, pe o monedă.'],

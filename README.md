@@ -89,3 +89,7 @@ Pentru configurarea și verificarea conexiunilor, deschide pagina **Conexiuni** 
 
 ## Inbox de cabinet
 Carantină criptată pentru redirecționarea către o adresă dedicată cabinetului (neconfigurată până la activarea separată a rutei). Import EML local și clasare explicită a unui atașament spre verificare; conexiune Microsoft Graph de lucru condiționată de configurare autorizată, exclusiv citire. [Configurare și limite](docs/MAIL_INBOX.md). Nu acceptă credențiale în chat, nu activează conexiuni reale în pilot, nu trimite mesaje și nu clasează automat. Nu este activată nicio conectare reală în producție.
+
+## Deconturi retail și online
+
+Import generic CSV explicit pentru borderouri ramburs și deconturi marketplace, cu sumele exacte și sursa fixată; comparație cu poziții bancare eligibile RON selectate și revizuire privată. Control numerar/card/altele declarate vs raport Z standard aprobat. Nu alocă plăți, nu emite bonuri/facturi, nu execută retururi și nu conectează curieri sau marketplace. [Matrice competitivă și priorități](docs/COMPETITOR_MASTER_MATRIX.md).

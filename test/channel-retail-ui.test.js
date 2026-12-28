@@ -1,0 +1,7 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mountChannelSettlements,channelMoney} from '../src/channel-settlements-ui.js';
+import {mountRetailTenderReview,retailTenderMoney} from '../src/retail-tender-review-ui.js';
+const fake=()=>({isConnected:true,innerHTML:'',listeners:new Map(),addEventListener(k,v){this.listeners.set(k,v)},removeEventListener(k){this.listeners.delete(k)},querySelectorAll(){return []}});
+test('new private review mounts start with no firm, no network, escaped client labels',()=>{for(const [mount,mode] of [[mountChannelSettlements,'courier'],[mountChannelSettlements,'marketplace'],[mountChannelSettlements,'compare'],[mountChannelSettlements,'review'],[mountRetailTenderReview,'']]){const root=fake(),never=()=>assert.fail('Network called before explicit selection');const dispose=mount(root,{mode,clients:[{id:'demo',name:'<script>x</script>'}],api:never,post:never});assert.match(root.innerHTML,/value=""/);assert.match(root.innerHTML,/&lt;script&gt;/);assert.doesNotMatch(root.innerHTML,/<script>/);assert.doesNotMatch(root.innerHTML,/name="raw"/);dispose();assert.equal(root.listeners.size,0)}});
+test('money formatting is exact and missing does not become zero',()=>{assert.equal(channelMoney(123456,'RON'),'1234,56 RON');assert.equal(channelMoney(-1,'RON'),'-0,01 RON');assert.equal(channelMoney(null,'RON'),'Nespecificat');assert.equal(retailTenderMoney(0),'0,00');assert.equal(retailTenderMoney(-99),'-0,99');assert.equal(retailTenderMoney(undefined),'');});
