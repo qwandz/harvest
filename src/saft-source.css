@@ -13,3 +13,9 @@
 .saft-source-work dt{font-weight:700}
 .saft-source-work dd{margin:.2rem 0 .55rem;overflow-wrap:anywhere}
 @media(max-width:560px){.saft-source-work .ss-fields,.saft-source-work .ss-grid{grid-template-columns:minmax(0,1fr)}.saft-source-work .ss-actions button,.saft-source-work .ss-actions a{flex:1 1 100%;min-height:44px;white-space:normal}.saft-source-work button{max-width:100%;min-height:44px;white-space:normal}}
+
+.saft-source-work .ss-card{background:#faf9f2;border-color:#d2ddcf;border-radius:14px}
+.saft-source-work .ss-card h3{color:#354d3a}
+.saft-source-work .ss-card:has([data-ss-form="inspect"]){background:#edf3e8;border-color:#a8bfa5}
+.saft-source-work .ss-warning{background:#fbf4e7;border-radius:0 10px 10px 0;padding:.65rem .9rem}
+.saft-source-work .ss-confirm{padding:.65rem;background:#e8eee4;border-radius:10px}
