@@ -9,3 +9,39 @@
 .commercial-plans-work .cp-confirm{display:flex;gap:.65rem;align-items:flex-start;margin:.8rem 0}
 .commercial-plans-work .cp-confirm input{flex:none;margin-top:.22rem}
 @media(max-width:560px){.commercial-plans-work .cp-grid,.commercial-plans-work .cp-fields{grid-template-columns:minmax(0,1fr)}.commercial-plans-work .cp-actions button{flex:1 1 100%;white-space:normal;min-height:44px}.commercial-plans-work .cp-card button{min-height:44px;max-width:100%;white-space:normal}}
+
+/* Private workflow styling; semantic disclosure/card concepts, no copied UI or dependencies. */
+.commercial-plans-work{display:grid;gap:16px;min-width:0}
+.commercial-plans-work .cp-hero{padding:24px clamp(16px,3vw,28px);border:1px solid #ccd8c4;border-radius:18px;background:linear-gradient(138deg,#e9f0e2,#faf9f3);color:#293b2d;min-width:0}
+.commercial-plans-work .cp-hero h2{margin:5px 0 9px;font-size:clamp(1.4rem,2.2vw,1.9rem);line-height:1.18;letter-spacing:-.035em}
+.commercial-plans-work .cp-hero p{margin:0;color:#435447;font-size:.9rem;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
+.commercial-plans-work .cp-kicker{display:block;font-size:.73rem;font-weight:800;letter-spacing:.065em;color:#456345;line-height:1.4}
+.commercial-plans-work .cp-next{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid #c4d2bb;border-radius:16px;background:#f0f4e9;padding:18px 20px;min-width:0}
+.commercial-plans-work .cp-next>div:first-child{flex:1 1 230px;min-width:0}
+.commercial-plans-work .cp-next h3{margin:4px 0;font-size:1.15rem;color:#283e2e}
+.commercial-plans-work .cp-next p,.commercial-plans-work .cp-help{margin:5px 0 0;color:#455b47;font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.commercial-plans-work .cp-primary{background:#386346;color:#fff;border:1px solid #386346;min-height:44px;font-weight:750;padding:10px 16px;border-radius:11px;white-space:normal}
+.commercial-plans-work .cp-primary:not(:disabled):hover{background:#284f35;border-color:#284f35}
+.commercial-plans-work .cp-primary:disabled{opacity:.58;cursor:not-allowed}
+.commercial-plans-work .cp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px;margin-top:12px}
+.commercial-plans-work .cp-card{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:17px;border:1px solid #d8dfcf;border-radius:14px;background:#fffefa;overflow-wrap:anywhere;box-shadow:0 2px 9px #253d2610}
+.commercial-plans-work .cp-card h3{margin:0;color:#28392d;font-size:1.03rem;line-height:1.4;font-weight:800}
+.commercial-plans-work .cp-card p{margin:0;line-height:1.5;max-width:100%;color:#435447}
+.commercial-plans-work .cp-card .cp-record-value{font-weight:800;font-size:1.25rem;line-height:1.25;color:#2e5b39;font-variant-numeric:tabular-nums}
+.commercial-plans-work .cp-card .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.commercial-plans-work .cp-card .task-controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;width:100%}
+.commercial-plans-work .cp-fold{box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8dfcf;border-radius:11px;background:#f7f8f1;padding:0 12px;margin:9px 0;overflow-wrap:anywhere}
+.commercial-plans-work .cp-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:8px 0;font-size:.84rem;font-weight:750;color:#344e38}
+.commercial-plans-work .cp-fold>summary::-webkit-details-marker{display:none}
+.commercial-plans-work .cp-fold>summary::marker{content:''}
+.commercial-plans-work .cp-fold>summary::after{content:'+';display:inline-grid;place-items:center;flex:0 0 24px;height:24px;border-radius:7px;background:#e1ead9;color:#36583d;font-size:1.05rem}
+.commercial-plans-work .cp-fold[open]>summary::after{content:'−'}
+.commercial-plans-work .cp-fold[open]{padding-bottom:12px}
+.commercial-plans-work .cp-fold>.cp-grid{margin-top:0}
+.commercial-plans-work .cp-fold .task-row{min-width:0}
+.commercial-plans-work button:focus-visible,.commercial-plans-work summary:focus-visible,.commercial-plans-work input:focus-visible,.commercial-plans-work select:focus-visible{outline:3px solid #46734a;outline-offset:2px}
+.commercial-plans-work .panel{min-width:0}
+.commercial-plans-work .panelhead h2{font-size:1.08rem;letter-spacing:-.015em}
+@media(max-width:700px){.commercial-plans-work .cp-hero{padding:17px} .commercial-plans-work .cp-next{padding:15px;align-items:stretch;gap:10px} .commercial-plans-work .cp-next>div:last-child{width:100%} .commercial-plans-work .cp-next button{min-height:44px;width:100%;white-space:normal} .commercial-plans-work .cp-card{padding:14px} .commercial-plans-work .cp-card .task-controls button{flex:1 1 120px;min-height:44px;white-space:normal} .commercial-plans-work .cp-fold>summary{min-height:44px}}
+
+.commercial-plans-work [data-commercial-plan-form="filter"]{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:12px}.commercial-plans-work .cp-card dl{width:100%}.commercial-plans-work .cp-card>button{margin-top:auto}@media(max-width:700px){.commercial-plans-work [data-commercial-plan-form="filter"]{grid-template-columns:minmax(0,1fr)}.commercial-plans-work .cp-card button{width:100%}}

@@ -1,7 +1,7 @@
 import {FINANCE_CURRENCIES,normalizeForecast,normalizeInstallments} from './finance-plans.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'—';
-const btn=(a,t)=>'<button type="button" class="btn secondary small" data-fp="'+esc(a)+'">'+esc(t)+'</button>';
+const btn=(a,t)=>'<button type="button" class="btn '+(a==='new'?'fp-primary':'secondary small')+'" data-fp="'+esc(a)+'">'+esc(t)+'</button>';
 const input=(n,t,v='',type='text',attrs='')=>'<div class="field"><label>'+esc(t)+'<input name="'+esc(n)+'" value="'+esc(v)+'" type="'+type+'" '+attrs+'></label></div>';
 const select=(n,t,opts,v='')=>'<div class="field"><label>'+esc(t)+'<select name="'+esc(n)+'">'+opts.map(([k,l])=>'<option value="'+esc(k)+'" '+(String(k)===String(v)?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label></div>';
 const panel=(title,inside)=>'<section class="panel finance-plan-panel"><div class="panelhead"><h2>'+esc(title)+'</h2></div><div class="section">'+inside+'</div></section>';
@@ -22,9 +22,13 @@ export function mountFinancePlans(root,{api,clients,notify,mode}){
  let disposed=false,epoch=0,client='',data=null,editor=null,history=null,loading=false,err='',busy=false;const endpoint='/finance-plans',alive=()=>!disposed&&root.isConnected;
  function render(){
   if(!alive())return;
-  let html=panel(title,'<p class="notice">'+esc(intro)+'</p><form data-fp-filter>'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],client)+'<button class="btn" '+(loading?'disabled':'')+'>Actualizează</button></form>'+(err?'<p role="alert" class="error">'+esc(err)+'</p>':'')+(loading?'<p role="status">Se încarcă…</p>':''));
+  let html='<section class="fp-hero"><span class="fp-kicker">PLANIFICARE FINANCIARĂ · PRIVAT</span><h2>'+esc(title)+'</h2><p>'+esc(intro)+'</p></section>'+panel('1 · Alege firma','<form data-fp-filter>'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],client)+'<button class="btn" '+(loading?'disabled':'')+'>Actualizează</button></form>'+(err?'<p role="alert" class="error">'+esc(err)+'</p>':'')+(loading?'<p role="status">Se încarcă…</p>':''));
   if(data){
-   html+=panel('Fișe private',btn('new',install?'Adaugă plan de tranșe':'Adaugă scenariu')+'<p class="mini">Maximum 100 fișe, inclusiv cele anulate, în firma și registrul selectate.</p>'+(!data.records.length?'<p class="muted">Nu există fișe salvate.</p>':data.records.map((r,i)=>'<div class="task-row"><div class="task-main"><span class="pill '+(r.archived_at||r.source_stale?'amber':'')+'">'+(r.archived_at?'Anulată':r.source_stale?'Sursă modificată':'Activă')+'</span>'+describe(install,r.data,r)+'</div><div class="task-controls">'+(r.archived_at?'':btn('edit:'+i,'Corectează')+btn('archive:'+i,'Anulează'))+btn('history:'+i,'Istoric')+'</div></div>').join('')));
+   const active=data.records.map((r,i)=>({r,i})).filter(x=>!x.r.archived_at),archived=data.records.map((r,i)=>({r,i})).filter(x=>x.r.archived_at);
+   html+='<section class="fp-next"><div><span class="fp-kicker">2 · PASUL URMĂTOR</span><h3>'+esc(install?'Planifică tranșe':'Construiește un scenariu')+'</h3><p>'+esc(install?'Alege factura urmărită și împarte valoarea integrală exact, fără alocări.':'Declară soldul inițial, perioada și fluxurile planificate într-o singură monedă.')+'</p>'+(install&&!data.invoices.some(i=>i.eligible&&!active.some(x=>x.r.data.document_id===i.document_id))?'<p class="fp-help">Nicio factură eligibilă disponibilă pentru un plan nou în lista curentă.</p>':'')+'</div><div>'+btn('new',install?'Adaugă plan de tranșe':'Adaugă scenariu')+'</div></section>';
+   const cards=items=>'<div class="fp-grid">'+items.map(({r,i})=>{const d=r.data;return '<article class="fp-record"><span class="pill '+(r.archived_at||r.source_stale?'amber':'')+'">'+(r.archived_at?'Anulată':r.source_stale?'Sursă modificată':'Activă')+'</span><h3>'+esc(install?(d.number||d.name)+' · '+(d.direction==='incoming'?'De încasat':'De plătit'):d.title+' · '+d.currency)+'</h3><p class="fp-record-value">'+esc(fmt(install?d.amount_cents:d.closing_balance)+' '+d.currency)+'</p><p class="mini">'+esc(install?'Valoare integrală urmărită · '+d.lines.length+' tranșe':'Sold final proiectat · '+d.opening_date+' – '+d.end_date)+'</p>'+(r.source_stale?'<p class="notice">Sursa s-a modificat; planul rămâne istoric. Revizuiește explicit.</p>':'')+'<details class="fp-fold"><summary>Detalii și verificare</summary>'+describe(install,d,r)+'</details><div class="task-controls">'+(r.archived_at?'':btn('edit:'+i,'Corectează')+btn('archive:'+i,'Anulează'))+btn('history:'+i,'Istoric')+'</div></article>'}).join('')+'</div>';
+   const register=panel('3 · Fișe private','<p class="mini">Maximum 100 fișe, inclusiv cele anulate, în firma și registrul selectate.</p><p class="fp-help">'+active.length+' active · '+archived.length+' anulate</p>'+(active.length?cards(active):'<p class="empty">Nu există fișe active.</p>')+(archived.length?'<details class="fp-fold"><summary>Fișe anulate · '+archived.length+'</summary>'+cards(archived)+'</details>':''));
+
    if(editor){
     const d=editor.draft;
     let fields='';
@@ -40,8 +44,9 @@ export function mountFinancePlans(root,{api,clients,notify,mode}){
     html+=panel(editor.archive?'Anulează fișa':editor.record?'Corectează fișa':'Fișă nouă','<form data-fp-editor class="section">'+fields+(editor.record?input('reason','Motiv',editor.reason||'','text','maxlength="180" required'):'')+'<label class="flex mini"><input type="checkbox" name="confirm" required> Confirm '+(editor.archive?'anularea':'salvarea')+' exclusiv a fișei private, fără plăți sau înregistrări contabile.</label><p class="error" role="alert">'+esc(editor.error||'')+'</p><div class="flex"><button class="btn" '+(busy?'disabled':'')+'>Salvează</button>'+btn('close','Renunță')+'</div></form>'+(editor.preview?'<div data-fp-preview>'+describe(install,editor.preview)+'</div>':''));
    }
    if(history)html+=panel('Istoric fișă',btn('close-history','Închide')+history.map(v=>'<div class="task-row"><div class="task-main"><span class="pill">Versiune '+v.version_no+(v.snapshot.archived_at?' · Anulată':'')+'</span><p class="mini">'+esc(v.changed_at)+' · '+esc(v.reason)+'</p>'+describe(install,v.snapshot.data)+'</div></div>').join(''));
+   html+=register;
   }
-  root.innerHTML=html;
+  root.innerHTML='<div class="finance-plan-flow">'+html+'</div>';
  }
  async function load(){const key=++epoch;loading=true;err='';data=null;editor=null;history=null;render();try{if(client){const out=await api(endpoint+'?'+new URLSearchParams({client,mode}));if(alive()&&key===epoch)data=out}}catch(e){if(alive()&&key===epoch)err=e.message||'Registru indisponibil.'}finally{if(alive()&&key===epoch){loading=false;render()}}}
  function read(){const f=root.querySelector('[data-fp-editor]');if(!f||!editor)return;const values=new FormData(f);editor.reason=values.get('reason')||'';if(editor.archive)return;

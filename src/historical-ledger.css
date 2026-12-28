@@ -18,3 +18,25 @@
 .historical-ledger summary{cursor:pointer;font-weight:600}
 @media(max-width:560px){.historical-ledger .hl-fields,.historical-ledger .hl-cards{grid-template-columns:minmax(0,1fr)}.historical-ledger .hl-actions button{flex:1 1 100%;min-height:44px;white-space:normal}.historical-ledger button{max-width:100%;min-height:44px;white-space:normal}}
 .historical-ledger .hl-difference{border-inline-start:3px solid #b76b14;color:inherit;font-weight:700}
+
+/* Shared migration workbench visual language; only explicit workflow classes. */
+.migration-workflow-hero{background:#e7eee2;color:#25372c;border:1px solid #c5d2c0;border-radius:18px;padding:clamp(1rem,2.5vw,1.6rem);box-shadow:0 4px 16px #26392b0a}
+.migration-workflow-hero h1,.migration-workflow-hero h2{color:#26392b}
+.migration-workflow-hero .eyebrow{color:#385641}
+.migration-workflow-steps{list-style:none;padding:0;margin:1rem 0 .25rem;display:flex;gap:.55rem;flex-wrap:wrap}
+.migration-workflow-steps li,.migration-workflow-hero .harvest-ai-pills span{display:inline-flex;align-items:center;min-height:34px;padding:.3rem .75rem;border:1px solid #bdcaba;border-radius:999px;background:#f9f7ee;color:#394a3d;font-size:.82rem;font-weight:650}
+.migration-workflow-steps li[aria-current="step"],.migration-workflow-hero .harvest-ai-pills span[aria-current="step"]{background:#34533e;border-color:#34533e;color:#fff}
+.workflow-disclosure{margin:.8rem 0;border:1px solid #d7dfd1;background:#faf9f2;border-radius:12px;padding:.7rem .85rem;color:#2d4032;overflow-wrap:anywhere}
+.workflow-disclosure>summary{cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:.7rem;list-style:none;font-weight:650;color:#334d39;min-height:28px}
+.workflow-disclosure>summary::-webkit-details-marker{display:none}
+.workflow-disclosure>summary::after{content:"+";font-size:1.2rem;color:#3b6247;line-height:1;flex:none}
+.workflow-disclosure[open]>summary::after{content:"−"}
+.workflow-disclosure>summary:focus-visible{outline:2px solid #416c4a;outline-offset:4px;border-radius:4px}
+.migration-workflow-upload .harvest-ai-file,.harvest-ai-upload .harvest-ai-file{border-color:#749481;background:#f1f5ee}
+.historical-ledger .hl-card{background:#faf9f2;border-color:#d2ddcf;border-radius:14px}
+.historical-ledger .hl-card h3{color:#354d3a}
+.historical-ledger .hl-intro{font-weight:650;color:#354d3a}
+.historical-ledger .hl-metrics{margin-block:.8rem}
+.historical-ledger .hl-metrics>div{background:#eef3e9;border:1px solid #d2ddcf;border-radius:12px;padding:.7rem}
+.historical-ledger .hl-conflict{background:#fbf4e7;border-radius:0 10px 10px 0;padding:.65rem .9rem}
+@media(max-width:560px){.migration-workflow-steps{display:grid;grid-template-columns:1fr}.migration-workflow-steps li{border-radius:9px}.workflow-disclosure>summary{min-height:44px}}
