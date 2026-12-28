@@ -93,7 +93,14 @@ async function bankRows(st,h,from=0,to=st.row_count){
  const rows=JSON.parse(st.rows),statement_hash=await bankStatementHash(st,h),out=[];
  for(let index=from;index<Math.min(to,rows.length);index++){
   const r=rows[index];if(r.cents<=0)continue;
-  out.push({statement_id:st.id,row_index:index,source_hash:await h.sha(JSON.stringify([st.account_raw,statement_hash,index,r])),
+  // Same-account exports can repeat a transaction with a different statement id
+  // or row index. Compare a conservative normalized identity as well as the
+  // source-specific revision hash. If two actual payments are indistinguishable
+  // by these stored fields, refuse the duplicate instead of claiming a match.
+  if((r.description!=null&&typeof r.description!=='string')||(r.reference!=null&&typeof r.reference!=='string'))throw h.err(409,'Identitate bancară nevalidă.');
+  const normalized=v=>String(v??'').normalize('NFC').trim().replace(/\s+/g,' ');
+  const fingerprint=await h.sha(JSON.stringify([normalized(st.account).toUpperCase(),r.date,r.cents,normalized(r.reference),normalized(r.description)]));
+  out.push({statement_id:st.id,row_index:index,fingerprint,source_hash:await h.sha(JSON.stringify([st.account_raw,statement_hash,index,r])),
    account_id:st.account_id,date:r.date,cents:r.cents,reference:String(r.reference??'').slice(0,160),description:String(r.description??'').slice(0,500)});
  }
  return out;
@@ -200,7 +207,7 @@ export async function handleChannelSettlements(req,env,u,h){
  if(compare){
   const expected_cents=JSON.parse(s.totals_json).expected_cents;
   h.ok(s.currency==='RON'&&expected_cents>0&&Array.isArray(body.rows)&&body.rows.length>=1&&body.rows.length<=L.bank_rows,'Comparația este permisă doar pentru un net pozitiv RON și 1–10 rânduri pozitive.');
-  const cache=new Map(),seen=new Set(),bank_rows=[];
+  const cache=new Map(),seen=new Set(),fingerprints=new Set(),bank_rows=[];
   for(const selection of body.rows){
    h.ok(shape(selection,['statement_id','row_index','source_hash'])&&uuid(selection.statement_id)&&Number.isSafeInteger(selection.row_index)&&selection.row_index>=0&&selection.row_index<500&&hash(selection.source_hash),'Poziție bancară nevalidă.');
    const key=selection.statement_id+':'+selection.row_index;h.ok(!seen.has(key),'Poziție bancară duplicată.');seen.add(key);
@@ -212,13 +219,14 @@ export async function handleChannelSettlements(req,env,u,h){
    }
    const [r]=await bankRows(st,h,selection.row_index,selection.row_index+1);
    if(!r||r.source_hash!==selection.source_hash)throw h.err(409,'Poziția bancară nu este pozitivă sau sursa s-a modificat.');
+   h.ok(!fingerprints.has(r.fingerprint),'Poziții bancare indistincte ca identitate; compară o singură dovadă sau investighează.');fingerprints.add(r.fingerprint);
    bank_rows.push(r);
   }
   const bank_cents=bank_rows.reduce((n,r)=>n+r.cents,0);
   comparison={bank_rows,bank_cents,expected_cents,difference_cents:expected_cents-bank_cents};
   // Conservative no-reuse policy: even a superseded comparison of another
   // source cannot be reused; this is evidence, not payment allocation.
-  guards.push("NOT EXISTS(SELECT 1 FROM channel_settlement_events e,json_each(e.comparison_json,'$.bank_rows') b,json_each(?) n WHERE e.workspace_id=? AND e.client_id=? AND e.statement_id<>? AND e.kind='comparison' AND json_extract(b.value,'$.statement_id')=json_extract(n.value,'$.statement_id') AND json_extract(b.value,'$.row_index')=json_extract(n.value,'$.row_index'))");
+  guards.push("NOT EXISTS(SELECT 1 FROM channel_settlement_events e,json_each(e.comparison_json,'$.bank_rows') b,json_each(?) n WHERE e.workspace_id=? AND e.client_id=? AND e.statement_id<>? AND e.kind='comparison' AND ((json_extract(b.value,'$.statement_id')=json_extract(n.value,'$.statement_id') AND json_extract(b.value,'$.row_index')=json_extract(n.value,'$.row_index')) OR json_extract(b.value,'$.fingerprint')=json_extract(n.value,'$.fingerprint')))");
   args.push(JSON.stringify(bank_rows),...scope,id);
  }else{
   h.ok(Object.hasOwn(CHANNEL_SETTLEMENT_DECISIONS,body.decision),'Alege decizia de revizuire.');
@@ -233,6 +241,6 @@ export async function handleChannelSettlements(req,env,u,h){
    eventId,...scope,id,rev,kind,decision,note,comparison?JSON.stringify(comparison):null,u.id,...await sessionArgs(),...scope,id,s.source_hash,body.revision,...args),
    audit(eventId,compare?'channel_settlement.compared':'channel_settlement.reviewed')]);
  }catch(e){if(/UNIQUE constraint failed/.test(e.message))throw h.err(409,'Revizia s-a modificat.');throw e;}
- if(!result[0]?.results?.[0])throw h.err(409,'Sursă, revizie ori sesiune modificată sau poziție bancară deja folosită de alt centralizator.');
+ if(!result[0]?.results?.[0])throw h.err(409,'Sursă, revizie ori sesiune modificată sau poziție bancară identică/indistinctă deja folosită de alt centralizator.');
  return reply({event:publicEvent(await h.first(env,'SELECT '+eventMeta+' FROM channel_settlement_events WHERE workspace_id=? AND client_id=? AND id=?',...scope,eventId))},201);
 }
