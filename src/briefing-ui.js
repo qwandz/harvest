@@ -57,11 +57,11 @@ export function briefingHTML(data,read=new Set(),{tab='fiscal',now=new Date(),lo
  return '<div class="briefing-work">'+header+links()+notice+(valid?tabs:'')+body+'</div>';
 }
 export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=null}){
- let disposed=false,epoch=0,data=initial,tab='fiscal',read=getBriefingRead(owner),loading=false,error='',expiryTimer=null;
+ let disposed=false,epoch=0,data=initial,tab='fiscal',read=getBriefingRead(owner),loading=false,error='',expiryTimer=null,visibleIds=new Set();
  const live=()=>!disposed&&el.isConnected;
  const focus=(act,value='')=>{const controls=[...el.querySelectorAll('[data-briefing]')];controls.find(b=>b.dataset.briefing===act&&(act==='tab'?b.dataset.tab===value:act==='read'?b.dataset.briefId===value:true)&&!b.disabled)?.focus()};
  const render=()=>{
-  if(!live())return;clearTimeout(expiryTimer);const now=new Date();el.innerHTML=briefingHTML(data,read,{tab,now,loading,error});
+  if(!live())return;clearTimeout(expiryTimer);const now=new Date();el.innerHTML=briefingHTML(data,read,{tab,now,loading,error});visibleIds=new Set(currentBriefingItems(data,now).filter(i=>tabFor(i)===tab).map(i=>i.id));
   // A page left open must not keep an item visible past the exact window.
   const oldest=currentBriefingItems(data,now).at(-1);
   if(oldest){const delay=Math.max(1,Date.parse(oldest.publishedAt)+WINDOW_MS-+now+1);expiryTimer=setTimeout(()=>{if(live()){render();onData(data,read)}},delay)}
@@ -82,7 +82,7 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
   if(act==='refresh'){void load(true);return}
   if(act==='tab'&&Object.hasOwn(categories,b.dataset.tab)){tab=b.dataset.tab;render();focus('tab',tab);return}
   // Re-evaluate the window at action time and bind by ID, never array index.
-  const selected=currentBriefingItems(data,new Date()).filter(i=>tabFor(i)===tab);
+  const selected=currentBriefingItems(data,new Date()).filter(i=>tabFor(i)===tab&&visibleIds.has(i.id));
   if(act==='all-read')selected.forEach(i=>read.add(i.id));
   else if(act==='read'){const item=selected.find(i=>i.id===b.dataset.briefId);if(item){if(read.has(item.id))read.delete(item.id);else read.add(item.id)}}
   else return;
@@ -93,6 +93,7 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
   e.preventDefault();tab=e.key==='Home'?'fiscal':e.key==='End'?'funding':tab==='fiscal'?'funding':'fiscal';render();focus('tab',tab);
  };
  const visibility=()=>{if(live()&&!document.hidden){render();publish()}};
- el.addEventListener('click',click);el.addEventListener('keydown',keys);document.addEventListener('visibilitychange',visibility);
- void load();return ()=>{disposed=true;epoch++;clearTimeout(expiryTimer);el.removeEventListener('click',click);el.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',visibility)};
+ const storage=e=>{if(live()&&e.key===readKey(owner)){read=getBriefingRead(owner);render();publish()}};
+ el.addEventListener('click',click);el.addEventListener('keydown',keys);document.addEventListener('visibilitychange',visibility);window.addEventListener('storage',storage);
+ void load();return ()=>{disposed=true;epoch++;clearTimeout(expiryTimer);el.removeEventListener('click',click);el.removeEventListener('keydown',keys);document.removeEventListener('visibilitychange',visibility);window.removeEventListener('storage',storage)};
 }
