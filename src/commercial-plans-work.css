@@ -1,0 +1,11 @@
+.commercial-plans-work{display:grid;gap:1rem;min-width:0}
+.commercial-plans-work .cp-grid,.commercial-plans-work .cp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,18rem),1fr));gap:.8rem}
+.commercial-plans-work .cp-card{min-width:0;overflow-wrap:anywhere;border:1px solid var(--border,#dedfd7);border-radius:.75rem;background:var(--surface,#fff);padding:.9rem}
+.commercial-plans-work .cp-card h3,.commercial-plans-work .cp-card p{margin:.35rem 0}
+.commercial-plans-work .cp-card dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.3rem .6rem;margin:.65rem 0;font-size:.9rem}
+.commercial-plans-work .cp-card dd{margin:0;text-align:right;overflow-wrap:anywhere}
+.commercial-plans-work .cp-fields input,.commercial-plans-work .cp-fields select{box-sizing:border-box;width:100%;min-width:0}
+.commercial-plans-work .cp-actions{display:flex;flex-wrap:wrap;gap:.6rem;margin:.7rem 0}
+.commercial-plans-work .cp-confirm{display:flex;gap:.65rem;align-items:flex-start;margin:.8rem 0}
+.commercial-plans-work .cp-confirm input{flex:none;margin-top:.22rem}
+@media(max-width:560px){.commercial-plans-work .cp-grid,.commercial-plans-work .cp-fields{grid-template-columns:minmax(0,1fr)}.commercial-plans-work .cp-actions button{flex:1 1 100%;white-space:normal;min-height:44px}.commercial-plans-work .cp-card button{min-height:44px;max-width:100%;white-space:normal}}

@@ -50,7 +50,7 @@ export const WORKSPACE_PRESETS=Object.freeze({
 // of appending it to the curated list (no duplicate links in either view).
 const layouts=Object.freeze({
  law:Object.freeze([
-  {id:'space-clients',title:'Clienți și relații',description:'Portofoliu, comunicare și evidență privată a serviciilor.',routes:['clients','hub','practice-worklog','harvest-ai','!onboarding-open']},
+  {id:'space-clients',title:'Clienți și relații',description:'Portofoliu, comunicare și evidență privată a serviciilor.',routes:['clients','prospect-intake','hub','practice-worklog','harvest-ai','!onboarding-open']},
   {id:'space-documents',title:'Documente și termene',description:'Acte, arhivă, priorități operative și date salvate manual.',routes:['documents','archive','!reminders-open','daily-review','work']},
   {id:'space-accounting',title:'Contracte și organizare internă',description:'Fișe de contract, estimări și bugete interne, fără validare juridică.',routes:['commercial','cost-centres']},
   {id:'space-stock-assets',title:'Bunuri și custodie',description:'Fișe de bunuri și predări declarate.',routes:['work-assets','asset-custody']},
@@ -58,13 +58,13 @@ const layouts=Object.freeze({
   {id:'space-integrations',title:'Cabinet și securitate',description:'Activitate, echipă, acces și integrări autorizate.',routes:['audit','!team-manager','!account-security','connections','connectors']}
  ]),
  business:Object.freeze([
-  {id:'space-accounting',title:'Comercial și planificare',description:'Estimări, catalog, bugete și planuri de lucru.',routes:['commercial','cost-centres','deferred-schedules']},
+  {id:'space-accounting',title:'Comercial și planificare',description:'Estimări, catalog, bugete și planuri de lucru.',routes:['commercial','customer-orders','partner-price-lists','cost-centres','deferred-schedules']},
   {id:'space-stock-assets',title:'Stocuri și bunuri',description:'Gestiuni, loturi, inventare, necesar, rețete și vehicule.',routes:['stock-work','stock-counts','stock-replenishment','stock-lots','stock-landed-cost','stock-recipes','work-assets','asset-custody','vehicle-fuel','asset-depreciation']},
   {id:'space-procurement',title:'Aprovizionare și recepție',description:'Compară oferte și verifică angajamente, recepții și facturi.',routes:['supplier-quotes','purchase-commitments','purchase-receipts','procurement-match']},
   {id:'space-finance',title:'Încasări, plăți și rapoarte',description:'Extrase, numerar, avansuri, scadențe și situații interne.',routes:['tracker','partner-aging','bank','cashbook','advance-settlement','counterparties','management','invoice-evidence']},
-  {id:'space-finance-planning',title:'Planificare și control financiar',description:'Tranșe, flux de numerar, comparații valutare și confirmări de sold.',routes:['invoice-installments','cash-forecast','fx-review','balance-confirmation']},
+  {id:'space-finance-planning',title:'Planificare și control financiar',description:'Tranșe, flux de numerar, comparații valutare și confirmări de sold.',routes:['invoice-installments','cash-forecast','fx-review','balance-confirmation','payment-proposals']},
   {id:'space-documents',title:'Documente și activități',description:'Acte, arhivă, date salvate și activitățile de urmărit.',routes:['documents','daily-review','archive','!reminders-open','work','monthly-readiness']},
-  {id:'space-clients',title:'Clienți și colaborare',description:'Firme, comunicare, timp de lucru și importuri confirmate.',routes:['clients','hub','practice-worklog','harvest-ai','harvest-migration','!onboarding-open']},
+  {id:'space-clients',title:'Clienți și colaborare',description:'Firme, comunicare, timp de lucru și importuri confirmate.',routes:['clients','prospect-intake','hub','practice-worklog','harvest-ai','harvest-migration','!onboarding-open']},
   {id:'space-intelligence',title:'Finanțări și noutăți',description:'Explorează oportunități și surse publice pentru firmă.',routes:['grant-finder','grant-reviews','fiscal-news']},
   {id:'space-integrations',title:'Integrări și acces',description:'Conectori autorizați, activitate, echipă și securitate.',routes:['sorted-cabinet','connections','connectors','audit','!team-manager','!account-security']}
  ])
