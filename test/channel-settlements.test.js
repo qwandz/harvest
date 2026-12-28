@@ -59,6 +59,11 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   const s=(await post('',data,201)).data.statement;assert.equal(s.revision,0);assert.equal(s.row_count,1);
   await post('',data,409);
   const duplicate={...payload,reference:'Batch B'},dupPreview=(await post('/preview',duplicate)).data;await post('',{...duplicate,source_hash:dupPreview.source_hash,confirm:true},409);
+  const overlapping={...payload,channel:'synthetic courier',reference:'Overlap',raw:courier(['x;2026-02-01;OTHER;AWB-2;55;1;0;0','y;2026-02-01;;;60;0;0;0'])};
+  const ov=(await post('/preview',overlapping)).data;
+  await post('',{...overlapping,source_hash:ov.source_hash,confirm:true},409);
+  const independent={...overlapping,channel:'Other courier'},ip=(await post('/preview',independent)).data;
+  await post('',{...independent,source_hash:ip.source_hash,confirm:true},201);
   const bank=(await call('/bank-rows'+query+'&statement='+sid)).data.rows;assert.equal(bank.length,2);
   await call('/bank-rows'+query+'&statement='+otherSid,{status:404});
   const selection=bank.map(({statement_id,row_index,source_hash})=>({statement_id,row_index,source_hash}));
@@ -74,7 +79,7 @@ test('native D1: statement snapshots, scoped bank comparison, conservative reuse
   const second={...payload,kind:'marketplace',channel:'Synthetic market',reference:'Marketplace A',raw:market(['x;2026-02-01;;100;2;1;1'])};
   const mp=(await post('/preview',second)).data,m=(await post('',{...second,source_hash:mp.source_hash,confirm:true},201)).data.statement;
   await post('/'+m.id+'/compare',{client:a,revision:0,rows:selection,confirm:true},409);
-  const foreignCurrency={...second,reference:'EUR',currency:'EUR'};
+  const foreignCurrency={...second,reference:'EUR',currency:'EUR',raw:market(['fx;2026-02-01;;100;2;1;1'])};
   const fp=(await post('/preview',foreignCurrency)).data,fx=(await post('',{...foreignCurrency,source_hash:fp.source_hash,confirm:true},201)).data.statement;
   await post('/'+fx.id+'/compare',{client:a,revision:0,rows:selection,confirm:true},400);
   await sql(env,'UPDATE bank_statements SET name=? WHERE id=?','Changed label',sid).run(); // name is not identity.
