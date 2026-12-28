@@ -1,0 +1,10 @@
+.practice-fees-renewals .pfr-panel{padding:1rem;margin-block:1rem}
+.practice-fees-renewals .pfr-form,.practice-fees-renewals .pfr-controls,.practice-fees-renewals .pfr-stats{display:flex;flex-wrap:wrap;align-items:end;gap:.65rem;margin:.65rem 0}
+.practice-fees-renewals .pfr-field{display:flex;flex-direction:column;gap:.3rem;flex:1 1 12rem;min-width:0}
+.practice-fees-renewals .pfr-field input,.practice-fees-renewals .pfr-field select{width:100%;min-width:0}
+.practice-fees-renewals .pfr-confirm{flex:1 1 15rem;display:flex;align-items:start;gap:.4rem}
+.practice-fees-renewals .pfr-confirm input{flex:none;width:auto}
+.practice-fees-renewals .pfr-row{padding:.7rem 0;border-top:1px solid var(--line,#ddd);overflow-wrap:anywhere}
+.practice-fees-renewals .pfr-row p{margin:.3rem 0}
+.practice-fees-renewals .pfr-stats{border:1px solid var(--line,#ddd);padding:.65rem;border-radius:.5rem;align-items:center}
+@media(max-width:650px){.practice-fees-renewals .pfr-form{align-items:stretch;flex-direction:column}.practice-fees-renewals .pfr-field,.practice-fees-renewals .pfr-confirm{flex:0 1 auto}}
