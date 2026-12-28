@@ -8,7 +8,7 @@ const panel=(title,description,body)=>'<section class="panel"><header class="pan
 const confirm=label=>'<label class="mini flex"><input name="confirm" type="checkbox" required> '+esc(label)+'</label>';
 const reason='<label class="field">Motiv / explicație<input required name="reason" maxlength="180"></label>';
 const error='<p class="error" role="alert" data-count-error></p>';
-const cell=v=>{let s=String(v??'');if(typeof v!=='number'&&/^[\s\uFEFF]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
+const cell=v=>{let s=String(v??'');if(typeof v!=='number'&&(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s)))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 export function stockCountCSV(item){
  const rows=[['Fișă privată de numărare; fără efect contabil sau mișcări de stoc',item.client_name,item.location_name,labels[item.state],item.created_at],['Cod','Produs','UM','Scriptic (miimi)','Faptic (miimi)','Diferență (miimi)'],...item.lines.map(l=>[l.sku,l.name,l.unit,l.expected_milli,l.actual_milli,l.difference_milli])];
  return '\uFEFF'+rows.map(r=>r.map(cell).join(';')).join('\r\n');
@@ -52,7 +52,7 @@ export function mountStockCounts(root,{api,clients,notify}){
   const f=e.target;if(!['count-filter','count-create','count-edit','count-final'].includes(f.id))return;e.preventDefault();
   const data=new FormData(f);
   if(f.id==='count-filter'){void load({client:data.get('client'),state:data.get('state'),page:0});return}
-  const token=epoch,controls=[...f.elements],err=f.querySelector('[data-count-error]');err.textContent='';
+  const token=epoch,controls=[...f.elements].map(x=>[x,x.disabled]),err=f.querySelector('[data-count-error]');err.textContent='';
   try{
    if(data.get('confirm')!=='on')throw Error('Confirmă operațiunea.');
    let path='/stock-counts',method='POST',body={confirm:true};
@@ -65,9 +65,9 @@ export function mountStockCounts(root,{api,clients,notify}){
     if(f.id==='count-edit'){method='PATCH';body.actual=d.lines.map(x=>({product_id:x.product_id,quantity:data.get('quantity:'+x.product_id)||null}))}
     else {const act=e.submitter?.value;if(!['review','cancel'].includes(act))throw Error('Alege verificarea sau anularea.');path+='/'+act;}
    }
-   controls.forEach(x=>x.disabled=true);const r=await api(path,{method,body:JSON.stringify(body)});
+   controls.forEach(([x])=>x.disabled=true);const r=await api(path,{method,body:JSON.stringify(body)});
    if(live()&&token===epoch){notify?.('Fișa de numărare a fost salvată.');await load(st.filters,r.session.id)}
-  }catch(e){if(live()&&f.isConnected)err.textContent=e.message||'Operațiune nereușită.'}finally{if(f.isConnected)controls.forEach(x=>x.disabled=false)}
+  }catch(e){if(live()&&f.isConnected)err.textContent=e.message||'Operațiune nereușită.'}finally{if(f.isConnected)controls.forEach(([x,disabled])=>x.disabled=disabled)}
  };
  const click=async e=>{
   const b=e.target.closest('[data-count]');if(!b||!root.contains(b)||b.disabled)return;const [act,id]=b.dataset.count.split(':');
