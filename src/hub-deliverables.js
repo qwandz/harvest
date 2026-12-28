@@ -1,3 +1,4 @@
+import {canonicalRecoveryObjectKey} from './recovery-integrity-model.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 import {validPeriod,validDueDate} from './workflow.js';
 
@@ -142,7 +143,7 @@ export async function handleHubDeliverables(req,env,u,h){
  if(reportRoute){
   const [,id,action]=reportRoute;
   if(action==='file'&&method==='GET'){
-   const row=await findReport(id),file=await env.FILES.get(row.object_key);
+   const row=await findReport(id),key=canonicalRecoveryObjectKey('report',row);if(!key||row.object_key!==key)throw err(404,'Raport indisponibil.');const file=await env.FILES.get(key);
    if(!file)throw err(404,'Raport indisponibil.');
    return new Response(file.body,{headers:{'Content-Type':'application/pdf','Content-Disposition':filenameHeader(row.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox'}});
   }

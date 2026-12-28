@@ -91,6 +91,7 @@ export const WORKSPACE_SECTIONS=[
  ['connectors','plug','Ecosistem software','Conectori și cereri pentru programe contabile.'],
  ['anaf','sync','ANAF / SPV','Flux e-Factura, cu autorizare și verificare.'],
  ['exports','download','Export SAGA','Pregătește XML și centralizatoare pentru verificare.'],
+ ['recovery-integrity','shield','Inventarul referințelor de stocare','Verifică forma referințelor locale și metadatele disponibile: originale, exporturi și rapoarte; fără accesarea stocării sau restaurare.'],
  ['audit','shield','Jurnal activitate','Consultă activitatea cabinetului, în mod privat.'],
  ['!team-manager','users','Echipă','Invitații și permisiuni pe firme.'],
  ['!account-security','shield','Securitate cont','Parolă, 2FA și sesiuni.']

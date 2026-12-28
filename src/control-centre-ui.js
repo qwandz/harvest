@@ -15,7 +15,7 @@ export const CONTROL_CATEGORIES=Object.freeze({
 });
 const order=Object.keys(CONTROL_CATEGORIES);
 const SOURCE_LABELS={task:'Sarcină',declaration:'Fișă declarație',obligation:'Obligație salvată'};
-const ACTIONS=new Set(['saft-source','historical-ledger','quality','prepare','work','profiles','declarations','documents','messages','task','declaration','obligation','daily','monthly','queue','clients','upload','unassigned','anaf','import','focus-deadlines','z','bank','payroll']);
+const ACTIONS=new Set(['recovery-integrity','saft-source','historical-ledger','quality','prepare','work','profiles','declarations','documents','messages','task','declaration','obligation','daily','monthly','queue','clients','upload','unassigned','anaf','import','focus-deadlines','z','bank','payroll']);
 const EVIDENCE=['docs_invalid','docs_rejected','decl_problem'];
 const WORK=['tasks_open','requests_waiting','requests_received','docs_review','decl_open','decl_receipt','deadline_today','deadline_week','unread_messages'];
 export function controlAttention(r){
@@ -108,7 +108,7 @@ function domains(r,p){
 function firmDetails(r,p){
  return '<div class="cc-detail-grid">'+
  section('Documente din luna de lucru',labels([['Total local',nr(r.docs_total)],['Verificate',nr(r.docs_verified)],['În verificare',nr(r.docs_review)],['Date indisponibile',nr(r.docs_invalid)],['Corecturi',nr(r.docs_rejected)],['Fără lună determinabilă',nr(r.unassigned_docs)]])+(!r.docs_total?note('Niciun document salvat pentru lună; nu dovedește lipsa activității.'):'')+(r.unassigned_docs?note('Data sau perioada de încadrare nu este confirmabilă pentru aceste documente.'):''),
- act('documents','Documentele lunii',r.id,p)+(r.unassigned_docs?act('unassigned','Documente fără lună',r.id,p):''))+
+ act('documents','Documentele lunii',r.id,p)+act('recovery-integrity','Inventarul referințelor de stocare',r.id,p)+(r.unassigned_docs?act('unassigned','Documente fără lună',r.id,p):''))+
  section('Sarcini și dosar',labels([['Dosar',packetLabel(r.packet_status)],['Sarcini salvate',nr(r.tasks_total)],['Finalizate / deschise',nr(r.tasks_done)+' / '+nr(r.tasks_open)],['Solicitări în așteptare',nr(r.requests_waiting)],['Solicitări cu dovezi locale',nr(r.requests_received)]])+(!r.tasks_total?note('Nicio sarcină salvată; pregătirea poate fi incompletă.'):'')+note('Dosarul marcat transmis nu reprezintă închiderea contabilă.'),
  act('work','Deschide dosarul',r.id,p)+act('quality','Revizuire internă',r.id,p)+act('historical-ledger','Control balanțe istorice',r.id,p)+(!r.tasks_total||r.packet_status==='missing'?act('prepare','Previzualizează pregătirea',r.id,p):''))+
  section('Fișe de declarații',labels([['Fișe salvate',nr(r.decl_total)],['Deschise',nr(r.decl_open)],['Recipise așteptate',nr(r.decl_receipt)],['Probleme / corecturi',nr(r.decl_problem)],['Recipisă confirmată manual + fișiere',nr(r.decl_confirmed)],['Marcaje locale „nu se aplică”',nr(r.decl_not_required)]])+(!r.decl_total?note('Nicio fișă salvată în luna de lucru.'):'')+note('Confirmările sunt dovezi locale, nu verificare a conformității fiscale.'),act('declarations','Deschide declarațiile',r.id,p)+act('saft-source','SAF-T · sursă și dovezi',r.id,p))+
