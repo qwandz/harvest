@@ -1,4 +1,6 @@
 import {handleHistoricalStaging} from './historical-staging.js';
+import {handleDraftLedgerReports} from './draft-ledger-reports.js';
+import {handleInvoiceEvidence} from './invoice-evidence.js';
 import {handleDeferredSchedules} from './deferred-schedules.js';
 import {handleAssetDepreciation} from './asset-depreciation.js';
 import {handleAdvanceSettlement} from './advance-settlement.js';
@@ -185,6 +187,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const historicalStaging=await handleHistoricalStaging(req,env,u,helpers);if(historicalStaging)return historicalStaging;
+ const draftLedgerReports=await handleDraftLedgerReports(req,env,u,helpers);if(draftLedgerReports)return draftLedgerReports;
+ const invoiceEvidence=await handleInvoiceEvidence(req,env,u,helpers);if(invoiceEvidence)return invoiceEvidence;
  const resultDeferredSchedules=await handleDeferredSchedules(req,env,u,helpers);if(resultDeferredSchedules)return resultDeferredSchedules;
  const resultAssetDepreciation=await handleAssetDepreciation(req,env,u,helpers);if(resultAssetDepreciation)return resultAssetDepreciation;
  const resultAdvanceSettlement=await handleAdvanceSettlement(req,env,u,helpers);if(resultAdvanceSettlement)return resultAdvanceSettlement;
