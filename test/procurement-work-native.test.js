@@ -49,7 +49,7 @@ test('native D1 private procurement evidence, scoped receipt and invoice line CA
  const invoice={number:'INV-1',date:today,seller:{cui:'87654321',name:'Synthetic supplier',country:'RO'},buyer:{cui:'12345678',name:'Synthetic buyer',country:'RO'},currency:'RON',net:'4.03',vat:'0.81',total:'4.84',reverse:'no',cashVAT:'no',lines:[{description:'Synthetic product A',quantity:'2.000',unit:'KGM',net:'4.03',vat:'0.81'}]};
  const seed=(id,client,kind,status,data)=>db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,intake_period) VALUES(?,'w',?,'owner','upload',?,'Synthetic source','application/pdf',?,?,?, ?,?)").bind(id,client,kind,id,id,status,JSON.stringify(data),period).run();
  await seed(doc,a,'invoice','approved',invoice);await seed(wrong,a,'invoice','approved',{...invoice,number:'INV-2',net:'4.04'});await seed(receiptDoc,a,'other','review',{});await seed(foreignDoc,b,'other','review',{});
- const originalDocs=JSON.stringify((await db.prepare('SELECT * FROM documents ORDER BY id').all()).results);
+ const originalDocs=(await db.prepare('SELECT * FROM documents ORDER BY id').all()).results;
  const receipt={revision:'',reference:'RCPT 01',date:today,accepted:'2',rejected:'1',document_id:receiptDoc,confirm:true};
  await call(path+'/receipts','POST',{...receipt,document_id:foreignDoc},409);
  await call(path+'/receipts','POST',{...receipt,accepted:'5',rejected:'1'},409);
@@ -73,7 +73,11 @@ test('native D1 private procurement evidence, scoped receipt and invoice line CA
  const cancel=await call(path+'/cancel','POST',{revision:reversedReceipt.revision,reason:'Private cancel',confirm:true},201);
  detail=await call(path);assert.equal(detail.commitment.state,'cancelled');assert.equal(detail.cancel.id,cancel.id);
  await call(path+'/receipts','POST',{...receipt,revision:cancel.revision},409);
- assert.equal(JSON.stringify((await db.prepare('SELECT * FROM documents ORDER BY id').all()).results),originalDocs);
+ // The deliberate source edit/restore above rotates bank_revision via existing DB trigger.
+ const finalDocs=(await db.prepare('SELECT * FROM documents ORDER BY id').all()).results;
+ assert.notEqual(finalDocs.find(x=>x.id===doc).bank_revision,originalDocs.find(x=>x.id===doc).bank_revision);
+ const compareDocs=rows=>rows.map(x=>x.id===doc?{...x,bank_revision:'intentional source revision'}:x);
+ assert.deepEqual(compareDocs(finalDocs),compareDocs(originalDocs));
  for(const t of ['stock_moves','invoice_tracking','invoice_tracking_payments','journal_drafts','bank_allocations','exports'])assert.equal((await db.prepare('SELECT count(*) n FROM '+t).first()).n,0);
  await assert.rejects(db.prepare("UPDATE procurement_events SET accepted_milli=1 WHERE id=?").bind(received.id).run(),/procurement_immutable/);
  await assert.rejects(db.prepare('DELETE FROM procurement_commitments WHERE id=?').bind(id).run(),/procurement_immutable/);
