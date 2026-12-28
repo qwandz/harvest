@@ -30,10 +30,11 @@ export function channelMinor(value,signed=false){
 }
 export function parseChannelCSV(kind,raw){
  if(!Object.hasOwn(CHANNEL_SETTLEMENT_HEADERS,kind)||typeof raw!=='string'||new TextEncoder().encode(raw).length>L.bytes)throw Error('Format necunoscut sau CSV prea mare.');
- const parsed=Papa.parse(raw.replace(/^\uFEFF/,''),{delimiter:';',skipEmptyLines:'greedy',dynamicTyping:false});
+ const parsed=Papa.parse(raw.replace(/^\uFEFF/,''),{delimiter:';',skipEmptyLines:true,dynamicTyping:false});
  const expected=CHANNEL_SETTLEMENT_HEADERS[kind].split(';'),[header,...records]=parsed.data;
  if(parsed.errors.length||!header||header.length!==expected.length||header.some((x,i)=>x!==expected[i])||!records.length||records.length>L.rows)throw Error('Antet CSV exact obligatoriu; maximum 100 poziții.');
- const seen=new Set(),rows=[],totals=Object.fromEntries(keys.map(k=>[k,0]));
+ const totalKeys=kind==='marketplace'?[...keys,'commission_cents','other_fee_cents']:keys;
+ const seen=new Set(),rows=[],totals=Object.fromEntries(totalKeys.map(k=>[k,0]));
  for(let i=0;i<records.length;i++){
   try{
    const r=records[i];if(r.length!==expected.length)throw Error('Număr de coloane greșit.');
@@ -51,7 +52,7 @@ export function parseChannelCSV(kind,raw){
    const expected_cents=gross_cents-fee_cents-refund_cents+adjustment_cents;
    const row={source_id,date,order_ref,awb,gross_cents,fee_cents,refund_cents,adjustment_cents,expected_cents,commission_cents,other_fee_cents};
    rows.push(row);
-   for(const k of keys){
+   for(const k of totalKeys){
     const total=BigInt(totals[k])+BigInt(row[k]);if(total>MAX*100n||total< -MAX*100n)throw Error('Total prea mare.');
     totals[k]=Number(total);
    }
@@ -106,6 +107,12 @@ function clientCheck(c,h){h.ok(typeof c==='string'&&c.length>0&&c.length<=80,'Al
 async function sourceStatement(env,h,scope,id){
  const s=await h.first(env,'SELECT s.*,'+revisionSQL+' AS revision FROM channel_settlement_statements s WHERE s.workspace_id=? AND s.client_id=? AND s.id=?',...scope,id);
  if(!s)throw h.err(404,'Centralizator inexistent.');
+ try{
+  const rows=JSON.parse(s.rows_json),totals=JSON.parse(s.totals_json),totalKeys=s.kind==='marketplace'?[...keys,'commission_cents','other_fee_cents']:keys;
+  if(!Array.isArray(rows)||rows.length!==s.row_count||totalKeys.some(k=>!Number.isSafeInteger(totals[k])||rows.some(r=>!Number.isSafeInteger(r[k]))||rows.reduce((n,r)=>n+BigInt(r[k]),0n)!==BigInt(totals[k])))throw Error('total');
+  const sorted=[...rows].sort((a,b)=>a.source_id<b.source_id?-1:a.source_id>b.source_id?1:0);
+  if(await h.sha(JSON.stringify([s.kind,s.currency,sorted]))!==s.content_hash||await h.sha(JSON.stringify([s.kind,s.channel,s.reference,s.currency,s.raw_hash,s.content_hash]))!==s.source_hash)throw Error('hash');
+ }catch{throw h.err(409,'Instantaneul sursei ori totalurile nu mai corespund amprentei salvate.');}
  return s;
 }
 async function latestEvent(env,h,scope,id,kind=null){
