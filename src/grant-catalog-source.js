@@ -5,6 +5,7 @@ import {readBoundedBytes} from './request-limits.js';
 export const EU_CATALOG_SOURCE='eu_funding_tenders';
 const MAX_BYTES=4_000_000;
 const clean=(x,n)=>typeof x==='string'?x.replace(/[\x00-\x1f\x7f-\x9f\u202a-\u202e\u2066-\u2069]/gu,' ').replace(/\s+/gu,' ').trim().slice(0,n):'';
+const summaryText=x=>typeof x==='string'?clean(x.slice(0,200000).replace(/<!--[^]*?-->/g,' ').replace(/<(?:script|style)\b[^>]*>[^]*?<\/(?:script|style)\s*>/gi,' ').replace(/<[^>]*>/g,' ').replace(/&(?:nbsp|amp|quot|apos|lt|gt|#39|#160);/gi,e=>({'&nbsp;':' ','&amp;':'&','&quot;':'"','&apos;':"'",'&lt;':'<','&gt;':'>','&#39;':"'",'&#160;':' '})[e.toLowerCase()]||' '),600):'';
 const scalar=(m,k)=>Array.isArray(m?.[k])&&m[k].length===1&&typeof m[k][0]==='string'?m[k][0]:null;
 const list=(m,k,max=20)=>Array.isArray(m?.[k])?m[k].filter(x=>typeof x==='string').slice(0,max).map(x=>clean(x,240)).filter(Boolean):[];
 const civil=x=>typeof x==='string'&&/^20\d{2}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x+'T00:00:00Z'))&&new Date(x+'T00:00:00Z').toISOString().slice(0,10)===x;
@@ -62,8 +63,9 @@ export function parseGrantCatalogPage(payload,{category='all',page=1,now=new Dat
   const url='https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/'+encodeURIComponent(id);
   const deadlineUncertain=!details.length||details.some(d=>d.precision!=='timestamp');
   const future=details.filter(d=>d.utc&&Date.parse(d.utc)>date.getTime());
+  const sourceDescription=summaryText(scalar(m,'descriptionByte')),sourceSummary=summaryText(row.summary),callTitle=clean(scalar(m,'callTitle'),500);
   items.push({id:key,title,url,source_url:url,source:EU_CATALOG_SOURCE,status:'open',statusCode:'31094502',sourceLanguage:'en',
-   programme:clean(scalar(m,'frameworkProgramme'),100),callIdentifier:clean(scalar(m,'callIdentifier'),200),callTitle:clean(scalar(m,'callTitle'),500),
+   programme:clean(scalar(m,'frameworkProgramme'),100),callIdentifier:clean(scalar(m,'callIdentifier'),200),callTitle,summary:sourceDescription||sourceSummary||callTitle||null,summarySource:sourceDescription?'descriptionByte':sourceSummary?'summary':callTitle?'callTitle':null,
    programmePeriod:clean(scalar(m,'programmePeriod'),100),typesOfAction:list(m,'typesOfAction'),deadlineModel:list(m,'deadlineModel'),
    deadlineDetails:details,deadlines:details.filter(d=>d.utc).map(d=>d.utc),deadlineUncertain,deadlineState,deadline_utc:deadlineState==='future'&&!deadlineUncertain&&future.length===1?future[0].utc:null});
  }
