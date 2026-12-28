@@ -56,6 +56,7 @@ export const FEATURE_GROUPS=[
  ['clock','Scadențe și fișe parteneri','Consultă diferențele înregistrate pe intervale de scadență, monedă și partener; urmărirea manuală rămâne separată de reconcilierea indicativă.'],
  ['users','Registru clienți și furnizori','Consultă partenerii documentați în facturi verificate și totalurile brute eligibile pe monedă, cu linkuri către surse.'],
  ['doc','Rapoarte interne și export CSV','Situații documentare și totaluri brute ale facturilor eligibile pe perioadă, firmă și monedă. Descarcă CSV pentru consultare; nu reprezintă profit, balanță sau TVA de plată.'],
+ ['doc','Evidența facturilor · cumpărări și vânzări','Consultă netul, TVA înscris și totalul din facturi aprobate/exportate eligibile, cu reconciliere exactă a liniilor, monede separate, excepții și surse. Nu este jurnal TVA oficial și nu calculează TVA de plată sau deductibilă.'],
  ['bank','Curs valutar BNR','Bandă animată discretă în partea de sus a cabinetului, cu EUR, USD și GBP, data reală de publicare, oprire animație și sursă oficială BNR; fără conversie automată.']
  ]],
  ['04','Instrumente comerciale și contabile','Organizează stocurile și bugetele interne, pregătește estimări și note înainte de validarea contabilă.',[
@@ -74,7 +75,9 @@ export const FEATURE_GROUPS=[
  ['calendar','Profiluri de declarații','Salvează aplicabilitatea, periodicitatea, sursa și explicația verificate pentru fiecare firmă. Previzualizează și confirmă fișe noi cu perioada și termenul exact introduse manual; fișele existente sunt păstrate. Fără calcul sau depunere automată.'],
  ['calendar','Declarații și recipise','Planifică formularele aplicabile, perioada și termenul verificat manual; leagă declarația, indexul extern și recipisa, cu istoric. Catalog ANAF extensibil. Fără generare, semnare sau depunere fiscală automată.'],
  ['doc','Plan de conturi de lucru','Definește propriile coduri, denumiri și clasificări orientative pe firmă. Nu este preîncărcat un plan de conturi oficial și nu calculează solduri.'],
- ['check','Ciorne de note contabile','Pregătește note nepostate cu debit și credit echilibrate exact, verifică pozițiile și consultă istoricul versiunilor salvate. Fără postare în registrul contabil.']
+ ['check','Ciorne de note contabile','Pregătește note nepostate cu debit și credit echilibrate exact, verifică pozițiile și consultă istoricul versiunilor salvate. Fără postare în registrul contabil.'],
+ ['doc','Fișă de activitate pe cont · ciorne','Consultă pozițiile actuale ale ciornelor active din lună, conturile salvate, mișcările și cumulul exact D−C, cu CSV. Nu sunt solduri sau înregistrări contabile postate.'],
+ ['check','Balanță de control a ciornelor','Verifică egalitatea matematică Debit/Credit și rulajele grupate după instantaneele conturilor, cu excepții care blochează calculul și CSV. Nu este balanță statutară.']
  ]],
  ['05','Integrări și siguranța contului','Lucrează alături de programul contabil existent; tu controlezi accesul.',[
  ['sync','RO e-Factura / ANAF','Flux de citire SPV și căutare după CUI în registrul ANAF, cu autorizarea titularului pentru SPV. Conexiunea reală este dezactivată în pilotul public.'],
