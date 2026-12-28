@@ -209,7 +209,8 @@ async function openControlCentreAction(action,el,owner){
  const {kind,client='',period,id}=action||{},firm=S.clients.find(c=>c.id===client),validMonth=validPeriod(period),month=validMonth?period:(controlCentreFilters.period||S.period);
  if(client&&!firm)throw Error('Firma nu mai este disponibilă. Actualizează centrul de control.');
  const route=(p)=>{if(!live())return false;S.page=p;S.client='';S.filter='';S.query='';S.typeFilter='';S.monthFilter='';render();window.scrollTo({top:0});return true};
- if(kind==='clients'){route('clients');return}
+ if(kind==='import'){route('harvest-ai');return}
+ if(kind==='clients'){if(route('clients')&&!S.clients.length)addClient();return}
  if(kind==='upload'){if(!S.clients.length){await openUpload();return}await openUpload();if(live()){const f=document.querySelector('#upload-form');if(f){if(firm)f.elements.client_id.value=client;f.elements.period.value=month}}return}
  if(kind==='prepare'){if(!firm||!validMonth)throw Error('Alege firma și luna de lucru.');await bulkTemplateModal({client,period,guard:live});return}
  if(kind==='work'||kind==='task'){
