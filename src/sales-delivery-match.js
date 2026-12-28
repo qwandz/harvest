@@ -53,12 +53,12 @@ export async function salesInvoiceCandidates(rows,clientCui,order,period,digest)
   const {r,d}=originals.get(invoice.id);
   const canonical=duplicateKey({...d,kind:'invoice'}),buyer_cui=normalizeClientCui(d.buyer?.cui),invoice_identity=JSON.stringify(['RO:'+own,invoice.number.normalize('NFKC').toUpperCase(),invoice.date]);
   if(!uuid(r.id)||r.valid_data!==1||!hash(r.sha256)||!canonical||canonical!==r.duplicate_key||r.duplicate_sha===1||r.duplicate_identity===1||invoice.date.slice(0,7)!==period||invoice.date>accountingDay()||!buyer_cui||invoice.party_id!=='RO:'+buyer_cui||buyer_cui===own){excluded++;continue}
-  const source_hash=await digest(JSON.stringify([r.id,r.status,r.sha256,r.duplicate_key,r.data]));
+  const source_hash=await digest(JSON.stringify([r.id,r.status,r.sha256,r.duplicate_key,r.data])),invoice_content_hash=await digest(r.data);
   for(const [line_index,l] of d.lines.entries()){
    let quantity_milli;try{quantity_milli=procurementQuantity(String(l?.quantity))}catch{excluded_lines++;continue}
    const unit=normUnit(l?.unit),net_minor=evidenceCents(l?.net),vat_minor=evidenceCents(l?.vat);
    if(!qty(quantity_milli)||!clean(l?.description,240)||!unit||unit!==normUnit(order.unit)||invoice.currency!==order.currency||net_minor===null||vat_minor===null||!Number.isSafeInteger(net_minor+vat_minor)){excluded_lines++;continue}
-   lines.push({document_id:r.id,line_index,source_hash,invoice_identity,number:invoice.number,date:invoice.date,buyer:invoice.party,buyer_cui,party_id:invoice.party_id,currency:invoice.currency,description:l.description,unit,quantity_milli,net_minor,gross_minor:net_minor+vat_minor,used_by_order:null});
+   lines.push({document_id:r.id,line_index,source_hash,invoice_identity,invoice_content_hash,number:invoice.number,date:invoice.date,buyer:invoice.party,buyer_cui,party_id:invoice.party_id,currency:invoice.currency,description:l.description,unit,quantity_milli,net_minor,gross_minor:net_minor+vat_minor,used_by_order:null});
   }
  }
  if(lines.length>LINE_LIMIT)return {lines:[],withheld:true,excluded,excluded_lines};
@@ -105,8 +105,8 @@ async function loadSource(env,h,s,orderId,period,c){
  let invoices;try{invoices=await salesInvoiceCandidates(JSON.parse(data.raw.invoices_json),c.cui,plan.order,period,h.sha)}catch(e){throw h.err(409,e.message)}
  if(invoices.withheld)return {...plan,...invoices,raw:data.raw,source_hash:null};
  if(invoices.lines.length){
-  const refs=JSON.stringify(invoices.lines.map(l=>({document_id:l.document_id,line_index:l.line_index,invoice_identity:l.invoice_identity})));
-  const claims=await h.all(env,"SELECT json_extract(j.value,'$.document_id') AS document_id,json_extract(j.value,'$.line_index') AS line_index,c.order_id FROM json_each(?) j JOIN sales_delivery_line_claims c ON c.workspace_id=? AND c.client_id=? AND c.line_index=json_extract(j.value,'$.line_index') AND (c.document_id=json_extract(j.value,'$.document_id') OR c.invoice_identity=json_extract(j.value,'$.invoice_identity')) LIMIT 3001",refs,...s);
+  const refs=JSON.stringify(invoices.lines.map(l=>({document_id:l.document_id,line_index:l.line_index,invoice_identity:l.invoice_identity,invoice_content_hash:l.invoice_content_hash})));
+  const claims=await h.all(env,"SELECT json_extract(j.value,'$.document_id') AS document_id,json_extract(j.value,'$.line_index') AS line_index,c.order_id FROM json_each(?) j JOIN sales_delivery_line_claims c ON c.workspace_id=? AND c.client_id=? AND ((c.line_index=json_extract(j.value,'$.line_index') AND (c.document_id=json_extract(j.value,'$.document_id') OR c.invoice_identity=json_extract(j.value,'$.invoice_identity'))) OR (c.invoice_identity=json_extract(j.value,'$.invoice_identity') AND c.invoice_content_hash<>json_extract(j.value,'$.invoice_content_hash'))) LIMIT 3001",refs,...s);
   if(claims.length>3000)throw h.err(409,'Limita referințelor deja asociate a fost depășită.');
   const byKey=new Map();for(const claim of claims){const k=lineKey(claim);if(!byKey.has(k)||claim.order_id!==orderId)byKey.set(k,claim.order_id)}
   for(const l of invoices.lines)l.used_by_order=byKey.get(lineKey(l))??null;
@@ -117,8 +117,8 @@ const guard='('+orderSQL+'=? AND '+eventsSQL+'=? AND '+invoicesSQL+'=?)';
 const guardArgs=(s,id,period,live)=>[...s,id,live.raw.order_json,...s,id,live.raw.events_json,...s,period,live.raw.invoices_json];
 const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const clientGuard='EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=? AND cui=?)';
-const claimGuard="NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN sales_delivery_line_claims c ON c.workspace_id=? AND c.client_id=? AND c.line_index=json_extract(j.value,'$.line_index') AND (c.document_id=json_extract(j.value,'$.document_id') OR c.invoice_identity=json_extract(j.value,'$.invoice_identity')) WHERE c.order_id<>?)";
-const claimArgs=(s,id,lines)=>[JSON.stringify(lines.map(({document_id,line_index,invoice_identity})=>({document_id,line_index,invoice_identity}))),...s,id];
+const claimGuard="NOT EXISTS(SELECT 1 FROM json_each(?) j JOIN sales_delivery_line_claims c ON c.workspace_id=? AND c.client_id=? AND ((c.line_index=json_extract(j.value,'$.line_index') AND (c.document_id=json_extract(j.value,'$.document_id') OR c.invoice_identity=json_extract(j.value,'$.invoice_identity'))) OR (c.invoice_identity=json_extract(j.value,'$.invoice_identity') AND c.invoice_content_hash<>json_extract(j.value,'$.invoice_content_hash'))) WHERE c.order_id<>?)";
+const claimArgs=(s,id,lines)=>[JSON.stringify(lines.map(({document_id,line_index,invoice_identity,invoice_content_hash})=>({document_id,line_index,invoice_identity,invoice_content_hash}))),...s,id];
 const authArgs=async(req,u,h)=>[await h.sha(h.tokenFrom(req)),u.id,u.workspace_id];
 async function assertOwner(req,env,u,h){if(!await h.first(env,'SELECT 1 AS ok WHERE '+owner,...await authArgs(req,u,h)))throw h.err(403,'Sesiunea proprietarului nu mai este activă.')}
 const stored=(env,h,s,id)=>h.first(env,'SELECT * FROM sales_delivery_matches WHERE workspace_id=? AND client_id=? AND id=?',...s,id);

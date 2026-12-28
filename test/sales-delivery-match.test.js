@@ -98,8 +98,16 @@ test('native D1 owner scope, line claim reuse, actual order/source race, immutab
   assert.equal((await call(history)).versions.length,5);
   // Retained claims deny reuse after cancellation, including a re-import of the same invoice identity.
   db.prepare('DELETE FROM documents WHERE id=?').run(docId);const again=crypto.randomUUID();addDocument(again,invoice);
-  const current=await call(preview(order2));assert.equal(current.lines[0].used_by_order,orderId);
+  let current=await call(preview(order2));assert.equal(current.lines[0].used_by_order,orderId);
   await call(api,'POST',{client,period,source_hash:current.source_hash,...selection(current.lines[0],order2,fulfill2),confirm:true},400);
+  // Identical content leaves the unclaimed second line available; reordered
+  // replacement under the same canonical invoice identity blocks ALL lines.
+  assert.equal(current.lines[1].used_by_order,null);
+  db.prepare('DELETE FROM documents WHERE id=?').run(again);
+  addDocument(crypto.randomUUID(),{...invoice,lines:[...invoice.lines].reverse()});
+  current=await call(preview(order2));assert.equal(current.lines.length,2);assert.ok(current.lines.every(l=>l.used_by_order===orderId));
+  await call(api,'POST',{client,period,source_hash:current.source_hash,...selection(current.lines[1],order2,fulfill2),confirm:true},400);
+  assert.notEqual(current.lines[0].invoice_content_hash,made.snapshot.lines[0].invoice_content_hash);
   assert.equal(db.prepare("SELECT count(*) AS n FROM audit WHERE action LIKE 'sales_delivery.%' AND detail=''").get().n,5);
   assert.equal(db.prepare('SELECT count(*) AS n FROM commercial_work_events').get().n,3);
   for(const t of ['stock_moves','invoice_tracking','bank_allocations','practice_fee_charges'])assert.equal(db.prepare('SELECT count(*) AS n FROM '+t).get().n,0);
