@@ -7,7 +7,7 @@ export function forwardAddressPayload(action,revision,confirm){
  if(!['rotate','revoke'].includes(action)||!(revision===null||uuid(revision))||confirm!==true)throw Error('Confirmă explicit modificarea adresei.');
  return {action,revision,confirm:true};
 }
-export async function downloadForwardEml(fetcher,id,limit=MAX_BYTES){
+export async function downloadForwardEml(fetcher,id,limit=MAX_BYTES,expectedSha=null){
  if(!uuid(id)||!Number.isSafeInteger(limit)||limit<1||limit>MAX_BYTES)throw Error('Mesaj selectat nevalid.');
  const r=await fetcher('/api'+rootPath+'/items/'+encodeURIComponent(id)+'/file',{method:'GET',credentials:'same-origin',cache:'no-store'});
  if(!r.ok)throw Object.assign(Error('Mesajul nu mai este disponibil sau sesiunea a expirat.'),{status:r.status});
@@ -17,7 +17,9 @@ export async function downloadForwardEml(fetcher,id,limit=MAX_BYTES){
  const reader=r.body.getReader(),chunks=[];let size=0;
  try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>limit){await reader.cancel();throw Error('Fișierul depășește limita locală.')}chunks.push(value)}}finally{reader.releaseLock()}
  if(!size||length&&Number(length)!==size)throw Error('Fișier incomplet.');
- return new File(chunks,'forwarded.eml',{type:'message/rfc822'});
+ const file=new File(chunks,'forwarded.eml',{type:'message/rfc822'});
+ if(expectedSha!==null){if(typeof expectedSha!=='string'||!/^[a-f0-9]{64}$/.test(expectedSha))throw Error('Amprenta sursei nevalidă.');const bytes=await file.arrayBuffer(),digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),x=>x.toString(16).padStart(2,'0')).join('');if(digest!==expectedSha)throw Error('Amprenta mesajului descărcat nu coincide cu evidența carantinei.');}
+ return file;
 }
 export function mountMailForward(root,{api,post,onLoadEml=()=>{},notify=()=>{},fetcher=(...a)=>fetch(...a),copyText=v=>navigator.clipboard.writeText(v)}){
  let alive=true,seq=0,busy=false,data=null,error='',message='',prompt=null,after='',back=[];
@@ -35,7 +37,7 @@ export function mountMailForward(root,{api,post,onLoadEml=()=>{},notify=()=>{},f
    const address=data.active===true&&typeof data.address==='string'&&data.address.length>0;
    panel.append(E('p',address?'Adresă secretă generată, rutare efectivă neconfirmată.':'Nu există o adresă secretă activă.',{class:'notice'}));
    if(address){
-    panel.append(E('p',metadata(data.address),{class:'mail-forward-address'}),E('p','Păstrează adresa secretă și nu o publica. Partajarea ei poate permite altor persoane să trimită mesaje în carantină.',{class:'mini'}));
+    panel.append(E('p',data.address,{class:'mail-forward-address'}),E('p','Păstrează adresa secretă și nu o publica. Partajarea ei poate permite altor persoane să trimită mesaje în carantină.',{class:'mini'}));
     const copy=B('Copiază adresa');copy.onclick=()=>{if(!busy)void run(async t=>{await copyText(data.address);if(live(t))message='Adresa a fost copiată explicit.'},e=>error=e.message||'Copiere indisponibilă.')};panel.append(copy);
    }
    const rotate=B(address?'Rotește adresa secretă':'Generează adresă secretă');rotate.onclick=()=>{if(!busy){prompt={type:'rotate'};draw()}};panel.append(rotate);
@@ -48,7 +50,7 @@ export function mountMailForward(root,{api,post,onLoadEml=()=>{},notify=()=>{},f
   for(const item of data.items){
    const card=E('article',null,{class:'mail-forward-record'});card.append(E('h4','Mesaj '+metadata(item.id)),E('p','Primit: '+metadata(item.created_at)+' · '+String(item.size_bytes)+' octeți'),E('p','Amprentă sursă: '+metadata(item.source_sha256),{class:'mini'}));
    if(uuid(item.id)){
-    const open=B('Descarcă pentru analiză locală'),discard=B('Elimină mesajul');open.onclick=()=>{if(!busy)void download(item.id)};discard.onclick=()=>{if(!busy){prompt={type:'discard',id:item.id};draw()}};card.append(open,discard);
+    const open=B('Descarcă pentru analiză locală'),discard=B('Elimină mesajul');open.onclick=()=>{if(!busy)void download(item)};discard.onclick=()=>{if(!busy){prompt={type:'discard',id:item.id};draw()}};card.append(open,discard);
    }
    list.append(card);
   }
@@ -70,6 +72,6 @@ export function mountMailForward(root,{api,post,onLoadEml=()=>{},notify=()=>{},f
   notify(message);
   try{const value=valid(await get(''));if(live(t)){data=value;after='';back=[]}}catch{if(live(t)){data=null;error='Modificarea a fost salvată, dar lista nu a putut fi actualizată. Verifică din nou configurația.'}}
  })}
- function download(id){return run(async t=>{const file=await downloadForwardEml(fetcher,id);if(!live(t))return;await onLoadEml(file);if(live(t))message='Mesaj descărcat pentru analiza locală; selectează manual un atașament pentru clasare.'})}
+ function download(item){return run(async t=>{if(typeof item.source_sha256!=='string'||!/^[a-f0-9]{64}$/.test(item.source_sha256))throw Error('Amprenta sursei din carantină este nevalidă.');const file=await downloadForwardEml(fetcher,item.id,MAX_BYTES,item.source_sha256);if(!live(t))return;if(file.size!==item.size_bytes)throw Error('Dimensiunea mesajului descărcat nu coincide cu evidența carantinei.');await onLoadEml(file);if(live(t))message='Mesaj descărcat pentru analiza locală; selectează manual un atașament pentru clasare.'})}
  draw();return ()=>{alive=false;++seq;data=null;prompt=null;root.replaceChildren()};
 }
