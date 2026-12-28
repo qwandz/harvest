@@ -1,0 +1,23 @@
+/* Everyday navigation: one screen of choices, advanced tools on explicit request. */
+.everyday-home,.everyday-view{display:grid;gap:18px;max-width:1120px;margin:0 auto 30px}
+.everyday-welcome{background:linear-gradient(125deg,#fffefa,#e6efdd);border:1px solid #d1dfc7;border-radius:22px;padding:24px 26px;color:#24332b}
+.everyday-welcome h1{font-family:"Manrope Variable",Manrope,system-ui,sans-serif;font-size:clamp(28px,4vw,44px);line-height:1.15;font-weight:800;letter-spacing:-.045em;margin:5px 0 8px}.everyday-welcome p{margin:0;line-height:1.5;color:#45594a}.everyday-welcome .mini{margin-top:7px}
+.everyday-choices h2{font-size:1.18rem;font-weight:800;margin:0 0 10px;color:#273b2f}
+.everyday-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.everyday-card{box-sizing:border-box;min-width:0;display:flex;align-items:center;gap:14px;padding:20px;min-height:120px;background:#fffefa;color:#24332b;border:1px solid #c9d6bf;border-radius:18px;box-shadow:0 3px 12px #24332b08;text-align:left;font-family:inherit;cursor:pointer;transition:background .16s,border-color .16s;overflow-wrap:anywhere}
+.everyday-section-card{min-height:145px;background:linear-gradient(135deg,#f0f5e9,#fffefa)}.everyday-card:hover{border-color:#92b180;background:#e6efdc}
+.everyday-icon{display:grid;place-items:center;width:50px;height:50px;border-radius:14px;flex-shrink:0;background:#deead4;color:#315d3b}.everyday-icon svg{width:27px;height:27px}
+.everyday-card-copy{display:grid;gap:5px;flex:1;min-width:0}.everyday-card-copy strong{font-size:clamp(1.04rem,1.6vw,1.26rem);font-weight:800;line-height:1.3;letter-spacing:-.015em}.everyday-card-copy small{font-size:.86rem;color:#45594a;line-height:1.45}
+.everyday-card-arrow{flex-shrink:0;color:#376d43}.everyday-card-arrow svg{width:20px;height:20px}
+.everyday-start{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center;padding:16px 20px;border:1px solid #c5d5bc;border-radius:16px;background:#f0f5e9}.everyday-start h2{margin:0;font-size:1.12rem}.everyday-start p{margin:4px 0 0;color:#45594a}
+.everyday-advanced{display:flex;justify-content:space-between;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:14px 0 0;border-top:1px solid #d8e0d3;color:#4d6051;font-size:.88rem}.everyday-advanced .btn{min-height:44px}
+.everyday-nav-divider{border-top:1px solid #c5d5bc35;margin:6px 8px}.workspace-drawer-nav .everyday-nav-divider{border-color:#d7e0d2}
+.workflow-inner-disclosure,.workflow-detail-disclosure{min-width:0;border:1px solid #d7e1cf;border-radius:14px;background:#fffefa;overflow:hidden}
+.workflow-inner-disclosure>summary,.workflow-detail-disclosure>summary,.everyday-related>summary{cursor:pointer;font-weight:800;color:#304537;min-height:44px;padding:14px 16px;text-align:left;overflow-wrap:anywhere}
+.workflow-inner-disclosure>summary p{margin:5px 0 0;font-weight:500}.workflow-inner-disclosure[open]>summary,.workflow-detail-disclosure[open]>summary{border-bottom:1px solid #e0e6da;background:#f1f6ea}
+.workflow-detail-disclosure{margin:12px 0;padding:0}.workflow-detail-disclosure>p,.workflow-detail-disclosure>.task-list,.workflow-detail-disclosure>.document-toolbar{margin:10px;min-width:0}.workflow-detail-disclosure>p{color:#45594a}
+.everyday-related{padding:6px 12px}.everyday-related:not([open]){display:block}.everyday-related>summary{padding:12px 8px}.everyday-related[open]{display:block}
+.everyday-card:focus-visible,.everyday-advanced button:focus-visible,.workflow-inner-disclosure>summary:focus-visible,.workflow-detail-disclosure>summary:focus-visible,.everyday-related>summary:focus-visible{outline:3px solid #376d43;outline-offset:3px}
+@media(max-width:767px){.everyday-home,.everyday-view{gap:14px}.everyday-grid{grid-template-columns:1fr;gap:9px}.everyday-welcome{padding:16px 18px}.everyday-section-card,.everyday-card{min-height:90px;padding:13px;gap:12px}.everyday-icon{width:44px;height:44px}.everyday-icon svg{width:24px;height:24px}.everyday-card-copy strong{font-size:1.05rem}.everyday-card-copy small{font-size:.83rem}.everyday-start{padding:12px}.everyday-start .btn{min-height:44px}}
+@media(prefers-reduced-motion:reduce){.everyday-card{transition:none}}
+

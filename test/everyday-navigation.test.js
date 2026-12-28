@@ -1,0 +1,28 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {WORKSPACE_SECTIONS} from '../src/workspace-navigation.js';
+import {PRESET_IDS} from '../src/workspace-presets.js';
+import {allToolsCount,filterTools,mountAllTools} from '../src/workspace-preset-ui.js';
+import {everydaySections,everydayDestination,everydayParent,everydayNav,everydayLabel} from '../src/everyday-navigation.js';
+test('everyday navigation never displays all tools: six top destinations and 2–4 topics/actions per selection',()=>{
+ const canonical=WORKSPACE_SECTIONS.flatMap(g=>g.items.map(i=>i[0]));
+ for(const preset of PRESET_IDS){
+  const sections=everydaySections(preset),nav=everydayNav(preset);assert.equal(sections.length,5);assert.equal(nav.length,6);
+  const routes=[],topicIds=[];
+  for(const section of sections){assert(section.title&&section.description);assert(section.topics.length>=2&&section.topics.length<=4);assert.equal(everydayDestination(preset,section.id).section.id,section.id);
+   for(const topic of section.topics){topicIds.push(topic.id);assert(topic.title&&topic.description);assert(topic.items.length>=2&&topic.items.length<=4);assert.equal(everydayLabel(preset,topic.id),topic.title);
+    for(const item of topic.items){assert(item);assert(canonical.includes(item[0])||item[0]==='accountant-control');routes.push(item[0]);assert.equal(everydayParent(preset,item[0]).section.id,section.id);assert.equal(everydayParent(preset,item[0]).topic.id,topic.id)}
+   }
+  }
+  assert.equal(routes.length,new Set(routes).size);assert.equal(topicIds.length,new Set(topicIds).size);assert(routes.length<allToolsCount/2);
+  for(const id of canonical)assert(everydayParent(preset,id)?.section.id,id);
+  assert.equal(everydayDestination(preset,'__proto__'),null);
+ }
+ assert.equal(allToolsCount,119);assert.equal(filterTools('').flatMap(g=>g.items).length,119);
+});
+test('advanced catalogue groups stay closed without query and results open only on explicit search',()=>{
+ const listeners={},input={value:'',addEventListener:(event,cb)=>listeners[event]=cb,removeEventListener(){}},out={innerHTML:''},result={textContent:''};
+ mountAllTools({querySelector:selector=>({'#all-tools-search':input,'#all-tools-groups':out,'#all-tools-results':result}[selector])},()=> '');
+ assert.equal((out.innerHTML.match(/<details /g)||[]).length,13);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="preset-shortcut" /g)||[]).length,119);
+ input.value='SAF-T';listeners.input();assert(out.innerHTML.includes(' open>'));assert(out.innerHTML.includes('nav:saft-source'));assert(!out.innerHTML.includes('nav:clients'));
+});
