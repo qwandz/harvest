@@ -25,6 +25,8 @@ export const WORKSPACE_SECTIONS=[
  {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
  ['prospect-intake','users','Relații și solicitări noi','Jurnal privat de prospecte și reveniri planificate, fără contact automat.'],
+ ['practice-fees','receipt','Onorarii și încasări declarate','Evidență privată a onorariilor cabinetului și încasărilor declarate, separat de facturile clientului.'],
+ ['contract-renewal-decisions','calendar','Decizii de reînnoire contracte','Consemnează decizia internă pe contract existent și dată explicită, fără prelungire automată.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
  ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
@@ -65,6 +67,8 @@ export const WORKSPACE_SECTIONS=[
  ['balance-confirmation','check','Confirmări de sold parteneri','Compară o sumă confirmată extern cu facturile eligibile selectate.']
  ]},
  {id:'space-accounting',title:'Instrumente contabile',icon:'receipt',tone:'lavender',description:'Estimări, bugete, conturi și note de lucru.',items:[
+ ['commercial-occurrence-reviews','calendar','Revizuirea recurențelor comerciale','Proiectează apariții din contractele existente și consemnează revizuirea, renunțarea sau ratarea fără emitere.'],
+ ['commercial-meter-worksheets','receipt','Consum și tarif pe indici','Comparație între indici declarați, referințe independente și tarif exact, fără facturare.'],
  ['commercial','receipt','Ciorne comerciale','Estimări non-fiscale, catalog, destinatari și fișe de contract.'],
  ['customer-orders','receipt','Comenzi clienți de lucru','Planuri private și progres declarat, fără facturare sau livrare executată.'],
  ['partner-price-lists','receipt','Liste private de prețuri','Prețuri pe partener, articol și valabilitate; simulare de reducere exactă.'],
