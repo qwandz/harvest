@@ -5,7 +5,7 @@ import {saftSourcePageHTML,saftSourceContextHTML,saftSourceInspectionHTML,saftVa
 const client={id:'synthetic-client',name:'Firma <script>test</script>',cui:'12345678'};
 const record={id:'synthetic-record',client_id:client.id,report_period:'2025-T1',variant:'periodic',work_month:'2025-04',state:'submitted',revision:'revision-one',declaration_doc:'xml-source',declaration_sha256:'a'.repeat(64),declaration_name:'original.xml',receipt_doc:'receipt-ref',receipt_sha256:'b'.repeat(64),receipt_name:'recipisa.pdf',index_ref:'external-index'};
 const doc={id:'validator-artifact',name:'Raport <img>',mime:'application/pdf',sha256:'c'.repeat(64)};
-const evidence={stale:true,reported_status:'no_errors_reported',validator_doc:doc.id,validator_name:doc.name,validator_sha256:doc.sha256,validator_version:'extern 1.0',observed_date:'2025-04-01',note:'<script>notă</script>',declaration_revision:'old-revision',declaration_doc:'old-xml',declaration_sha256:'d'.repeat(64),created_at:'2025-04-02'};
+const evidence={stale:true,reported_status:'no_errors_reported',validator_doc:'old-validator-artifact',validator_name:'Raport vechi',validator_sha256:'e'.repeat(64),validator_version:'extern 1.0',observed_date:'2025-04-01',note:'<script>notă</script>',declaration_revision:'old-revision',declaration_doc:'old-xml',declaration_sha256:'d'.repeat(64),created_at:'2025-04-02'};
 test('firm scope is explicit, work month blank; source links are official HTTPS and marked external',()=>{
  const html=saftSourcePageHTML([client],client.id);
  assert.match(html,/value="synthetic-client" selected/);
@@ -48,10 +48,13 @@ test('manual evidence is distinct, immutable, paginated and explicitly stale',()
  assert.match(html,/nu este validare executată de Harvest/);
  assert.match(html,/old-revision/);
  assert.match(html,/Raport &lt;img&gt;/);
+ assert.match(html,/Raport vechi/);
  assert.match(html,/&lt;script&gt;notă&lt;\/script&gt;/);
  assert.match(html,/name="validator_doc"/);assert.match(html,/name="reported_status"/);assert.match(html,/Pagina 2/);
  assert.match(html,/Documente următoare/);
  assert.doesNotMatch(html,/<img>|<script>|name="receipt_doc"|name="index_ref"/);
+ const duplicate=saftValidationEvidenceHTML({record,documents:[{...doc,id:evidence.validator_doc}],evidence:[evidence],page:0,next:null,matched:1});
+ assert.doesNotMatch(duplicate,/data-ss-form="manual"/);
  const unavailable=saftValidationEvidenceHTML({record:{...record,declaration_sha256:null},documents:[doc],evidence:[evidence],page:0,next:null,matched:0});
  assert.doesNotMatch(unavailable,/data-ss-form="manual"/);
  assert.match(unavailable,/Neactuală/);
