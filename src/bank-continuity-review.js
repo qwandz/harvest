@@ -111,6 +111,10 @@ export async function handleBankContinuityReview(req,env,u,h){
  const url=new URL(req.url),q=url.searchParams,p=url.pathname,m=req.method;
  if(p!==BASE&&!p.startsWith(BASE+'/'))return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
+ const ownerArgs=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
+ const liveOwner=async()=>{if(!await h.first(env,`SELECT 1 AS active WHERE ${ownerGuard}`,...ownerArgs))throw h.err(401,'Sesiunea nu mai este activă.');};
+ const readReply=async value=>{await liveOwner();return h.json(value)};
+ if(m==='GET')await liveOwner();
  if(m==='GET'&&p===BASE){
   strict(q,h,['client','account','from','to','offset']);
   const client=q.get('client'),aid=q.get('account'),from=q.get('from'),to=q.get('to');
@@ -118,11 +122,11 @@ export async function handleBankContinuityReview(req,env,u,h){
   if(!aid){
    h.ok(!from&&!to,'Alege contul așteptat.');
    const offset=parseOffset(q,h),rows=await h.all(env,`SELECT id,account_key,currency,expected_from,expected_to,version FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? AND currency='RON' ORDER BY account_key,id LIMIT ${L.page+1} OFFSET ?`,u.workspace_id,client,offset);
-   return h.json({accounts:rows.slice(0,L.page),next:rows.length>L.page?offset+L.page:null,limits:L});
+   return readReply({accounts:rows.slice(0,L.page),next:rows.length>L.page?offset+L.page:null,limits:L});
   }
   h.ok(uuid(aid)&&validRange(from,to),'Alege un cont și un interval de maximum 366 zile.');
   const a=await accountFor(env,u,h,client,aid),result=await continuity(env,u,h,client,a,from,to),offset=parseOffset(q,h);
-  return h.json({...result,findings:result.findings.slice(offset,offset+L.page),finding_total:result.findings.length,next:offset+L.page<result.findings.length?offset+L.page:null,limits:L});
+  return readReply({...result,findings:result.findings.slice(offset,offset+L.page),finding_total:result.findings.length,next:offset+L.page<result.findings.length?offset+L.page:null,limits:L});
  }
  if(m==='GET'&&p===BASE+'/rows'){
   strict(q,h,['client','account','statement','offset']);
@@ -132,7 +136,7 @@ export async function handleBankContinuityReview(req,env,u,h){
   if(!st)throw h.err(404,'Extras inexistent în acest cont.');
   const rows=await rowSource(env,u,h,client,a,st,offset,offset+L.page);
   const reviews=await h.all(env,`SELECT ${reviewMeta} FROM bank_row_exception_reviews r WHERE workspace_id=? AND client_id=? AND statement_id=? AND row_index>=? AND row_index<? AND version=(SELECT MAX(version) FROM bank_row_exception_reviews z WHERE z.workspace_id=r.workspace_id AND z.client_id=r.client_id AND z.statement_id=r.statement_id AND z.row_index=r.row_index)`,u.workspace_id,client,sid,offset,offset+L.page);
-  return h.json({statement:{id:sid,name:st.name,date_from:st.date_from,date_to:st.date_to,row_count:st.row_count},rows:rows.map(({raw,...r})=>{const review=reviews.find(x=>x.row_index===r.row_index)||null;return {...r,review,review_stale:!!review&&review.source_hash!==r.source_hash}}),next:offset+L.page<st.row_count?offset+L.page:null,limits:L});
+  return readReply({statement:{id:sid,name:st.name,date_from:st.date_from,date_to:st.date_to,row_count:st.row_count},rows:rows.map(({raw,...r})=>{const review=reviews.find(x=>x.row_index===r.row_index)||null;return {...r,review,review_stale:!!review&&review.source_hash!==r.source_hash}}),next:offset+L.page<st.row_count?offset+L.page:null,limits:L});
  }
  if(m==='GET'&&p===BASE+'/orphaned'){
   strict(q,h,['client','account','from','to','offset']);
@@ -143,7 +147,7 @@ export async function handleBankContinuityReview(req,env,u,h){
    AND version=(SELECT MAX(version) FROM bank_row_exception_reviews z WHERE z.workspace_id=r.workspace_id AND z.client_id=r.client_id AND z.statement_id=r.statement_id AND z.row_index=r.row_index)
    AND NOT EXISTS(SELECT 1 FROM bank_statements s WHERE s.id=r.statement_id AND s.workspace_id=r.workspace_id AND s.client_id=r.client_id AND s.account=? AND s.row_count>r.row_index)
    ORDER BY row_date,statement_id,row_index LIMIT ${L.page+1} OFFSET ?`,u.workspace_id,client,aid,from,to,a.account_key,offset);
-  return h.json({rows:rows.slice(0,L.page).map(r=>({...r,source_stale:true})),next:rows.length>L.page?offset+L.page:null});
+  return readReply({rows:rows.slice(0,L.page).map(r=>({...r,source_stale:true})),next:rows.length>L.page?offset+L.page:null});
  }
  if(m==='GET'&&p===BASE+'/history'){
   strict(q,h,['client','account','statement','row','offset']);
@@ -152,7 +156,7 @@ export async function handleBankContinuityReview(req,env,u,h){
   const a=await accountFor(env,u,h,client,aid),st=await statement(env,u,h,client,a,sid);
   let current=null;try{if(st)current=(await rowSource(env,u,h,client,a,st,Number(row),Number(row)+1))[0]?.source_hash??null}catch(e){if(e.status!==409)throw e}
   const history=await h.all(env,`SELECT ${reviewMeta} FROM bank_row_exception_reviews WHERE workspace_id=? AND client_id=? AND account_id=? AND statement_id=? AND row_index=? ORDER BY version DESC LIMIT ${L.page+1} OFFSET ?`,u.workspace_id,client,aid,sid,Number(row),offset);
-  return h.json({history:history.slice(0,L.page).map(r=>({...r,source_stale:r.source_hash!==current})),next:history.length>L.page?offset+L.page:null});
+  return readReply({history:history.slice(0,L.page).map(r=>({...r,source_stale:r.source_hash!==current})),next:history.length>L.page?offset+L.page:null});
  }
  if(p!==BASE+'/reviews'||m!=='POST')throw h.err(405,'Operațiune nepermisă.');
  strict(q,h,[]);
@@ -166,14 +170,16 @@ export async function handleBankContinuityReview(req,env,u,h){
  if(!r)throw h.err(404,'Rând inexistent.');
  if(!exception(r)||r.source_hash!==b.source_hash)throw h.err(409,'Rândul nu mai este o excepție curentă sau sursa s-a modificat.');
  const sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id],scope=[u.workspace_id,client],id=h.uuid(),ra=rowArgs(u,client,a,st.id,b.row_index,b.row_index+1);
- const saved=await h.first(env,`INSERT INTO bank_row_exception_reviews(id,workspace_id,client_id,statement_id,account_id,row_index,version,source_hash,row_date,row_cents,disposition,note,reviewed_by)
+ const [write]=await env.DB.batch([h.sql(env,`INSERT INTO bank_row_exception_reviews(id,workspace_id,client_id,statement_id,account_id,row_index,version,source_hash,row_date,row_cents,disposition,note,reviewed_by)
  SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${ownerGuard}
  AND EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=?)
  AND EXISTS(SELECT 1 FROM bank_expected_accounts WHERE workspace_id=? AND client_id=? AND id=? AND account_key=? AND currency='RON' AND version=?)
  AND EXISTS(SELECT 1 FROM bank_statements s WHERE s.workspace_id=? AND s.client_id=? AND s.id=? AND s.account=? AND ${stmtJSON}=?)
  AND (SELECT raw FROM (${rowSQL}))=?
  AND COALESCE((SELECT MAX(version) FROM bank_row_exception_reviews WHERE workspace_id=? AND client_id=? AND statement_id=? AND row_index=?),0)=?
- RETURNING id,version`,id,...scope,st.id,a.id,b.row_index,b.version+1,r.source_hash,r.date,r.cents,b.disposition,b.note.trim(),u.id,...sa,...scope,...scope,a.id,a.account_key,a.version,...scope,st.id,a.account_key,st.guard_raw,...ra,r.raw,...scope,st.id,b.row_index,b.version);
+ RETURNING id,version`,id,...scope,st.id,a.id,b.row_index,b.version+1,r.source_hash,r.date,r.cents,b.disposition,b.note.trim(),u.id,...sa,...scope,...scope,a.id,a.account_key,a.version,...scope,st.id,a.account_key,st.guard_raw,...ra,r.raw,...scope,st.id,b.row_index,b.version),
+ h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'bank.exception_reviewed',?,'' WHERE changes()=1 AND EXISTS(SELECT 1 FROM bank_row_exception_reviews WHERE id=? AND workspace_id=?)",h.uuid(),u.workspace_id,u.id,id,id,u.workspace_id)]);
+ const saved=write.results?.[0];
  if(!saved)throw h.err(409,'Revizia, sursele sau sesiunea s-au modificat. Reîncarcă.');
  return h.json(saved,201);
 }
