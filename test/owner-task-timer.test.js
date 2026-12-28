@@ -58,11 +58,18 @@ test('native D1 owner timer: global one-active CAS, source task changes, clock a
   await post(path+'/review',{client:c,revision:1,outcome:'corrected',corrected_seconds:7,reason:'Private',confirm:true},409);
   await sql(env,'UPDATE workflow_tasks SET status=? WHERE id=?','done',initial.task_id).run();
   assert.equal((await call(path+cq)).data.record.task_stale,true);
+  // Simulate exhausted start/review rate quota. Closing the explicit active
+  // interval must still succeed, otherwise its observed duration is extended.
+  h.limit=async()=>{throw err(429,'Synthetic quota exhausted')};
+  await start(a,sim,429);
+  await post(path+'/review',{client:c,revision:1,outcome:'corrected',corrected_seconds:7,reason:'Quota test',confirm:true},429);
   // Task state is no longer eligible, but stopping remains possible.
   const stopped=(await post(path+'/stop',{client:c,revision:1,confirm:true})).data.record;
   assert.equal(stopped.state,'stopped');assert.equal(stopped.raw_elapsed_seconds,stopped.stopped_at-stopped.started_at);assert.equal(stopped.effective_seconds,stopped.raw_elapsed_seconds);assert.equal(stopped.revision,2);
   assert.equal((await db.prepare('SELECT status FROM workflow_tasks WHERE id=?').bind(initial.task_id).first()).status,'done');
   assert.equal((await call('/active')).data.active,null);
+  await post(path+'/review',{client:c,revision:2,outcome:'corrected',corrected_seconds:7,reason:'Quota test',confirm:true},429);
+  h.limit=async()=>{};
   await post(path+'/stop',{client:c,revision:1,confirm:true},409);
   await post(path+'/review',{client:c,revision:2,outcome:'corrected',corrected_seconds:86401,reason:'Too long',confirm:true},400);
   const review={client:c,revision:2,outcome:'corrected',corrected_seconds:17,reason:'Synthetic correction',confirm:true};
