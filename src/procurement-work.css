@@ -1,0 +1,18 @@
+/* Private procurement workspace, scoped to avoid affecting other screens. */
+.procurement-work{display:grid;gap:1rem;min-width:0}
+.procurement-work .proc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:.8rem}
+.procurement-work .proc-card{border:1px solid var(--border,#dedfd7);border-radius:.8rem;background:var(--surface,#fff);padding:1rem;min-width:0;overflow-wrap:anywhere}
+.procurement-work .proc-card h3{margin:.35rem 0 .5rem}
+.procurement-work .proc-card p{margin:.4rem 0}
+.procurement-work .proc-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.55rem;margin:.7rem 0}
+.procurement-work .proc-fields{display:grid;gap:.7rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.procurement-work .proc-line{padding:.65rem;border:1px solid var(--border,#dedfd7);border-radius:.65rem;margin:.65rem 0;min-width:0}
+.procurement-work .proc-fields input,.procurement-work .proc-fields select,.procurement-work .proc-fields textarea{width:100%;min-width:0;box-sizing:border-box}
+.procurement-work .proc-note{overflow-wrap:anywhere;white-space:pre-wrap}
+.procurement-work .proc-status{border-radius:.5rem;padding:.55rem .7rem;background:#f1f3ec}
+.procurement-work .proc-confirm{display:flex;align-items:flex-start;gap:.65rem;margin:.75rem 0}
+.procurement-work .proc-confirm input{margin-top:.2rem;flex:none}
+.procurement-work .proc-actions button{max-width:100%;white-space:normal;text-align:center}
+.procurement-work .proc-card dl{display:grid;grid-template-columns:minmax(6rem,1fr) minmax(0,1fr);gap:.25rem .6rem;margin:.5rem 0;font-size:.875rem}
+.procurement-work .proc-card dd{margin:0;text-align:right;overflow-wrap:anywhere}
+@media(max-width:560px){.procurement-work .proc-grid,.procurement-work .proc-fields{grid-template-columns:minmax(0,1fr)}.procurement-work .proc-actions{align-items:stretch}.procurement-work .proc-actions button{flex:1 1 100%;min-height:44px}}
