@@ -24,6 +24,7 @@ async function fixture(db,handler){
  const addProduct=(id,name,sku,unit='buc',c=client)=>db.prepare("INSERT INTO stock_products(id,workspace_id,client_id,name,sku,sku_key,unit,minimum) VALUES(?,'w',?,?,?,?,?,0)").run(id,c,name,sku,sku.toLowerCase(),unit);
  return {env,h,call,addProduct,limitCalls:()=>limits};
 }
+import {handleSalesDeliveryMatch} from '../src/sales-delivery-match.js';
 import {handleProductContributionEvidence,contributionCostMinor,contributionClaimStatus,productContributionSnapshot} from '../src/product-contribution-evidence.js';
 const product={id:p1,name:'Synthetic product',sku:'P1',unit:'buc'},otherProduct={id:p2,name:'Synthetic other',sku:'P2',unit:'buc'},docId='99999999-9999-4999-8999-999999999999',buyer='87654321';
 const invoice={kind:'invoice',date,number:'INV-1',seller:{cui:own,country:'RO',name:'Synthetic owner'},buyer:{cui:buyer,country:'RO',name:'Synthetic buyer'},currency:'RON',net:30,vat:5.70,total:35.70,reverse:'no',cashVAT:'no',creditNote:false,invoiceTypeCode:'380',lines:[{description:'Explicit line 1',unit:'H87',quantity:1,net:10,vat:1.90},{description:'Explicit line 2',unit:'C62',quantity:2,net:20,vat:3.80}]};
@@ -88,5 +89,43 @@ test('native contribution owner scope, D product link, cost and line claims, cha
   assert.equal(db.prepare('SELECT count(*) AS n FROM product_contribution_cost_claims').get().n,1);
   assert.equal(db.prepare('SELECT count(*) AS n FROM sales_delivery_matches').get().n,1);
   for(const t of ['stock_moves','commercial_work_events','invoice_tracking','bank_allocations','practice_fee_charges'])assert.equal(db.prepare('SELECT count(*) AS n FROM '+t).get().n,0);
+ }finally{db.close()}
+});
+
+test('reciprocal later D cannot use a conflicting contribution line or reordered invoice, same product coexists and stales E',async()=>{
+ const db=database();try{
+  const {env,h,call,addProduct}=await fixture(db,handleProductContributionEvidence);
+  addProduct(p1,product.name,product.sku);addProduct(p2,otherProduct.name,otherProduct.sku);
+  const invoiceContent=JSON.stringify(invoice);
+  db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,duplicate_key,intake_period) VALUES(?,'w',?,'owner','upload','invoice','Synthetic invoice','application/pdf',?,?,'approved',?,?,?)").run(docId,client,'synthetic/'+docId,docId.replaceAll('-','').repeat(2),invoiceContent,own+'|'+invoice.number+'|'+date,period);
+  const e='/api/product-contribution-evidence',ePreview=e+'/preview?client='+client+'&period='+period+'&product='+p1+'&currency=RON';
+  const initial=await call(ePreview);
+  const contribution=(await call(e,'POST',{client,period,product_id:p1,currency:'RON',source_hash:initial.source_hash,...selected(initial.lines[0]),...known,confirm:true},201)).row;
+  const orders=[];
+  for(const p of [product,otherProduct]){
+   const order_id=crypto.randomUUID(),fulfillment=crypto.randomUUID();
+   db.prepare("INSERT INTO commercial_work_plans(id,workspace_id,client_id,mode,partner,partner_key,reference,product_id,product_name,sku,unit,currency,unit_price_minor,quantity_milli,due_on,created_by) VALUES(?,'w',?,'orders','Synthetic partner','synthetic partner','ORDER',?,?,?,'buc','RON',1000,1000,?,'owner')").run(order_id,client,p.id,p.name,p.sku,date);
+   db.prepare("INSERT INTO commercial_work_events(id,plan_id,ordinal,kind,quantity_milli,observed_on,reference,created_by) VALUES(?,?,1,'fulfill',1000,?,'Synthetic delivery','owner')").run(fulfillment,order_id,date);
+   orders.push({order_id,fulfillment,product_id:p.id});
+  }
+  const d='/api/sales-delivery-match',dCall=async(path,method='GET',body=null,status=200)=>{
+   let r;try{r=await handleSalesDeliveryMatch(new Request('https://example.invalid'+path,{method,headers:{'Content-Type':'application/json','X-Test-Session':'a'},body:body?JSON.stringify(body):undefined}),env,{id:'owner',workspace_id:'w',role:'accountant'},h)}catch(x){if(!x.status)throw x;r=h.json({error:x.message},x.status)}
+   assert.equal(r.status,status,await r.clone().text());return r.json();
+  },preview=o=>d+'/preview?client='+client+'&order='+o.order_id+'&period='+period;
+  const payload=(o,live,index=0)=>({client,period,order_id:o.order_id,source_hash:live.source_hash,fulfillment_ids:[o.fulfillment],lines:[{document_id:live.lines[index].document_id,line_index:live.lines[index].line_index,source_hash:live.lines[index].source_hash,product_id:o.product_id}],partner_cui:buyer,partner_reference:'Synthetic buyer identity',price_basis:'unknown',price_reference:null,confirm:true});
+  const bad=await dCall(preview(orders[1]));assert.equal(bad.lines[0].contribution_conflict,true);
+  await dCall(d,'POST',payload(orders[1],bad),409);
+  // Direct underlying INSERT must also fail closed, independently of preview.
+  const badLine=bad.lines[0],fakeId=crypto.randomUUID();
+  assert.throws(()=>db.prepare("INSERT INTO sales_delivery_matches(id,workspace_id,client_id,order_id,period,source_hash,snapshot,created_by,changed_by) VALUES(?,'w',?,?,?,?,?,'owner','owner')").run(fakeId,client,orders[1].order_id,period,'a'.repeat(64),JSON.stringify({lines:[badLine]})),/sales_delivery_contribution_conflict/);
+
+  db.prepare('UPDATE documents SET data=? WHERE id=?').run(JSON.stringify({...invoice,lines:[...invoice.lines].reverse()}),docId);
+  const changed=await dCall(preview(orders[0]));assert.ok(changed.lines.every(x=>x.contribution_conflict));await dCall(d,'POST',payload(orders[0],changed,1),409);
+  db.prepare('UPDATE documents SET data=? WHERE id=?').run(invoiceContent,docId);
+  const good=await dCall(preview(orders[0]));assert.equal(good.lines[0].contribution_conflict,false);
+  const accepted=(await dCall(d,'POST',payload(orders[0],good),201)).row;
+  assert.equal(accepted.snapshot.lines[0].product_id,p1);
+  const eList=await call(e+'?client='+client);assert.equal(eList.rows.find(r=>r.id===contribution.id).stale,true);
+  assert.equal(db.prepare('SELECT count(*) AS n FROM sales_delivery_matches').get().n,1);
  }finally{db.close()}
 });
