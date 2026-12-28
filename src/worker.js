@@ -1,3 +1,5 @@
+import {handleMailGraph} from './mail-graph.js';
+import {handleMailInbox} from './mail-inbox.js';
 import {handleWorkspacePreset,workspacePresetInput} from './workspace-preset.js';
 import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
 import {handleCommercialServicePlans} from './commercial-service-plans.js';
@@ -128,18 +130,75 @@ async function signupRate(req,env){
  const r=await first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count',key,day);
  if(r.count>PILOT.signupPerDay)throw err(429,'Prea multe încercări de înregistrare. Reîncearcă mâine.');
 }
-async function addDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId=null,anafUploadId=null,intakePeriod=null}){
- const bankCSV=kind==='bank'&&/\.csv$/i.test(name),bankXML=kind==='bank'&&/\.xml$/i.test(name);if(bankCSV||bankXML)ok(bytes.length<=BANK_BYTES,'Extras CSV/XML: maxim 500 KB.');const mime=bankCSV?'text/csv':mimeOf(bytes);if(bankXML)ok(mime==='application/xml','Extras XML invalid.');const hash=await sha(bytes),existing=await first(env,'SELECT id,intake_period FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);if(existing){if(intakePeriod&&existing.intake_period&&existing.intake_period!==intakePeriod)throw err(409,'Acest fișier este deja în dosarul '+existing.intake_period+'. Verifică luna.');if(intakePeriod&&!existing.intake_period){await env.DB.batch([sql(env,'UPDATE documents SET intake_period=? WHERE id=? AND intake_period IS NULL',intakePeriod,existing.id),sql(env,"UPDATE monthly_packets SET status='draft' WHERE workspace_id=? AND client_id=? AND period=?",u.workspace_id,c.id,intakePeriod)]);}return {id:existing.id,duplicate:true};}
+async function addDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId=null,anafUploadId=null,intakePeriod=null,mail=null}){
+ const bankCSV=kind==='bank'&&/\.csv$/i.test(name),bankXML=kind==='bank'&&/\.xml$/i.test(name);if(bankCSV||bankXML)ok(bytes.length<=BANK_BYTES,'Extras CSV/XML: maxim 500 KB.');const mime=bankCSV?'text/csv':mimeOf(bytes);if(bankXML)ok(mime==='application/xml','Extras XML invalid.');const hash=await sha(bytes);
+ if(mail)ok(mail.provenance.attachment_sha256===hash&&mail.provenance.part_mime===mime&&['application/pdf','image/jpeg','image/png','application/xml'].includes(mime)&&bytes.length<=5_242_880&&validPeriod(intakePeriod)&&(mime!=='application/xml'||kind==='invoice'),'Atașament sau proveniență nevalidă. XML necesită tipul factură.');
+ const existing=mail?await first(env,'SELECT id,intake_period FROM documents WHERE workspace_id=? AND client_id=? AND sha256=?',u.workspace_id,c.id,hash):await first(env,'SELECT id,intake_period FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);
+ if(existing){if(mail){await currentMailGuard(env,u,c,mail);return {id:existing.id,duplicate:true};}if(intakePeriod&&existing.intake_period&&existing.intake_period!==intakePeriod)throw err(409,'Acest fișier este deja în dosarul '+existing.intake_period+'. Verifică luna.');if(intakePeriod&&!existing.intake_period){await env.DB.batch([sql(env,'UPDATE documents SET intake_period=? WHERE id=? AND intake_period IS NULL',intakePeriod,existing.id),sql(env,"UPDATE monthly_packets SET status='draft' WHERE workspace_id=? AND client_id=? AND period=?",u.workspace_id,c.id,intakePeriod)]);}return {id:existing.id,duplicate:true};}
  let d=blankDocument(kind,c);
  if(bankCSV||bankXML){d.flags.push('Extras structurat: deschideți în Bancă pentru import și verificare.');}
- else if((mime==='application/xml'||mime==='application/zip')&&kind!=='other'){try{d=mime==='application/xml'?parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(bytes)):(await decodeInvoiceZip(bytes)).data;kind='invoice';if(cui(d.buyer.cui)!==cui(c.cui)&&cui(d.seller.cui)!==cui(c.cui))throw err(400,'Factura nu aparține acestui client.');}catch(e){if(e.status)throw e;d.flags.push('Fișier XML neinterpretat: '+clean(e.message));}}
+ else if((mime==='application/xml'||mime==='application/zip')&&(kind!=='other'||mail)){try{d=mime==='application/xml'?parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(bytes)):(await decodeInvoiceZip(bytes)).data;kind='invoice';if(cui(d.buyer.cui)!==cui(c.cui)&&cui(d.seller.cui)!==cui(c.cui))throw err(400,'Factura nu aparține acestui client.');}catch(e){if(e.status)throw e;if(mail)throw err(400,'Atașamentul XML nu este o factură UBL locală suportată.');d.flags.push('Fișier XML neinterpretat: '+clean(e.message));}}
  else if(rawText)d=extractText(rawText,kind,c);else if(mime==='application/xml'||mime==='application/zip')d.flags.push('Fișier electronic original, păstrat pentru verificare manuală.');
  if(source==='anaf'&&!intakePeriod&&validDueDate(d.date))intakePeriod=d.date.slice(0,7);d.kind=kind;
  if(anafId){d.anafDownloadId=String(anafId);d.anafUploadId=String(anafUploadId??'')}
  if(d.lines?.length){const keys=[...new Set(d.lines.map(line=>line.description?.toLowerCase().trim()??''))];const maps=await all(env,'SELECT description,account,deduction FROM mappings WHERE workspace_id=? AND client_id=? AND supplier_cui=? AND description IN (SELECT value FROM json_each(?))',u.workspace_id,c.id,cui(d.seller?.cui),JSON.stringify(keys)),byDescription=new Map(maps.map(m=>[m.description,m]));for(const line of d.lines){const map=byDescription.get(line.description?.toLowerCase().trim()??'');if(map){line.account=map.account;line.deduction=map.deduction??'';}}}
  const id=uuid(),key=u.workspace_id+'/'+c.id+'/'+id,dup=duplicateKey(d);await reservePilot(env,u,{bytes:bytes.length,documents:1});await env.FILES.put(key,bytes,{httpMetadata:{contentType:mime}});
+ if(mail){
+  // A mail attachment is filed only by an explicit owner action. Put bytes first
+  // as for normal uploads, then condition the document + provenance + audits on
+  // a fresh live owner/client/provider guard. SQL atomically wins or inserts nothing.
+  let created;
+  try{
+   const g=await currentMailGuard(env,u,c,mail);
+   const v=mail.provenance;
+   await env.DB.batch([
+    sql(env,'INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,data,raw_text,duplicate_key,anaf_id,intake_period) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE '+g.sql+' AND NOT EXISTS(SELECT 1 FROM documents WHERE workspace_id=? AND client_id=? AND sha256=?)',id,u.workspace_id,c.id,u.id,'upload',kind,clean(name),mime,key,hash,JSON.stringify(d),'',dup,null,intakePeriod,...g.args,u.workspace_id,c.id,hash),
+    sql(env,'INSERT INTO mail_intake_provenance(id,workspace_id,client_id,document_id,source_type,verification,source_sha256,message_sha256,attachment_sha256,source_name_hash,part_index,part_mime,part_encoding,filed_by) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM documents WHERE id=? AND workspace_id=? AND client_id=? AND sha256=? AND uploader=?)',v.id,u.workspace_id,c.id,id,v.source_type,v.verification,v.source_sha256,v.message_sha256,v.attachment_sha256,v.source_name_hash,v.part_index,v.part_mime,v.part_encoding,u.id,id,u.workspace_id,c.id,hash,u.id),
+    sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'upload' WHERE EXISTS(SELECT 1 FROM mail_intake_provenance WHERE id=? AND workspace_id=? AND document_id=?)",uuid(),u.workspace_id,u.id,'document.received',id,v.id,u.workspace_id,id),
+    sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,? ,'' WHERE EXISTS(SELECT 1 FROM mail_intake_provenance WHERE id=? AND workspace_id=? AND document_id=?)",uuid(),u.workspace_id,u.id,'mail.filed',v.id,v.id,u.workspace_id,id)
+   ]);
+  }catch(e){
+   // If the D1 transport failed after commit, never delete an original that
+   // might already be linked. Only remove the new R2 object when exact D1
+   // evidence conclusively shows that neither record was committed.
+   let recorded;
+   try{recorded=await first(env,'SELECT id FROM documents WHERE id=? AND workspace_id=? AND client_id=?',id,u.workspace_id,c.id)}
+   catch{throw err(409,'Rezultat neconfirmat. Verifică Documente și inventarul referințelor înainte de a reîncerca.')}
+   if(!recorded){await env.FILES.delete(key);throw e}
+   throw err(409,'Rezultat neconfirmat. Verifică Documente înainte de a reîncerca.');
+  }
+  // A failed post-commit read leaves the original intact; do not delete it.
+  created=await first(env,'SELECT id FROM mail_intake_provenance WHERE id=? AND workspace_id=? AND client_id=? AND document_id=?',mail.provenance.id,u.workspace_id,c.id,id);
+  if(!created){
+   const linked=await first(env,'SELECT id FROM documents WHERE id=? AND workspace_id=? AND client_id=?',id,u.workspace_id,c.id);
+   if(linked)throw err(409,'Rezultat neconfirmat. Verifică Documente înainte de a reîncerca.');
+   await env.FILES.delete(key);await currentMailGuard(env,u,c,mail);
+   const other=await first(env,'SELECT id FROM documents WHERE workspace_id=? AND client_id=? AND sha256=?',u.workspace_id,c.id,hash);
+   if(other){await currentMailGuard(env,u,c,mail);return {id:other.id,duplicate:true}}
+   throw err(409,'Sesiunea, firma sau conexiunea s-a modificat. Nu s-a clasat atașamentul.');
+  }
+  await currentMailGuard(env,u,c,mail);return {id,duplicate:false};
+ }
  try{await env.DB.batch([sql(env,'INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,data,raw_text,duplicate_key,anaf_id,intake_period) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)',id,u.workspace_id,c.id,u.id,source,kind,clean(name),mime,key,hash,JSON.stringify(d),clean(rawText,100000),dup,anafId,intakePeriod),audit(env,u,'document.received',id,source),...(intakePeriod&&u.role==='client'?[sql(env,"UPDATE monthly_packets SET status='draft' WHERE workspace_id=? AND client_id=? AND period=?",u.workspace_id,c.id,intakePeriod)]:[])]);}catch(e){await env.FILES.delete(key);throw e;}
  return {id,duplicate:false};
+}
+// Internal mailbox filing helper only; public upload cannot supply a mail guard
+// or provenance. Guards are authored by the standalone inbox/Graph handlers.
+async function currentMailGuard(env,u,c,mail){
+ const base="EXISTS(SELECT 1 FROM clients cf WHERE cf.id=? AND cf.workspace_id=?)";
+ const g=mail.guard?await mail.guard():{sql:mail.guard_sql,args:mail.guard_args};
+ if(!g||typeof g.sql!=='string'||!Array.isArray(g.args))throw err(409,'Conexiunea sau sesiunea nu este disponibilă.');
+ const scoped={sql:'('+g.sql+') AND '+base,args:[...g.args,c.id,u.workspace_id]};
+ if(!await first(env,'SELECT 1 AS ok WHERE '+scoped.sql,...scoped.args))throw err(409,'Sesiunea, firma sau conexiunea s-a modificat.');
+ return scoped;
+}
+async function fileMailDocument(env,u,c,{bytes,name,kind,intakePeriod,sourceProvenance,guard_sql,guard_args,guard}){
+ accountant(u);
+ ok(c.workspace_id===u.workspace_id||await first(env,'SELECT id FROM clients WHERE id=? AND workspace_id=?',c.id,u.workspace_id),'Firmă indisponibilă.');
+ ok(bytes instanceof Uint8Array&&bytes.length>0&&bytes.length<=5_242_880&&['invoice','receipt','z','bank','other'].includes(kind)&&sourceProvenance&&validPeriod(intakePeriod),'Atașament sau dosar nevalid.');
+ const mail={provenance:sourceProvenance,guard_sql,guard_args,guard};
+ await currentMailGuard(env,u,c,mail);
+ return addDoc(env,u,c,{bytes,name,kind,intakePeriod,mail});
 }
 async function crypt(env,action,object){ok(env.TOKEN_ENCRYPTION_KEY?.length>=32,'Criptarea cheilor nu este configurată.');const k=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode(env.TOKEN_ENCRYPTION_KEY)),{name:'AES-GCM'},false,['encrypt','decrypt']);if(action==='encrypt'){let iv=crypto.getRandomValues(new Uint8Array(12));let c=await crypto.subtle.encrypt({name:'AES-GCM',iv},k,enc.encode(JSON.stringify(object)));return JSON.stringify({iv:Array.from(iv),c:Array.from(new Uint8Array(c))})}let x=JSON.parse(object);return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:new Uint8Array(x.iv)},k,new Uint8Array(x.c))))}
 const encryptionReady=env=>typeof env.TOKEN_ENCRYPTION_KEY==='string'&&env.TOKEN_ENCRYPTION_KEY.length>=32;
@@ -203,7 +262,7 @@ async function route(req,env){
  if(u.role==='collaborator'&&!allowedStaffRoute(p,m))throw err(403,'Accesul colaboratorului este limitat la firmele atribuite.');
  if(p==='/api/me')return json({user:u,workspace:await first(env,u.role==='accountant'?'SELECT name,access_mode,presentation_preset AS preset,presentation_revision AS preset_revision FROM workspaces WHERE id=?':'SELECT name,access_mode FROM workspaces WHERE id=?',u.workspace_id)});
  if(p==='/api/logout'&&m==='POST'){await run(env,'DELETE FROM sessions WHERE hash=?',await sha(tokenFrom(req)));return json({ok:true},200,{'Set-Cookie':cookie(req,'',0)})}
- const helpers={sha,tokenFrom,all,first,sql,run,json,ok,err,now,limit,passwordOk,pwhash,equal,rand,uuid,cookie,accountant,checkClient,encryptionReady,crypt};
+ const helpers={sha,tokenFrom,all,first,sql,run,json,ok,err,now,limit,passwordOk,pwhash,equal,rand,uuid,cookie,accountant,checkClient,encryptionReady,crypt,fileMailDocument};
  const mfa=await handleMfa(req,env,u,helpers);if(mfa)return mfa;
  const security=await handleAccountSecurity(req,env,u,helpers);if(security)return security;
  const team=await handleTeam(req,env,u,{...helpers,clean,email,validEmail});if(team)return team;
@@ -214,6 +273,8 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke')await reservePilot(env,u,{actions:1});
  }
  const controlCentre=await handleControlCentre(req,env,u,helpers);if(controlCentre)return controlCentre;
+ const graphMail=await handleMailGraph(req,env,u,helpers);if(graphMail)return graphMail;
+ const mailInbox=await handleMailInbox(req,env,u,helpers);if(mailInbox)return mailInbox;
  const commercialServices=await handleCommercialServicePlans(req,env,u,helpers);if(commercialServices)return commercialServices;
  const practiceFees=await handlePracticeFeesRenewals(req,env,u,helpers);if(practiceFees)return practiceFees;
  const exportEvidence=await handleExportEvidenceControl(req,env,u,helpers);if(exportEvidence)return exportEvidence;
