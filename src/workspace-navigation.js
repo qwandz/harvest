@@ -42,6 +42,10 @@ export const WORKSPACE_SECTIONS=[
  ['monthly-quality','check','Revizuire lunară de calitate','Consemnează criterii manuale și surse locale cu istoric, fără certificare fiscală.']
  ]},
  {id:'space-finance',title:'Bancă și rapoarte',icon:'bank',tone:'blue',description:'Extrase, reconciliere, facturi și situații interne.',items:[
+ ['bank-expected-accounts','bank','Conturi bancare așteptate','Registru de conturi declarate și intervale observate din extrasele existente.'],
+ ['bank-statement-controls','check','Control solduri extrase','Compară soldurile declarate independent cu rulajele exacte ale extrasului; fără sold bancar confirmat.'],
+ ['bank-continuity','calendar','Continuitatea extraselor','Verifică intervalele observate, suprapunerile și golurile, fără a confirma acoperirea bancară completă.'],
+ ['bank-row-review','check','Excepții de tranzacții bancare','Revizuiește privat pozițiile nealocate și sursa cu istoric, fără a aloca plăți.'],
  ['bank','bank','Bancă','Importă extrase și asociază tranzacții cu facturi.'],
  ['cashbook','receipt','Jurnal de numerar','Sold inițial declarat, intrări, ieșiri și corecții private per lună.'],
  ['advance-settlement','receipt','Avansuri și justificări interne','Sume declarate, dovezi și restituiri declarative, corecții imuabile, fără transferuri.'],
