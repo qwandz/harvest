@@ -124,8 +124,17 @@ export async function handleFinanceReview(req,env,u,h){
  }else{
   h.ok(fields(b,['revision','state','reason','confirm'])&&uuid(b.revision)&&states.includes(b.state)&&raw(b.reason,180),'Confirmă revizia, starea și motivul.');
   const old=await loadRow(env,u,h,id);if(old.revision!==b.revision||old.state===b.state||old.state==='cancelled')throw h.err(409,'Revizie depășită sau stare indisponibilă.');
-  if(b.state==='reviewed'&&old.kind==='balance'&&isStale(old,await candidates(env,u,h,old.client_id,today)))throw h.err(409,'Sursele selectate s-au modificat; creează o fișă nouă.');
-  stmt=h.sql(env,"UPDATE finance_review_work SET state=?,revision=?,reason=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND state<>'cancelled' AND "+session,b.state,revision,b.reason.trim(),u.id,id,u.workspace_id,b.revision,...sa);
+  let liveGuard='',liveArgs=[];
+  if(b.state==='reviewed'&&old.kind==='balance'){
+   const live=await candidates(env,u,h,old.client_id,today);
+   if(isStale(old,live))throw h.err(409,'Sursele selectate s-au modificat; creează o fișă nouă.');
+   const evidence=JSON.stringify(old.snapshot.documents.map(d=>({...d,data:live.byId.get(d.id).raw_data})));
+   if(new TextEncoder().encode(evidence).length>90000)throw h.err(409,'Selecția sursă este prea mare.');
+   liveGuard=" AND NOT EXISTS(SELECT 1 FROM json_each(?) x WHERE NOT EXISTS(SELECT 1 FROM documents d JOIN invoice_tracking t ON t.document_id=d.id AND t.workspace_id=d.workspace_id AND t.client_id=d.client_id WHERE d.id=json_extract(x.value,'$.id') AND d.workspace_id=? AND d.client_id=? AND d.status IN ('approved','exported') AND d.data=json_extract(x.value,'$.data') AND t.revision=json_extract(x.value,'$.revision') AND t.source_hash=json_extract(x.value,'$.source_hash') AND (SELECT count(*) FROM invoice_tracking_payments p WHERE p.document_id=t.document_id)=json_extract(x.value,'$.payment_count') AND NOT EXISTS(SELECT 1 FROM bank_allocations a WHERE a.document_id=d.id) AND NOT EXISTS(SELECT 1 FROM bank_links l WHERE l.document_id=d.id)))";
+   liveArgs=[evidence,u.workspace_id,old.client_id];
+   if(old.snapshot.document_id){liveGuard+=" AND EXISTS(SELECT 1 FROM documents WHERE id=? AND workspace_id=? AND client_id=? AND status<>'rejected')";liveArgs.push(old.snapshot.document_id,u.workspace_id,old.client_id)}
+  }
+  stmt=h.sql(env,"UPDATE finance_review_work SET state=?,revision=?,reason=?,changed_by=?,updated_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND revision=? AND state<>'cancelled' AND "+session+liveGuard,b.state,revision,b.reason.trim(),u.id,id,u.workspace_id,b.revision,...sa,...liveArgs);
   event='finance_review.'+({pending:'reopened',reviewed:'reviewed',cancelled:'cancelled'}[b.state]);
  }
  await write(env,h,[stmt,h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,newId)]);
