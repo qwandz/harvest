@@ -128,7 +128,7 @@ export const WORKSPACE_SECTIONS=[
  ['taxi-desk','receipt','Dosar taxi','Alege firma și luna: documente, rapoarte Z, vehicule și declarații.']
  ]},
  {id:'space-intelligence',title:'Noutăți și finanțări',icon:'doc',tone:'sage',description:'Briefing fiscal, apeluri de finanțare și analize pentru clienți.',items:[
- ['fiscal-news','doc','Noutăți fiscale','Comunicate, legislație și ghiduri ANAF, cu sursele și datele originale.'],
+ ['fiscal-news','doc','Noutăți și finanțări','Ultimele 14 zile: fiscal, afaceri și finanțări UE, cu sursele și datele originale.'],
  ['grant-finder','search','Finanțări și fonduri UE','Explorează apelurile și sursele oficiale, pregătește analiza pentru firmă.'],
  ['grant-reviews','check','Analize finanțări','Dosare de analiză și pași verificați pentru clienți.']
  ]},
