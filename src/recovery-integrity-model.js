@@ -4,8 +4,8 @@
 export const RECOVERY_INTEGRITY_LIMITS=Object.freeze({rows:100,fileBytes:10_000_000,segmentChars:128});
 export const RECOVERY_INTEGRITY_VERSION=1;
 const families=new Set(['document','export','report']);
-const segment=v=>typeof v==='string'&&v.length>=1&&v.length<=RECOVERY_INTEGRITY_LIMITS.segmentChars&&/^[A-Za-z0-9_-]+$/.test(v);
-const sha=v=>typeof v==='string'&&/^[a-f0-9]{64}$/.test(v);
+const segment=v=>typeof v==='string'&&v.length>=1&&v.length<=RECOVERY_INTEGRITY_LIMITS.segmentChars&&!/[^A-Za-z0-9_-]/.test(v);
+const sha=v=>typeof v==='string'&&v.length===64&&/^[a-f0-9]{64}$/.test(v);
 const size=(v,min=1)=>Number.isSafeInteger(v)&&v>=min&&v<=RECOVERY_INTEGRITY_LIMITS.fileBytes;
 const errors={
  scope:'Selectați un singur cabinet și o singură firmă autorizată.',
