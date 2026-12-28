@@ -38,14 +38,14 @@ const reportStamp="json_array(r.id,r.workspace_id,r.client_id,r.period,r.title,r
 const obligationStamp="json_array(o.id,o.workspace_id,o.client_id,o.period,o.title,o.category,o.due_date,o.amount_cents,o.state,o.reference,o.created_by,o.created_at,o.confirmed_at,o.acknowledged_at,o.acknowledged_by,o.updated_at)";
 const reportProjection="json_object('type','report','id',r.id,'kind',r.kind,'state',r.state,'sha256',r.sha256,'size_bytes',r.size_bytes,'created_at',r.created_at)";
 const obligationProjection="json_object('type','obligation','id',o.id,'category','obligation','due_date',o.due_date,'amount_cents',o.amount_cents,'state',o.state,'confirmed_at',o.confirmed_at,'acknowledged_at',o.acknowledged_at,'created_at',o.created_at)";
-const reportEligible="r.state='published' AND r.revoked_at IS NULL";
+const reportEligible="r.state='published' AND r.revoked_at IS NULL AND r.object_key=r.workspace_id||'/'||r.client_id||'/reports/'||r.id";
 const obligationEligible="o.state IN ('open','paid')";
 const selectionCTE="WITH wanted AS (SELECT json_extract(value,'$.type') AS type,json_extract(value,'$.id') AS id,json_extract(value,'$.stamp') AS stamp FROM json_each(?)), current_sources AS (SELECT 'report' AS type,r.id,"+reportStamp+" AS stamp,"+reportProjection+" AS projection FROM wanted w JOIN hub_reports r ON w.type='report' AND r.id=w.id WHERE r.workspace_id=? AND r.client_id=? AND r.period=? AND "+reportEligible+" UNION ALL SELECT 'obligation',o.id,"+obligationStamp+","+obligationProjection+" FROM wanted w JOIN hub_obligations o ON w.type='obligation' AND o.id=w.id WHERE o.workspace_id=? AND o.client_id=? AND o.period=? AND "+obligationEligible+") ";
 const timestamp=x=>typeof x==='string'&&/^20\d{2}-\d{2}-\d{2}(?: \d{2}:\d{2}:\d{2}|T\d{2}:\d{2}:\d{2}(?:\.\d{3})?Z)$/.test(x)&&validDueDate(x.slice(0,10))&&Number.isFinite(Date.parse(x.replace(' ','T')+(x.includes(' ')?'Z':'')));
 function safeSource(s){
  if(!s||!uuid(s.id)||!timestamp(s.created_at))return false;
- if(s.type==='report')return ['balanta','jurnal','declaratie','recipisa','situatie','altul'].includes(s.kind)&&s.state==='published'&&hash(s.sha256)&&Number.isSafeInteger(s.size_bytes)&&s.size_bytes>0&&s.size_bytes<=10000000;
- return s.type==='obligation'&&s.category==='obligation'&&validDueDate(s.due_date)&&Number.isSafeInteger(s.amount_cents)&&s.amount_cents>0&&s.amount_cents<=999999999999&&['open','paid'].includes(s.state)&&(s.state==='paid'?timestamp(s.confirmed_at):s.confirmed_at===null)&&(s.acknowledged_at===null||timestamp(s.acknowledged_at));
+ if(s.type==='report')return exact(s,['type','id','kind','state','sha256','size_bytes','created_at'])&&['balanta','jurnal','declaratie','recipisa','situatie','altul'].includes(s.kind)&&s.state==='published'&&hash(s.sha256)&&Number.isSafeInteger(s.size_bytes)&&s.size_bytes>0&&s.size_bytes<=10000000;
+ return exact(s,['type','id','category','due_date','amount_cents','state','confirmed_at','acknowledged_at','created_at'])&&s.type==='obligation'&&s.category==='obligation'&&validDueDate(s.due_date)&&Number.isSafeInteger(s.amount_cents)&&s.amount_cents>0&&s.amount_cents<=999999999999&&['open','paid'].includes(s.state)&&(s.state==='paid'?timestamp(s.confirmed_at):s.confirmed_at===null)&&(s.acknowledged_at===null||timestamp(s.acknowledged_at));
 }
 export function digestSnapshot(items){
  const reports=[],obligations=[];let open_cents=0,paid_cents=0;
