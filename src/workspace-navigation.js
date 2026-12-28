@@ -9,6 +9,7 @@ export const WORKSPACE_SECTIONS=[
  ['z-evidence','receipt','Calendar rapoarte Z','Evidența rapoartelor Z și datele observate.'],
  ['declaration-queue','clock','Coada declarațiilor','Termene salvate, recipise așteptate și corecturi din toate firmele.'],
  ['declaration-profiles','calendar','Profiluri de declarații','Aplicabilitate și periodicitate verificate, pregătirea unei fișe confirmate.'],
+ ['saft-source','doc','SAF-T · sursă și dovezi','Inspectează structural XML-ul D406 legat de fișa existentă și consemnează observații manuale ale validatorului extern, fără validare oficială.'],
  ['declaration-work','calendar','Declarații și recipise','Planificare pe firmă și perioadă, evidență de depunere și recipisă.'],
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],
  ['!reminders-open','clock','Calendarul termenelor','Termene și obligații salvate de contabil.']
