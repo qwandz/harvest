@@ -1,0 +1,95 @@
+/* Private fiscal reporting workflow. All styles scoped to the module. */
+.fiscal-dossier{--fd-ink:#29372e;--fd-muted:#50615a;--fd-border:#d3ded1;--fd-green:#355c31;display:grid;gap:12px;min-width:0;color:var(--fd-ink);animation:fd-enter .22s ease-out}
+.fiscal-dossier *{box-sizing:border-box;min-width:0}
+.fiscal-dossier .fd-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:start;padding:18px 22px;border-radius:20px;background:radial-gradient(ellipse at 95% -8%,#4f8154b8,transparent 72%),linear-gradient(135deg,#26372e,#202c27);color:#fff;box-shadow:0 12px 25px #203e2718}
+.fiscal-dossier .fd-hero h2{font-size:clamp(24px,3.1vw,35px);line-height:1.18;letter-spacing:-.03em;color:#fff;margin:4px 0 0;overflow-wrap:anywhere}
+.fiscal-dossier .fd-hero .eyebrow{color:#c9e3c0;font-weight:800;letter-spacing:1.2px;font-size:10px;margin:0}
+.fiscal-dossier .fd-hero p{font-size:13px;line-height:1.5;color:#edf7e8;margin:5px 0 0;overflow-wrap:anywhere}
+.fiscal-dossier .fd-hero-tag{display:inline-flex;padding:7px 10px;align-items:center;border-radius:12px;border:1px solid #e4f9df58;background:#ffffff15;color:#f1ffec;font-size:11px;font-weight:800}
+.fiscal-dossier .fd-nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+.fiscal-dossier .fd-nav button{display:flex;gap:8px;align-items:center;justify-content:flex-start;text-align:left;border:1px solid #d6e2d3;background:#fffdf8;color:#344438;padding:9px 11px;border-radius:13px;min-height:57px;line-height:1.25;transition:background .15s,border-color .15s}
+.fiscal-dossier .fd-nav button[aria-current]{background:#e3efdd;border-color:#8cae80;box-shadow:inset 0 -3px #5e8951;color:#204926}
+.fiscal-dossier .fd-nav button:not(:disabled):hover{background:#edf5e9;border-color:#a7bfa1}
+.fiscal-dossier .fd-nav button:disabled{color:#6a7569;background:#f3f4ee;opacity:.8;cursor:not-allowed}
+.fiscal-dossier .fd-nav button small{display:block;font-size:11px;margin-top:3px;color:#546a54;overflow-wrap:anywhere}
+.fiscal-dossier .fd-nav button strong{display:block;font-size:13px;overflow-wrap:anywhere}
+.fiscal-dossier .fd-step{display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:9px;background:#e3ebdc;color:#375537;font-weight:850;font-size:12px}
+.fiscal-dossier .fd-nav button[aria-current] .fd-step{background:#3b6835;color:white}
+.fiscal-dossier .fd-note{padding:10px 13px;background:#eef4e9;border:1px solid #cdddc7;border-radius:12px;line-height:1.5;font-size:12px;color:#344a31;margin:0;overflow-wrap:anywhere}
+.fiscal-dossier .fd-note.fd-warn{background:#fff5df;border-color:#ebcda2;color:#714614}
+.fiscal-dossier .fd-stage-head{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;padding:2px 3px;color:#4d654e}
+.fiscal-dossier .fd-stage-head .eyebrow{font-size:10px;letter-spacing:1px;margin:0}
+.fiscal-dossier .fd-stage-head h2{color:#253d2d;font-size:clamp(21px,2.6vw,28px);line-height:1.22;margin:2px 0 0}
+.fiscal-dossier .fd-stage-head>span{font-size:12px;font-weight:700;text-align:right;line-height:1.4}
+.fiscal-dossier .fd-stage{display:grid;gap:13px}
+.fiscal-dossier .fd-card{display:grid;gap:13px;align-content:start;background:#fffdf8;border:1px solid var(--fd-border);border-radius:18px;padding:clamp(16px,2.5vw,24px);box-shadow:0 5px 18px #29372e07;overflow-wrap:anywhere}
+.fiscal-dossier .fd-card.fd-accent{border-top:3px solid #69915c;background:linear-gradient(135deg,#f5f9f1,#fffdf8 76%)}
+.fiscal-dossier .fd-card header{display:grid;gap:4px}
+.fiscal-dossier .fd-card h3{font-size:clamp(18px,2vw,23px);font-weight:800;color:#293b2b;line-height:1.25;margin:0}
+.fiscal-dossier .fd-card h4{font-size:15px;font-weight:800;color:#29422c;line-height:1.35;margin:0;overflow-wrap:anywhere}
+.fiscal-dossier .fd-card header p,.fiscal-dossier .fd-caption{margin:0;font-size:12px;color:var(--fd-muted);line-height:1.55;overflow-wrap:anywhere}
+.fiscal-dossier form,.fiscal-dossier .fd-list{display:grid;gap:10px;margin:0}
+.fiscal-dossier .fd-fields,.fiscal-dossier .fd-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fiscal-dossier .fd-field{display:grid;gap:6px;font-size:13px;line-height:1.3;font-weight:750;color:#344638;align-content:start}
+.fiscal-dossier .fd-field input,.fiscal-dossier .fd-field select,.fiscal-dossier .fd-field textarea{width:100%;border:1px solid #b8cab5;border-radius:11px;background:#fffefb;min-height:46px;padding:10px 12px;font:inherit;font-size:15px;color:#29372e;line-height:1.4}
+.fiscal-dossier .fd-field input:focus,.fiscal-dossier .fd-field select:focus,.fiscal-dossier .fd-field textarea:focus{outline:2px solid #698b60;outline-offset:2px}
+.fiscal-dossier .fd-confirm{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid #cadac4;background:#eef4e9;color:#30472f;border-radius:12px;font-size:13px;line-height:1.5;font-weight:700;overflow-wrap:anywhere}
+.fiscal-dossier .fd-confirm input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--fd-green)}
+.fiscal-dossier .btn{justify-self:start;align-self:start;max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;line-height:1.35;text-align:center;padding:10px 13px;font-size:13px;font-weight:750;border-radius:11px}
+.fiscal-dossier .btn:not(.secondary){background:#355e35;color:#fff;border-color:#355e35}
+.fiscal-dossier .btn:not(.secondary):hover:not(:disabled){background:#294c2b}
+.fiscal-dossier .btn.secondary{background:#fffdf8;border-color:#bdcfb9;color:#325630}
+.fiscal-dossier .btn.secondary:hover:not(:disabled){background:#e8f1e1;border-color:#8cae80}
+.fiscal-dossier button:focus-visible,.fiscal-dossier a:focus-visible{outline:3px solid #76965f;outline-offset:2px}
+.fiscal-dossier .fd-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fiscal-dossier .fd-actions:empty{display:none}
+.fiscal-dossier .fd-empty{padding:13px;border-radius:12px;border:1px dashed #c6d6c2;background:#f7faf3;color:#52634e;font-size:13px;line-height:1.5;margin:0}
+.fiscal-dossier .fd-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fiscal-dossier .fd-summary>div{display:grid;gap:5px;align-content:start;border:1px solid #c9dbc2;background:#e8f0e1;border-radius:13px;padding:13px 15px;color:#2e5231}
+.fiscal-dossier .fd-summary span{font-size:11px;font-weight:750;color:#4a634c}
+.fiscal-dossier .fd-summary strong{font-size:clamp(18px,2.1vw,26px);line-height:1.12;overflow-wrap:anywhere}
+.fiscal-dossier .fd-record{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;background:#f5f9f1;border:1px solid #d4e0d0;border-radius:14px;padding:13px}
+.fiscal-dossier .fd-record-head{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.fiscal-dossier .fd-record p{margin:3px 0 5px;font-weight:750;font-size:14px;color:#394c3b}
+.fiscal-dossier .fd-record small{display:block;margin:4px 0;color:#516750;font-size:12px;line-height:1.45;overflow-wrap:anywhere}
+.fiscal-dossier .fd-badge{display:inline-flex;font-weight:750;font-size:11px;border:1px solid #c8dbbe;border-radius:10px;background:#e7f0e0;color:#345337;padding:6px 8px;line-height:1.25;white-space:normal;overflow-wrap:anywhere}
+.fiscal-dossier .fd-badge-warn{background:#fff4dc;color:#714916;border-color:#e8c99a}
+.fiscal-dossier .fd-ref,.fiscal-dossier .fd-control{display:grid;gap:12px;align-content:start;background:#f5f8f1;border:1px solid #d4e0d0;border-radius:14px;padding:14px;overflow-wrap:anywhere}
+.fiscal-dossier .fd-pairs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px;margin:0;padding:0}
+.fiscal-dossier .fd-pairs dt{font-size:11px;font-weight:750;color:#506450;line-height:1.5}
+.fiscal-dossier .fd-pairs dd{margin:3px 0 0;font-size:13px;font-weight:700;line-height:1.4;color:#293b2a;overflow-wrap:anywhere}
+.fiscal-dossier .fd-pairs .fd-hash{font-family:monospace;font-weight:550;font-size:12px;word-break:break-all}
+.fiscal-dossier .fd-ref .fd-pairs{grid-template-columns:1fr}
+.fiscal-dossier .fd-role-picker{display:flex;flex-wrap:wrap;gap:7px}
+.fiscal-dossier .fd-role-picker button[aria-pressed=true]{background:#e1edda;border-color:#85a77b;color:#244d28;box-shadow:inset 0 -2px #77a16c}
+.fiscal-dossier .fd-issues{margin:0;padding:3px 6px 3px 23px;color:#68451b;line-height:1.6;font-size:13px;overflow-wrap:anywhere}
+.fiscal-dossier .fd-control p{font-size:13px;color:#41573f;margin:0;line-height:1.5}
+.fiscal-dossier .fd-handoff{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.fiscal-dossier .fd-handoff>div{display:grid;align-content:start;gap:7px;padding:13px;border:1px solid #d3decf;border-radius:13px;background:#f1f7ed}
+.fiscal-dossier .fd-handoff>div>span{color:#386442;font-size:20px;line-height:1.1;font-weight:850;letter-spacing:-.05em}
+.fiscal-dossier .fd-handoff strong{font-size:14px;color:#334c37;line-height:1.35}
+.fiscal-dossier .fd-handoff p{margin:0;line-height:1.45;font-size:12px;color:#4c634f}
+.fiscal-dossier .fd-error,.fiscal-dossier .fd-status{font-size:13px;line-height:1.45;overflow-wrap:anywhere;margin:0}
+.fiscal-dossier .fd-error{background:#fff0e9;border:1px solid #e6bcaa;border-radius:12px;padding:10px;color:#793f28}
+.fiscal-dossier .fd-status{color:#365c37;font-weight:750}
+.fiscal-dossier .fd-error:empty,.fiscal-dossier .fd-status:empty{display:none}
+.fiscal-dossier .fd-table-wrap{overflow:auto;max-width:100%;border:1px solid #d2dfcd;border-radius:13px;background:#fffefb}
+.fiscal-dossier .fd-table{border-collapse:collapse;width:100%;font-size:12px;line-height:1.4}
+.fiscal-dossier .fd-table th,.fiscal-dossier .fd-table td{padding:9px 11px;vertical-align:top;text-align:left;border-bottom:1px solid #e1e8db;overflow-wrap:anywhere}
+.fiscal-dossier .fd-table th{background:#e8f0e2;color:#314e32;font-weight:800;white-space:normal}
+.fiscal-dossier .fd-table td{color:#354639}
+.fiscal-dossier .fd-table tbody tr:last-child td{border:0}
+@media(max-width:820px){.fiscal-dossier .fd-nav{grid-template-columns:repeat(2,minmax(0,1fr))}.fiscal-dossier .fd-nav button small{display:none}.fiscal-dossier .fd-nav button{min-height:48px}.fiscal-dossier .fd-summary strong{font-size:19px}}
+@media(max-width:560px){.fiscal-dossier{gap:9px}.fiscal-dossier .fd-hero{grid-template-columns:1fr;padding:15px 16px;gap:8px;border-radius:16px}.fiscal-dossier .fd-hero h2{font-size:25px}.fiscal-dossier .fd-hero-tag{justify-self:start;padding:5px 8px}.fiscal-dossier .fd-nav{gap:6px}.fiscal-dossier .fd-nav button{min-height:48px;padding:7px;font-size:12px;gap:6px}.fiscal-dossier .fd-nav strong{font-size:12px}.fiscal-dossier .fd-step{width:24px;height:24px}.fiscal-dossier .fd-stage-head>span{display:none}.fiscal-dossier .fd-card{border-radius:15px;padding:14px}.fiscal-dossier .fd-fields,.fiscal-dossier .fd-grid,.fiscal-dossier .fd-handoff{grid-template-columns:1fr}.fiscal-dossier .fd-field input,.fiscal-dossier .fd-field select,.fiscal-dossier .fd-field textarea{font-size:16px}.fiscal-dossier .fd-summary{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.fiscal-dossier .fd-summary>div:first-child{grid-column:1/-1}.fiscal-dossier .fd-summary>div{padding:10px 12px}.fiscal-dossier .fd-record{grid-template-columns:minmax(0,1fr)}.fiscal-dossier .fd-record .btn,.fiscal-dossier form>.btn{width:100%}.fiscal-dossier .fd-actions>.btn,.fiscal-dossier .fd-role-picker>.btn{flex:1 1 135px}.fiscal-dossier .fd-handoff>div{grid-template-columns:auto minmax(0,1fr);align-items:center}.fiscal-dossier .fd-handoff p{grid-column:2}.fiscal-dossier .fd-table{min-width:420px}}
+@keyframes fd-enter{from{opacity:.75;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){.fiscal-dossier,.fiscal-dossier *{animation:none!important;transition:none!important}}
+.fiscal-dossier .fd-checklist{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fiscal-dossier .fd-field textarea{resize:vertical;min-height:100px;line-height:1.5}
+.fiscal-dossier .fd-issues small{display:block;font-size:11px;color:#725637;overflow-wrap:anywhere}
+.fiscal-dossier .fd-table-wrap:focus-visible{outline:2px solid #698b60;outline-offset:2px}
+.fiscal-dossier .fd-amount-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:560px){.fiscal-dossier .fd-checklist{grid-template-columns:1fr}}
+.fiscal-dossier .fd-ref .fd-pairs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.fiscal-dossier .fd-ref .fd-pairs>div:has(.fd-hash){grid-column:1/-1}
+.fiscal-dossier .fd-stage h3[tabindex="-1"]{scroll-margin-top:12px}
+@media(max-width:560px){.fiscal-dossier .fd-hero-tag{display:none}.fiscal-dossier .fd-hero{padding:14px 15px}.fiscal-dossier .fd-note{padding:8px 10px}.fiscal-dossier .fd-ref .fd-pairs{gap:9px 13px}.fiscal-dossier .fd-stage-head{padding:0 3px}}

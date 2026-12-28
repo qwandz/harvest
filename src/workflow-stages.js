@@ -16,7 +16,7 @@ export const WORKFLOW_STAGES={
     [
       "Pregătește dovezile fiscale",
       "Confirmă aplicabilitatea și sursele locale; fără depunere sau validare fiscală.",
-      "declaration-profiles declaration-work declaration-queue efactura-local-audit fiscal-account-comparison spv-authority-register saft-source"
+      "fiscal-dossier declaration-profiles declaration-work declaration-queue efactura-local-audit fiscal-account-comparison spv-authority-register saft-source"
     ],
     [
       "Grupează și arhivează",

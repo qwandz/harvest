@@ -129,8 +129,12 @@ export async function handleFiscalDossier(req,env,u,h){
   if(r.declaration_doc!==b.document||r.receipt_doc===b.evidence_document||b.document===b.evidence_document)throw h.err(409,'Dovada validatorului trebuie să fie un document distinct de declarație și recipisă.');
   const row=await getDoc(b.client,b.document),report=await getDoc(b.client,b.evidence_document),i=await latest(b.client,b.record,'declaration');
   if(!row||!report||report.source!=='upload'||report.uploader!==u.id||row.sha256===report.sha256||!i||i.record_revision!==r.revision||i.document_id!==row.id||i.source_version!==b.source_version||i.company_cui_hash!==await h.sha(String(r.client_cui)))throw h.err(409,'Reinspectează declarația și alege dovada externă originală încărcată de proprietar.');
-  if(b.result==='reported_pass'&&jsonParse(i.result)?.status==='rejected')throw h.err(409,'Sursa respinsă local nu poate fi marcată cu rezultat extern favorabil aici; corectează originalul sau consemnează erorile.');
+  const localStatus=jsonParse(i.result)?.status;
+  if(!['recognized','unsupported','rejected','container_only'].includes(localStatus))throw h.err(409,'Observație locală nevalidă.');
+  if(b.result==='reported_pass'&&localStatus==='rejected')throw h.err(409,'Sursa respinsă local nu poate fi marcată cu rezultat extern favorabil aici; corectează originalul sau consemnează erorile.');
   const o=await observedOriginal(b.client,row),v=await observedOriginal(b.client,report);
+  if(report.mime==='application/pdf'&&String.fromCharCode(...v.bytes.slice(0,5))!=='%PDF-')throw h.err(409,'Dovada externă nu are antet PDF.');
+  if(report.mime!=='application/pdf'){try{if(!new TextDecoder('utf-8',{fatal:true}).decode(v.bytes).trimStart().startsWith('<'))throw Error('container')}catch{throw h.err(409,'Dovada externă nu este un container XML UTF-8 observabil.')}}
   if(o.source_version!==i.source_version||!sameRecord(r,await record(b.client,b.record))||headStamp(await env.FILES.head(row.object_key))!==o.head_stamp||headStamp(await env.FILES.head(report.object_key))!==v.head_stamp)throw h.err(409,'Sursele sau fișa s-au modificat.');
   const id=h.uuid(),guard=[r.id,ws,b.client,r.revision,r.client_cui,'declaration',row.id,row.id,ws,b.client,row.db_stamp,report.id,ws,b.client,report.db_stamp];
   const stmt=h.sql(env,'INSERT INTO fiscal_dossier_validations(id,workspace_id,client_id,record_id,record_revision,inspection_id,report_doc,report_sha256,report_version,report_db_stamp,report_head_stamp,result,tool,tool_version,checked_on,reference,created_by) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE '+owner+' AND '+recordGuard+' AND '+docGuard+' AND '+docGuard,id,ws,b.client,r.id,r.revision,i.id,report.id,report.sha256,v.source_version,report.db_stamp,v.head_stamp,b.result,b.tool.trim(),b.tool_version.trim(),b.checked_on,b.reference.trim(),u.id,...sa(),...guard);
@@ -157,12 +161,26 @@ export async function handleFiscalDossier(req,env,u,h){
    catch(e){if(e.status===409||e.status===400){truncated=true;break}throw e}
   }
  }else{
-  const records=await h.all(env,"SELECT id,revision,declaration_doc,client_id FROM declaration_work WHERE workspace_id=? AND client_id=? AND form_code='D406' AND report_period=? AND state<>'not_required' ORDER BY id LIMIT ?",ws,b.client,r.report_period,MAX_SAFT+1);
+  // Bulk SQL and bounded R2 heads, never a per-record query waterfall. Recheck
+  // the selected population and currently observed object identity before replying.
+  const loadRows=()=>h.all(env,`SELECT r.id,r.revision,r.declaration_doc,i.id AS inspection_id,i.record_revision,i.document_id,i.db_stamp AS inspected_stamp,i.company_cui_hash,i.source_version,i.result,
+   d.id AS doc_id,d.sha256,d.mime,d.object_key,${docStamp} AS db_stamp
+   FROM declaration_work r
+   LEFT JOIN fiscal_dossier_inspections i ON i.rowid=(SELECT j.rowid FROM fiscal_dossier_inspections j WHERE j.workspace_id=r.workspace_id AND j.client_id=r.client_id AND j.record_id=r.id AND j.role='declaration' ORDER BY j.created_at DESC,j.rowid DESC LIMIT 1)
+   LEFT JOIN documents d ON d.id=r.declaration_doc AND d.workspace_id=r.workspace_id AND d.client_id=r.client_id AND ${validDoc}
+   WHERE r.workspace_id=? AND r.client_id=? AND r.form_code='D406' AND r.report_period=? AND r.state<>'not_required' ORDER BY r.id LIMIT ?`,ws,b.client,r.report_period,MAX_SAFT+1);
+  const records=await loadRows(),cuiHash=await h.sha(String(firm.cui)),observed=[];
   truncated=records.length>MAX_SAFT;
-  if(!truncated)for(const rr of records){
-   const i=await latest(b.client,rr.id,'declaration'),row=rr.declaration_doc&&await getDoc(b.client,rr.declaration_doc);let current=false;
-   if(i&&row&&i.record_revision===rr.revision&&i.document_id===row.id&&i.db_stamp===row.db_stamp&&i.company_cui_hash===await h.sha(String(firm.cui))){try{const v=await observedOriginal(b.client,row,{read:false,max:Math.min(MAX_BYTES,SAFT_SOURCE_LIMITS.bytes)});current=v.source_version===i.source_version;}catch{}}
-   source.push({id:rr.id,current,inspection:i?jsonParse(i.result)?.saft??null:null});
+  if(!truncated){
+   for(const rr of records){
+    let current=false;
+    if(rr.inspection_id&&rr.doc_id&&rr.record_revision===rr.revision&&rr.document_id===rr.doc_id&&rr.inspected_stamp===rr.db_stamp&&rr.company_cui_hash===cuiHash){
+     try{const row={id:rr.doc_id,sha256:rr.sha256,mime:rr.mime,object_key:rr.object_key,db_stamp:rr.db_stamp};const v=await observedOriginal(b.client,row,{read:false,max:Math.min(MAX_BYTES,SAFT_SOURCE_LIMITS.bytes)});current=v.source_version===rr.source_version;if(current)observed.push({key:row.object_key,stamp:v.head_stamp});}catch{}
+    }
+    source.push({id:rr.id,current,inspection:rr.inspection_id?jsonParse(rr.result)?.saft??null:null});
+   }
+   if(JSON.stringify(await loadRows())!==JSON.stringify(records))throw h.err(409,'Populația surselor SAF-T s-a modificat.');
+   for(const x of observed)if(headStamp(await env.FILES.head(x.key))!==x.stamp)throw h.err(409,'Un original SAF-T s-a modificat în timpul controlului.');
   }
  }
  let result;try{result=projectFiscalDossier({kind:b.kind,report_period:r.report_period,source,control:b.control,truncated})}catch(e){throw h.err(400,e.message)}

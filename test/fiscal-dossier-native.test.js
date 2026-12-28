@@ -44,6 +44,15 @@ test('Native fiscal dossier: actual owner registration, original and validator s
   assert.equal((await list()).records.find(x=>x.id===r.id).state,'prepared');
   const second=await prepare(await create('D100','rectificativa'),wrong),bad=await inspect(second,wrong);assert.equal(bad.result.status,'rejected');assert.ok(bad.result.issues.some(x=>x.code==='expected-cui-mismatch'));assert.ok(bad.result.issues.some(x=>x.code==='expected-period-mismatch'));
   await call(base+'/validation',{cookie:owner,code:409,body:{...vd,record:second.id,revision:second.revision,document:wrong.id,source_version:bad.original.source_version}});
+  const receiptSource=await upload(firm.id,'d100-receipt-case.xml','application/xml',xml(firm.cui)+'\n'),receiptDoc=await upload(firm.id,'receipt.pdf','application/pdf','%PDF-1.4\nSynthetic distinct receipt\n%%EOF');
+  let receiptRecord=await prepare(await create('D100','receipt-case'),receiptSource);
+  await j('/declaration-work/update',{cookie:owner,code:201,body:{client:firm.id,record:receiptRecord.id,revision:receiptRecord.revision,state:'submitted',due_date:receiptRecord.due_date,declaration_doc:receiptSource.id,receipt_doc:'',index_ref:'Synthetic index',note:'External submission declared in fixture',confirm:true}});
+  receiptRecord=(await list()).records.find(x=>x.id===receiptRecord.id);
+  await j('/declaration-work/update',{cookie:owner,code:201,body:{client:firm.id,record:receiptRecord.id,revision:receiptRecord.revision,state:'accepted',due_date:receiptRecord.due_date,declaration_doc:receiptSource.id,receipt_doc:receiptDoc.id,index_ref:'Synthetic index',note:'Manual receipt fixture',confirm:true}});
+  receiptRecord=(await list()).records.find(x=>x.id===receiptRecord.id);
+  const receiptObserved=await inspect(receiptRecord,receiptDoc,'receipt');assert.equal(receiptObserved.result.scope,'container-only');assert.equal(receiptObserved.result.status,'container_only');assert.equal(receiptObserved.result.official_validation,'not_run');
+  await inspect(receiptRecord,receiptSource,'receipt',409);
+  assert.equal((await list()).records.find(x=>x.id===receiptRecord.id).state,'accepted');
   const initial=await j(base+query,{cookie:owner});assert.equal(initial.records.find(x=>x.id===r.id).validation.result,'reported_pass');assert.equal(initial.records.find(x=>x.id===r.id).inspection.original_current,'not_rechecked');
   const storage=(await FILES.list()).objects.find(x=>x.key.endsWith('/'+d.id));const obj=await FILES.get(storage.key),bytes=await obj.arrayBuffer();await FILES.put(storage.key,new Uint8Array(bytes.byteLength).fill(65),{httpMetadata:{contentType:'application/xml'}});await inspect(r,d,'declaration',409);await FILES.put(storage.key,bytes,{httpMetadata:{contentType:'application/xml'}});
   // D406: two independently linked, explicitly inspected segments: one gap then coverage.
