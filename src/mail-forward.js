@@ -39,7 +39,7 @@ async function decrypt(cfg,r,bytes){
 const first=(env,q,...a)=>env.DB.prepare(q).bind(...a).first();
 const run=(env,q,...a)=>env.DB.prepare(q).bind(...a).run();
 const activeSQL="SELECT a.workspace_id,a.revision FROM mail_forward_addresses a JOIN workspaces w ON w.id=a.workspace_id WHERE a.token=? AND a.base_sha256=? AND a.active=1 AND w.access_mode<>'pilot'";
-const reject=message=>{try{message.setReject('Forwarding unavailable or message not accepted.')}catch{}};
+const reject=message=>{try{message.setReject('Forwarding unavailable or message not accepted.')}catch{throw Error('Temporary forwarding quarantine failure.')}};
 async function cleanup(env,r){
  // D1 responses can fail after COMMIT. Never delete ciphertext unless its
  // reservation is authoritatively in the irreversible discarding state.
