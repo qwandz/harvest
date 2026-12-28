@@ -4,7 +4,7 @@ import {WORKSPACE_SECTIONS,DASHBOARD_NAV,routeAction,workspaceSection} from './w
 
 export const DEFAULT_PRESET='accountant';
 export const PRESET_IDS=Object.freeze(['accountant','law','business']);
-const recommend=(route,label,description)=>Object.freeze({route,action:routeAction(route),label,description});
+const recommend=(route,label,description)=>{const item=WORKSPACE_SECTIONS.flatMap(g=>g.items).find(i=>i[0]===route);if(!item)throw Error('Recomandare necunoscută: '+route);return Object.freeze({route,action:routeAction(route),icon:item[1],label,description});};
 const preset=x=>Object.freeze({...x,recommended:Object.freeze(x.recommended)});
 
 export const WORKSPACE_PRESETS=Object.freeze({
@@ -20,15 +20,15 @@ export const WORKSPACE_PRESETS=Object.freeze({
   ]
  }),
  law:preset({
-  id:'law',title:'Cabinet juridic',shortLabel:'Juridic',homeTitle:'Organizarea cabinetului',
+  id:'law',title:'Cabinet de avocatură',shortLabel:'Avocatură',homeTitle:'Organizarea cabinetului',
   description:'Pune în prim-plan documentele, termenele introduse manual, clienții, comunicarea și timpul de lucru.',
   homeDescription:'Instrumente de organizare și evidență internă. Nu este registru profesional, sistem de dosare judiciare sau validare juridică.',
   recommended:[
+   recommend('documents','Organizează documentele','Primește și verifică documentele în instrumentele generale existente.'),
    recommend('archive','Găsește documentele','Consultă și caută actele din arhiva existentă.'),
    recommend('!reminders-open','Termene salvate','Deschide calendarul datelor introduse manual; nu sunt termene legale calculate.'),
    recommend('practice-worklog','Servicii și timp','Planifică servicii, onorarii estimate și timp declarat intern.'),
-   recommend('hub','Spațiul clientului','Consultă conversațiile și documentele publicate explicit în portal.'),
-   recommend('commercial','Fișe și estimări','Organizează fișele de contract și estimările non-fiscale, fără validare juridică.')
+   recommend('hub','Spațiul clientului','Consultă conversațiile și documentele publicate explicit în portal.')
   ]
  }),
  business:preset({
@@ -37,10 +37,10 @@ export const WORKSPACE_PRESETS=Object.freeze({
   homeDescription:'Instrumente de lucru și control intern, fără emitere fiscală, executarea plăților sau postări contabile automate.',
   recommended:[
    recommend('commercial','Estimări și contracte','Pregătește ciorne comerciale și consultă catalogul de lucru.'),
-   recommend('stock-work','Gestiune stocuri','Consultă articolele și mișcările interne înregistrate.'),
+   recommend('invoice-evidence','Evidența facturilor','Consultă valorile înscrise și excepțiile din facturile documentate, fără emitere fiscală.'),
+   recommend('bank','Bancă și extrase','Consultă extrasele importate și asocierile verificate.'),
    recommend('stock-replenishment','Necesar de aprovizionare','Verifică pragurile și lipsurile calculate, fără comenzi automate.'),
-   recommend('tracker','Încasări și plăți','Urmărește valorile înregistrate și scadențele salvate.'),
-   recommend('management','Rapoarte interne','Consultă situațiile pe firmă, perioadă și monedă.')
+   recommend('tracker','Încasări și plăți','Urmărește valorile înregistrate și scadențele salvate.')
   ]
  })
 });
@@ -84,7 +84,9 @@ export function presetSections(value,allTools=false){
   const items=g.routes.map(route=>{
    const found=original.items.find(item=>item[0]===route);
    if(!found)throw Error('Instrument necunoscut în preset: '+route);
-   return [...found];
+   const item=[...found];
+   if(presetId==='law'&&route==='work')item[2]='Sarcini și dosare lunare';
+   return item;
   });
   return {...original,title:g.title,description:g.description,items};
  });
