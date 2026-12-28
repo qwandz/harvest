@@ -1,7 +1,7 @@
 // Private declared variable inputs only; no payroll/tax calculation or changes
 // to existing employees, time, absence, payroll handoff, D112, or REGES.
 import {readBoundedJSON} from './request-limits.js';
-import {validPeriod,accountingDay} from './workflow.js';
+import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {payrollMonthBounds} from './payroll-inputs.js';
 const BASE='/api/payroll-variable-evidence';
 export const PAYROLL_VARIABLE_LIMITS=Object.freeze({page:25,entries:1000,revisions:50,handoff_entries:100,handoffs:100,minutes:44640});
@@ -45,7 +45,7 @@ export function payrollVariableTotals(rows){
  return totals;
 }
 const ownerGuard="EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND u.workspace_id=? AND u.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=u.id))";
-const employeeMatch="e.workspace_id=r.workspace_id AND e.client_id=r.client_id AND e.id=r.employee_id AND e.employee_ref=r.employee_ref AND e.version=r.employee_version AND e.contract_start<=date(r.month||'-01','+1 month','-1 day') AND (e.contract_end IS NULL OR e.contract_end>=r.month||'-01')";
+const employeeMatch="e.workspace_id=r.workspace_id AND e.client_id=r.client_id AND e.id=r.employee_id AND e.employee_ref=r.employee_ref AND e.version=r.employee_version AND date(e.contract_start,'+0 days') IS e.contract_start AND (e.contract_end IS NULL OR date(e.contract_end,'+0 days') IS e.contract_end) AND e.contract_start<=date(r.month||'-01','+1 month','-1 day') AND (e.contract_end IS NULL OR e.contract_end>=r.month||'-01')";
 const entryStale="CASE WHEN EXISTS(SELECT 1 FROM payroll_employees e WHERE "+employeeMatch+") THEN 0 ELSE 1 END";
 const entryCols='r.id,r.client_id,r.month,r.employee_id,r.employee_ref,r.employee_version,r.revision,r.data_json,r.created_at,r.updated_at,'+entryStale+' AS source_stale';
 const entryProjection=r=>{const {data_json,...rest}=r;return {...rest,data:JSON.parse(data_json),source_stale:!!r.source_stale};};
@@ -59,7 +59,7 @@ async function rowAt(env,h,scope,id){
 }
 async function employeeAt(env,h,scope,id,ver,month){
  const e=await h.first(env,'SELECT id,employee_ref,version,contract_start,contract_end FROM payroll_employees WHERE workspace_id=? AND client_id=? AND id=?',...scope,id);
- if(!e||!refOk(e.employee_ref)||e.version!==ver)throw h.err(409,'Referință pseudonimă ori versiune indisponibilă.');
+ if(!e||!refOk(e.employee_ref)||e.version!==ver||!validDueDate(e.contract_start)||(e.contract_end!==null&&!validDueDate(e.contract_end)))throw h.err(409,'Referință pseudonimă ori versiune indisponibilă.');
  const {start,end}=payrollMonthBounds(month);
  if(e.contract_start>end||e.contract_end&&e.contract_end<start)throw h.err(409,'Luna nu intersectează intervalul contractual declarat.');
  const from=e.contract_start>start?e.contract_start:start,to=e.contract_end&&e.contract_end<end?e.contract_end:end;
@@ -106,7 +106,7 @@ export async function handlePayrollVariableEvidence(req,env,u,h){
    h.ok(monthOk(month),'Alege luna observată.');
    if(p===BASE+'/employees'){
     const {start,end}=payrollMonthBounds(month);
-    const rows=await h.all(env,"SELECT id,employee_ref,version,contract_start,contract_end FROM payroll_employees WHERE workspace_id=? AND client_id=? AND contract_start<=? AND (contract_end IS NULL OR contract_end>=?) AND length(employee_ref)=20 AND employee_ref LIKE 'EMP-%' AND substr(employee_ref,5) NOT GLOB '*[^A-F0-9]*' ORDER BY id LIMIT ? OFFSET ?",...scope,end,start,L.page+1,off);
+    const rows=await h.all(env,"SELECT id,employee_ref,version,contract_start,contract_end FROM payroll_employees WHERE workspace_id=? AND client_id=? AND date(contract_start,'+0 days') IS contract_start AND (contract_end IS NULL OR date(contract_end,'+0 days') IS contract_end) AND contract_start<=? AND (contract_end IS NULL OR contract_end>=?) AND length(employee_ref)=20 AND employee_ref LIKE 'EMP-%' AND substr(employee_ref,5) NOT GLOB '*[^A-F0-9]*' ORDER BY id LIMIT ? OFFSET ?",...scope,end,start,L.page+1,off);
     return reply({employees:rows.slice(0,L.page),next:rows.length>L.page?off+L.page:null});
    }
    if(p===BASE+'/handoffs'){
