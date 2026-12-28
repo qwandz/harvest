@@ -29,7 +29,7 @@ const inventoryQuery="WITH scope AS (SELECT c.id,c.workspace_id FROM clients c W
  pageCTE('doc_page','documents','d',0,'substr(d.sha256,1,65)','NULL','d.status')+', '+
  pageCTE('export_page','exports','e',1,'NULL','NULL',"'recorded'")+', '+
  pageCTE('report_page','hub_reports','r',2,'substr(r.sha256,1,65)','r.size_bytes','r.state')+
- ", page AS (SELECT * FROM doc_page UNION ALL SELECT * FROM export_page UNION ALL SELECT * FROM report_page ORDER BY family_order,id COLLATE BINARY LIMIT "+(pageSize+1)+") "+
+ ", page AS (SELECT * FROM (SELECT * FROM doc_page UNION ALL SELECT * FROM export_page UNION ALL SELECT * FROM report_page) ORDER BY family_order,id COLLATE BINARY LIMIT "+(pageSize+1)+") "+
  "SELECT counts.*,page.* FROM counts LEFT JOIN page ON 1=1 ORDER BY family_order,id COLLATE BINARY";
 
 export async function handleRecoveryIntegrity(req,env,u,h){
