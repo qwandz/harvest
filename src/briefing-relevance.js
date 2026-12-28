@@ -9,7 +9,7 @@ const clean=title=>typeof title==='string'&&title.length<=500&&title.trim()&&!/[
 // Conservative boundaries: VAT is not "private", tax is not taxi, grant is
 // not migrant. Match known Romanian and English phrases, not broad substrings.
 const fiscal=/\b(?:tva|vat|saf t|saft|d406|d300|d112|d394|d390|d212|d100|d101|e factura|efactura|e transport|etransport|e tva|spv|anaf|tax|taxes|taxation|taxpayer|taxpayers|fiscal|fiscala|fiscale|fiscali|impozit|impozite|impozitului|impozitarea|declaratie unica|declaratii fiscale|declaratia fiscala|accize|accizelor|excise|customs|vamal|vamala|vamale|vamui(?:re|rii)|reverse charge|administrative cooperation|dac[1-9]|pillar (?:2|two))\b/;
-const funding=/\b(?:finantare|finantari|finantarii|finantat|finantate|cofinantare|nerambursabil|nerambursabila|nerambursabile|granturi|grant scheme|grant agreement|grants|funding|co funding|call(?:s)? for (?:project )?proposals|apel(?:uri|ul)? (?:de )?(?:proiecte|finantare|selectie)|horizon europe|orizont europa|innovation fund|fondul pentru (?:inovare|modernizare)|funding and tenders|de minimis|ajutor de stat|state aid|mysmis|lif[e] programme|programul life|fonduri europene|eu funds)\b/;
+const funding=/\b(?:finantare|finantari|finantarii|finantat|finantate|cofinantare|nerambursabil|nerambursabila|nerambursabile|granturi|grant scheme|grant agreement|grant funding|grants for|grants awarded|grant recipients|funded projects|funding|co funding|call(?:s)? for (?:project )?proposals|apel(?:uri|ul)? (?:de )?(?:proiecte|finantare|selectie)|horizon europe|orizont europa|innovation fund|fondul pentru (?:inovare|modernizare)|funding and tenders|de minimis|ajutor de stat|state aid|mysmis|lif[e] programme|programul life|fonduri europene|eu funds)\b/;
 const business=/\b(?:imm|imm uri|sme|smes|small and medium (?:sized )?enterprises|entrepreneur(?:s|ship)?|antreprenor(?:i|ilor|iat)?|intreprinder(?:e|i|ilor)|afaceri|business(?:es)?|company law|corporate governance|insolvency|insolventa|economic outlook|economic forecast|prognoza economica|competitivitate(?:a)?|competitiveness|public procurement|achizitii publice|digitalizarea firmelor|market access|acces la piata|trade agreement|acord comercial|single market|piata unica|contabilitate|accounting|financial statements|situatii financiare|bilant|balanta|salariati|payroll)\b/;
 const proposals=/\b(?:propun(?:e|ere|eri|erea|eri legislative)|proposed|proposes|proposal for (?:a |an |the )?(?:directive|regulation|decision|reform|law)|draft (?:law|regulation|directive|guidance|guidelines|rules|proposal)|proiect(?:ul)? (?:de )?(?:lege|ordonanta|ordin|hotarare|regulament|ghid)|consultare publica|public consultation|consultation on|consultation launched)\b/;
 const awards=/\b(?:awarded|grant award|award decision|selected projects|projects selected|funded projects|finantari acordate|proiecte selectate|proiectele selectate|rezultatele selectiei|rezultatele evaluarii|rezultate apel|lista proiectelor (?:selectate|aprobate|finantate)|contracte semnate|signed grant agreements|winners of)\b/;
@@ -33,7 +33,8 @@ const next={
  other:'Deschide sursa pentru a verifica subiectul, stadiul și aplicabilitatea.'
 };
 const sourceFallback=new Map([['taxud','fiscal']]);
-export function classifyBriefingHeadline({title,sourceId}={}){
+export function classifyBriefingHeadline(input={}){
+ const {title,sourceId}=input??{};
  const s=clean(title);
  if(!s)return {topic:'other',type:'other',reason:reason.other,nextCheck:next.other,relevant:false,basis:'none'};
  // Funding terms are distinct even on a broadly fiscal/business source.
@@ -41,10 +42,13 @@ export function classifyBriefingHeadline({title,sourceId}={}){
  let topic=funding.test(s)||calls.test(s)?'funding':fiscal.test(s)?'fiscal':business.test(s)?'business':'other';
  let basis=topic==='other'?'none':'headline';
  if(topic==='other'&&sourceFallback.has(sourceId)){topic=sourceFallback.get(sourceId);basis='specialized_source'}
+ // CINEA publishes broader news as well. Only use its specialized remit
+ // when a headline independently mentions project selection/award.
+ if(topic==='other'&&sourceId==='cinea'&&awards.test(s)){topic='funding';basis='specialized_source'}
  // Stage/proposal beats generic "call"; awards/reports/guidance beat a call
  // mentioned as their subject. No stage is inferred solely from source ID.
  let type=proposals.test(s)?'proposal':topic==='funding'&&awards.test(s)?'award':reports.test(s)?'report':guidance.test(s)?'guidance':topic==='funding'&&calls.test(s)?'call':announcements.test(s)?'announcement':'other';
  if(topic==='other')type='other';
- return {topic,type,reason:basis==='specialized_source'?'Sursă specializată în fiscalitate; relevanța concretă a titlului trebuie confirmată.':reason[topic],
+ return {topic,type,reason:basis==='specialized_source'?(topic==='fiscal'?'Sursă specializată în fiscalitate; relevanța concretă a titlului trebuie confirmată.':'Sursă specializată și indiciu de selecție; verifică dacă este vorba de finanțare.'):reason[topic],
   nextCheck:next[type],relevant:topic!=='other',basis};
 }
