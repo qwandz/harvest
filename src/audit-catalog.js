@@ -142,6 +142,8 @@ export const AUDIT_CATALOG=Object.freeze({
  'practice.renewal_decided':{label:'Decizie reînnoire consemnată',category:'workflow'},
  'export_evidence.review_saved':{label:'Rezultat import SAGA consemnat',category:'workflow'},
  'fiscal.package_reviewed':{label:'Pachet dovezi lunare revizuit',category:'documents'},
+ 'fiscal.dossier_inspected':{label:'Original fiscal inspectat local',category:'documents'},
+ 'fiscal.dossier_validator_reported':{label:'Rezultat validator extern consemnat manual',category:'documents'},
  'bank_coverage.account_created':{label:'Cont bancar așteptat creat',category:'bank'},
  'bank_coverage.account_corrected':{label:'Cont bancar așteptat corectat',category:'bank'},
  'bank_coverage.control_created':{label:'Control extras consemnat',category:'bank'},

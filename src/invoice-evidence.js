@@ -73,6 +73,10 @@ export async function handleInvoiceEvidence(req,env,u,h){
  const q=url.searchParams,client=q.get('client'),period=q.get('period'),from=q.get('from'),to=q.get('to');
  h.ok([...q.keys()].length===4&&[...q.keys()].every(k=>['client','period','from','to'].includes(k)&&q.getAll(k).length===1)&&typeof client==='string'&&/^[a-f0-9-]{36}$/.test(client)&&validPeriod(period)&&validDueDate(from)&&validDueDate(to)&&from<=to&&from.startsWith(period+'-')&&to.startsWith(period+'-'),'Alege firma și intervalul dintr-o singură lună.');
  const c=await h.checkClient(env,u,client);
+ return h.json(await scopedInvoiceEvidence(env,u,h,c,from,to,period));
+}
+// Reused for the selected declaration report-period evidence; caller owns scope/period validation.
+export async function scopedInvoiceEvidence(env,u,h,c,from,to,period){
  const valid="typeof(issue_date)='text' AND issue_date GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(issue_date,'+0 days')=issue_date";
  const lineArray="CASE WHEN json_type(j,'$.lines')='array' THEN json_extract(j,'$.lines') ELSE '[]' END";
  const lineCount="json_array_length("+lineArray+")";
@@ -86,6 +90,6 @@ export async function handleInvoiceEvidence(req,env,u,h){
  const query="WITH approved AS (SELECT id,substr(name,1,241) AS name,status,substr(duplicate_key,1,501) AS duplicate_key,CASE WHEN json_valid(data) THEN CASE WHEN json_type(data)='object' THEN data ELSE '{}' END ELSE '{}' END AS j FROM documents WHERE workspace_id=? AND client_id=? AND kind='invoice' AND status IN ('approved','exported')), dated AS (SELECT *,json_extract(j,'$.date') AS issue_date FROM approved), matched AS (SELECT * FROM dated WHERE coalesce(("+valid+"),0)=0 OR issue_date BETWEEN ? AND ?), counts AS (SELECT count(*) AS matched,coalesce(sum(coalesce(("+valid+"),0)=0),0) AS invalid_dates,coalesce(sum("+lineCount+"),0) AS matched_lines FROM matched), visible AS (SELECT id,name,status,duplicate_key,CASE WHEN ("+valid+") THEN issue_date END AS issue_date,"+cols+" FROM matched WHERE (SELECT matched FROM counts)<="+INVOICE_EVIDENCE_LIMIT+" AND (SELECT matched_lines FROM counts)<="+INVOICE_EVIDENCE_LINE_LIMIT+" ORDER BY issue_date,id LIMIT "+INVOICE_EVIDENCE_LIMIT+") SELECT counts.*,visible.* FROM counts LEFT JOIN visible ON 1=1 ORDER BY visible.issue_date,visible.id";
  const rows=await h.all(env,query,u.workspace_id,c.id,from,to);
  const {matched,invalid_dates,matched_lines}=rows[0],meta={client:{id:c.id,name:c.name,cui:c.cui},period,from,to,matched,invalid_dates,source_limit:INVOICE_EVIDENCE_LIMIT,matched_lines,line_limit:INVOICE_EVIDENCE_LINE_LIMIT};
- if(matched>INVOICE_EVIDENCE_LIMIT||matched_lines>INVOICE_EVIDENCE_LINE_LIMIT)return h.json({...meta,over_limit:true,partial:true,included:[],excluded:[],totals:[]});
- return h.json({...meta,over_limit:false,...summarizeInvoiceEvidence(rows.filter(r=>r.id),c.cui)});
+ if(matched>INVOICE_EVIDENCE_LIMIT||matched_lines>INVOICE_EVIDENCE_LINE_LIMIT)return {...meta,over_limit:true,partial:true,included:[],excluded:[],totals:[]};
+ return {...meta,over_limit:false,...summarizeInvoiceEvidence(rows.filter(r=>r.id),c.cui)};
 }
