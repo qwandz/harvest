@@ -15,7 +15,7 @@ oficial, nu scrie automat cererea, nu semnează și nu transmite către autorit�
 4. Bugetul condiționat de regulile declarate ale ghidului este separat de
    scenariile private de venituri, costuri și numerar. Valori necunoscute nu sunt
    zero. Moneda este explicită; fără conversii, taxe, procente sau garanții
-   inventate. Condițiile și estimările sunt responsabilitatea contabilului.
+   inventate. Calculul este limitat la o rată uniformă, un plafon și o regulă TVA comune pozițiilor eligibile; pentru scheme cu rate diferențiate sau formule speciale, nu declara o rată unică și păstrează calculul oficial separat. Condițiile și estimările sunt responsabilitatea contabilului.
 5. Revizuirea finală cere și potrivirea documentată actuală, cu același ghid, versiune și dată; fișa, potrivirea și metadatele dovezilor sunt legate de revizii. Produce un manifest privat sigilat de pregătire, nu un
    formular oficial completat. Utilizatorul verifică originalele și completează
    separat șabloanele și portalul specific apelului. Nicio depunere automată.

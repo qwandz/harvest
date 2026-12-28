@@ -74,3 +74,38 @@
 }
 @media(max-width:340px){.gs-metrics,.gs-forecast-cards .gs-metrics{grid-template-columns:1fr}.gs-steps>button{flex-direction:column;align-items:flex-start}}
 @media(prefers-reduced-motion:reduce){.grant-studio,.gs-steps>button{animation:none;transition:none;transform:none!important}}
+
+/* Compact editorial studio masthead: title and current stage take priority. */
+.module-page .grant-studio{gap:12px}
+.module-page .grant-studio .gs-hero{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;padding:18px 22px;border-radius:20px}
+.module-page .grant-studio .gs-hero-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.module-page .grant-studio .gs-hero-actions .btn{width:auto;min-width:0;min-height:44px;padding:9px 12px;margin:0;border:1px solid #ffffff46;border-radius:10px;background:#ffffff0f;color:#f7fff3;font-size:12px;font-weight:750;box-shadow:none;white-space:normal}
+.module-page .grant-studio .gs-hero-actions .btn:hover{background:#ffffff24;border-color:#dbe9d1}
+.module-page .grant-studio .gs-hero-actions .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.module-page .grant-studio .gs-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.module-page .grant-studio .gs-hero .eyebrow{margin:0 0 5px;font-size:10px;letter-spacing:1.2px}
+.module-page .grant-studio .gs-hero h2{margin:0;font-size:clamp(23px,3vw,34px);line-height:1.18}
+.module-page .grant-studio .gs-hero p{margin:5px 0 0;font-size:13px;line-height:1.35}
+.module-page .grant-studio .gs-step-count{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0;min-width:0;width:auto;padding:8px 10px;border-radius:10px;white-space:nowrap}
+.module-page .grant-studio .gs-step-count strong{font-size:22px;letter-spacing:-.7px}
+.module-page .grant-studio .gs-step-count span{margin:0;font-size:12px}
+.module-page .grant-studio .gs-steps{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.module-page .grant-studio .gs-steps>button{display:flex;flex-direction:row;align-items:center;gap:7px;min-height:48px;padding:8px;border-radius:11px}
+.module-page .grant-studio .gs-step-number{flex:none;width:24px;height:24px}
+.module-page .grant-studio .gs-steps>button strong{font-size:12px;line-height:1.2}
+.module-page .grant-studio .gs-steps>button small{display:none}
+.module-page .grant-studio .gs-boundary{margin:0;padding:8px 11px;font-size:12px;line-height:1.45}
+.module-page .grant-studio .gs-stage-head .eyebrow{margin:0 0 2px}
+.module-page .grant-studio .gs-stage-head h2{margin:0;font-size:clamp(22px,2.5vw,29px)}
+.module-page .grant-studio .gs-stage-head p{margin:3px 0 0;font-size:13px;line-height:1.3}
+@media(max-width:700px){
+ .module-page .grant-studio{gap:9px}
+ .module-page .grant-studio .gs-hero{padding:12px 13px;gap:7px}
+ .module-page .grant-studio .gs-hero-actions{gap:4px}
+ .module-page .grant-studio .gs-hero-actions .btn{padding:8px 9px;font-size:11px}
+ .module-page .grant-studio .gs-steps{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ .module-page .grant-studio .gs-steps>button{grid-column:span 2;min-height:48px;gap:4px;padding:6px}
+ .module-page .grant-studio .gs-steps>button:nth-child(n+4){grid-column:span 3}
+ .module-page .grant-studio .gs-step-number{width:20px;height:20px;font-size:11px}
+ .module-page .grant-studio .gs-steps>button strong{font-size:11px}
+}
