@@ -42,6 +42,8 @@ test('native D1 recovery metadata inventory is exact, paginated, owner-only and 
    // must exclude corrupted rows whose firm and workspace disagree.
    doc('BAD-SCOPE-D',{w:'peerw',c:'firm'}),exp('BAD-SCOPE-E',{w:'peerw',c:'firm'}),report('BAD-SCOPE-R',{w:'peerw',c:'firm'})];
   for(let i=0;i<seed.length;i+=40)await db.batch(seed.slice(i,i+40));
+  // SQL substr must not turn embedded NUL corruption into canonical metadata.
+  await run("UPDATE documents SET object_key=object_key||char(0)||'SYNTHETIC SECRET',sha256=sha256||char(0)||'SYNTHETIC SECRET' WHERE id='D0003'");
   let r2Calls=0,afterRead=null;
   const env={DB:db};Object.defineProperty(env,'FILES',{get(){r2Calls++;throw Error('R2 access forbidden')}});
   const h={sha:hash,now,err,tokenFrom:req=>req.headers.get('Cookie')?.match(/harvest_session=([a-f0-9]{64})/)?.[1],
@@ -66,7 +68,7 @@ test('native D1 recovery metadata inventory is exact, paginated, owner-only and 
   assert.equal(first.returned,100);assert.equal(first.items.length,100);assert.equal(first.summary.total,100);assert.equal(first.summary_scope,'page');
   assert.equal(first.storage_check,'not_run');assert.equal(first.backup_check,'not_run');assert.equal(first.completeness,'not_established');assert.equal(first.snapshot,'per_request');assert.equal(first.has_more,true);assert.equal(typeof first.next_cursor,'string');
   assert.equal(first.items[0].record_state,'rejected');assert.equal(first.items[0].reference_state,'canonical');assert.equal(first.items[0].expected_hash_state,'available');assert.equal(first.items[0].expected_size_state,'unavailable');
-  assert.equal(first.items[1].reference_state,'invalid');assert.equal(first.items[1].expected_hash_state,'missing');assert.equal(first.items[2].expected_hash_state,'invalid');
+  assert.equal(first.items[1].reference_state,'invalid');assert.equal(first.items[1].expected_hash_state,'missing');assert.equal(first.items[2].expected_hash_state,'invalid');assert.equal(first.items[3].reference_state,'invalid');assert.equal(first.items[3].expected_hash_state,'invalid');
   const secondPage=await call({after:first.next_cursor});
   assert.equal(secondPage.returned,100);assert.equal(secondPage.has_more,true);assert.equal(secondPage.items[0].family,'document');assert.equal(secondPage.items[2].family,'export');
   const lastPage=await call({after:secondPage.next_cursor});
