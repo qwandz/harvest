@@ -2,3 +2,37 @@
 /* Keep exact monetary amounts legible as one figure on a narrow phone. */
 .finance-plan-panel .monthly-stats b{font-variant-numeric:tabular-nums}
 @media(max-width:480px){.finance-plan-panel .monthly-stats{grid-template-columns:minmax(0,1fr)}.finance-plan-panel .monthly-stats b{font-size:22px;line-height:1.25;overflow-wrap:normal;word-break:normal}}
+
+/* Private workflow styling; semantic disclosure/card concepts, no copied UI or dependencies. */
+.finance-plan-flow{display:grid;gap:16px;min-width:0}
+.finance-plan-flow .fp-hero{padding:24px clamp(16px,3vw,28px);border:1px solid #ccd8c4;border-radius:18px;background:linear-gradient(138deg,#e9f0e2,#faf9f3);color:#293b2d;min-width:0}
+.finance-plan-flow .fp-hero h2{margin:5px 0 9px;font-size:clamp(1.4rem,2.2vw,1.9rem);line-height:1.18;letter-spacing:-.035em}
+.finance-plan-flow .fp-hero p{margin:0;color:#435447;font-size:.9rem;line-height:1.55;max-width:82ch;overflow-wrap:anywhere}
+.finance-plan-flow .fp-kicker{display:block;font-size:.73rem;font-weight:800;letter-spacing:.065em;color:#456345;line-height:1.4}
+.finance-plan-flow .fp-next{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap;border:1px solid #c4d2bb;border-radius:16px;background:#f0f4e9;padding:18px 20px;min-width:0}
+.finance-plan-flow .fp-next>div:first-child{flex:1 1 230px;min-width:0}
+.finance-plan-flow .fp-next h3{margin:4px 0;font-size:1.15rem;color:#283e2e}
+.finance-plan-flow .fp-next p,.finance-plan-flow .fp-help{margin:5px 0 0;color:#455b47;font-size:.84rem;line-height:1.5;overflow-wrap:anywhere}
+.finance-plan-flow .fp-primary{background:#386346;color:#fff;border:1px solid #386346;min-height:44px;font-weight:750;padding:10px 16px;border-radius:11px;white-space:normal}
+.finance-plan-flow .fp-primary:not(:disabled):hover{background:#284f35;border-color:#284f35}
+.finance-plan-flow .fp-primary:disabled{opacity:.58;cursor:not-allowed}
+.finance-plan-flow .fp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,19rem),1fr));gap:12px;margin-top:12px}
+.finance-plan-flow .fp-record{box-sizing:border-box;display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0;padding:17px;border:1px solid #d8dfcf;border-radius:14px;background:#fffefa;overflow-wrap:anywhere;box-shadow:0 2px 9px #253d2610}
+.finance-plan-flow .fp-record h3{margin:0;color:#28392d;font-size:1.03rem;line-height:1.4;font-weight:800}
+.finance-plan-flow .fp-record p{margin:0;line-height:1.5;max-width:100%;color:#435447}
+.finance-plan-flow .fp-record .fp-record-value{font-weight:800;font-size:1.25rem;line-height:1.25;color:#2e5b39;font-variant-numeric:tabular-nums}
+.finance-plan-flow .fp-record .pill{max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.finance-plan-flow .fp-record .task-controls{display:flex;flex-wrap:wrap;gap:7px;margin-top:auto;width:100%}
+.finance-plan-flow .fp-fold{box-sizing:border-box;width:100%;min-width:0;border:1px solid #d8dfcf;border-radius:11px;background:#f7f8f1;padding:0 12px;margin:9px 0;overflow-wrap:anywhere}
+.finance-plan-flow .fp-fold>summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:42px;padding:8px 0;font-size:.84rem;font-weight:750;color:#344e38}
+.finance-plan-flow .fp-fold>summary::-webkit-details-marker{display:none}
+.finance-plan-flow .fp-fold>summary::marker{content:''}
+.finance-plan-flow .fp-fold>summary::after{content:'+';display:inline-grid;place-items:center;flex:0 0 24px;height:24px;border-radius:7px;background:#e1ead9;color:#36583d;font-size:1.05rem}
+.finance-plan-flow .fp-fold[open]>summary::after{content:'−'}
+.finance-plan-flow .fp-fold[open]{padding-bottom:12px}
+.finance-plan-flow .fp-fold>.fp-grid{margin-top:0}
+.finance-plan-flow .fp-fold .task-row{min-width:0}
+.finance-plan-flow button:focus-visible,.finance-plan-flow summary:focus-visible,.finance-plan-flow input:focus-visible,.finance-plan-flow select:focus-visible{outline:3px solid #46734a;outline-offset:2px}
+.finance-plan-flow .panel{min-width:0}
+.finance-plan-flow .panelhead h2{font-size:1.08rem;letter-spacing:-.015em}
+@media(max-width:700px){.finance-plan-flow .fp-hero{padding:17px} .finance-plan-flow .fp-next{padding:15px;align-items:stretch;gap:10px} .finance-plan-flow .fp-next>div:last-child{width:100%} .finance-plan-flow .fp-next button{min-height:44px;width:100%;white-space:normal} .finance-plan-flow .fp-record{padding:14px} .finance-plan-flow .fp-record .task-controls button{flex:1 1 120px;min-height:44px;white-space:normal} .finance-plan-flow .fp-fold>summary{min-height:44px}}
