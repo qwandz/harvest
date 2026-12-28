@@ -52,6 +52,7 @@ test('native Worker/D1 grant matches tenant scope, role gates, source revision a
    if(status!==null)assert.equal(r.status,status,path+' '+(r.status===status?'':await r.clone().text()));return status===null?r:r.json();
   };
   const base='/grant-matches',reviews='/grant-reviews',query=base+'?client='+c1;
+  const digest=base+'?scope=portfolio';await call(digest,'GET',null,403,'b');await call(digest,'GET',null,403,'c');assert.deepEqual((await call(digest,'GET',null,200,'d')).rows,[]);
   await call(query,'GET',null,401,'');await call(query,'GET',null,403,'b');await call(query,'GET',null,403,'c');await call(query,'GET',null,404,'d');
   const now=new Date(),today=now.toISOString().slice(0,10),deadline=new Date(now.getTime()+3*86400000).toISOString().slice(0,10);
   const review=(await call(reviews+'/create','POST',{client:c1,title:'Synthetic grant',source_url:'https://ec.europa.eu/synthetic-guide',deadline,confirm:true},201)).id;
@@ -61,6 +62,7 @@ test('native Worker/D1 grant matches tenant scope, role gates, source revision a
   assert.equal((await call(query)).rows[0].assessment.status,'review');
   const race=await Promise.all([call(base,'POST',b,null),call(base,'POST',b,null)]);assert.deepEqual(race.map(x=>x.status).sort(),[201,409]);
   let row=(await call(query)).rows[0];assert.equal(row.assessment.status,'recommend_prepare');assert.equal(row.legacy_verified,true);
+  const portfolio=(await call(digest)).rows;assert.equal(portfolio.length,1);assert.equal(portfolio[0].assessment.status,'recommend_prepare');assert.equal(portfolio[0].client_id,c1);assert(!Object.hasOwn(portfolio[0],'match'));assert(!JSON.stringify(portfolio).includes('Manual fact reference'));
   assert.deepEqual((await call(base+'?client='+c2)).rows,[]);
   const change={...b,revision:row.match.revision,data:{...b.data,call_status:'unknown'}};
   await call(base,'POST',change);await call(base,'POST',change,409);
@@ -71,7 +73,7 @@ test('native Worker/D1 grant matches tenant scope, role gates, source revision a
   await call(base,'POST',{...b,revision:row.match.revision,review_revision:row.review_revision});
   row=(await call(query)).rows[0];assert.equal(row.assessment.status,'recommend_prepare');
   await call(reviews+'/archive','POST',{client:c1,review,revision:row.review_revision,confirm:true},201);
-  assert.equal((await call(query)).rows[0].assessment.status,'review');
+  assert.equal((await call(query)).rows[0].assessment.status,'review');assert.equal((await call(digest)).rows[0].assessment.status,'review');
   assert.equal(Number((await db.prepare("SELECT count(*) n FROM audit WHERE action='grant.match_saved'").first()).n),3);
  }finally{await mf.dispose()}
 });
