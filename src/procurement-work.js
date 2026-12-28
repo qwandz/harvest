@@ -94,7 +94,7 @@ export async function handleProcurementWork(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,8192),newId=h.uuid(),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
  let stmt,event;
  if(offer||create){
-  h.ok(fields(b,['client','product_id','supplier','reference','currency','quantity','unit_price',offer?'valid_until':'expected_on',...(offer?[]:['offer_id'])])&&uuid(b.client)&&uuid(b.product_id)&&raw(b.supplier,160)&&raw(b.reference,100)&&PROCUREMENT_CURRENCIES.includes(b.currency)&&validDueDate(offer?b.valid_until:b.expected_on)&&(!create||b.offer_id===undefined||b.offer_id===null||uuid(b.offer_id)),'Completează produsul, furnizorul, referința, moneda, cantitatea și data.');
+  h.ok(fields(b,['client','product_id','supplier','reference','currency','quantity','unit_price',offer?'valid_until':'expected_on','confirm',...(offer?[]:['offer_id'])])&&uuid(b.client)&&uuid(b.product_id)&&raw(b.supplier,160)&&raw(b.reference,100)&&PROCUREMENT_CURRENCIES.includes(b.currency)&&validDueDate(offer?b.valid_until:b.expected_on)&&(!create||b.offer_id===undefined||b.offer_id===null||uuid(b.offer_id)),'Completează produsul, furnizorul, referința, moneda, cantitatea și data.');
   await h.checkClient(env,u,b.client);
   const quantity=decimal(procurementQuantity,b.quantity,h),price=decimal(procurementPrice,b.unit_price,h),total=decimal(()=>procurementNet(quantity,price),null,h);h.ok(quantity>0&&key(b.reference).length<=200,'Cantitate pozitivă și referință validă.');
   const product=await h.first(env,'SELECT id,name,sku,unit FROM stock_products WHERE id=? AND workspace_id=? AND client_id=?',b.product_id,u.workspace_id,b.client);if(!product)throw h.err(404,'Produs inexistent.');
