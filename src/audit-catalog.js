@@ -9,6 +9,10 @@ export const AUDIT_CATEGORIES=Object.freeze({
  "other": "Alte operațiuni"
 });
 export const AUDIT_CATALOG=Object.freeze({
+ 'historical_staging.created':{label:'Referință istorică depusă',category:'documents'},
+ 'historical_staging.reviewed':{label:'Referință istorică verificată',category:'documents'},
+ 'historical_staging.rejected':{label:'Referință istorică respinsă',category:'documents'},
+ 'historical_staging.reopened':{label:'Verificare istorică redeschisă',category:'documents'},
  'practice.plan_created':{label:'Plan lunar cabinet creat',category:'workflow'},
  'practice.plan_updated':{label:'Plan lunar cabinet modificat',category:'workflow'},
  'practice.log_created':{label:'Timpul cabinetului înregistrat',category:'workflow'},

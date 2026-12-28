@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import {zipSync,strToU8} from 'fflate';
 import readXlsx from 'read-excel-file/universal-single-thread';
 import {parseMigrationBatch,MIGRATION_LIMITS,migrationCell} from '../src/harvest-migration-parser.js';
@@ -14,10 +15,10 @@ test('multi-file CSV/TSV/JSON preserves source record ordinals, opaque keys and 
  assert.deepEqual(r.stats,{files:3,tables:5,rows:6,bytes:files.reduce((n,v)=>n+v.bytes.length,0)});
  const [c,e,i,p,empty]=r.tables;
  assert.deepEqual(c.headers,['client_id','Denumire','CUI']);assert.deepEqual(c.rows.map(x=>x.record),[2,4]);assert.deepEqual(c.rows[0].cells[0],{value:'001',type:'text'});assert.deepEqual(c.rows[1].cells[0],{value:' 002 ',type:'text'});
- assert.equal(e.rows[0].cells[1].value,'1.234,50');assert.equal(e.id,'f1-t0');assert.equal(i.file_name,'facturi.json');assert.equal(i.name,'facturi');assert.equal(i.id,'f2-t0');assert.equal(i.rows[0].record,1);assert.deepEqual(i.rows[0].cells[2],{value:'0003.40',type:'text'});assert.deepEqual(i.rows[1].cells[0],{value:'2',type:'number'});assert.deepEqual(i.rows[1].cells[2],{value:'12.34',type:'number'});assert.deepEqual(i.rows[1].cells[3],{value:'true',type:'boolean'});assert.deepEqual(i.rows[1].cells[4],{value:'',type:'blank'});
+ assert.equal(e.rows[0].cells[1].value,'1.234,50');assert.equal(e.id,'f1-t0');assert.equal(i.file_name,'facturi.json');assert.equal(i.file_sha256,createHash('sha256').update(files[2].bytes).digest('hex'));assert.equal(p.file_sha256,i.file_sha256);assert.equal(i.name,'facturi');assert.equal(i.id,'f2-t0');assert.equal(i.rows[0].record,1);assert.deepEqual(i.rows[0].cells[2],{value:'0003.40',type:'text'});assert.deepEqual(i.rows[1].cells[0],{value:'2',type:'number'});assert.deepEqual(i.rows[1].cells[2],{value:'12.34',type:'number'});assert.deepEqual(i.rows[1].cells[3],{value:'true',type:'boolean'});assert.deepEqual(i.rows[1].cells[4],{value:'',type:'blank'});
  assert.equal(p.rows[0].cells[0].value,'F001');assert.deepEqual(empty.headers,[]);assert.deepEqual(empty.rows,[]);
  // Same filename must not collapse source identity.
- const duplicate=await parseMigrationBatch([files[0],files[0]]);assert.notEqual(duplicate.tables[0].id,duplicate.tables[1].id);assert.equal(duplicate.tables[1].file_index,1);
+ const duplicate=await parseMigrationBatch([files[0],files[0]]);assert.notEqual(duplicate.tables[0].id,duplicate.tables[1].id);assert.equal(duplicate.tables[0].file_sha256,duplicate.tables[1].file_sha256);assert.equal(duplicate.tables[1].file_index,1);
 });
 test('invalid structures, duplicate headers/JSON keys and unsupported database formats fail the batch without a partial preview',async()=>{
  for(const x of [
