@@ -315,3 +315,41 @@ Use exact branch checkout and existing `npm test` / `npm run build`, then local 
 - Legal/financial workflow semantics remain existing Harvest implementation. These references inform visual organization, not permissions, compliance or an accounting algorithm.
 
 **Recommendation:** design the common private shell and semantic layout in existing CSS tokens; keep backend untouched, no external UI dependencies. Then test every canonical tool across roles and viewport, and prioritize specific form friction based on real synthetic observed findings instead of declaring all 119 workflows individually redesigned.
+
+## Phase A — implemented coverage and verification
+
+The shared module shell and responsive components apply to all 115 canonical owner
+leaf views; the four catalogue modal actions keep their existing access and behavior.
+The actual form/action order is additionally redesigned in these 21 views:
+
+- Clients, documents, bank, private work.
+- Grant finder (catalogue/matching/preparation states), grant reviews.
+- Harvest AI, migration, historical staging, historical ledger, SAF-T evidence.
+- Monthly readiness, declaration queue, declaration profiles, accountant control.
+- Customer orders, partner price lists, prospect intake, payment proposals, invoice
+  installments, cash forecast.
+
+The other 94 leaf tools receive common typography, layout, controls, spacing,
+headings and states, not a claim that every individual form was rewritten.
+No new accounting capability, backend, migration, package, live integration or
+production data is involved. Actual field selects remain; optional long content
+uses keyboard-operable compact actions with visible focus. Existing permissions,
+route IDs and data processing remain unchanged.
+
+Native local D1/R2 and Chromium synthetic QA: 115 leaves at 390px and 1440px,
+19 priority leaves at 768px (249 route visits); all four catalogue actions at
+each size. Zero route errors or horizontal overflow in the final sweep. Captured
+before/after key-page screenshots. Deep flows include actual registration,
+empty cabinet first actions, creation and search of a synthetic firm, document
+filters and scoped upload dialog, bank statement preview and explicit import,
+private task creation, client/staff invitation and role checks; grant discovery,
+private evidence review and ready/blocked/closed/stale distinctions.
+External funding providers used controlled synthetic responses; this does not
+verify production accounts, every populated form permutation, actual provider
+availability or statutory applicability.
+
+Phase B follow-up: individually streamline daily review, mail inbox, archives,
+collaboration hub, tracker, receivable aging, cashbook, management, journal
+drafts, work accounts, inventory, connections, exports, declarations and
+commercial forms; then audit other populated settings/operations states before
+claiming individual workflow completion across the full catalogue.

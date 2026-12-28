@@ -113,3 +113,33 @@
  .client-directory-card{padding:12px;gap:8px}
 }
 @media(prefers-reduced-motion:reduce){.module-pending>span{animation:none}:where(.module-page,.portal-workspace) :where(.hero,.panel,.metric-grid,.integration-grid){animation:none;transition:none}}
+/* Palette import precedes this leaf layer. Restore the grant masthead's dark
+   surface to match its editorial light text; avoid competing light override. */
+.module-page .grant-workflow-header{background:linear-gradient(120deg,#25382b,#365c35);color:#fffdf6;border-color:#315d38;padding:16px 18px;margin-bottom:12px}
+.module-page .grant-workflow-header>p{color:#e4efce;font-size:.88rem;line-height:1.4}
+.module-page .grant-workflow-header h1{color:#fffdf6;font-size:clamp(24px,3vw,34px)}
+.module-page .grant-workflow-header .eyebrow{color:#dbeabf}
+.module-page .grant-compact-filter{padding:12px 14px;gap:8px}
+.module-page .grant-compact-filter .grant-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0}
+.module-page .grant-compact-filter .grant-filter-heading h3{margin:2px 0;font-size:1.08rem;line-height:1.25}
+.module-page .grant-compact-filter .grant-filter-heading p{margin:0}
+.module-page .grant-filter-options-row{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px}
+.module-page .grant-filter-options-row>details{min-width:0;margin:0}
+.module-page .grant-filter-options-row>details[open]{flex-basis:100%}
+.module-page .grant-filter-options-row .grant-filter-grid{margin:8px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr))}
+.module-page .grant-filter-options-row .grant-filter-field{grid-column:auto}
+.module-page .grant-filter-options-row :where(select,input){min-height:44px;border:1px solid #a9bc90;border-radius:10px;background:#fffdf6;padding:8px;color:#1e3024}
+.module-page .grant-results-heading{margin:6px 0}
+.module-page .grant-results-heading h2{font-size:1.2rem;margin:3px 0}
+.module-page .grant-directory .grant-intro-mark{display:none}
+.module-page .grant-card-footer a svg,.module-page .grant-catalog-body a svg{display:inline-block;vertical-align:middle;margin-left:4px}
+@media(max-width:767px){.module-page .grant-workflow-header{padding:13px}.module-page .grant-compact-filter{padding:11px}}
+/* Help is a quiet inline action, not a full-width empty box. */
+:where(.module-page) details.workflow-detail-disclosure:not([open]){display:inline-block;max-width:100%;border:0;background:transparent;margin:4px 0}
+:where(.module-page) details.workflow-detail-disclosure:not([open])>summary{display:inline-flex;gap:8px;padding:6px 8px;font-size:.83rem}
+:where(.module-page) details.workflow-detail-disclosure:not([open])>summary::after{margin-left:4px}
+.module-page .document-extra-status{margin:0 20px 7px}
+.module-page .document-extra-status .document-tabs{padding:5px 0 10px}
+.module-page .document-tabs{gap:8px}
+.module-page .ai-related-tools{margin:14px 0}
+.module-page .bank-import-action>.btn{min-width:150px}
