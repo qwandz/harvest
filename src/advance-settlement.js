@@ -5,6 +5,7 @@ export const ADVANCE_CURRENCIES=Object.freeze(['RON','EUR','USD','GBP','CHF','CA
 const base='/api/advance-settlement';
 const uuid=x=>typeof x==='string'&&x.length===36&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
 const raw=(x,n)=>typeof x==='string'&&x.trim().length>0&&x.length<=n&&!/[\u0000-\u001f\u007f-\u009f\u202a-\u202e\u2066-\u2069]/.test(x);
+const holderLabel=x=>raw(x,120)&&!/(?:^|\D)\d{13}(?:$|\D)/.test(x)&&!/[A-Z]{2}\d{2}[A-Z0-9]{11,30}/i.test(x.replace(/\s/g,''));
 const fields=(v,keys)=>v&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).every(k=>keys.includes(k));
 const refKey=x=>x.normalize('NFKC').toLocaleLowerCase('ro').replace(/\s+/gu,' ').trim();
 export function advanceMinor(v){
@@ -46,7 +47,7 @@ export async function handleAdvanceSettlement(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,4096),sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id],newId=h.uuid();
  let stmt,event;
  if(p===base){
-  h.ok(fields(b,['client','holder','reference','issued_on','amount','currency','confirm'])&&b.confirm===true&&typeof b.client==='string'&&b.client.length>0&&b.client.length<=80&&raw(b.holder,120)&&validDueDate(b.issued_on)&&b.issued_on<=today&&ADVANCE_CURRENCIES.includes(b.currency),'Confirmă firma, titularul intern, data și moneda avansului.');
+  h.ok(fields(b,['client','holder','reference','issued_on','amount','currency','confirm'])&&b.confirm===true&&typeof b.client==='string'&&b.client.length>0&&b.client.length<=80&&holderLabel(b.holder)&&validDueDate(b.issued_on)&&b.issued_on<=today&&ADVANCE_CURRENCIES.includes(b.currency),'Confirmă firma, titularul intern, data și moneda avansului.');
   await h.checkClient(env,u,b.client);
   const [ref,key]=reference(b.reference,h),minor=amount(b.amount,h);
   stmt=h.sql(env,'INSERT INTO advance_settlements(id,workspace_id,client_id,holder,reference,reference_key,issued_on,amount_text,amount_minor,currency,created_by) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE '+session,newId,u.workspace_id,b.client,b.holder,ref,key,b.issued_on,b.amount,minor,b.currency,u.id,...sa);event='advance_settlement.created';
