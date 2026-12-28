@@ -22,8 +22,8 @@ function description(budget,r){
  return '<h3>'+esc(d.period)+' · Revizuire internă consemnată '+esc(d.reviewed_on)+'</h3>'+summary(d.summary)+d.criteria.map(c=>'<div class="task-row"><div class="task-main"><b>'+esc(labels[c.key])+'</b><p>'+esc(answers[c.answer])+'</p>'+(c.reason?'<p class="mini">'+esc(c.reason)+'</p>':'')+(c.document_id?'<p class="mini">Original: '+esc(c.document_name)+'</p>':'')+'</div></div>').join('');
 }
 function draft(budget,r,period,hash){
- if(!r)return budget?{project_id:'',project_revision:null,currency:'RON',planned_minutes:0,estimated_fee:'',planned_cost:'0',log_ids:[],costs:[]}:{period,source_hash:hash,criteria:QUALITY_KEYS.map(key=>({key,answer:'unknown',reason:'',document_id:''}))};
- return budget?{project_id:r.project_id,project_revision:r.project_revision,currency:r.currency,planned_minutes:r.planned_minutes,estimated_fee:r.estimated_fee==null?'':fmt(r.estimated_fee),planned_cost:fmt(r.planned_cost),log_ids:r.logs.map(l=>l.id),costs:r.costs.map(c=>({label:c.label,amount:fmt(c.amount),document_id:c.document_id||''}))}:{period:r.period,source_hash:hash,criteria:r.criteria.map(c=>({key:c.key,answer:c.answer,reason:c.reason,document_id:c.document_id||''}))};
+ if(!r)return budget?{project_id:'',project_revision:null,currency:'RON',planned_minutes:0,estimated_fee:'',planned_cost:'0',log_ids:[],log_revisions:[],costs:[]}:{period,source_hash:hash,criteria:QUALITY_KEYS.map(key=>({key,answer:'unknown',reason:'',document_id:''}))};
+ return budget?{project_id:r.project_id,project_revision:r.project_revision,currency:r.currency,planned_minutes:r.planned_minutes,estimated_fee:r.estimated_fee==null?'':fmt(r.estimated_fee),planned_cost:fmt(r.planned_cost),log_ids:r.logs.map(l=>l.id),log_revisions:r.logs.map(l=>l.revision),costs:r.costs.map(c=>({label:c.label,amount:fmt(c.amount),document_id:c.document_id||''}))}:{period:r.period,source_hash:hash,criteria:r.criteria.map(c=>({key:c.key,answer:c.answer,reason:c.reason,document_id:c.document_id||''}))};
 }
 export function mountPracticeReviewWork(root,{api,clients,notify,mode}){
  const budget=mode==='budget',title=budget?'Buget și timp pe proiect':'Revizuire lunară de calitate';
@@ -63,7 +63,7 @@ export function mountPracticeReviewWork(root,{api,clients,notify,mode}){
   const d=editor.draft;
   if(budget){
    for(const k of ['project_id','currency','estimated_fee','planned_cost'])d[k]=values.get(k)||'';
-   d.planned_minutes=values.get('planned_minutes')===''?null:Number(values.get('planned_minutes'));d.project_revision=data.projects.find(p=>p.id===d.project_id)?.revision??null;d.log_ids=values.getAll('log_id');
+   d.planned_minutes=values.get('planned_minutes')===''?null:Number(values.get('planned_minutes'));d.project_revision=data.projects.find(p=>p.id===d.project_id)?.revision??null;d.log_ids=values.getAll('log_id');d.log_revisions=d.log_ids.map(id=>data.logs.find(l=>l.id===id)?.revision??null);
    d.costs=values.getAll('cost_label').map((label,i)=>({label,amount:values.getAll('cost_amount')[i],document_id:values.getAll('cost_doc')[i]}));
   }else d.criteria=QUALITY_KEYS.map((key,i)=>({key,answer:values.getAll('answer')[i],reason:values.getAll('criterion_reason')[i],document_id:values.getAll('criterion_doc')[i]}));
  }
@@ -71,7 +71,7 @@ export function mountPracticeReviewWork(root,{api,clients,notify,mode}){
  const click=async e=>{const button=e.target.closest('[data-pr]');if(!button||busy||!data)return;const [a,i]=button.dataset.pr.split(':');if(a==='new')open();else if(a==='edit'||a==='archive')open(data.records[Number(i)],a==='archive');else if(a==='close'){editor=null;render()}else if(a==='close-history'){history=null;render()}else if(a==='history'){
   const key=epoch;try{const out=await api(endpoint+'/'+data.records[Number(i)].id+'/history');if(alive()&&key===epoch){history=out.versions;render();}}catch(e){notify?.(e.message||'Istoric indisponibil.')}
  }else if(editor){read();editor.error='';if(a==='add'&&editor.draft.costs.length<25)editor.draft.costs.push(blankCost());if(a==='remove')editor.draft.costs.splice(Number(i),1);render()}};
- const change=e=>{if(budget&&editor&&!busy&&e.target.name==='project_id'){read();editor.draft.log_ids=[];render()}};
+ const change=e=>{if(budget&&editor&&!busy&&e.target.name==='project_id'){read();editor.draft.log_ids=[];editor.draft.log_revisions=[];render()}};
  const submit=async e=>{if(e.target.matches('[data-pr-filter]')){e.preventDefault();if(busy)return;const f=new FormData(e.target);client=f.get('client');if(!budget)period=f.get('period');await load();return}
   if(!e.target.matches('[data-pr-editor]')||!editor)return;e.preventDefault();if(busy)return;read();if(!new FormData(e.target).get('confirm'))return;
   const key=epoch,r=editor.record,archive=editor.archive,body=r?{revision:r.revision,reason:editor.reason,confirm:true,...(!archive?{data:editor.draft}:{})}:{client,mode,data:editor.draft,confirm:true};busy=true;editor.error='';render();
