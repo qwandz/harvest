@@ -21,13 +21,16 @@ async function fixture(db,handler){
   let response;try{response=await handler(req,env,users[who],h)}catch(e){if(!e.status)throw e;response=h.json({error:e.message},e.status)}
   assert.equal(response.status,status,p+' '+(response.status===status?'':await response.clone().text()));return response.json();
  };
- const addDoc=(kind,status,data,intake,c=client)=>{const id=crypto.randomUUID();db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,duplicate_key,intake_period) VALUES(?,'w',?,'owner','upload',?,'Synthetic','application/pdf',?,?,?,?,?,?)").run(id,c,kind,'synthetic/'+id,id,status,typeof data==='string'?data:JSON.stringify(data),'synthetic:'+id,intake);return id};
+ const addDoc=(kind,status,data,intake,c=client,opts={})=>{const id=crypto.randomUUID(),sha256=opts.sha256??id.replaceAll('-','').repeat(2);let duplicate='synthetic:'+id;
+  if(kind==='invoice'){if(typeof data==='object'&&data){data={...data,number:data.number??id,seller:data.seller??{cui:'87654321',country:'RO',name:'Synthetic vendor'}};duplicate=[String(data.seller.cui??'').toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''),data.number.trim().toUpperCase(),data.date].every(Boolean)?[String(data.seller.cui).toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''),data.number.trim().toUpperCase(),data.date].join('|'):null}else duplicate=null}
+  if(Object.hasOwn(opts,'duplicate_key'))duplicate=opts.duplicate_key;
+  db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,duplicate_key,intake_period) VALUES(?,'w',?,'owner','upload',?,'Synthetic','application/pdf',?,?,?,?,?,?)").run(id,c,kind,'synthetic/'+id,sha256,status,typeof data==='string'?data:JSON.stringify(data),duplicate,intake);return id};
  return {env,h,call,addDoc,limitCalls:()=>limits};
 }
 function database(){const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));return db}
 
 const period='2026-02',prior=['2025-11','2025-12','2026-01'],own='12345678',supplier='87654321',other='87654322',key='RO:'+supplier;
-const row=(p,cui=supplier,over={})=>({id:crypto.randomUUID(),status:'approved',date:p+'-03',intake_period:p,number:'DEM-'+p,seller_cui:cui,seller_country:'RO',seller_name:'Synthetic supplier',buyer_cui:own,buyer_country:'RO',total:1,credit_note:0,invoice_type:'380',...over});
+const row=(p,cui=supplier,over={})=>{const id=crypto.randomUUID(),r={id,status:'approved',date:p+'-03',intake_period:p,number:'DEM-'+id,seller_cui:cui,seller_country:'RO',seller_name:'Synthetic supplier',buyer_cui:own,buyer_country:'RO',total:1,credit_note:0,invoice_type:'380',valid_data:1,sha256:id.replaceAll('-','').repeat(2),duplicate_sha:0,duplicate_identity:0,...over};return {...r,duplicate_key:Object.hasOwn(over,'duplicate_key')?over.duplicate_key:[String(r.seller_cui??'').toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''),r.number.toUpperCase(),r.date].join('|')}};
 const packets=prior.map(period=>({period,status:'submitted'}));
 test('deterministic prior 2-of-3, complete observation, exact domestic identity, present/ambiguous suppression',()=>{
  assert.deepEqual(supplierGapPeriods(period),prior);
@@ -41,6 +44,7 @@ test('deterministic prior 2-of-3, complete observation, exact domestic identity,
  assert.equal(projectSupplierGaps(rows.filter(x=>x.intake_period!==prior[2]),packets,period,own).withheld,true);
  const foreignRows=[row(prior[0],supplier,{seller_country:'DE'}),row(prior[0],other),row(prior[1],supplier,{credit_note:1}),row(prior[1],other),row(prior[2],other)];
  assert.equal(projectSupplierGaps(foreignRows,packets,period,own).candidates[0].supplier_cui,other);
+ for(const flag of [{duplicate_sha:1},{duplicate_identity:1},{valid_data:0},{sha256:'legacy-invalid'},{duplicate_key:'incorrect-key'}]){const guarded=projectSupplierGaps([row(prior[0]),row(prior[1],supplier,flag),row(prior[1],other),row(prior[2],other)],packets,period,own);assert.equal(guarded.withheld,false);assert.equal(guarded.candidates.some(c=>c.supplier_key===key),false);assert.ok(guarded.historical_duplicate_excluded+guarded.historical_invalid_excluded>=1);}
  assert.equal(projectSupplierGaps(Array.from({length:501},()=>row(prior[0])),packets,period,own).withheld,true);
 });
 test('native owner-scoped supplier suggestions, source race, decision history and no requests',async()=>{
@@ -48,7 +52,7 @@ test('native owner-scoped supplier suggestions, source race, decision history an
   const {env,h,call,addDoc,limitCalls}=await fixture(db,handleSupplierGapSuggestions);
   const add=(p,cui=supplier,status='approved',intake=p,date=p+'-03')=>addDoc('invoice',status,{date,number:'INV-'+p,seller:{cui,country:'RO',name:'Synthetic vendor'},buyer:{cui:own,country:'RO'},creditNote:false,invoiceTypeCode:'380',total:1},intake);
   for(const m of prior)db.prepare("INSERT INTO monthly_packets(workspace_id,client_id,period,status) VALUES('w',?,?,'submitted')").run(client,m);
-  add(prior[0]);add(prior[1]);add(prior[2],other);
+  const first=add(prior[0]);add(prior[1]);add(prior[2],other);
   const api='/api/supplier-gap-suggestions',q=api+'?client='+client+'&period='+period;
   await call(q,'GET',null,403,'b');await call(q,'GET',null,404,'c');
   let live=await call(q);assert.equal(live.candidates.length,1);assert.equal(limitCalls(),0);
@@ -61,6 +65,11 @@ test('native owner-scoped supplier suggestions, source race, decision history an
   await call(api,'POST',{...payload,id:made.id,version:1},409);
   const history=api+'/'+made.id+'/history?client='+client;assert.equal((await call(history)).versions.length,2);
   assert.throws(()=>db.prepare("UPDATE supplier_gap_versions SET reason='tamper' WHERE record_id=?").run(made.id));
+  // Legacy duplicate identity, even an unapproved stored copy, blocks historical eligibility.
+  const dupKey=db.prepare('SELECT duplicate_key FROM documents WHERE id=?').get(first).duplicate_key;
+  const dup=addDoc('invoice','review',{date:prior[0]+'-03',number:'INV-'+prior[0],seller:{cui:supplier,country:'RO',name:'Synthetic vendor'},buyer:{cui:own,country:'RO'},total:1},prior[0],client,{duplicate_key:dupKey});
+  live=await call(q);assert.equal(live.withheld,true);assert.ok(live.historical_duplicate_excluded>=1);assert.equal(live.rows[0].stale,true);
+  db.prepare('DELETE FROM documents WHERE id=?').run(dup);assert.equal((await call(q)).source_hash,payload.source_hash);
   const origBatch=env.DB.batch;let appeared;
   env.DB.batch=async function(stmts){appeared=add(period,supplier,'review');return origBatch.call(this,stmts)};
   await call(api,'POST',{...payload,id:made.id,version:2},409);env.DB.batch=origBatch;
