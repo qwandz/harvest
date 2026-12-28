@@ -82,7 +82,7 @@ export async function receiveMailForward(message,env){
   const cipher=await encrypt(cfg,r,bytes);
   await env.FILES.put(keyFor(r),cipher,{httpMetadata:{contentType:'application/octet-stream'}});
   const ready=await first(env,`UPDATE mail_forward_items SET state='ready' WHERE id=? AND workspace_id=? AND state='pending' AND EXISTS(SELECT 1 FROM (${activeSQL}) a WHERE a.workspace_id=? AND a.revision=?) RETURNING id`,r.id,r.workspace_id,token,baseHash,r.workspace_id,r.address_revision);
-  if(!ready){const result=await cleanup(env,r);if(result!=='discarded')throw Error('Temporary quarantine finalization uncertainty.');reject(message)}
+  if(!ready){const result=await cleanup(env,r);reserved=false;if(result!=='discarded')throw Error('Temporary quarantine finalization uncertainty.');reject(message)}
  }catch(e){
   if(reserved&&r){const result=await cleanup(env,r);if(result!=='discarded')throw Error('Temporary forwarding quarantine failure.')}
   if(e?.status===400||e?.status===413||/mail_forward_quota/.test(String(e?.message||''))){reject(message);return}
