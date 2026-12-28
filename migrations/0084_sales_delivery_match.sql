@@ -17,14 +17,14 @@ CREATE TABLE sales_delivery_versions(
 );
 CREATE TABLE sales_delivery_line_claims(
  workspace_id TEXT NOT NULL,client_id TEXT NOT NULL,order_id TEXT NOT NULL,record_id TEXT NOT NULL REFERENCES sales_delivery_matches(id),
- document_id TEXT NOT NULL,invoice_identity TEXT NOT NULL,line_index INTEGER NOT NULL CHECK(typeof(line_index)='integer' AND line_index BETWEEN 0 AND 199),
- PRIMARY KEY(workspace_id,client_id,document_id,line_index,invoice_identity)
+ document_id TEXT NOT NULL,invoice_identity TEXT NOT NULL,invoice_content_hash TEXT NOT NULL CHECK(length(invoice_content_hash)=64),line_index INTEGER NOT NULL CHECK(typeof(line_index)='integer' AND line_index BETWEEN 0 AND 199),
+ PRIMARY KEY(workspace_id,client_id,document_id,line_index,invoice_identity,invoice_content_hash)
 );
 CREATE INDEX sales_delivery_claim_identity ON sales_delivery_line_claims(workspace_id,client_id,invoice_identity,line_index);
 CREATE INDEX sales_delivery_claim_document ON sales_delivery_line_claims(workspace_id,client_id,document_id,line_index);
 CREATE TRIGGER sales_delivery_claim_guard BEFORE INSERT ON sales_delivery_line_claims
- WHEN NOT EXISTS(SELECT 1 FROM sales_delivery_matches r WHERE r.id=NEW.record_id AND r.workspace_id=NEW.workspace_id AND r.client_id=NEW.client_id AND r.order_id=NEW.order_id AND EXISTS(SELECT 1 FROM json_each(r.snapshot,'$.lines') l WHERE json_extract(l.value,'$.document_id')=NEW.document_id AND json_extract(l.value,'$.invoice_identity')=NEW.invoice_identity AND json_extract(l.value,'$.line_index')=NEW.line_index))
- OR EXISTS(SELECT 1 FROM sales_delivery_line_claims c WHERE c.workspace_id=NEW.workspace_id AND c.client_id=NEW.client_id AND c.line_index=NEW.line_index AND (c.document_id=NEW.document_id OR c.invoice_identity=NEW.invoice_identity) AND c.order_id<>NEW.order_id)
+ WHEN NOT EXISTS(SELECT 1 FROM sales_delivery_matches r WHERE r.id=NEW.record_id AND r.workspace_id=NEW.workspace_id AND r.client_id=NEW.client_id AND r.order_id=NEW.order_id AND EXISTS(SELECT 1 FROM json_each(r.snapshot,'$.lines') l WHERE json_extract(l.value,'$.document_id')=NEW.document_id AND json_extract(l.value,'$.invoice_identity')=NEW.invoice_identity AND json_extract(l.value,'$.line_index')=NEW.line_index AND json_extract(l.value,'$.invoice_content_hash')=NEW.invoice_content_hash))
+ OR EXISTS(SELECT 1 FROM sales_delivery_line_claims c WHERE c.workspace_id=NEW.workspace_id AND c.client_id=NEW.client_id AND ((c.line_index=NEW.line_index AND (c.document_id=NEW.document_id OR c.invoice_identity=NEW.invoice_identity)) OR (c.invoice_identity=NEW.invoice_identity AND c.invoice_content_hash<>NEW.invoice_content_hash)) AND c.order_id<>NEW.order_id)
  BEGIN SELECT RAISE(ABORT,'sales_delivery_claim_guard'); END;
 CREATE TRIGGER sales_delivery_claim_update BEFORE UPDATE ON sales_delivery_line_claims BEGIN SELECT RAISE(ABORT,'sales_delivery_claim_immutable'); END;
 CREATE TRIGGER sales_delivery_claim_delete BEFORE DELETE ON sales_delivery_line_claims BEGIN SELECT RAISE(ABORT,'sales_delivery_claim_immutable'); END;
@@ -37,11 +37,11 @@ CREATE TRIGGER sales_delivery_update_guard BEFORE UPDATE ON sales_delivery_match
  BEGIN SELECT RAISE(ABORT,'sales_delivery_guard'); END;
 CREATE TRIGGER sales_delivery_insert AFTER INSERT ON sales_delivery_matches BEGIN
  INSERT INTO sales_delivery_versions(record_id,version,period,source_hash,snapshot,state,reason,changed_by) VALUES(NEW.id,NEW.version,NEW.period,NEW.source_hash,NEW.snapshot,NEW.state,NEW.reason,NEW.changed_by);
- INSERT OR IGNORE INTO sales_delivery_line_claims(workspace_id,client_id,order_id,record_id,document_id,invoice_identity,line_index) SELECT NEW.workspace_id,NEW.client_id,NEW.order_id,NEW.id,json_extract(l.value,'$.document_id'),json_extract(l.value,'$.invoice_identity'),json_extract(l.value,'$.line_index') FROM json_each(NEW.snapshot,'$.lines') l;
+ INSERT OR IGNORE INTO sales_delivery_line_claims(workspace_id,client_id,order_id,record_id,document_id,invoice_identity,invoice_content_hash,line_index) SELECT NEW.workspace_id,NEW.client_id,NEW.order_id,NEW.id,json_extract(l.value,'$.document_id'),json_extract(l.value,'$.invoice_identity'),json_extract(l.value,'$.invoice_content_hash'),json_extract(l.value,'$.line_index') FROM json_each(NEW.snapshot,'$.lines') l;
 END;
 CREATE TRIGGER sales_delivery_version AFTER UPDATE ON sales_delivery_matches BEGIN
  INSERT INTO sales_delivery_versions(record_id,version,period,source_hash,snapshot,state,reason,changed_by) VALUES(NEW.id,NEW.version,NEW.period,NEW.source_hash,NEW.snapshot,NEW.state,NEW.reason,NEW.changed_by);
- INSERT OR IGNORE INTO sales_delivery_line_claims(workspace_id,client_id,order_id,record_id,document_id,invoice_identity,line_index) SELECT NEW.workspace_id,NEW.client_id,NEW.order_id,NEW.id,json_extract(l.value,'$.document_id'),json_extract(l.value,'$.invoice_identity'),json_extract(l.value,'$.line_index') FROM json_each(NEW.snapshot,'$.lines') l;
+ INSERT OR IGNORE INTO sales_delivery_line_claims(workspace_id,client_id,order_id,record_id,document_id,invoice_identity,invoice_content_hash,line_index) SELECT NEW.workspace_id,NEW.client_id,NEW.order_id,NEW.id,json_extract(l.value,'$.document_id'),json_extract(l.value,'$.invoice_identity'),json_extract(l.value,'$.invoice_content_hash'),json_extract(l.value,'$.line_index') FROM json_each(NEW.snapshot,'$.lines') l;
 END;
 CREATE TRIGGER sales_delivery_no_delete BEFORE DELETE ON sales_delivery_matches BEGIN SELECT RAISE(ABORT,'sales_delivery_immutable'); END;
 CREATE TRIGGER sales_delivery_history_insert BEFORE INSERT ON sales_delivery_versions
