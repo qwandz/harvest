@@ -47,6 +47,8 @@ import {handleStockEvidenceWork} from './stock-evidence-work.js';
 import {handleAssetEvidenceWork} from './asset-evidence-work.js';
 import {handleFinancePlans} from './finance-plans.js';
 import {handleFinanceReview} from './finance-review-work.js';
+import {handleChannelSettlements} from './channel-settlements.js';
+import {handleRetailTenderReview} from './retail-tender-review.js';
 import {handleCommercialPlansWork} from './commercial-plans-work.js';
 import {handleCommercialReviewWork} from './commercial-review-work.js';
 import {handlePracticeProjectsWork} from './practice-projects-work.js';
@@ -322,6 +324,8 @@ async function route(req,env){
  const assetEvidenceWork=await handleAssetEvidenceWork(req,env,u,helpers);if(assetEvidenceWork)return assetEvidenceWork;
  const financePlans=await handleFinancePlans(req,env,u,helpers);if(financePlans)return financePlans;
  const financeReview=await handleFinanceReview(req,env,u,helpers);if(financeReview)return financeReview;
+ const channelSettlement=await handleChannelSettlements(req,env,u,helpers);if(channelSettlement)return channelSettlement;
+ const retailTender=await handleRetailTenderReview(req,env,u,helpers);if(retailTender)return retailTender;
  const commercialPlansWork=await handleCommercialPlansWork(req,env,u,helpers);if(commercialPlansWork)return commercialPlansWork;
  const commercialReviewWork=await handleCommercialReviewWork(req,env,u,helpers);if(commercialReviewWork)return commercialReviewWork;
  const practiceProjectsWork=await handlePracticeProjectsWork(req,env,u,helpers);if(practiceProjectsWork)return practiceProjectsWork;
