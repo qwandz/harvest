@@ -35,7 +35,7 @@ CREATE TRIGGER stock_count_update BEFORE UPDATE ON stock_counts WHEN
  OR NEW.location_id IS NOT OLD.location_id OR NEW.location_name IS NOT OLD.location_name OR NEW.stock_revision IS NOT OLD.stock_revision OR NEW.snapshot IS NOT OLD.snapshot
  OR NEW.created_by IS NOT OLD.created_by OR NEW.created_at IS NOT OLD.created_at OR NEW.revision=OLD.revision OR length(trim(NEW.reason))=0
  OR NOT EXISTS(SELECT 1 FROM users WHERE id=NEW.changed_by AND workspace_id=NEW.workspace_id AND role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=NEW.changed_by))
- OR EXISTS(SELECT 1 FROM json_each(NEW.actual) a WHERE a.type<>'integer' OR a.value<0 OR a.value>999999999 OR NOT EXISTS(SELECT 1 FROM json_each(NEW.snapshot) s WHERE json_extract(s.value,'$.product_id')=a.key))
+ OR EXISTS(SELECT 1 FROM json_each(NEW.actual) a WHERE a.type<>'integer' OR a.value<0 OR a.value>999999999999 OR NOT EXISTS(SELECT 1 FROM json_each(NEW.snapshot) s WHERE json_extract(s.value,'$.product_id')=a.key))
  OR (SELECT count(*) FROM json_each(NEW.actual))<>(SELECT count(DISTINCT key) FROM json_each(NEW.actual))
  OR (NEW.state<>'draft' AND NEW.actual<>OLD.actual)
  OR (NEW.state='reviewed' AND (SELECT count(*) FROM json_each(NEW.actual))<>json_array_length(NEW.snapshot))
