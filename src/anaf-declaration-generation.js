@@ -53,14 +53,14 @@ const pad=n=>String(n).padStart(2,'0');
 const checksum=s=>pad([...s].reduce((a,n)=>a+Number(n),0)%100);
 function dateParts(y,m,d){
  const year=Number(y),month=Number(m),day=Number(d);
- if(year<2026||year>2027||month<1||month>12||day<1||day>31)reject('Data scadenței nu este în intervalul pilot.');
+ if(year<2026||year>2027||month<1||month>12||day<1||day>31)reject('Data de evidență nu este în intervalul documentat.');
  const dt=new Date(Date.UTC(year,month-1,day));if(dt.getUTCFullYear()!==year||dt.getUTCMonth()!==month-1||dt.getUTCDate()!==day)reject('Dată de scadență invalidă.');
  return {year,month,day};
 }
 const evidence=(code,year,month,due)=>{const stem='10'+code+'01'+pad(month)+String(year).slice(-2)+pad(due.day)+pad(due.month)+String(due.year).slice(-2)+'0000';return stem+checksum(stem)};
 function identity(input){
  if(input.reviewed!==true)reject('Confirmați explicit valorile și perioada documentului de către contabil.');
- if(typeof input.period!=='string'||!/^2026-(0[1-9]|1[0-2])$/.test(input.period))reject('Generatorul pilot acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
+ if(typeof input.period!=='string'||!/^2026-(0[1-9]|1[0-2])$/.test(input.period))reject('Generatorul acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
  const {company,declarant}=input;exact(company,['cui','name','address'],'firma');exact(declarant,['surname','givenName','role'],'declarant');
  const cui=company.cui;if(typeof cui!=='string'||!/^[1-9]\d{1,9}$/.test(cui))reject('CUI-ul firmei trebuie să conțină 2–10 cifre, fără RO.');
  const [y,m]=input.period.split('-');
@@ -69,7 +69,7 @@ function identity(input){
 function candidate(input,root,namespace,attrs,body,warnings){
  return Object.freeze({form:input.form,period:input.period,namespace,filename:input.form+'_'+input.period+'_CANDIDAT.xml',xml:head+'<'+root+attributes({xmlns:namespace,...attrs})+(body?'>'+body+'</'+root+'>':'/>')+'\n',
   source_url:ANAF_GENERATION_SOURCES[input.form].schema,validation_status:'schema-candidate-needs-official-validation',
-  warnings:Object.freeze([...warnings,STALE,'Nu este o declarație semnată sau depusă; nu validați cu date reale în pilot.'])});
+  warnings:Object.freeze([...warnings,STALE,'Fișierul necesită validare oficială, autorizare și verificare contabilă înainte de semnare sau depunere.'])});
 }
 function generate100(input){
  exact(input,['form','period','reviewed','company','declarant','obligations'],'D100');
@@ -121,7 +121,7 @@ function validateD300Evidence(a){
  const yy='20'+evidenceNo.slice(15,17),mm=evidenceNo.slice(13,15),dd=evidenceNo.slice(11,13);dateParts(yy,mm,dd);
 }
 function validateD300Relationships(a){
- if(a.depusReprezentant!=='0'||a.temei!=='0'||a.cuiSuccesor!==undefined)reject('Generatorul pilot nu acoperă grup fiscal, situații speciale sau succesor.');
+ if(a.depusReprezentant!=='0'||a.temei!=='0'||a.cuiSuccesor!==undefined)reject('Generatorul nu acoperă grup fiscal, situații speciale sau succesor.');
  if(a.bifa_interne==='1'&&['R1_1','R2_1','R3_1','R3_1_1','R4_1','R5_1','R5_2','R5_1_1','R5_1_2','R6_1','R6_2','R7_1','R7_2','R7_1_1','R7_1_2','R8_1','R8_2','R18_1','R18_2','R18_1_1','R18_1_2','R19_1','R19_2','R20_1','R20_2','R20_1_1','R20_1_2','R21_1','R21_2','R26_1_1'].some(k=>a[k]!==undefined))reject('Metoda simplificată pentru operațiuni interne nu permite aceste rânduri (V_1).');
  const m=Number(a.luna),t=a.tip_decont;
  if(t==='T'&&![2,3,5,6,8,9,11,12].includes(m)||t==='S'&&![6,12].includes(m)||t==='A'&&m!==12)reject('Tipul de decont și luna nu sunt compatibile în anexa D300.');
