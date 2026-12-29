@@ -1,3 +1,4 @@
+import {handleClientProfiles} from './client-profile-api.js';
 import {handleNativeLedger} from './native-ledger-api.js';
 import {handleAnafPdf} from './anaf-pdf-api.js';
 import {handleAnafFiling} from './anaf-filing-api.js';
@@ -592,6 +593,7 @@ async function route(req,env){
   return json({ok:true});
  }
  if(p==='/api/company-lookup'&&m==='POST'){accountant(u);await limit(req,env,'companylookup');const b=await body();ok(/^\d{2,10}$/.test(cui(b.cui)),'CUI invalid.');await registryGate(env);try{const company=await lookupCompany(b.cui);if(!company)throw err(404,'CUI negăsit în registrul ANAF.');return json({company});}catch(e){if(e.status)throw e;throw err(502,'Registrul ANAF indisponibil. Completați datele manual.');}}
+ const profileResult=await handleClientProfiles(req,env,u,{accountant,json,limit,ok,err,sha,tokenFrom,uuid,now,sql,first,all});if(profileResult)return profileResult;
  const imported=await handleClientImport(req,env,u,{accountant,json,limit,ok,err,sha,tokenFrom,uuid,now,sql,first,all});if(imported)return imported;
  if(p==='/api/clients'&&m==='GET'){return json({clients:await all(env,'SELECT * FROM clients WHERE workspace_id=?'+(u.role==='client'?' AND id=?':'')+' ORDER BY name',u.workspace_id,...(u.role==='client'?[u.client_id]:[]))})}
  if(p==='/api/clients'&&m==='POST'){accountant(u);const b=await body(),c={id:uuid(),name:clean(b.name),cui:cui(b.cui),email:isPilot(u)?'':email(b.email)};ok(c.name&&/^\d{2,10}$/.test(c.cui)&&(!c.email||validEmail(c.email)),'Nume, CUI valid, email opțional.');if(await first(env,'SELECT id FROM clients WHERE workspace_id=? AND cui=?',u.workspace_id,c.cui))throw err(409,'CUI existent.');if(isPilot(u)){const saved=await first(env,'INSERT INTO clients(id,workspace_id,name,cui,email) SELECT ?,?,?,?,? WHERE (SELECT count(*) FROM clients WHERE workspace_id=?)<? RETURNING id',c.id,u.workspace_id,c.name,c.cui,c.email,u.workspace_id,PILOT.clients);if(!saved)throw err(429,'Pilotul include maximum '+PILOT.clients+' firme de test.');await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,'client.created',c.id,'')}else await env.DB.batch([sql(env,'INSERT INTO clients(id,workspace_id,name,cui,email) VALUES(?,?,?,?,?)',c.id,u.workspace_id,c.name,c.cui,c.email),audit(env,u,'client.created',c.id)]);return json({client:c},201)}

@@ -1,8 +1,8 @@
-name: Harvest verified dashboard offer release
+name: Harvest verified client profiles release
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/harvest-dashboard-offer-release.yml']
+    paths: ['.github/workflows/harvest-client-profiles-release.yml']
 permissions:
   contents: read
 concurrency:
@@ -10,14 +10,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event.before == '6f81306dc8e1869302ea5fc59492d61da1b673c5' && startsWith(github.event.head_commit.message, 'Polish dashboard hero and January offer')
+    if: github.ref == 'refs/heads/main' && github.event.before == 'd87d0611cc148f68f8ea38b51b72860c0be99f4c' && startsWith(github.event.head_commit.message, 'Add private client profiles and categories')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Verify exact release subject
         env:
           RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
-          RELEASE_SUBJECT: 'Polish dashboard hero and January offer'
+          RELEASE_SUBJECT: 'Add private client profiles and categories'
         run: test "$(printf '%s\n' "$RELEASE_MESSAGE" | head -n 1)" = "$RELEASE_SUBJECT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
