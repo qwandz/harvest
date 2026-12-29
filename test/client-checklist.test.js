@@ -32,7 +32,7 @@ test('client checklist month and links are scoped, explicit corrections separate
   assert.equal(r.status,status,path+' '+(r.status===status?'':await r.clone().text()));return r.json();
  };
  const checklist=(p=period,who='b',status=200)=>call('/client/checklist?period='+p,who,'GET',null,status);
- const first=await checklist();assert.equal(first.request_count,4);assert.equal(first.closed_count,1);assert.equal(first.packet.total,7);assert.equal(first.packet.verified,3);assert.equal(first.packet.correction,2);assert.equal(first.packet.received,1);assert.equal(first.packet.unavailable,1);assert.equal(first.packet.unassigned,1);
+ const first=await checklist();assert.equal(first.request_count,4);assert.equal(first.closed_count,1);assert.deepEqual(first.request_states,{waiting:1,received:0,correction:1,verified:0,closed:1,unavailable:1});assert.equal(first.packet.total,7);assert.equal(first.packet.verified,3);assert.equal(first.packet.correction,2);assert.equal(first.packet.received,1);assert.equal(first.packet.unavailable,1);assert.equal(first.packet.unassigned,1);
  assert.equal(first.requests.find(t=>t.id==='waiting').state,'waiting');assert.equal(first.requests.find(t=>t.id==='done').state,'closed');
  const submitted=first.requests.find(t=>t.id==='submitted');assert.deepEqual(submitted.counts,{total:3,received:1,verified:1,correction:0,unavailable:1});assert.equal(submitted.state,'unavailable');
  assert.equal(first.requests.find(t=>t.id==='correction').state,'correction');assert.equal(first.documents.find(d=>d.id==='aa4').correction_message,'Retake photo');assert.equal(first.documents.find(d=>d.id==='aa6').correction_message,null);
@@ -59,7 +59,7 @@ test('client checklist month and links are scoped, explicit corrections separate
  const race=await call('/documents','b','POST',upload('bank','close-race','race'),201);assert.equal(race.request_linked,false);assert.equal(db.prepare("SELECT status FROM workflow_tasks WHERE id='race'").get().status,'done');assert.equal(db.prepare("SELECT count(*) n FROM workflow_task_documents WHERE task_id='race'").get().n,0);
  for(let i=0;i<CLIENT_CHECKLIST_LIMITS.requests;i++)task('extra-'+i,'z');
  for(let i=0;i<CLIENT_CHECKLIST_LIMITS.documents;i++)doc('extra-doc-'+i,'z','review');
- const bounded=await checklist();assert.equal(bounded.requests.length,CLIENT_CHECKLIST_LIMITS.requests);assert.equal(bounded.documents.length,CLIENT_CHECKLIST_LIMITS.documents);assert(bounded.requests_truncated);assert(bounded.documents_truncated);assert(bounded.packet.total>bounded.documents.length);
+ const bounded=await checklist();assert.equal(bounded.requests.length,CLIENT_CHECKLIST_LIMITS.requests);assert.equal(bounded.documents.length,CLIENT_CHECKLIST_LIMITS.documents);assert(bounded.requests_truncated);assert(bounded.documents_truncated);assert(bounded.packet.total>bounded.documents.length);assert.equal(Object.values(bounded.request_states).reduce((a,b)=>a+b,0),bounded.request_count);assert(bounded.request_states.waiting>=CLIENT_CHECKLIST_LIMITS.requests);
  const page0=await triage(),page1=await triage('&page=1');assert.equal(page0.rows.length,25);assert.equal(page0.next,1);assert.equal(page1.page,1);assert(!page1.rows.some(x=>page0.rows.some(y=>y.id===x.id)));for(let i=0;i<400;i++)task('triage-cap-'+i,'z');const cap=await triage();assert(cap.over_limit);assert(cap.matched>500);assert(!('rows' in cap));assert(!('counts' in cap));
  }finally{db.close()}
 });

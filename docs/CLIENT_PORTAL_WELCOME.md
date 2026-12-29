@@ -1,0 +1,17 @@
+# Portal client: invitație, acte, stare și conversație
+
+## Primul acces
+1. Contabilul deschide **Clienți → Invită**, selectând firma corectă. În cabinetul real se completează adresa asociată invitației; în pilot nu este necesară adresa reală. Se generează linkul unic, valabil 7 zile. Harvest nu îl trimite automat. Contabilul îl distribuie clientului autorizat.
+2. Clientul deschide linkul, alege numele său, un nume de utilizator unic (3–40 caractere) și o parolă (12–128 caractere). Poate afișa/ascunde parola. Activarea utilizează neschimbat endpointul de invitație deja existent, firma provine din invitație, iar linkul este de unică folosință. Nu sunt afișate numele firmei sau datele ei înainte de autentificare.
+3. După activare intră direct în portalul propriu. Cele trei acțiuni principale sunt **Fotografiază**, **Încarcă fișiere** și **Mesaj către contabil**. Pe dispozitivele compatibile, inputul camerei solicită camera din spate; pe desktop apare selectorul de imagini. Fișiere multiple din galerie/PDF, tip per act, lună și OCR local opțional rămân disponibile. Se trimit originalele; verificarea este a contabilului. Mesajul se deschide direct în conversație; read receipt-ul se confirmă explicit. Actele încă neexpediate nu se pierd la încercarea de navigare.
+
+## Starea firmei
+- Luna se alege sus. Numerele documentelor (trimise, în verificare, de corectat, verificate, date indisponibile) provin din răspunsul scurt, deja autorizat pentru firma clientului.
+- Numerele solicitărilor (de trimis, în verificare, corecturi, verificate dar deschise, închise fără corecturi, date indisponibile) sunt agregate SQL pentru toate solicitările explicite ale aceleiași firme/luni, nu doar pagina de maximum 100. O solicitare închisă cu document respins/indisponibil rămâne semnalată separat; lipsa de document nu implică obligație fiscală.
+- **Rapoartele firmei** afișează primele două PDF-uri publicate de contabil pentru luna aleasă, cu butoane directe pentru lista completă și obligațiile comunicate. Datele provin din endpointul de deliverables autorizat, nu din ciorne private sau estimări generate. Dacă lista nu poate fi încărcată, apare o stare indisponibilă, nu zero. Dacă lista obligațiilor este limitată, numărul afișat este limitat explicit. Retragerea raportului de contabil oprește accesul.
+- Insigna de mesaje necitite este citită prin endpointul existent la reîmprospătarea explicită/navigare, strict pentru utilizator/firma sa. Nu există polling, notificări externe sau marcare automată ca citit.
+
+## Limite
+Portalul indică starea actelor și solicitărilor din Harvest; **nu confirmă depunerea declarațiilor, plata taxelor sau conformitatea fiscală**. Nu sunt extinse permisiunile; conturile de colaborator și alte firme nu văd conversațiile/rapoartele private. Contabilul distribuie linkul privat și decide ce rapoarte publică. Testare numai cu date fictive, fără trimiterea de invitații externe sau utilizarea reală a camerei/conturilor de client. Browserul emulat verifică selectorul cu `capture=environment` și fișierele fotografice simulate, nu comportamentul hardware-ului fiecărui telefon.
+
+Test: `node --test test/client-checklist.test.js test/client-portal-audit-native.test.js test/hub-messages.test.js test/pilot-cabinet-acceptance.test.js`. Verificări native D1/R2: invitație unică, scope, fotografii/fișiere, lună, aprobare/corectură, chat cu referință la document, confirmarea citirii, rapoarte publicate/retrase și lipsa accesului între firme/roluri.
