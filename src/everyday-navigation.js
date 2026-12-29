@@ -7,7 +7,7 @@ const topic=(id,title,description,routes)=>({id:'topic-'+id,title,description,ro
 const make=(id,title,short,icon,description,topics)=>({id:'focus-'+id,title,short,icon,description,topics});
 const clients=make('clients','Clienți și documente','Clienți','users','Adaugă firme, primește acte și comunică.',[
  topic('portfolio','Portofoliu','Adaugă și organizează firmele.','clients harvest-ai prospect-intake'),
- topic('documents','Acte primite','Încarcă, verifică și găsește documentele.','documents mail-inbox archive'),
+ topic('documents','Acte primite','Încarcă, verifică și găsește documentele.','document-intake documents mail-inbox archive'),
  topic('communication','Comunicare','Conversații și solicitări adresate clienților.','hub private-client-digest')]);
 const work=make('work','Lucru și termene','Lucru','calendar','Organizează activitatea, termenele și predările.',[
  topic('today','Ce fac azi?','Vezi prioritățile și acțiunile restante.','accountant-control daily-review !reminders-open'),

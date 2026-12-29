@@ -5,6 +5,7 @@ export const WORKSPACE_SECTIONS=[
  ['mail-inbox','message','Inbox cabinet · email','Atașamente din EML local sau Microsoft Graph de lucru configurat, citire manuală și clasare explicită spre verificare.'],
  ['supplier-gap-suggestions','search','Sugestii documente recurente','Observă furnizori eligibili în lunile precedente și semnalează dovezi de verificat; fără solicitări automate.'],
  ['daily-review','check','Biroul de lucru zilnic','Priorități operative între firme: documente, solicitări și conversații necitite.'],
+ ['document-intake','camera','Recepție acte la cabinet','Fotografiază sau încarcă bonuri, facturi și alte acte pentru firma și luna selectate, fără portalul client.'],
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
   ['work-month-seal','check','Sigiliu de lucru lunar','Verifică amprenta exactă a ciornelor, blochează modificarea lor și redeschide explicit cu motiv, fără închidere statutară.'],
  ['annual-close-dossier','calendar','Dosar anual de pregătire','Urmărește cele 12 sigilii lunare, originale selectate și criterii de pregătire, fără situații financiare generate.'],

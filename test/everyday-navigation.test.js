@@ -18,12 +18,12 @@ test('everyday navigation never displays all tools: seven top destinations, with
   for(const id of canonical)assert(everydayParent(preset,id)?.section.id,id);
   assert.equal(everydayDestination(preset,'__proto__'),null);
  }
- assert.equal(allToolsCount,130);assert.equal(filterTools('').flatMap(g=>g.items).length,130);
+ assert.equal(allToolsCount,131);assert.equal(filterTools('').flatMap(g=>g.items).length,131);
 });
 test('advanced catalogue groups stay closed without query and results open only on explicit search',()=>{
  const listeners={},input={value:'',addEventListener:(event,cb)=>listeners[event]=cb,removeEventListener(){}},out={innerHTML:''},result={textContent:''};
  mountAllTools({querySelector:selector=>({'#all-tools-search':input,'#all-tools-groups':out,'#all-tools-results':result}[selector])},()=> '');
- assert.equal((out.innerHTML.match(/<details /g)||[]).length,13);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="preset-shortcut" /g)||[]).length,130);
+ assert.equal((out.innerHTML.match(/<details /g)||[]).length,13);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="preset-shortcut" /g)||[]).length,131);
  input.value='SAF-T';listeners.input();assert(out.innerHTML.includes(' open>'));assert(out.innerHTML.includes('nav:saft-source'));assert(!out.innerHTML.includes('nav:clients'));
 });
 
