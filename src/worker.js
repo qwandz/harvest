@@ -1,3 +1,6 @@
+import {handleNativeLedger} from './native-ledger-api.js';
+import {handleAnafPdf} from './anaf-pdf-api.js';
+import {handleAnafFiling} from './anaf-filing-api.js';
 import {handleFgoReport,reserveFgoRead} from './fgo-report-api.js';
 import {handleAssetCloseWork} from './asset-close-work.js';
 import {handleAnnualFinanceWork} from './annual-finance-work.js';
@@ -324,6 +327,9 @@ async function route(req,env){
  const teamResponsibilities=await handleTeamResponsibilities(req,env,u,helpers);if(teamResponsibilities)return teamResponsibilities;
  const teamCapacity=await handleTeamCapacity(req,env,u,helpers);if(teamCapacity)return teamCapacity;
  const recoveryIntegrity=await handleRecoveryIntegrity(req,env,u,helpers);if(recoveryIntegrity)return recoveryIntegrity;
+ const nativeLedger=await handleNativeLedger(req,env,u,helpers);if(nativeLedger)return nativeLedger;
+ const anafPdf=await handleAnafPdf(req,env,u,helpers);if(anafPdf)return anafPdf;
+ const anafFiling=await handleAnafFiling(req,env,u,helpers);if(anafFiling)return anafFiling;
  const fiscalDossier=await handleFiscalDossier(req,env,u,helpers);if(fiscalDossier)return fiscalDossier;
  const saftSource=await handleSaftSource(req,env,u,helpers);if(saftSource)return saftSource;
  const saftEvidence=await handleSaftValidationEvidence(req,env,u,helpers);if(saftEvidence)return saftEvidence;

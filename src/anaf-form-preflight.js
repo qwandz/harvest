@@ -30,10 +30,12 @@ export const ANAF_FORM_PROFILES = Object.freeze([
     'ANAF annex header', 'structura_D300_v12.0.0_10022026.pdf', '2026-01', null),
   profile('D390', 'declaratie390', 'mfp:anaf:dgti:d390:declaratie:v3', 'v3',
     'XSD header', 'd390_12022021.xsd', '2020-02', null, { yearMin: 2017, yearMax: 2100 }),
-  // The 2025-09 schema link is inaccessible and the annex's identification
-  // structure conflicts with the older XSD. Do not assume v4 or v5 after July 2025.
+  // Direct ANAF download on 29 Dec 2026: v5 schema compiles offline.
+  // This still recognizes headers only, not complete XSD or tax validity.
   profile('D394', 'declaratie394', 'mfp:anaf:dgti:d394:declaratie:v4', 'v4',
-    'XSD header (historical)', 'd394_20220510.xsd', '2022-04', '2025-07', { yearMin: 2016, yearMax: 2100 })
+    'XSD header (historical)', 'd394_20220510.xsd', '2022-04', '2025-07', { yearMin: 2016, yearMax: 2100 }),
+  profile('D394', 'declaratie394', 'mfp:anaf:dgti:d394:declaratie:v5', 'v5',
+    'XSD header', 'd394_20250917.xml', '2025-08', null, { yearMin: 2016, yearMax: 2100 })
 ]);
 
 export const ANAF_PREFLIGHT_LIMITS = Object.freeze({ bytes: 2 * 1024 * 1024, depth: 64, elements: 50000, attributesPerElement: 512, namespaceBindings: 64, nameLength: 128 });
@@ -191,7 +193,7 @@ const MESSAGES = Object.freeze({
   'period-missing-or-malformed': 'The explicit reporting year/month is missing or malformed.',
   'period-outside-profile': 'This reporting period is outside the documented coverage of this namespace profile.',
   'period-interval-not-comparable': 'The explicit D394 reporting type is non-monthly; a common terminal month does not establish interval equivalence.',
-  'period-interval-unknown': 'The historical D394 reporting type is missing or unsupported; monthly interval equivalence cannot be established.',
+  'period-interval-unknown': 'The D394 reporting type is missing or unsupported; monthly interval equivalence cannot be established.',
   'period-applicability-unknown': 'The exact applicable schema release for this period is not established.',
   'personal-identifier-unsupported': 'A 13-digit individual fiscal identifier is outside this company-only preflight.',
   'company-identifier-missing-or-malformed': 'The explicit company fiscal identifier is missing, ambiguous or malformed.',

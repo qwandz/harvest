@@ -64,11 +64,13 @@ test('D100 header recognizes namespace but exact applicable release remains unkn
   assert.equal(code(inspect(doc('D100', 'v2', 2010, 12))), 'period-missing-or-malformed');
 });
 
-test('D394 historical profile refuses latest unresolved schema; D390 verified profile', () => {
+test('D394 v4 and v5 have distinct reporting windows; D390 verified profile', () => {
   assert.equal(inspect(doc('D394', 'v4', 2022, 4)).status, 'recognized');
   assert.equal(inspect(doc('D394', 'v4', 2025, 7)).status, 'recognized');
   assert.equal(code(inspect(doc('D394', 'v4', 2025, 8))), 'period-outside-profile');
-  assert.equal(code(inspect(doc('D394', 'v4', 2024, 1).replace('v4', 'v5'))), 'unsupported-form');
+  assert.equal(code(inspect(doc('D394', 'v5', 2024, 1))), 'period-outside-profile');
+  assert.equal(inspect(doc('D394', 'v5', 2025, 8)).status, 'recognized');
+  assert.equal(code(inspect(doc('D394', 'v5', 2026, 12).replace('tip_D394="L"','tip_D394="T"'))), 'period-interval-not-comparable');
   assert.equal(inspect(doc('D390', 'v3', 2026, 1)).status, 'recognized');
 });
 
