@@ -4,10 +4,10 @@ import {WORKSPACE_SECTIONS} from '../src/workspace-navigation.js';
 import {PRESET_IDS} from '../src/workspace-presets.js';
 import {allToolsCount,filterTools,mountAllTools} from '../src/workspace-preset-ui.js';
 import {everydaySections,everydayDestination,everydayParent,everydayNav,everydayLabel} from '../src/everyday-navigation.js';
-test('everyday navigation never displays all tools: six top destinations and 2–4 topics/actions per selection',()=>{
+test('everyday navigation never displays all tools: seven top destinations, with direct connections and 2–4 topics/actions per selection',()=>{
  const canonical=WORKSPACE_SECTIONS.flatMap(g=>g.items.map(i=>i[0]));
  for(const preset of PRESET_IDS){
-  const sections=everydaySections(preset),nav=everydayNav(preset);assert.equal(sections.length,5);assert.equal(nav.length,6);
+  const sections=everydaySections(preset),nav=everydayNav(preset);assert.equal(sections.length,5);assert.equal(nav.length,7);assert.deepEqual(nav[1],['connections','plug','Conexiuni']);
   const routes=[],topicIds=[];
   for(const section of sections){assert(section.title&&section.description);assert(section.topics.length>=2&&section.topics.length<=4);assert.equal(everydayDestination(preset,section.id).section.id,section.id);
    for(const topic of section.topics){topicIds.push(topic.id);assert(topic.title&&topic.description);assert(topic.items.length>=2&&topic.items.length<=4);assert.equal(everydayLabel(preset,topic.id),topic.title);

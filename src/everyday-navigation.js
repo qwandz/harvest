@@ -53,7 +53,7 @@ export function everydayParent(preset,page){
  const group=WORKSPACE_SECTIONS.find(g=>g.id===page||g.items.some(i=>i[0]===page));
  return group?{section:sections.find(s=>s.id==='focus-'+MAP[group.id])}:null;
 }
-export function everydayNav(preset){return [['home','home','Acasă'],...everydaySections(preset).map(s=>[s.id,s.icon,s.title])]}
+export function everydayNav(preset){return [['home','home','Acasă'],['connections','plug','Conexiuni'],...everydaySections(preset).map(s=>[s.id,s.icon,s.title])]}
 export const isEverydayPage=(p,id)=>!!everydayDestination(p,id);
 export function everydayLabel(p,id){const found=everydayDestination(p,id);return found?.topic?.title||found?.section?.title||''}
 

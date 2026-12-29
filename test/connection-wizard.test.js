@@ -22,3 +22,12 @@ test('OAuth navigation permits only exact official endpoint and originating call
  assert.equal(validateAuthorizationUrl(raw,origin),raw);
  for(const u of ['https://evil.example.invalid/anaf-oauth2/v1/authorize?state=x',raw.replace('logincert.anaf.ro','logincert.anaf.ro.evil.invalid'),raw.replace('https%3A%2F%2Fharvest.example.invalid','https%3A%2F%2Fevil.example.invalid'),raw.replace('&state=synthetic-state',''),raw+'#fragment',raw+'&redirect_uri=https%3A%2F%2Fevil.invalid',raw.replace('response_type=code','response_type=token')])assert.throws(()=>validateAuthorizationUrl(u,origin));
 });
+
+import {connectionOverviewRows} from '../src/connection-studio-ui.js';
+test('connection overview omits disconnected providers, reports only saved access without overclaiming firm checks',()=>{
+ assert.deepEqual(connectionOverviewRows({anaf:a,saga:s}),[]);
+ const actual=connectionOverviewRows({anaf:{...a,configured:true,connected:true},saga:{...s,connected:true,state:'ready'},checks:[{provider:'anaf',client_id:'one',state:'verified'}],savedConnections:[{provider:'fgo',state:'configured',client_id:'one'},{provider:'sorted',state:'connected',client_id:'two',real_enabled:false}]});
+ assert.deepEqual(actual.map(x=>x.family),['anaf','saga','vendors','sorted']);
+ assert.match(actual[0].detail,/1 firmă verificată/);assert.equal(actual[1].tag,'Cheie salvată');assert.equal(actual[1].tone,'pending');assert.match(actual[3].detail,/transfer real dezactivat/);
+ assert.deepEqual(connectionOverviewRows({anaf:{...a,configured:true,connected:true},saga:{...s,connected:true},savedConnections:[{provider:'fgo',state:'verified'}],pilot:true}),[]);
+});
