@@ -72,8 +72,18 @@ test('native D1/R2 D406 source inspection: exact scope/revision/hash, bounded or
   assert.equal(result.client,body.client);assert.equal(result.document,body.document);assert.equal(result.revision,body.revision);assert.equal(result.sha256,d.digest);assert.equal(result.byte_length,xml.length);
   assert.equal(result.official_validation,'not_run');assert.equal(result.company_match,true);assert.equal(result.period_match,true);
   assert.equal(result.metadata.sections.Header,1);assert.equal(result.metadata.sections.MasterFiles,1);
+  assert.equal(result.ledger_control.status,'not_calculated');
   assert.doesNotMatch(JSON.stringify(result),/SYNTHETIC PRIVATE NAME|12345678/);
   assert.deepEqual(await snapshot(),before);
+  // Reuse the production handler and exact D1/R2 original with real field
+  // paths. Fixtures are synthetic; no authority or external user data.
+  const ledgerXml=Buffer.from(xml.toString().replace('<MasterFiles/>','<MasterFiles><GeneralLedgerAccounts><Account><AccountID>private-ledger-test1</AccountID><OpeningDebitBalance>0</OpeningDebitBalance><ClosingDebitBalance>10.01</ClosingDebitBalance></Account><Account><AccountID>private-ledger-test2</AccountID><OpeningCreditBalance>0</OpeningCreditBalance><ClosingCreditBalance>10.01</ClosingCreditBalance></Account></GeneralLedgerAccounts></MasterFiles>').replace('<GeneralLedgerEntries/>','<GeneralLedgerEntries><NumberOfEntries>1</NumberOfEntries><TotalDebit>10.01</TotalDebit><TotalCredit>10.01</TotalCredit><Journal><Transaction><GLPostingDate>2026-01-22</GLPostingDate><TransactionLine><AccountID>private-ledger-test1</AccountID><DebitAmount><Amount>10.01</Amount></DebitAmount></TransactionLine><TransactionLine><AccountID>private-ledger-test2</AccountID><CreditAmount><Amount>10.01</Amount></CreditAmount></TransactionLine></Transaction></Journal></GeneralLedgerEntries>'));
+  const ledgerDoc=await doc({bytes:ledgerXml}),ledgerBody=await declaration(ledgerDoc);
+  const ledgerBefore=await snapshot(),ledgerResult=await call(ledgerBody);
+  assert.equal(ledgerResult.ledger_control.status,'calculated');assert.equal(ledgerResult.ledger_control.total_debit.calculated,'10.01');assert.equal(ledgerResult.ledger_control.account_differences,0);assert.equal(ledgerResult.sha256,ledgerDoc.digest);assert.doesNotMatch(JSON.stringify(ledgerResult),/private-ledger-test/);assert.deepEqual(await snapshot(),ledgerBefore);
+  // Rebaseline for existing no-mutation assertions.
+  Object.assign(before,ledgerBefore);
+
   const initialGets=gets,initialHeads=heads;
   await call(body,{who:null,code:401});await call(body,{who:client,code:403});await call(body,{who:staff,code:403});await call(body,{who:{...staff,role:'accountant'},token:tokens.get(staff),code:403});
   await call(body,{who:peer,code:404});await call(peerBody,{code:404});await call({...body,client:'second'},{code:404});

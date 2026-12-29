@@ -14,3 +14,40 @@ Inspecția este read-only, `official_validation: not_run`. Nu rulează XSD/DUK/S
 Consemnare manuală separată: titularul selectează un raport PDF/XML existent, distinct de sursă și recipisă, raportează rezultatul observat, versiunea și data. Dovada este imuabilă; se marchează neactuală când revizia, sursa ori metadatele documentelor se schimbă. Aceasta nu dovedește rezultatul validatorului oficial, acceptarea ANAF sau existența bytes-ilor din raport. Vizibilitatea originalului în Documente nu se schimbă. Limite 30 dovezi/fișă, 1000/spațiu, 25 documente/pagină. Nicio transmitere externă.
 
 Verificare doar cu date sintetice. Înainte de utilizare reală: expert contabil, validatorul ANAF curent, format real anonim autorizat și verificarea originalelor, inclusiv fișiere segmentate/mari; fișele existente rămân sursa manuală. Nu se pretinde compatibilitate fiscală completă.
+
+## Controale aritmetice contabile D406 (v249, 29.12.2026)
+
+Din aceeași inspecție a originalului, Harvest reconciliază pozițiile din
+`MasterFiles/GeneralLedgerAccounts/Account` și
+`GeneralLedgerEntries/Journal/Transaction/TransactionLine` folosind sumele
+`DebitAmount/Amount` sau `CreditAmount/Amount` (moneda implicită,
+nu `CurrencyAmount`). Confirmă concordanța literală a firmei și perioadei
+calendaristice înainte de calcul; se acceptă numai namespace normal și un
+singur segment, fără secțiuni repetate. XSD public v2.4.9, SHA-256
+`80ad7eaaf2aafd656a6e3c0e69e3a8fcdb23262640287ebba6383ff3014dccc2`.
+Schema publicată are namespace de test, nu certifică schema de producție.
+
+Verifică numărul de note (Transaction), totalurile declarate debit/credit,
+diferențele debit-credit pe notă, data GLPostingDate față de perioada
+selectată, linii cu AccountID absent din planul din XML și reconcilierea
+soldului inițial + debit - credit = sold final pe fiecare cont. Sume exacte
+în sutimi, inclusiv negative, fără rotunjire. Totalurile declarate lipsă
+rămân neconfirmate, nu zero. Diferențele sunt observații aritmetice, nu
+erori fiscale certificate; nu compară cu o balanță independentă SAGA.
+Pentru a identifica pozițiile, maxim 25 exemple per categorie cu număr
+ordinal în XML; nu proiectează identificatori sau descrieri din fișier.
+
+Limită locală distinctă: 1 MiB XML, 2.000 conturi, 3.000 note, 6.000 linii;
+limita generală de inspecție rămâne 5 MB/20.000 noduri. Nicio agregare
+parțială pentru structură ambiguă, depășirea limitelor, perioadă neconfirmată,
+fișiere segmentate ori namespace test. Utilizați validatorul ANAF pentru
+întregul fișier, inclusiv rapoarte mari/segmentate. Datele rămân private,
+doar citire, cu revalidarea sesiunii/reviziei/hash-ului originalului.
+Nu este generator D406, validare XSD/DUK, verificare fiscală sau depunere.
+
+D394: [anexă publicată 15.09.2025](https://static.anaf.ro/static/10/Anaf/Declaratii_R/AplicatiiDec/structD394_15092025.pdf)
+și [XSD public v5](https://static.anaf.ro/static/10/Anaf/Declaratii_R/AplicatiiDec/d394_20250917.xml)
+nu descriu aceeași structură de identificare/declarant (schema plată vs
+anexa cu elemente separate și atribute suplimentare obligatorii). Nu
+reconstruim un XML de depunere pe baza unei presupuneri; este necesară
+reconcilierea cu formularul/validatorul oficial exact.

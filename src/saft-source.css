@@ -19,3 +19,5 @@
 .saft-source-work .ss-card:has([data-ss-form="inspect"]){background:#edf3e8;border-color:#a8bfa5}
 .saft-source-work .ss-warning{background:#fbf4e7;border-radius:0 10px 10px 0;padding:.65rem .9rem}
 .saft-source-work .ss-confirm{padding:.65rem;background:#e8eee4;border-radius:10px}
+
+.ss-table-wrap{overflow-x:auto;max-width:100%}.ss-ledger-control table{width:100%;border-collapse:collapse;font-size:.875rem}.ss-ledger-control th,.ss-ledger-control td{text-align:left;padding:.5rem;border-bottom:1px solid var(--line,#d5dac8);white-space:nowrap}.ss-ledger-control h4{margin-top:1rem}
