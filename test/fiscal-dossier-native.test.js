@@ -8,7 +8,7 @@ import {SAFT_SOURCE_NAMESPACE} from '../src/saft-source-model.js';
 import {fiscalCatalogFresh,FISCAL_DOSSIER_CATALOG} from '../src/fiscal-dossier-catalog.js';
 test('catalogue is source-dated, not legal applicability or current schema certification',()=>{
  assert.equal(fiscalCatalogFresh('2026-12-28'),true);assert.equal(fiscalCatalogFresh('2027-01-27'),true);assert.equal(fiscalCatalogFresh('2027-01-28'),false);assert.equal(fiscalCatalogFresh('2026-12-27'),false);
- assert.ok(FISCAL_DOSSIER_CATALOG.some(x=>x.form==='D394'&&x.profile_status==='historical'));assert.ok(FISCAL_DOSSIER_CATALOG.every(x=>x.source_url.startsWith('https://static.anaf.ro/')));
+ assert.ok(FISCAL_DOSSIER_CATALOG.some(x=>x.form==='D394'&&x.profile_status==='structural'&&x.source_note.includes('d394_20250917.xml')&&x.source_note.includes('inspecție antet')));assert.ok(FISCAL_DOSSIER_CATALOG.every(x=>x.source_url.startsWith('https://static.anaf.ro/')));
 });
 test('Native fiscal dossier: actual owner registration, original and validator seals, all five scoped checks, role and tenant isolation',{timeout:90000},async()=>{
  const mf=new Miniflare(await convertV4MiniflareOptions({modules:true,script:'export default {fetch(){return new Response("OK")}}',d1Databases:{DB:'dossier-native-db'},r2Buckets:{FILES:'dossier-native-files'},host:'127.0.0.1',port:0}));
