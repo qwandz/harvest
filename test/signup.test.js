@@ -18,9 +18,15 @@ test('public pilot registration creates isolated cabinet and client invite, bloc
  const privateClient=(await call('/clients','POST',{name:'Private client',cui:'12345678'},owner.cookie,201)).client;
  await call('/register','POST',signup('not-while-signed-in'),owner.cookie,409);
  const a=await call('/register','POST',signup('trial-one'),'',200,'192.0.2.2');
- const b=await call('/register','POST',signup('trial-two'),'',200,'192.0.2.3');
+ const b=await call('/register','POST',{...signup('trial-two'),requested_plan:'cabinet'},'',200,'192.0.2.3');
  const aMe=await call('/me','GET',null,a.cookie),bMe=await call('/me','GET',null,b.cookie);
- assert.notEqual(aMe.user.workspace_id,bMe.user.workspace_id);assert.equal(aMe.workspace.access_mode,'pilot');assert.equal(aMe.workspace.name,'Cabinet trial-one');
+ assert.notEqual(aMe.user.workspace_id,bMe.user.workspace_id);assert.equal(aMe.workspace.access_mode,'pilot');assert.equal(aMe.workspace.name,'Cabinet trial-one');assert.equal(aMe.workspace.active_plan,'free');assert.equal(aMe.workspace.requested_plan,'free');assert.equal(bMe.workspace.active_plan,'free');assert.equal(bMe.workspace.requested_plan,'cabinet');
+ const changed=await call('/plan-interest','POST',{requested_plan:'pro',confirm:true},b.cookie);assert.deepEqual({active_plan:changed.active_plan,requested_plan:changed.requested_plan,billing_active:changed.billing_active},{active_plan:'free',requested_plan:'pro',billing_active:false});
+ assert.equal((await call('/me','GET',null,a.cookie)).workspace.requested_plan,'free');assert.equal((await call('/me','GET',null,b.cookie)).workspace.requested_plan,'pro');
+ await call('/plan-interest','POST',{requested_plan:'pro',confirm:true},owner.cookie,409);
+ await call('/plan-interest','POST',{requested_plan:'enterprise',confirm:true},b.cookie,400);
+ await call('/plan-interest','POST',{requested_plan:'start',confirm:false},b.cookie,400);
+ await call('/register','POST',{...signup('invalid-plan'),requested_plan:'private'},'',400,'192.0.2.17');
  assert.equal((await call('/me','GET',null,owner.cookie)).workspace.access_mode,'private');
  assert.deepEqual((await call('/clients','GET',null,a.cookie)).clients,[]);
  assert.deepEqual((await call('/documents','GET',null,b.cookie)).documents,[]);
@@ -35,7 +41,7 @@ test('public pilot registration creates isolated cabinet and client invite, bloc
  const code=new URL(invite.link).hash.split('=')[1];
  const cl=await call('/invite/redeem','POST',{code,username:'client-demo-one',name:'Demo Driver',password:pw},'',200,'192.0.2.4');
  assert.equal((await call('/me','GET',null,cl.cookie)).user.client_id,ca.id);
- assert.equal((await call('/me','GET',null,cl.cookie)).workspace.access_mode,'pilot');
+ assert.equal((await call('/me','GET',null,cl.cookie)).workspace.access_mode,'pilot');assert.equal((await call('/me','GET',null,cl.cookie)).workspace.requested_plan,undefined);await call('/plan-interest','POST',{requested_plan:'start',confirm:true},cl.cookie,403);
  await call('/clients','POST',{name:'Invalid',cui:'11111111'},cl.cookie,403);
  const fd=new FormData();fd.append('kind','z');fd.append('period','2026-12');fd.append('file',new File([Uint8Array.from([255,216,255,25])],'demo.jpg',{type:'image/jpeg'}));
  const d=await call('/documents','POST',fd,cl.cookie,201);assert.equal(files.size,1);
