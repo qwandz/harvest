@@ -108,7 +108,13 @@ async function pack(req,env,u,h,s,b){
  entries['dosar-anual.json']=strToU8(saved.snapshot);
  entries['sigilii-lunare.json']=strToU8(JSON.stringify(months));
  const result=zipSync(entries,{level:0});
- await h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)",h.uuid(),u.workspace_id,u.id,'close_studio.pack_download',saved.id,b.year+' · '+originals.length+' originale verificate').run();
+ // Release the prepared private bytes only after atomically rechecking the
+ // exact active session, selected annual revision and underlying source rows.
+ const auditId=h.uuid(),sessionArgs=await argsOwner(req,u,h);
+ await h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail)
+ SELECT ?,?,?,?,?,? WHERE ${owner} AND ${annualLatest}=? AND ${monthsSet}=? AND ${docsSet}=?`,
+ auditId,u.workspace_id,u.id,'close_studio.pack_download',saved.id,b.year+' · '+originals.length+' originale verificate',...sessionArgs,...s,b.year,saved.version,...s,b.year,recheck.month_raw,...s,recheck.idsJSON,recheck.document_raw).run();
+ if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND user_id=?',auditId,u.workspace_id,u.id))throw h.err(409,'Sesiunea sau sursa s-a modificat înainte de descărcare. Pachetul nu a fost eliberat.');
  return new Response(result,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Pregatire-anuala-'+b.year+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox','Content-Length':String(result.length)}});
 }
 export async function handleCloseStudio(req,env,u,h){
