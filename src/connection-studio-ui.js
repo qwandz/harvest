@@ -1,5 +1,5 @@
 import {mountCabinetConnectionWizard,cabinetConnectionState} from './connection-wizard-ui.js';
-import {mountStatutoryStudio} from './statutory-studio-ui.js';
+import {mountOperationalFiscalStudio} from './operational-fiscal-ui.js';
 import {mountFgoReports} from './fgo-report-ui.js';
 import {mountAnafValidator} from './anaf-validator-ui.js';
 import {mountInstitutionEvidence,mountInstitutionDirectory} from './institution-evidence-ui.js';
@@ -36,7 +36,7 @@ export function connectionOverviewRows({anaf,saga,checks=[],savedConnections=[],
  if(graphConnected)rows.push({family:'mail',name:'Microsoft 365 · email',tag:'Cutie profesională conectată',detail:'Citire autorizată',tone:'good'});
  return rows;
 }
-export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clients,initialClient,initialFamily,pilot,today,anaf,saga,viesEnabled,checks,savedConnections=[],onClient,onFamily,onStatus,authResult,callback}){
+export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clients,initialClient,initialFamily,pilot,today,anaf,saga,viesEnabled,checks,savedConnections=[],onClient,onFamily,onStatus,onFiscalNavigate,authResult,callback}){
  if(!el||!stage)return;let active=true,cleanup=[],family=CARDS.some(x=>x[0]===initialFamily)||['guide','fgo-reports','overview','add'].includes(initialFamily)?initialFamily:'overview',clientId=clients.some(x=>x.id===initialClient)?initialClient:clients.length===1?clients[0].id:'',transportStatus=null,graphConnected=false,graphChecked=false;
  const findClient=()=>clients.find(c=>c.id===clientId);
  const setHidden=(node,on)=>{if(node)node.hidden=on;};
@@ -77,7 +77,7 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
  function chooser(){const pane=make('section',undefined,'panel connection-overview'),grid=make('div',undefined,'connection-overview-grid');pane.append(make('h2','Servicii disponibile'),make('p','Unele servicii folosesc chei, altele un certificat sau fișiere. Starea exactă este afișată în pașii de configurare.','muted'));for(const [key,name,desc,tag] of CARDS.filter(x=>x[0]!=='statutory')){const b=btn('','connection-studio-card');b.dataset.connectionFamily=key;b.append(make('span',tag,'connection-studio-tag'),make('h3',name),make('p',desc,'mini'));b.onclick=()=>choose(key);grid.append(b)}for(const [name,desc,route] of [['Sorted','Asociere pe firmă','sorted-cabinet'],['Microsoft 365','Inbox profesional','mail-inbox']]){const b=btn('','connection-studio-card');b.dataset.act='nav:'+route;b.append(make('h3',name),make('p',desc,'mini'));grid.append(b)}pane.append(grid);stage.append(pane)}
  function paint(){drop();updateCards();if(family==='overview'){overview();return;}if(family==='add'){chooser();return;}
   const c=findClient();if(family==='guide'){guideSection(0);return;}
-  if(family==='statutory'){cleanup.push(mountStatutoryStudio(child('statutory-studio-screen'),{client:c,pilot,api,post,today,onConnection:choose}));return;}
+  if(family==='statutory'){cleanup.push(mountOperationalFiscalStudio(child('statutory-studio-screen'),{client:c,pilot,api,today,onConnection:choose,onNavigate:onFiscalNavigate,anaf,saga,checks}));return;}
   if(family==='public'){addStage('Registre publice · România și UE','Fără cheie ANAF pentru registrele publice; verifică exact firma și data. VIES live necesită activare separată și scop legitim.');showOld('public');evidence(['vat','efactura','annual','agric','cult','vies','bnr']);history('registry');return;}
   if(family==='anaf'||family==='saga'){const provider=family;cleanup.push(mountCabinetConnectionWizard(child('cabinet-connection-wizard'),{provider,api,post,clients,clientId,pilot,today,initialStatus:provider==='anaf'?anaf:saga,checks,authResult:provider==='anaf'?authResult:'',onClient:id=>{clientId=id;f.value=id;onClient?.(id);updateCards()},onStatus:(p,current,rows)=>{if(p==='anaf')anaf=current;else saga=current;checks=rows;onStatus?.(p,current,rows);updateCards()}}));if(provider==='saga'&&findClient()&&saga?.state==='ready'){const more=make('details',undefined,'wizard-portfolio');more.append(make('summary','Consultări SAGA avansate'),make('p','Funcții de citire documentate, în funcție de drepturile firmei.','mini'));let dispose=null;more.ontoggle=()=>{if(more.open&&!dispose){const node=make('div');more.append(node);dispose=mountInstitutionEvidence(node,{post,clients,pilot,today,sagaEnabled:saga?.readbackEnabled,sagaReady:true,viesEnabled,selectedClient:clientId,allowedKinds:['saga_trial','saga_account','saga_stock','saga_stock_report','saga_article','saga_catalog']});}};cleanup.push(()=>dispose?.());stage.append(more)}return;}
   if(family==='etransport'){const chosen=clientId;cleanup.push(mountAnafTransport(child('connection-transport-screen'),{api,post,client:c,pilot,callback,onState:r=>{if(active&&family==='etransport'&&chosen===clientId){transportStatus=r;updateCards();}}}));return;}
