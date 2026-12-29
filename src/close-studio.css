@@ -1,0 +1,25 @@
+.close-studio{display:grid;gap:1rem;min-width:0}
+.close-hero{border-radius:1.1rem;padding:clamp(1rem,3vw,2rem);color:#f6f9f0;background:linear-gradient(130deg,#183923,#345d38);box-shadow:0 12px 30px #1735231a;animation:close-enter .35s ease-out both;overflow-wrap:anywhere}
+.close-hero h1{font-size:clamp(1.55rem,3.4vw,2.35rem);margin:.3rem 0 .6rem;color:inherit;letter-spacing:-.035em}
+.close-hero p{max-width:70ch;margin:.5rem 0;color:inherit}
+.close-hero .eyebrow{color:#c7efae;letter-spacing:.13em;font-weight:700;font-size:.72rem}
+.close-hero .mini{color:#dce9d5}
+.close-module{min-width:0;animation:close-enter .28s ease-out both;overflow-wrap:anywhere}
+.close-filter,.close-stat-grid,.close-month-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.8rem;align-items:end}
+.close-stat-grid>div,.close-month{min-width:0;background:#eef4e7;border:1px solid #c9d9c2;border-radius:.9rem;padding:1rem;display:grid;gap:.32rem}
+.close-stat-grid strong{font-size:clamp(1.1rem,2vw,1.4rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.close-month[data-state=sealed]{background:#dcefd1;border-color:#98bc83}
+.close-month[data-state=missing]{background:#f4f4f0;border-color:#dadad1}
+.close-month[data-state=reopened]{background:#fff7df;border-color:#e1cf91}
+.close-hash{font-family:ui-monospace,monospace;font-size:.8rem;overflow-wrap:anywhere}
+.close-check{margin:1rem 0;border:1px solid #d8dfd1;border-radius:.8rem;padding:1rem;display:grid;gap:.5rem;min-width:0}
+.close-check legend{padding:.1rem .3rem;font-weight:700;color:inherit}
+.close-check select,.close-filter select,.close-filter input,.close-check input{width:100%;min-width:0}
+.close-confirm{display:flex;align-items:flex-start;gap:.6rem;margin:1rem 0}
+.close-confirm input{flex:0 0 auto;width:auto;margin:.18rem 0 0}
+.close-history{padding:.9rem 0;border-bottom:1px solid #dce2d6;overflow-wrap:anywhere}
+.close-history p{margin:.35rem 0}
+.close-history:last-child{border-bottom:0}
+.close-checklist{max-height:420px;overflow:auto;overscroll-behavior:contain;padding:0 .2rem}
+@keyframes close-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.close-hero,.close-module{animation:none}}

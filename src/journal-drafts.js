@@ -64,7 +64,7 @@ export async function handleJournalDrafts(req,env,u,h){
  }
  }
  }catch(e){
- const msg=String(e.message);if(msg.includes('journal_version_limit'))throw h.err(409,'Limita de 20 versiuni salvate a fost atinsă. Ciorna poate fi consultată și arhivată, dar nu mai poate fi modificată.');
+ const msg=String(e.message);if(msg.includes('journal_work_month_sealed'))throw h.err(409,'Luna ciornei este sigilată. Redeschide luna din Sigiliu de lucru lunar înainte de a modifica, muta sau arhiva această ciornă.');if(msg.includes('journal_version_limit'))throw h.err(409,'Limita de 20 versiuni salvate a fost atinsă. Ciorna poate fi consultată și arhivată, dar nu mai poate fi modificată.');
  if(msg.includes('journal_draft_limit'))throw h.err(409,'Maximum 50 de ciorne per firmă, inclusiv arhivate.');
  if(msg.includes('journal_account_stale'))throw h.err(409,'Un cont de lucru a fost modificat între timp. Reîncarcă lista și verifică ciorna.');
  if(msg.includes('journal_balance_invalid'))throw h.err(400,'Pozițiile nu sunt echilibrate sau sunt invalide.');throw e;

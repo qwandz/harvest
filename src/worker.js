@@ -1,4 +1,8 @@
 import {handleFgoReport,reserveFgoRead} from './fgo-report-api.js';
+import {handleAssetCloseWork} from './asset-close-work.js';
+import {handleAnnualFinanceWork} from './annual-finance-work.js';
+import {handleCloseStudio} from './close-studio.js';
+import {handleJournalBulkCorrection} from './journal-bulk-correction.js';
 import {handleAnafValidator} from './anaf-validator-api.js';
 import {handleAnafTransportRead} from './anaf-transport-read-api.js';
 import {handleInstitutionEvidence,sagaReadbackEnabled,viesReadEnabled} from './institution-evidence-api.js';
@@ -298,6 +302,10 @@ async function route(req,env){
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
  }
  const fgoReport=await handleFgoReport(req,env,u,helpers);if(fgoReport)return fgoReport;
+ const assetCloseWork=await handleAssetCloseWork(req,env,u,helpers);if(assetCloseWork)return assetCloseWork;
+ const annualFinanceWork=await handleAnnualFinanceWork(req,env,u,helpers);if(annualFinanceWork)return annualFinanceWork;
+ const closeStudio=await handleCloseStudio(req,env,u,helpers);if(closeStudio)return closeStudio;
+ const bulkCorrection=await handleJournalBulkCorrection(req,env,u,helpers);if(bulkCorrection)return bulkCorrection;
  const validator=await handleAnafValidator(req,env,u,helpers);if(validator)return validator;
  const transportRead=await handleAnafTransportRead(req,env,u,helpers);if(transportRead)return transportRead;
  const institutionEvidence=await handleInstitutionEvidence(req,env,u,helpers);if(institutionEvidence)return institutionEvidence;

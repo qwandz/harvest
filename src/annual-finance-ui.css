@@ -1,0 +1,11 @@
+.annual-finance-work .af-row,.annual-finance-work .af-record,.annual-finance-work .af-summary{border:1px solid var(--line,#deded6);border-radius:13px;padding:14px;margin:12px 0;overflow-wrap:anywhere;min-width:0}
+.annual-finance-work .af-row-title,.annual-finance-work .af-actions{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.annual-finance-work .af-row-title h3,.annual-finance-work .af-summary h3{margin:0 0 6px}
+.annual-finance-work .af-grid,.annual-finance-work .af-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:12px;margin-top:10px}
+.annual-finance-work .af-grid .field,.annual-finance-work .af-grid select,.annual-finance-work .af-grid input{min-width:0;width:100%;max-width:100%}
+.annual-finance-work .af-metrics>div{padding:13px;border-radius:12px;background:rgba(92,122,77,.09);display:flex;flex-direction:column;gap:4px;min-width:0}
+.annual-finance-work .af-metrics>div span{font-size:.82rem}
+.annual-finance-work .af-actions{justify-content:flex-start;margin-top:12px}
+@media(prefers-reduced-motion:no-preference){.annual-finance-work .af-row,.annual-finance-work .af-record{animation:af-in .18s ease-out}@keyframes af-in{0%{opacity:.75;transform:translateY(4px)}100%{opacity:1;transform:translateY(0)}}}
+.annual-finance-work .af-paste{padding:12px;border:1px dashed var(--line,#deded6);border-radius:12px;margin:10px 0}
+.annual-finance-work .af-paste textarea{min-width:0;width:100%;max-width:100%;resize:vertical}

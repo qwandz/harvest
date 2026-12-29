@@ -14,6 +14,11 @@ export const WORKFLOW_STAGES={
       "monthly-readiness work z-evidence !reminders-open"
     ],
     [
+      "Sigilează și pregătește anul",
+      "Protejează ciornele selectate; pregătește dosarul și pachetul privat.",
+      "work-month-seal annual-close-dossier annual-audit-pack"
+    ],
+    [
       "Pregătește dovezile fiscale",
       "Confirmă aplicabilitatea și sursele locale; fără depunere sau validare fiscală.",
       "fiscal-dossier declaration-profiles declaration-work declaration-queue efactura-local-audit fiscal-account-comparison spv-authority-register saft-source"
@@ -60,7 +65,7 @@ export const WORKFLOW_STAGES={
     [
       "Pregătește istoricul",
       "Clasifică exporturile și verifică proveniența și balanțele; fără postare.",
-      "harvest-migration historical-staging historical-ledger"
+      "harvest-migration historical-staging historical-ledger opening-items-migration"
     ],
     [
       "Comunică explicit",
@@ -94,7 +99,7 @@ export const WORKFLOW_STAGES={
     [
       "Numerar și justificări",
       "Consemnează observații declarate, fără transferuri.",
-      "cashbook advance-settlement payment-instrument-evidence"
+      "cashbook advance-settlement payment-instrument-evidence pfa-classified-evidence"
     ],
     [
       "Facturi și parteneri",
@@ -133,7 +138,7 @@ export const WORKFLOW_STAGES={
     [
       "Verifică valori declarate",
       "Compară cursuri și confirmări independente.",
-      "fx-review balance-confirmation"
+      "fx-review fx-close-evidence balance-confirmation"
     ],
     [
       "Propuneri de plată",
@@ -150,12 +155,12 @@ export const WORKFLOW_STAGES={
     [
       "Bugete și repartizări",
       "Estimări declarate, fără efect statutar.",
-      "cost-centres deferred-schedules"
+      "cost-centres deferred-schedules annual-centre-budget"
     ],
     [
       "Conturi și note nepostate",
       "Definește conturile, apoi ciornele echilibrate.",
-      "work-accounts journal-drafts"
+      "work-accounts journal-drafts journal-bulk-correction"
     ],
     [
       "Verifică mișcările",
@@ -172,7 +177,7 @@ export const WORKFLOW_STAGES={
     [
       "Bunuri și vehicule",
       "Custodie, observații și proiecții interne.",
-      "work-assets asset-custody vehicle-fuel asset-depreciation"
+      "work-assets asset-lifecycle asset-inventory asset-custody vehicle-fuel asset-depreciation"
     ],
     [
       "Plan și producție observată",
@@ -252,6 +257,6 @@ export function stageGroups(group){
 }
 const HOME={accountant:[['daily-review','Verifică ce este prioritar','Documente, solicitări și conversații.'],['work','Organizează luna','Dosare și sarcini pe firmă.'],['documents','Verifică actele','Originale, corecturi și aprobare.'],['hub','Comunică cu clienții','Mesaje, rapoarte și obligații declarate.']],law:[['work','Organizează sarcinile','Termene introduse manual și dosare.'],['documents','Organizează documentele','Acte și corecturi.'],['practice-worklog','Servicii și timp','Plan și evidență internă.'],['hub','Comunică cu clientul','Mesaje și materiale partajate explicit.']],business:[['commercial','Pregătește oferta','Ciorne și contracte de lucru.'],['stock-work','Controlează stocurile','Articole și observații de gestiune.'],['bank','Consultă banca','Extrase și asocieri explicite.'],['tracker','Urmărește scadențele','Facturi și valori declarate.']]};
 export function homeRoutes(preset,hasClients){return hasClients?HOME[normalizePreset(preset)]:[['clients','Adaugă o firmă','Creează primul dosar de lucru.'],['harvest-ai','Importă o listă','Confirmă firmele dintr-un fișier.'],['!onboarding-open','Consultă ghidul','Pașii de configurare.']]}
-const CROSS={documents:['daily-review','work'],work:['monthly-readiness','documents'],archive:['documents','hub'],bank:['bank-continuity','tracker'],tracker:['partner-aging','receivable-followup-cases'],commercial:['customer-orders','partner-price-lists'], 'customer-orders':['sales-pickpack','sales-delivery-match'], 'sales-pickpack':['customer-orders','sales-delivery-match'], 'sales-delivery-match':['customer-orders','sales-rma'], 'stock-work':['stock-counts','stock-replenishment'], 'stock-replenishment':['supplier-quotes','purchase-commitments'], 'procurement-match':['invoice-evidence','stock-work'], 'payroll-monthly-time':['payroll-absence-evidence','payroll-handoff'], 'payroll-variable-evidence':['payroll-handoff','payroll-monthly-time'], 'fiscal-artifact-package':['monthly-quality','archive'], 'monthly-quality':['fiscal-artifact-package','private-client-digest'], 'journal-drafts':['draft-account-activity','draft-trial-balance'], 'exports':['export-manifest-control','export-import-results']};
+const CROSS={documents:['daily-review','work'],work:['monthly-readiness','documents'],archive:['documents','hub'],bank:['bank-continuity','tracker'],tracker:['partner-aging','receivable-followup-cases'],commercial:['customer-orders','partner-price-lists'], 'customer-orders':['sales-pickpack','sales-delivery-match'], 'sales-pickpack':['customer-orders','sales-delivery-match'], 'sales-delivery-match':['customer-orders','sales-rma'], 'stock-work':['stock-counts','stock-replenishment'], 'stock-replenishment':['supplier-quotes','purchase-commitments'], 'procurement-match':['invoice-evidence','stock-work'], 'payroll-monthly-time':['payroll-absence-evidence','payroll-handoff'], 'payroll-variable-evidence':['payroll-handoff','payroll-monthly-time'], 'fiscal-artifact-package':['monthly-quality','archive'], 'monthly-quality':['fiscal-artifact-package','private-client-digest'], 'journal-drafts':['draft-account-activity','draft-trial-balance','journal-bulk-correction'], 'journal-bulk-correction':['journal-drafts','work-month-seal'], 'work-month-seal':['annual-close-dossier','journal-drafts'], 'annual-close-dossier':['work-month-seal','annual-audit-pack'], 'annual-audit-pack':['annual-close-dossier','archive'], 'asset-lifecycle':['asset-inventory','asset-depreciation'], 'asset-inventory':['asset-lifecycle','work-assets'], 'exports':['export-manifest-control','export-import-results']};
 export function relatedRoutes(preset,route){const all=WORKSPACE_SECTIONS.flatMap(g=>g.items),curated=presetSections(preset).flatMap(g=>g.items),current=all.find(i=>i[0]===route);if(!current)return [];const group=WORKSPACE_SECTIONS.find(g=>g.items.includes(current));const ordered=stageGroups(group).flatMap(s=>s.items);const pos=ordered.findIndex(i=>i[0]===route);const ids=[...(Object.hasOwn(CROSS,route)?CROSS[route]:[]),ordered[pos+1]?.[0],ordered[pos-1]?.[0]].filter(x=>x&&x!==route&&!x.startsWith('!'));const map=new Map(curated.map(i=>[i[0],i]));return [...new Set(ids)].map(x=>map.get(x)).filter(Boolean).slice(0,3)}
 
