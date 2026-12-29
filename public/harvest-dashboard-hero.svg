@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="760" viewBox="0 0 1000 760" role="img" aria-labelledby="title desc">
+<title id="title">Harvest Conta — Panoul principal</title><desc id="desc">Ilustrație cu panoul cabinetului, navigarea, dosarele, documentele, portalul clienților și conexiunile. Nu conține valori sau date de client.</desc>
+<defs>
+ <linearGradient id="back" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#173d2b"/><stop offset=".54" stop-color="#386746"/><stop offset="1" stop-color="#9ab879"/></linearGradient>
+ <linearGradient id="welcome" x1="0" x2="1" y1="0" y2=".7"><stop stop-color="#254f36"/><stop offset="1" stop-color="#4b7951"/></linearGradient>
+ <radialGradient id="glow"><stop stop-color="#d6e5ad" stop-opacity=".85"/><stop offset="1" stop-color="#d6e5ad" stop-opacity="0"/></radialGradient>
+ <pattern id="grid" width="42" height="42" patternUnits="userSpaceOnUse"><path d="M42 0H0V42" stroke="#edf4dc" stroke-opacity=".09" fill="none"/></pattern>
+ <filter id="shadow" x="-.18" y="-.2" width="1.36" height="1.6"><feDropShadow dx="0" dy="15" stdDeviation="17" flood-color="#102c1c" flood-opacity=".35"/></filter>
+ <filter id="float" x="-.3" y="-.4" width="1.6" height="2"><feDropShadow dx="0" dy="9" stdDeviation="9" flood-color="#183d29" flood-opacity=".28"/></filter>
+ <symbol id="leaf" viewBox="0 0 24 24"><path d="M12 21V4M12 11C4 11 3 3 3 3c7 0 9 3 9 8ZM12 16c8 0 9-8 9-8-7 0-9 3-9 8Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v10h-6v-7H9v7H3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+ <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M2 21v-3a5 5 0 0 1 5-5h4a5 5 0 0 1 5 5v3M16 5a3 3 0 0 1 0 6m2 3a5 5 0 0 1 4 5v2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+ <symbol id="doc" viewBox="0 0 24 24"><path d="M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="cal" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M7 3v5m10-5v5M3 10h18m-13 5h3m3 0h3m-9 3h3" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round"/></symbol>
+ <symbol id="bank" viewBox="0 0 24 24"><path d="m3 8 9-5 9 5v2H3zm2 3v7m5-7v7m4-7v7m5-7v7M3 21h18" stroke="currentColor" stroke-width="1.7" fill="none" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="link" viewBox="0 0 24 24"><path d="m10 13 4-4m-6 7-2 2a4 4 0 0 1-6-6l5-5a4 4 0 0 1 6 0m3 1 2-2a4 4 0 0 1 6 6l-5 5a4 4 0 0 1-6 0" transform="translate(2 0) scale(.9)" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+ <symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v14H3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="12" cy="13" r="4" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs>
+<rect x="14" y="12" width="972" height="736" rx="58" fill="url(#back)"/>
+<rect x="14" y="12" width="972" height="736" rx="58" fill="url(#grid)"/>
+<ellipse cx="817" cy="110" rx="330" ry="260" fill="url(#glow)"/>
+<g fill="none" stroke="#f4f7d8" stroke-opacity=".2"><ellipse cx="907" cy="138" rx="240" ry="156" transform="rotate(-20 907 138)"/><ellipse cx="907" cy="138" rx="272" ry="184" transform="rotate(-20 907 138)"/><ellipse cx="907" cy="138" rx="304" ry="210" transform="rotate(-20 907 138)"/></g>
+<g font-family="Manrope, Arial, sans-serif">
+ <text x="64" y="57" font-size="12" letter-spacing="3.3" font-weight="700" fill="#e1edce">SPAȚIUL TĂU DE LUCRU</text>
+ <text x="931" y="57" font-size="12" letter-spacing="2" text-anchor="end" fill="#eff3dd">HARVEST CONTA</text>
+ <g filter="url(#shadow)">
+ <rect x="47" y="84" width="906" height="600" rx="25" fill="#f3f5ec" stroke="#ffffff" stroke-opacity=".72" stroke-width="2"/>
+ <rect x="47" y="84" width="906" height="43" rx="25" fill="#fffdf7"/>
+ <path d="M47 111h906v16H47z" fill="#fffdf7"/>
+ <circle cx="71" cy="105" r="5" fill="#a5bb8c"/><circle cx="88" cy="105" r="5" fill="#d2dacf"/><circle cx="105" cy="105" r="5" fill="#d2dacf"/>
+ <rect x="345" y="94" width="310" height="23" rx="8" fill="#edf1e8"/><text x="500" y="109" font-size="11.5" text-anchor="middle" fill="#59705a">harvestconta.ro</text>
+ <path d="M47 127h184v557H72a25 25 0 0 1-25-25z" fill="#1e3b2b"/>
+ <rect x="65" y="148" width="32" height="32" rx="9" fill="#89ad65"/><use href="#leaf" x="71" y="153" width="22" height="22" color="#fcfff6"/>
+ <text x="106" y="169" fill="#fffdf6" font-size="21" font-weight="700" letter-spacing="-1">harvest<tspan fill="#bfd6a7"> conta.</tspan></text>
+ <text x="68" y="221" fill="#87a78e" font-size="10" letter-spacing="1.8" font-weight="700">CABINETUL MEU</text>
+ <rect x="62" y="234" width="155" height="40" rx="9" fill="#3c6547"/>
+ <use href="#home" x="74" y="245" width="18" height="18" color="#dcebc9"/><text x="103" y="259" font-size="13" font-weight="700" fill="#fff">Panou principal</text>
+ <g font-size="12.5" fill="#d6e5d6">
+ <use href="#people" x="74" y="292" width="18" height="18" color="#b4d2b3"/><text x="103" y="306">Clienți</text>
+ <use href="#doc" x="74" y="339" width="18" height="18" color="#b4d2b3"/><text x="103" y="353">Documente</text>
+ <use href="#cal" x="74" y="386" width="18" height="18" color="#b4d2b3"/><text x="103" y="400">Lucru și termene</text>
+ <use href="#bank" x="74" y="433" width="18" height="18" color="#b4d2b3"/><text x="103" y="447">Evidență și bani</text>
+ <use href="#link" x="74" y="480" width="18" height="18" color="#b4d2b3"/><text x="103" y="494">Conexiuni</text>
+ </g>
+ <path d="M63 622h154" stroke="#52725a"/><circle cx="81" cy="647" r="14" fill="#b8d2a3"/><use href="#people" x="73" y="639" width="16" height="16" color="#31563b"/><text x="104" y="645" font-size="12" font-weight="700" fill="#f6f9ed">Spațiul tău</text><text x="104" y="659" font-size="10" fill="#9db9a0">Cabinet contabil</text>
+ <g>
+  <text x="254" y="158" fill="#5a725b" font-size="12" font-weight="700">Acasă / Panou principal</text>
+  <rect x="775" y="139" width="154" height="30" rx="8" fill="#fffefa" stroke="#d7e1d0"/><use href="#cal" x="787" y="146" width="15" height="15" color="#527751"/><text x="810" y="158" fill="#455e45" font-size="11.5">Luna de lucru</text>
+  <rect x="252" y="181" width="678" height="126" rx="17" fill="url(#welcome)"/>
+  <path d="M807 181q140 67 21 126M840 181q130 70 21 126M874 181q120 70 21 126" fill="none" stroke="#c6dfac" stroke-opacity=".23" stroke-width="2"/>
+  <text x="276" y="207" fill="#cfe4be" font-size="10" letter-spacing="1.6" font-weight="700">CENTRUL DE CONTROL</text>
+  <text x="276" y="241" fill="#fffdf7" font-size="30" letter-spacing="-1.2" font-weight="700">Cabinetul tău, la zi.</text>
+  <text x="276" y="264" fill="#d7e8d1" font-size="13">Documente, firme și priorități într-un singur loc.</text>
+  <rect x="276" y="277" width="126" height="18" rx="8" fill="#416d48"/><text x="287" y="289.5" fill="#e9f1db" font-size="9" font-weight="700">ORGANIZARE LUNARĂ</text>
+  <rect x="810" y="214" width="74" height="62" rx="13" fill="#eaf3d5" fill-opacity=".12" stroke="#eaf3d5" stroke-opacity=".4"/><use href="#leaf" x="832" y="229" width="32" height="32" color="#d6e7c7"/>
+  <text x="253" y="335" font-size="18" font-weight="700" fill="#213c2c">Privire de ansamblu</text><text x="928" y="335" text-anchor="end" fill="#6c8065" font-size="11">Evidența cabinetului</text>
+  <g fill="#fffefa" stroke="#d6e1d0">
+   <rect x="252" y="349" width="218" height="103" rx="14"/><rect x="482" y="349" width="218" height="103" rx="14"/><rect x="712" y="349" width="218" height="103" rx="14"/>
+  </g>
+  <rect x="266" y="363" width="34" height="34" rx="9" fill="#e0edd7"/><use href="#people" x="274" y="371" width="18" height="18" color="#3e7045"/>
+  <rect x="496" y="363" width="34" height="34" rx="9" fill="#f5ecd4"/><use href="#doc" x="504" y="371" width="18" height="18" color="#95783b"/>
+  <rect x="726" y="363" width="34" height="34" rx="9" fill="#dcebe3"/><use href="#cal" x="734" y="371" width="18" height="18" color="#3b775f"/>
+  <g font-size="12.5" font-weight="700" fill="#52674e"><text x="310" y="381">Portofoliu</text><text x="540" y="381">Documente</text><text x="770" y="381">Dosare lunare</text></g>
+  <g font-size="22" font-weight="700" fill="#253f2c"><text x="267" y="424">Firme</text><text x="497" y="424">De verificat</text><text x="727" y="424">Priorități</text></g>
+  <g fill="#719169" font-size="10.5"><text x="267" y="440">Organizează clienții</text><text x="497" y="440">Acte și corecturi</text><text x="727" y="440">Termene și sarcini</text></g>
+  <rect x="252" y="469" width="422" height="190" rx="15" fill="#fffefa" stroke="#d6e1d0"/><rect x="686" y="469" width="244" height="190" rx="15" fill="#fffefa" stroke="#d6e1d0"/>
+  <text x="269" y="496" font-size="17" font-weight="700" fill="#263e2b">Ce fac azi?</text><text x="269" y="512" font-size="11" fill="#6c8065">Acțiuni rapide pentru cabinet</text>
+  <g fill="#f4f7ef"><rect x="266" y="523" width="394" height="34" rx="8"/><rect x="266" y="565" width="394" height="34" rx="8"/><rect x="266" y="607" width="394" height="34" rx="8"/></g>
+  <g color="#487448"><use href="#people" x="277" y="531" width="17" height="17"/><use href="#camera" x="277" y="573" width="17" height="17"/><use href="#cal" x="277" y="615" width="17" height="17"/><use href="#arrow" x="632" y="531" width="16" height="16"/><use href="#arrow" x="632" y="573" width="16" height="16"/><use href="#arrow" x="632" y="615" width="16" height="16"/></g>
+  <g fill="#344e36" font-size="12" font-weight="700"><text x="305" y="544">Adaugă o firmă</text><text x="305" y="586">Încarcă documente</text><text x="305" y="628">Pregătește dosarul lunii</text></g>
+  <text x="702" y="496" font-size="17" font-weight="700" fill="#263e2b">Conexiuni</text><text x="702" y="512" font-size="11" fill="#6c8065">Configurare ghidată</text>
+  <g fill="#f4f7ef" stroke="#dce6d5"><rect x="701" y="523" width="213" height="51" rx="9"/><rect x="701" y="581" width="213" height="51" rx="9"/></g>
+  <g fill="#32583b" font-size="12" font-weight="700"><text x="715" y="544">ANAF · e-Factura</text><text x="715" y="602">SAGA WEB / Desktop</text></g><g fill="#667d61" font-size="10.5"><text x="715" y="559">Autorizare</text><text x="715" y="617">Integrare contabilă</text></g>
+ </g>
+ </g>
+ <!-- Product highlights above the window, not a fictional account or live status. -->
+ <g filter="url(#float)"><rect x="56" y="659" width="232" height="68" rx="16" fill="#fffdf7" stroke="#dce7d3"/><rect x="68" y="672" width="42" height="42" rx="12" fill="#dbeacb"/><use href="#camera" x="80" y="684" width="18" height="18" color="#3c7042"/><text x="120" y="685" font-size="15" font-weight="700" fill="#27452d">Portal client</text><text x="120" y="705" font-size="12" fill="#5c7655">Acte direct din telefon</text></g>
+ <g filter="url(#float)"><rect x="689" y="654" width="253" height="72" rx="16" fill="#fffdf7" stroke="#dce7d3"/><rect x="702" y="668" width="44" height="44" rx="12" fill="#dce9d3"/><use href="#link" x="714" y="680" width="20" height="20" color="#3c7042"/><text x="758" y="683" font-size="15" font-weight="700" fill="#27452d">ANAF și SAGA</text><text x="758" y="704" font-size="12" fill="#5c7655">Conexiuni de configurat</text></g>
+</g>
+</svg>
