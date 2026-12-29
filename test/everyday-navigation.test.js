@@ -31,6 +31,6 @@ test('compact pilot warning remains visible and retains the exact limits and res
  const {readFileSync}=await import('node:fs');
  const source=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
  const row=source.split('\n').find(line=>line.startsWith('const pilotBanner='));
- assert(row.includes('<details class="pilot-banner pilot-banner-compact"><summary><strong>Pilot gratuit · doar date fictive sau anonimizate</strong>'));
- for(const required of ['PILOT.clients','PILOT.documents','75 MB','conexiunile reale ANAF/SAGA și plățile nu sunt active','href="#prezentare"'])assert(row.includes(required));
+ assert(row.includes('<details class="pilot-banner pilot-banner-compact"><summary><strong>Plan Gratuit · acces de lansare</strong>'));
+ for(const required of ['PILOT.clients','PILOT.documents','75 MB','Conexiunile reale ANAF/SAGA și plățile nu sunt active','href="#preturi"'])assert(row.includes(required));
 });
