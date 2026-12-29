@@ -23,3 +23,13 @@
 .close-checklist{max-height:420px;overflow:auto;overscroll-behavior:contain;padding:0 .2rem}
 @keyframes close-enter{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.close-hero,.close-module{animation:none}}
+/* Consistent Harvest fields, including native selects on narrow touch screens. */
+.close-studio form:not(.close-filter){display:grid;gap:.85rem;min-width:0}
+.close-studio form label:not(.close-confirm){display:grid;gap:.35rem;min-width:0;font-size:.88rem;font-weight:650}
+.close-studio form :is(input:not([type=checkbox]),select){width:100%;max-width:100%;min-width:0;min-height:44px;font:inherit;font-weight:500;color:#233326;background:#fffefa;border:1px solid #b1c1ab;border-radius:.65rem;padding:.65rem .75rem;box-sizing:border-box}
+.close-studio form :is(input,select):focus-visible{outline:2px solid #3b6b36;outline-offset:2px}
+.close-studio form>button{justify-self:start;max-width:100%;white-space:normal}
+.close-studio .close-filter>button{justify-self:stretch;min-height:44px}
+.close-studio .close-confirm{min-width:0;font-weight:500;overflow-wrap:anywhere}
+.close-studio .close-confirm input{width:20px;height:20px;accent-color:#32642e}
+@media(min-width:768px){.close-studio [data-bulk=preview]{grid-template-columns:repeat(2,minmax(0,1fr))}.close-studio [data-bulk=preview]>.close-checklist,.close-studio [data-bulk=preview]>button{grid-column:1/-1}}
