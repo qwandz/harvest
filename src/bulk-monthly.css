@@ -1,0 +1,32 @@
+/* Monthly batch: keep selection controls aligned to their labels, including long company names. */
+.modal.bulk-monthly-dialog{max-width:980px;padding:24px;color:#23372b;overflow-x:hidden}
+.bulk-monthly-dialog .modalhead{margin:0 0 14px;padding:12px 16px;border-radius:12px;align-items:center}
+.bulk-monthly-dialog .modalhead h2{font-size:clamp(20px,3vw,26px);line-height:1.25}
+.bulk-monthly,.bulk-monthly-preview{display:grid;gap:14px;min-width:0}
+.bulk-intro{margin:0;color:#52645a;font-size:14px;line-height:1.55}
+.bulk-panel{min-width:0;border:1px solid #cbd8c0;border-radius:14px;background:#fffdf8;padding:16px;display:grid;gap:10px}
+.bulk-panel h3{display:flex;align-items:center;gap:10px;margin:0;font-size:18px;font-weight:800;color:#23372b}
+.bulk-panel h3>span{display:grid;place-items:center;width:29px;height:29px;flex:0 0 29px;border-radius:9px;background:#dbe9ce;color:#29522c;font-size:14px}
+.bulk-panel p,.bulk-panel .field{margin:0}
+.bulk-period-fields{display:grid;gap:10px;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr)}
+.bulk-period-fields>*,.bulk-panel>.field{min-width:0}
+.bulk-panel .field input,.bulk-panel .field select{font-size:14px;max-width:100%;min-width:0;box-sizing:border-box}
+.bulk-count{font-size:13px;font-weight:800;color:#305b30}
+.bulk-choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;min-width:0}
+#bulk-clients{max-height:300px;overflow:auto;overscroll-behavior:contain;padding:3px;scrollbar-gutter:stable}
+.bulk-monthly-dialog label.bulk-choice{display:grid;grid-template-columns:22px minmax(0,1fr);gap:10px;align-items:center;min-width:0;min-height:52px;padding:9px 10px;margin:0;border:1px solid #dce4d5;border-radius:10px;background:#fffefb;color:#253629;font-size:14px;line-height:1.35;cursor:pointer;overflow-wrap:anywhere;box-sizing:border-box}
+.bulk-monthly-dialog label.bulk-choice[hidden]{display:none!important}
+.bulk-monthly-dialog label.bulk-choice>input[type=checkbox]{width:20px;min-width:20px;max-width:20px;height:20px;min-height:20px;max-height:20px;margin:0;padding:0;accent-color:#38693a;flex:none;appearance:auto;cursor:pointer}
+.bulk-monthly-dialog label.bulk-choice strong,.bulk-monthly-dialog label.bulk-choice small{display:block;line-height:1.35}
+.bulk-monthly-dialog label.bulk-choice small{font-size:12px;color:#627361;margin-top:3px}
+.bulk-monthly-dialog label.bulk-choice:has(input:checked){border-color:#739d65;background:#e8f0df}
+.bulk-monthly-dialog label.bulk-choice:has(input:disabled){opacity:.65;cursor:not-allowed}
+.bulk-monthly-dialog label.bulk-choice:focus-within{outline:2px solid #38693a;outline-offset:2px}
+.bulk-task-group{display:grid;gap:8px;min-width:0;margin:0 0 14px}
+.bulk-task-group h4{margin:0;color:#29432d;font-size:15px;display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+.bulk-task-group h4 small{border-radius:99px;background:#e8efdf;padding:4px 8px;font-size:11px;color:#395c35}
+.bulk-actions{display:flex;justify-content:flex-end;gap:10px}
+.bulk-monthly-preview:not(:empty){margin-top:16px;border-top:1px solid #cbd8c0;padding-top:10px}
+.bulk-monthly-preview summary{overflow-wrap:anywhere}
+#bulk-template-confirm{display:grid;gap:12px;margin-top:14px}
+@media(max-width:680px){.modal.bulk-monthly-dialog{padding:13px;max-height:94dvh}.bulk-panel{padding:13px}.bulk-period-fields,.bulk-choice-grid{grid-template-columns:minmax(0,1fr)}.bulk-panel .field input,.bulk-panel .field select{font-size:16px}.bulk-actions .btn,#bulk-template-confirm .btn{width:100%}.bulk-monthly-dialog label.bulk-choice{font-size:14px;min-height:54px}#bulk-clients{max-height:280px}}
