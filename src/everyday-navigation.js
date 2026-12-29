@@ -53,7 +53,10 @@ export function everydayParent(preset,page){
  const group=WORKSPACE_SECTIONS.find(g=>g.id===page||g.items.some(i=>i[0]===page));
  return group?{section:sections.find(s=>s.id==='focus-'+MAP[group.id])}:null;
 }
-export function everydayNav(preset){return [['home','home','Acasă'],['connections','plug','Conexiuni'],...everydaySections(preset).map(s=>[s.id,s.icon,s.title])]}
+// The client workspace is the directory itself; legacy links resolve there.
+export const canonicalEverydayRoute=route=>['focus-clients','topic-portfolio','topic-documents','topic-communication'].includes(route)?'clients':route;
+export function clientWorkspaceItems(preset){return everydaySections(preset).find(s=>s.id==='focus-clients').topics.flatMap(t=>t.items).filter(i=>i[0]!=='clients')}
+export function everydayNav(preset){return [['home','home','Acasă'],['connections','plug','Conexiuni'],...everydaySections(preset).map(s=>[canonicalEverydayRoute(s.id),s.icon,s.title])]}
 export const isEverydayPage=(p,id)=>!!everydayDestination(p,id);
 export function everydayLabel(p,id){const found=everydayDestination(p,id);return found?.topic?.title||found?.section?.title||''}
 

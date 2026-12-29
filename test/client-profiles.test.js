@@ -34,3 +34,14 @@ test('native private profiles: atomic exact identity, owner isolation, guarded e
  await call('/client-profiles',{code:401});
  }finally{await mf.dispose()}
 });
+test('client workspace flattens every former intermediate topic and preserves direct tool access',async()=>{
+ const {canonicalEverydayRoute,clientWorkspaceItems,everydayNav}=await import('../src/everyday-navigation.js');
+ for(const route of ['focus-clients','topic-portfolio','topic-documents','topic-communication'])assert.equal(canonicalEverydayRoute(route),'clients');
+ for(const preset of ['accountant','law','business']){
+  assert.ok(everydayNav(preset).some(([r,,l])=>r==='clients'&&l==='Clienți și documente'));
+  assert.deepEqual(clientWorkspaceItems(preset).map(i=>i[0]),['harvest-ai','prospect-intake','document-intake','documents','mail-inbox','archive','hub','private-client-digest']);
+ }
+ const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
+ assert.match(app,/presetMobileNav=\(\)=>\[\['home','home','Acasă'\],\['clients','users','Clienți'\]/);
+ assert.match(app,/async function nav\(p\)\{p=canonicalEverydayRoute\(p\)/);
+});
