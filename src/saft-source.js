@@ -1,3 +1,4 @@
+import {inspectSaftLedgerControls} from './saft-ledger-controls.js';
 import {readBoundedBytes,readBoundedJSON} from './request-limits.js';
 import {inspectSaftSource,SaftSourceError,SAFT_SOURCE_LIMITS,SAFT_SOURCE_MODEL_VERSION} from './saft-source-model.js';
 
@@ -50,9 +51,10 @@ export async function handleSaftSource(req,env,u,h){
   result={kind:'saft_d406_source',model_version:SAFT_SOURCE_MODEL_VERSION,namespace:null,byte_length:bytes.byteLength,sha256:s.sha256,official_validation:'not_run',company_match:null,period_match:null,period_comparison_basis:null,metadata:null,issues:[e.code]};
  }
  if(result.sha256!==s.sha256||result.byte_length!==bytes.byteLength||result.official_validation!=='not_run')throw h.err(409,'Inspecția nu corespunde originalului.');
+ const ledger_control=inspectSaftLedgerControls(bytes,result);
  // Recheck object version and every selected SQL value, including live
  // session/role, client CUI, document availability and declaration revision.
  let finalHead;try{finalHead=await env.FILES.head(key)}catch{throw h.err(409,'Original indisponibil.');}
  if(!finalHead||finalHead.version!==head.version||finalHead.etag!==head.etag||finalHead.size!==head.size||!xmlMetadata(finalHead)||!sameSnapshot(s,await snapshot()))throw h.err(409,'Originalul, sesiunea sau declarația s-a modificat. Reîncarcă lista.');
- return h.json({client:b.client,record:b.record,revision:b.revision,document:b.document,...result});
+ return h.json({client:b.client,record:b.record,revision:b.revision,document:b.document,...result,ledger_control});
 }
