@@ -3,7 +3,7 @@
 import {readBoundedBytes,readBoundedJSON} from './request-limits.js';
 import {accountingDay,validPeriod,validDueDate} from './workflow.js';
 import {inspectSaftSource,SAFT_SOURCE_LIMITS} from './saft-source-model.js';
-import {preflightAnafDeclaration} from './anaf-form-preflight.js';
+import {preflightAnafDeclaration,inspectD390Arithmetic} from './anaf-form-preflight.js';
 import {projectFiscalDossier,fiscalDossierRange} from './fiscal-dossier-model.js';
 import {FISCAL_DOSSIER_CATALOG,fiscalCatalogFresh,ANAF_DECLARATION_INDEX,ANAF_FORM_GUIDE,ANAF_DUK} from './fiscal-dossier-catalog.js';
 import {scopedInvoiceEvidence} from './invoice-evidence.js';
@@ -79,7 +79,7 @@ export async function handleFiscalDossier(req,env,u,h){
   let xml;try{xml=new TextDecoder('utf-8',{fatal:true}).decode(o.bytes)}catch{return {status:'rejected',scope:'structural-only',form:null,profile:null,period:null,cui:null,official_validation:'not_run',issues:[{code:'encoding',message:'Sursa XML nu este UTF-8 valid.'}]};}
   const monthly=validPeriod(r.report_period),result=preflightAnafDeclaration(xml,{expectedForm:r.form_code,expectedCui:r.client_cui,...(monthly?{expectedPeriod:r.report_period}:{})});
   if(!monthly)result.issues.push({code:'period_not_comparable',message:'Perioada din fișă nu este o lună calendaristică; nu deducem echivalența cu lunile XML.'});
-  return {...result,official_validation:'not_run'};
+  return {...result,official_validation:'not_run',...(r.form_code==='D390'&&monthly&&result.status==='recognized'?{d390_arithmetic:inspectD390Arithmetic(xml,{expectedCui:r.client_cui,expectedPeriod:r.report_period})}:{})};
  }
  await live();
  if(m==='GET'&&p===BASE){

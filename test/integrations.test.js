@@ -63,3 +63,24 @@ test('accountant connection wizard: encrypted credentials, OAuth state, per-clie
   assert.equal(requests.some(x=>x.endsWith('/Import')),false);
  }finally{globalThis.fetch=realFetch;db.close()}
 });
+test('ANAF diagnostic outcomes are safe, scoped, one-time and never expose upstream raw error data',async()=>{
+ const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')).sort())db.exec(migration(n));
+ const env={DB:adapter(db),TOKEN_ENCRYPTION_KEY:'synthetic-encryption-key-0000000000000000'},origin='https://example.invalid';
+ for(const [id,w,chars] of [['owner','w',['a','d']],['other','other',['c']]]){db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').run(w,w);db.prepare('INSERT INTO users(id,workspace_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?)').run(id,w,id+'@example.invalid',id,'accountant','unused');for(const ch of chars){const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ch.repeat(64)))).toString('hex');db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').run(hash,id,Math.floor(Date.now()/1000)+3600)}}
+ const call=async(path,who='a',method='GET',body,expected=200)=>{const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,Cookie:'harvest_session='+who.repeat(64),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env);assert.equal(r.status,expected,path+' '+(r.status!==expected?await r.text():''));return expected===303?r:await r.json()};
+ const start=async()=>new URL((await call('/anaf/connect','a','POST',{})).url).searchParams.get('state'),status=async()=> (await call('/anaf/status')).lastAuthorizationAttempt,callback=async(q,who='a')=>call('/anaf/callback?'+q,who,'GET',null,303);
+ const original=globalThis.fetch;let count=0,mode='401';globalThis.fetch=async (u,o)=>{assert.equal(u,ANAF_TOKEN);count++;if(mode==='401')return Response.json({error:'invalid_client',error_description:'DO_NOT_LEAK_PRIVATE_TOKEN'}, {status:401});if(mode==='network')throw Error('DO_NOT_LEAK_PRIVATE_NETWORK');if(mode==='invalid')return new Response('<html>PRIVATE</html>',{status:200});return Response.json({access_token:'synthetic-access',refresh_token:'synthetic-refresh'})};
+ try{
+  await call('/anaf/config','a','POST',{client_id:'synthetic-app-id',client_secret:'synthetic-app-secret'});
+  let s=await start();assert.equal((await status()).stage,'started');
+  await callback('error=access_denied');assert.equal((await status()).reason,'state_missing');assert.equal((await status()).provider_error,'access_denied');assert.equal(count,0);
+  await callback('state='+s+'&error=access_denied&error_description=DO_NOT_LEAK');assert.equal((await status()).reason,'callback_error');assert.equal((await status()).stage,'failed');assert.equal(count,0);
+  s=await start();await callback('state='+s+'&code=x','d');assert.equal(count,0);assert.equal((await status()).stage,'started');
+  await callback('state='+s+'&code=x');assert.equal(count,1);const failure=await status();assert.equal(failure.stage,'failed');assert.equal(failure.reason,'token_http');assert.equal(failure.provider_error,'invalid_client');assert.equal(failure.http_status,401);assert.doesNotMatch(JSON.stringify(failure),/DO_NOT_LEAK|synthetic-app/);assert.equal((await call('/anaf/status','c')).lastAuthorizationAttempt,null);
+  await callback('state='+s+'&code=x');assert.equal(count,1);assert.equal((await status()).reason,'token_http');
+  s=await start();mode='network';await callback('state='+s+'&code=x');assert.equal((await status()).reason,'token_network');assert.equal((await status()).http_status,null);
+  s=await start();mode='invalid';await callback('state='+s+'&code=x');assert.equal((await status()).reason,'token_response');
+  s=await start();mode='ok';await callback('state='+s+'&code=x');assert.equal((await status()).stage,'authorized');assert.equal((await call('/anaf/status')).connected,true);
+  await call('/anaf/config','a','POST',{client_id:'synthetic-new-id',client_secret:'synthetic-new-secret'});assert.equal((await status()),null);
+ }finally{globalThis.fetch=original;db.close()}
+});

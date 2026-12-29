@@ -71,7 +71,7 @@ function checkReferences(value) {
 // instructions). Never resolves schemas, evaluates entities, or builds a
 // declaration DOM. Only retain root attributes and one direct employer CIF.
 // Legal XML outside this subset can be refused; this isn't a general XML parser.
-function scan(xml) {
+function scan(xml, capture390 = false) {
   if (typeof xml !== 'string' || !xml.length) fail('malformed-xml');
   if (xml.length > ANAF_PREFLIGHT_LIMITS.bytes || new TextEncoder().encode(xml).length > ANAF_PREFLIGHT_LIMITS.bytes) fail('xml-limit');
   if (badChar.test(xml)) fail('malformed-xml');
@@ -82,6 +82,7 @@ function scan(xml) {
     i += m[0].length;
   }
   let root = null, employer = null, employerCount = 0, count = 0;
+  const d390=capture390?{summaries:[],operations:[],cos:0,unsupported:false}:null;
   const stack = [];
   const skipWs = () => { while (i < xml.length && ws.test(xml[i])) i++; };
   const readName = () => {
@@ -98,6 +99,7 @@ function scan(xml) {
       const value = xml.slice(i, end < 0 ? xml.length : end);
       if ((!stack.length && /[^ \t\r\n]/.test(value)) || value.includes(']]>')) fail('malformed-xml');
       checkReferences(value);
+      if(d390&&/[^ \t\r\n]/.test(value))d390.unsupported=true;
       i = end < 0 ? xml.length : end;
       continue;
     }
@@ -109,6 +111,7 @@ function scan(xml) {
     if (xml.startsWith('<![CDATA[', i)) {
       const end = xml.indexOf(']]>', i + 9);
       if (!stack.length || end < 0) fail('malformed-xml');
+      if(d390&&/[^ \t\r\n]/.test(xml.slice(i+9,end)))d390.unsupported=true;
       i = end + 3; continue;
     }
     if (xml.startsWith('<!', i) || xml.startsWith('<?', i)) fail('unsafe-xml');
@@ -178,10 +181,21 @@ function scan(xml) {
       employerCount++;
       employer = attrs.get('cif') ?? null;
     }
+    if(d390&&stack.length){
+      if(stack.length!==1||namespace!==root.namespace)d390.unsupported=true;
+      else if(local==='rezumat'){
+        if(d390.summaries.length)d390.unsupported=true;
+        else d390.summaries.push(Object.fromEntries(['nrOPI','bazaL','bazaT','bazaA','bazaP','bazaS','bazaR','total_baza'].map(k=>[k,attrs.get(k)??null])));
+      }else if(local==='operatie'){
+        if(d390.operations.length>=500)d390.unsupported=true;
+        else d390.operations.push({tip:attrs.get('tip')??null,baza:attrs.get('baza')??null});
+      }else if(local==='cos')d390.cos++;
+      else d390.unsupported=true;
+    }
     if (!empty) stack.push({ tag, ns });
   }
   if (!root || stack.length) fail('malformed-xml');
-  return { root, employer, employerCount };
+  return { root, employer, employerCount, d390 };
 }
 
 const MESSAGES = Object.freeze({
@@ -250,4 +264,42 @@ export function preflightAnafDeclaration(xml, options = {}) {
   if (p.form === 'D394' && d394Type !== 'L') return finish('unsupported', ['T','S','A'].includes(d394Type) ? 'period-interval-not-comparable' : 'period-interval-unknown');
   if (!p.publishedFrom) result.issues.push(issue('period-applicability-unknown'));
   return finish('recognized');
+}
+
+
+// Arithmetic observations for the exact published D390 annex / header namespace.
+// Intentionally no partner name/identifier data returned, no XSD/DUK execution,
+// no eligibility, tax determination or filing. Includes signed whole lei.
+export const D390_ARITHMETIC_SOURCE=Object.freeze({
+  annex:APP+'structura_D390_2020_300424.pdf',annex_sha256:'83ff54cee3c1a636e29a9a8556a92d06ef515f9f2424c36eb20c8d17d3f5ffec',
+  xsd:APP+'d390_12022021.xsd',xsd_sha256:'7f95c80866051edec98fb71bed7b2de6957583f35a69fdd8a4ce4f6973487090',
+  revision:'Anexă 07.05.2024 / antet v3'
+});
+const D390_TYPES=['L','T','A','P','S','R'];
+const observedInteger=x=>typeof x==='string'&&/^-?\d{1,15}$/.test(x)?BigInt(x):null;
+export function inspectD390Arithmetic(xml,{expectedCui,expectedPeriod}={}){
+ const unavailable=reason=>({status:'unavailable',reason,source:D390_ARITHMETIC_SOURCE,official_validation:'not_run'});
+ if(!isPeriod(expectedPeriod)||!isCompanyCui(cleanExpectedCui(expectedCui)))return unavailable('Confirmă o firmă și o lună exactă.');
+ const header=preflightAnafDeclaration(xml,{expectedForm:'D390',expectedCui,expectedPeriod});
+ if(header.status!=='recognized')return unavailable('Antetul D390 nu corespunde contextului selectat.');
+ let parsed;try{parsed=scan(xml,true)}catch{return unavailable('Structura XML nu poate fi inspectată în siguranță.')}
+ const {root,d390}=parsed,dRec=root.attrs.get('d_rec');
+ if(d390.unsupported||d390.summaries.length!==1||!d390.operations.length||!['0','1'].includes(dRec))return unavailable('Structură în afara subsetului local: rezumat unic, 1–500 operații directe, tip declarație explicit. Nu afișăm totaluri parțiale.');
+ const summary=d390.summaries[0],bases=Object.fromEntries(D390_TYPES.map(k=>[k,0n]));let conditionIssues=0;
+ for(const op of d390.operations){
+   const b=observedInteger(op.baza);
+   if(!D390_TYPES.includes(op.tip)||b===null)return unavailable('Tipul sau baza unei operații nu este comparabilă ca număr întreg în lei. Nu afișăm totaluri parțiale.');
+   bases[op.tip]+=b;
+   if(dRec==='0'&&b===0n||dRec==='1'&&b<=0n)conditionIssues++;
+ }
+ const total=Object.values(bases).reduce((a,b)=>a+b,0n),count=BigInt(d390.operations.length);
+ const declared={...summary,totalPlata_A:root.attrs.get('totalPlata_A')??null};
+ const calculated={nrOPI:count,...Object.fromEntries(D390_TYPES.map(k=>['baza'+k,bases[k]])),total_baza:total,totalPlata_A:total+count};
+ const metrics=[];
+ for(const [key,value] of Object.entries(calculated)){
+   const stated=observedInteger(declared[key]);
+   if(stated===null)return unavailable('Un câmp de rezumat/control lipsește ori depășește subsetul N(15). Nu afișăm comparații parțiale.');
+   metrics.push({key,declared:String(stated),observed:String(value),difference:String(stated-value),matches:stated===value});
+ }
+ return {status:metrics.every(x=>x.matches)&&conditionIssues===0?'concordant':'differences',source:D390_ARITHMETIC_SOURCE,official_validation:'not_run',operations:d390.operations.length,consignment_rows:d390.cos,condition_issues:conditionIssues,rectificative:dRec==='1',metrics};
 }

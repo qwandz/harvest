@@ -31,3 +31,11 @@ test('connection overview omits disconnected providers, reports only saved acces
  assert.match(actual[0].detail,/1 firmă verificată/);assert.equal(actual[1].tag,'Cheie salvată');assert.equal(actual[1].tone,'pending');assert.match(actual[3].detail,/transfer real dezactivat/);
  assert.deepEqual(connectionOverviewRows({anaf:{...a,configured:true,connected:true},saga:{...s,connected:true},savedConnections:[{provider:'fgo',state:'verified'}],pilot:true}),[]);
 });
+test('ANAF diagnostic text uses allowlisted provider code and HTTP status only',async()=>{
+ const {describeAnafAttempt}=await import('../src/anaf-auth-diagnostics.js');
+ const x=describeAnafAttempt({stage:'failed',reason:'token_http',provider_error:'invalid_client',http_status:401,updated_at:'2026-12-29 22:00:00'});
+ assert.match(x.title,/401.*invalid_client/);assert.match(x.message,/Client ID și Client Secret/);assert.equal(x.failed,true);
+ const safe=describeAnafAttempt({stage:'failed',reason:'SECRET',provider_error:'<script>PRIVATE</script>',http_status:'TOKEN'});
+ assert.doesNotMatch(JSON.stringify(safe),/SECRET|PRIVATE|TOKEN/);
+ assert.equal(describeAnafAttempt({stage:'started',reason:'state_missing'}).failed,true);
+});
