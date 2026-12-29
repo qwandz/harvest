@@ -12,10 +12,11 @@ const clients=make('clients','Clienți și documente','Clienți','users','Adaug�
 const work=make('work','Lucru și termene','Lucru','calendar','Organizează activitatea, termenele și predările.',[
  topic('today','Ce fac azi?','Vezi prioritățile și acțiunile restante.','accountant-control daily-review !reminders-open'),
  topic('month','Dosarul lunii','Urmărește documentele și obligațiile declarate.','work monthly-readiness fiscal-dossier declaration-queue'),
+ topic('close','Închidere și pregătire anuală','Sigilează ciornele, revizuiește dovezile și descarcă pachetul privat.','work-month-seal annual-close-dossier annual-audit-pack'),
  topic('team','Echipă și proiecte','Organizează sarcinile și timpul.','practice-projects team-task-responsibilities practice-worklog')]);
 const money=make('money','Evidență și bani','Bani','bank','Consultă facturile, banca și evidențele de lucru.',[
  topic('bank','Bancă și scadențe','Importă extrase și urmărește valorile rămase.','bank tracker partner-aging'),
- topic('accounting','Pregătire contabilă','Construiește ciorne și verifică dovezi.','work-accounts journal-drafts draft-trial-balance'),
+ topic('accounting','Pregătire contabilă','Construiește ciorne și verifică dovezi.','work-accounts journal-drafts journal-bulk-correction draft-trial-balance'),
  topic('reports','Rapoarte și controale','Verifică sursele și situațiile interne.','invoice-evidence management fiscal-artifact-package'),
  topic('sales','Vânzări și stocuri','Pregătește activitatea comercială.','commercial customer-orders stock-work')]);
 const growth=make('growth','Dezvoltare','Dezvoltare','search','Explorează oportunități și organizează serviciile.',[

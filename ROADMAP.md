@@ -152,3 +152,9 @@ Formularul din Ecosistem software și portalul clientului oferă lista de produs
 
 ### Jurnal intern de numerar
 - Evidență separată per firmă și lună, numai RON. Sold inițial declarat explicit, modificabil numai înainte de prima mișcare; nu se reportează automat. Sume întregi în bani, dată efectivă în lună și maximum astăzi, descriere și referință opțională. Corecția păstrează originalul și o înregistrare inversă imuabilă; perechea este exclusă din totalurile operațiunilor active, iar soldul de lucru este recalculat în ordinea datei și ordinalului. Indicator de sold negativ, nu presupuneri asupra disponibilului fizic. Cote 120 luni/firmă, 200 operațiuni originale/lună și maximum o corecție/original. Autorizare contabil, sesiune activă revalidată atomic, revizie CAS, cap și scope în DB, audit fără detalii brute. Nicio legătură automată cu facturi, bancă, note sau SAGA; nu reprezintă registru de casă statutar. Referințe în MARKET_GAPS.md.
+
+## Sprint decembrie 2026 · 10 lacune noi de închidere/migrare
+- Matrice nouă: [COMPETITOR_GAPS_10_CLOSE](docs/COMPETITOR_GAPS_10_CLOSE.md); diferențe punctuale verificabile vs funcțiile deja implementate.
+- Sigiliu al ciornelor lunare și redeschidere cu motiv, dosar anual calendaristic, corecție atomică a conturilor în ciorne, pachet anual SHA-256 cu originale.
+- Evidență ciclu de viață și inventar bunuri individuale, comparație valutară de închidere; reconcilierea pozițiilor de deschidere, buget 2–12 luni pe centru/proiect, fișă clasificată PFA.
+- Numai evidențe și ciorne private, nu note postate, registru statutar, calcul fiscal, semnătură, depunere ori confirmare externă; se păstrează autorizarea separat de validare.
