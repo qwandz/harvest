@@ -70,6 +70,22 @@ test('Native fiscal dossier: actual owner registration, original and validator s
   const d300=await create('D300'),d394=await create('D394');
   const cutoff=await check(d300,'invoice_cutoff');assert.ok(cutoff.rows.some(x=>x.id===inv.id));assert.ok(cutoff.findings.length);
   const counter=await check(d394,'invoice_counterparties',[{direction:'purchase',party_id:'RO:12345678',currency:'RON',count:1,net_cents:10000,vat_cents:2100,gross_cents:12100}]);assert.equal(counter.summary.included_count,1);assert.equal(counter.summary.comparable_group_count,1);
+  // D394 two-phase review uses exactly approved line rates and document scope.
+  const baseD394={client:firm.id,record:d394.id,revision:d394.revision,confirm:true};
+  const preview=await j(base+'/d394-preview',{cookie:owner,body:baseD394});
+  assert.equal(preview.preview.candidates.length,1);assert.equal(preview.preview.candidates[0].id,inv.id);
+  assert.deepEqual(preview.preview.candidates[0].rates,[{rate:21,net_cents:10000,vat_cents:2100}]);
+  const reviewBody={...baseD394,source_hash:preview.source_hash,selected:[inv.id],normal_vat_confirmed:true,control:[{direction:'purchase',party_id:'RO:12345678',rate:21,count:1,net_cents:10000,vat_cents:2100}]};
+  const validated=await j(base+'/d394-review',{cookie:owner,body:reviewBody});assert.equal(validated.review.rows[0].comparison,'equal');assert.equal(validated.official_validation,'not_run');
+  await j(base+'/d394-review',{cookie:owner,code:400,body:{...reviewBody,normal_vat_confirmed:false}});
+  await j(base+'/d394-review',{cookie:owner,code:409,body:{...reviewBody,source_hash:'a'.repeat(64)}});
+  await j(base+'/d394-preview',{cookie:foreign,code:404,body:baseD394});
+  await j(base+'/d394-preview',{cookie:owner,code:400,body:{...baseD394,record:d300.id,revision:d300.revision}});
+  const origData=await DB.prepare('SELECT data FROM documents WHERE id=?').bind(inv.id).first();
+  const changed=JSON.parse(origData.data);changed.lines[0].vatRate=19;
+  await DB.prepare('UPDATE documents SET data=? WHERE id=?').bind(JSON.stringify(changed),inv.id).run();
+  await j(base+'/d394-review',{cookie:owner,code:409,body:reviewBody});
+  await DB.prepare('UPDATE documents SET data=? WHERE id=?').bind(origData.data,inv.id).run();
   // Actual payroll source/hand-off controls via existing evidence, pseudonymous only.
   const d112=await create('D112'),employee=await j('/payroll-inputs/employees',{cookie:owner,code:201,body:{client:firm.id,confirm:true,data:{contract_start:'2026-12-01',contract_end:null,daily_minutes:480}}});
   await j('/payroll-inputs/monthly-time',{cookie:owner,code:201,body:{client:firm.id,employee_id:employee.id,employee_version:employee.version,confirm:true,data:{month,worked_minutes:1000,absence_minutes:0}}});

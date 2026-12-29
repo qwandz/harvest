@@ -21,7 +21,7 @@ export function evidenceCents(v){
 const negative=v=>(typeof v==='number'||typeof v==='string')&&/^\s*-\d/.test(String(v));
 const marker=v=>v!=null&&![0,'0',false,'false',''].includes(v);
 const duplicateKey=r=>{const seller=identity(r.seller_cui,r.seller_country),number=txt(r.number,160);return seller&&number&&validDueDate(r.issue_date)?JSON.stringify([seller,number.normalize('NFKC').toUpperCase(),r.issue_date]):null};
-export function summarizeInvoiceEvidence(rows,clientCui){
+export function summarizeInvoiceEvidence(rows,clientCui,{rateEvidence=false}={}){
  const own=cui(clientCui);if(!own||!Array.isArray(rows)||rows.length>INVOICE_EVIDENCE_LIMIT)throw Error('CUI sau lot nevalid.');
  const duplicates=new Map(),sourceKeys=new Map();
  for(const r of rows){const k=duplicateKey(r);if(k)duplicates.set(k,(duplicates.get(k)||0)+1);const s=txt(r.duplicate_key,500);if(s)sourceKeys.set(s,(sourceKeys.get(s)||0)+1)}
@@ -49,7 +49,9 @@ export function summarizeInvoiceEvidence(rows,clientCui){
   }
   if(!['approved','exported'].includes(r.status))throw Error('Stare document neeligibilă.');
   const row={id:r.id,name:txt(r.name)||'Document',number,date,status:r.status,direction,party:direction?party:null,party_id:direction?party_id:null,currency,net_cents:net,vat_cents:vat,gross_cents:gross,reasons};
+  if(rateEvidence)row.source_stamp=r.source_stamp??null;
   if(reasons.length){excluded.push(row);continue}
+  if(rateEvidence)row.rate_lines=lines.map(l=>({net_cents:evidenceCents(l.net),vat_cents:evidenceCents(l.vat),rate:l.rate??null}));
   included.push(row);
   const k=direction+':'+currency,t=totals.get(k)||{direction,currency,count:0,net_cents:0,vat_cents:0,gross_cents:0};
   t.count++;t.net_cents+=net;t.vat_cents+=vat;t.gross_cents+=gross;
@@ -76,7 +78,7 @@ export async function handleInvoiceEvidence(req,env,u,h){
  return h.json(await scopedInvoiceEvidence(env,u,h,c,from,to,period));
 }
 // Reused for the selected declaration report-period evidence; caller owns scope/period validation.
-export async function scopedInvoiceEvidence(env,u,h,c,from,to,period){
+export async function scopedInvoiceEvidence(env,u,h,c,from,to,period,{rateEvidence=false}={}){
  const valid="typeof(issue_date)='text' AND issue_date GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]' AND date(issue_date,'+0 days')=issue_date";
  const lineArray="CASE WHEN json_type(j,'$.lines')='array' THEN json_extract(j,'$.lines') ELSE '[]' END";
  const lineCount="json_array_length("+lineArray+")";
@@ -85,11 +87,11 @@ export async function scopedInvoiceEvidence(env,u,h,c,from,to,period){
  "CASE WHEN json_type(j,'$.invoiceTypeCode') IN ('integer','text') THEN substr(json_extract(j,'$.invoiceTypeCode'),1,10) WHEN json_type(j,'$.invoiceTypeCode') IS NOT NULL AND json_type(j,'$.invoiceTypeCode')<>'null' THEN '[invalid]' END AS invoice_type",
  "CASE WHEN instr(coalesce(json_extract(j,'$.flags'),''),'Tip factură special')>0 OR instr(coalesce(json_extract(j,'$.flags'),''),'Ajustări la nivel de document')>0 THEN 1 ELSE 0 END AS special_type",
  "EXISTS(SELECT 1 FROM json_each("+lineArray+") x WHERE CASE WHEN x.type='object' THEN cast(json_extract(x.value,'$.net') AS REAL)<0 OR cast(json_extract(x.value,'$.vat') AS REAL)<0 ELSE 0 END) AS negative_lines",
- "CASE WHEN "+lineCount+" BETWEEN 1 AND 200 THEN (SELECT json_group_array(json_object('net',CASE WHEN x.type='object' THEN CASE WHEN json_type(x.value,'$.net') IN ('integer','real','text') THEN substr(json_extract(x.value,'$.net'),1,40) END END,'vat',CASE WHEN x.type='object' THEN CASE WHEN json_type(x.value,'$.vat') IN ('integer','real','text') THEN substr(json_extract(x.value,'$.vat'),1,40) END END)) FROM json_each("+lineArray+") x) END AS line_values"].join(',');
+ "CASE WHEN "+lineCount+" BETWEEN 1 AND 200 THEN (SELECT json_group_array(json_object('net',CASE WHEN x.type='object' THEN CASE WHEN json_type(x.value,'$.net') IN ('integer','real','text') THEN substr(json_extract(x.value,'$.net'),1,40) END END,'vat',CASE WHEN x.type='object' THEN CASE WHEN json_type(x.value,'$.vat') IN ('integer','real','text') THEN substr(json_extract(x.value,'$.vat'),1,40) END END"+(rateEvidence?",'rate',CASE WHEN x.type='object' AND json_type(x.value,'$.vatRate') IN ('integer','real','text') THEN substr(json_extract(x.value,'$.vatRate'),1,20) END":"")+")) FROM json_each("+lineArray+") x) END AS line_values",...(rateEvidence?["source_stamp"]:[])].join(',');
  // Bounded scalar fields only. Undatable invoices remain visible exceptions.
- const query="WITH approved AS (SELECT id,substr(name,1,241) AS name,status,substr(duplicate_key,1,501) AS duplicate_key,CASE WHEN json_valid(data) THEN CASE WHEN json_type(data)='object' THEN data ELSE '{}' END ELSE '{}' END AS j FROM documents WHERE workspace_id=? AND client_id=? AND kind='invoice' AND status IN ('approved','exported')), dated AS (SELECT *,json_extract(j,'$.date') AS issue_date FROM approved), matched AS (SELECT * FROM dated WHERE coalesce(("+valid+"),0)=0 OR issue_date BETWEEN ? AND ?), counts AS (SELECT count(*) AS matched,coalesce(sum(coalesce(("+valid+"),0)=0),0) AS invalid_dates,coalesce(sum("+lineCount+"),0) AS matched_lines FROM matched), visible AS (SELECT id,name,status,duplicate_key,CASE WHEN ("+valid+") THEN issue_date END AS issue_date,"+cols+" FROM matched WHERE (SELECT matched FROM counts)<="+INVOICE_EVIDENCE_LIMIT+" AND (SELECT matched_lines FROM counts)<="+INVOICE_EVIDENCE_LINE_LIMIT+" ORDER BY issue_date,id LIMIT "+INVOICE_EVIDENCE_LIMIT+") SELECT counts.*,visible.* FROM counts LEFT JOIN visible ON 1=1 ORDER BY visible.issue_date,visible.id";
+ const query="WITH approved AS (SELECT id,substr(name,1,241) AS name,status,substr(duplicate_key,1,501) AS duplicate_key,"+(rateEvidence?"json_array(updated_at,sha256,source,intake_period) AS source_stamp,":"")+"CASE WHEN json_valid(data) THEN CASE WHEN json_type(data)='object' THEN data ELSE '{}' END ELSE '{}' END AS j FROM documents WHERE workspace_id=? AND client_id=? AND kind='invoice' AND status IN ('approved','exported')), dated AS (SELECT *,json_extract(j,'$.date') AS issue_date FROM approved), matched AS (SELECT * FROM dated WHERE coalesce(("+valid+"),0)=0 OR issue_date BETWEEN ? AND ?), counts AS (SELECT count(*) AS matched,coalesce(sum(coalesce(("+valid+"),0)=0),0) AS invalid_dates,coalesce(sum("+lineCount+"),0) AS matched_lines FROM matched), visible AS (SELECT id,name,status,duplicate_key,CASE WHEN ("+valid+") THEN issue_date END AS issue_date,"+cols+" FROM matched WHERE (SELECT matched FROM counts)<="+INVOICE_EVIDENCE_LIMIT+" AND (SELECT matched_lines FROM counts)<="+INVOICE_EVIDENCE_LINE_LIMIT+" ORDER BY issue_date,id LIMIT "+INVOICE_EVIDENCE_LIMIT+") SELECT counts.*,visible.* FROM counts LEFT JOIN visible ON 1=1 ORDER BY visible.issue_date,visible.id";
  const rows=await h.all(env,query,u.workspace_id,c.id,from,to);
  const {matched,invalid_dates,matched_lines}=rows[0],meta={client:{id:c.id,name:c.name,cui:c.cui},period,from,to,matched,invalid_dates,source_limit:INVOICE_EVIDENCE_LIMIT,matched_lines,line_limit:INVOICE_EVIDENCE_LINE_LIMIT};
  if(matched>INVOICE_EVIDENCE_LIMIT||matched_lines>INVOICE_EVIDENCE_LINE_LIMIT)return {...meta,over_limit:true,partial:true,included:[],excluded:[],totals:[]};
- return {...meta,over_limit:false,...summarizeInvoiceEvidence(rows.filter(r=>r.id),c.cui)};
+ return {...meta,over_limit:false,...summarizeInvoiceEvidence(rows.filter(r=>r.id),c.cui,{rateEvidence})};
 }

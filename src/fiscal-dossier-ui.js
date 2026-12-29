@@ -1,6 +1,7 @@
 // Private reporting desk. All statuses describe saved evidence or bounded
 // inspection only; no official validation, filing, tax computation or acceptance.
 import {DECLARATION_STATES} from './declaration-forms.js';
+import {mountD394Reviewed} from './d394-reviewed-ui.js';
 import {saftSourceIssueLabel} from './saft-source-ui.js';
 const BASE='/fiscal-dossier';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -166,7 +167,7 @@ function detailCheck(c){const r=c.record,choices=r?CONTROL_KINDS.filter(k=>k.for
 function controlsStage(c){
  const checks=c.data?.checks||[];
  const checkCard=v=>'<article class="fd-control"><div class="fd-record-head"><h4>'+esc(v.label||'Control local')+'</h4>'+badge(CHECK_STATUS[v.status]||'De clarificat',v.status!=='observed')+'</div><p>'+esc(typeof v.detail==='string'?v.detail:'Date locale insuficiente pentru concluzii.')+'</p><p class="fd-caption">'+(Array.isArray(v.record_ids)?v.record_ids.length+' fișe semnalate în selecția locală':'Număr necunoscut')+'</p>'+actions((Array.isArray(v.record_ids)?v.record_ids:[]).filter(id=>c.data.records.some(r=>r.id===id)).map(id=>btn('select-record:'+id,'Verifică '+c.data.records.find(r=>r.id===id).form_code)).join(''))+'</article>';
- return recordPicker(c)+detailCheck(c)+detailedResult(c)+panel('Semnalele dosarului','Semnale din datele existente. Contabilul verifică aplicabilitatea, completitudinea și regulile exacte. Absența unei probleme locale nu certifică conformitatea.',
+ return recordPicker(c)+(c.record?.form_code==='D394'?'<section class="fd-card fd-accent" data-fd-d394></section>':'')+detailCheck(c)+detailedResult(c)+panel('Semnalele dosarului','Semnale din datele existente. Contabilul verifică aplicabilitatea, completitudinea și regulile exacte. Absența unei probleme locale nu certifică conformitatea.',
  checks.length?'<div class="fd-grid fd-controls">'+checks.map(checkCard).join('')+'</div>':empty('Nu există controale disponibile. Nu concluzionăm că dosarul este complet.'))+panel('Ce rămâne de făcut în afara Harvest','Niciun pas din acest centru nu trimite o declarație sau deschide o sesiune ANAF în numele tău.',
  '<div class="fd-handoff"><div><span>01</span><strong>Verifică documentele</strong><p>Aplică cerințele curente și completează formularele oficiale corespunzătoare.</p></div><div><span>02</span><strong>Validează și semnează</strong><p>Folosește instrumentele oficiale adecvate și semnătura calificată, dacă este cerută.</p></div><div><span>03</span><strong>Transmite și verifică recipisa</strong><p>Consultă portalul oficial. Actualizează manual fișa din registru numai după dovada externă.</p></div></div>'+actions(btn('open-record','Registrul declarațiilor')+btn('profiles','Profiluri de aplicabilitate')+safeLink(OFFICIAL_FORMS,'Formulare ANAF')+safeLink(OFFICIAL_RECEIPT,'Portal recipise')));
 }
@@ -182,21 +183,21 @@ export function parseFiscalDossierControl(text){
 export function fiscalDossierHTML(c){
  const available=!!c.data;
  const firm=c.clients.find(v=>String(v.id)===c.client);
- return '<div class="fiscal-dossier"><header class="fd-hero"><div><span class="eyebrow">HARVEST CONTA · CENTRU DE RAPORTARE</span><h2>Pregătirea dosarului ANAF</h2><p>'+esc(available?(firm?.name||'Firma selectată')+' · luna de lucru '+c.month:'Verifică fișele, originalele și dovezile într-un spațiu privat.')+'</p></div><div class="fd-hero-tag">Pregătire internă</div></header>'+nav(c.stage,available)+note('Control intern · date fictive ori anonimizate. Fără validare oficială, calcul fiscal sau depunere.')+stageHeader(c.stage)+'<div class="fd-stage">'+(c.stage==='overview'?selection(c)+(c.data?recordList(c):''):c.stage==='source'?sourceStage(c):c.stage==='external'?externalStage(c):controlsStage(c))+'</div><p class="fd-error" role="alert" data-fd-error></p><p class="fd-status" role="status" data-fd-status>'+esc(c.message||'')+'</p></div>';
+ return '<div class="fiscal-dossier"><header class="fd-hero"><div><span class="eyebrow">HARVEST CONTA · CENTRU DE RAPORTARE</span><h2>Pregătirea dosarului ANAF</h2><p>'+esc(available?(firm?.name||'Firma selectată')+' · luna de lucru '+c.month:'Verifică fișele, originalele și dovezile într-un spațiu privat.')+'</p></div><div class="fd-hero-tag">Pregătire internă</div></header>'+nav(c.stage,available)+note('Control intern al documentelor și declarațiilor selectate. Fără validare oficială, calcul fiscal sau depunere.')+stageHeader(c.stage)+'<div class="fd-stage">'+(c.stage==='overview'?selection(c)+(c.data?recordList(c):''):c.stage==='source'?sourceStage(c):c.stage==='external'?externalStage(c):controlsStage(c))+'</div><p class="fd-error" role="alert" data-fd-error></p><p class="fd-status" role="status" data-fd-status>'+esc(c.message||'')+'</p></div>';
 }
 function usableResponse(data,client,month){
  const scope=typeof data?.client==='object'?data.client?.id:data?.client;
  return !!(data&&String(scope)===client&&data.month===month&&Array.isArray(data.records)&&new Set(data.records.map(r=>r?.id)).size===data.records.length&&Array.isArray(data.catalog)&&data.catalog.every(v=>v&&typeof v.form==='string')&&Array.isArray(data.checks)&&data.checks.every(v=>v&&typeof v.label==='string')&&Array.isArray(data.documents)&&data.documents.every(v=>v&&typeof v.id==='string')&&data.records.every(r=>r&&typeof r.id==='string'&&typeof r.revision==='string'&&typeof r.form_code==='string'&&r.work_month===month));
 }
 export function mountFiscalDossier(el,{api,post=(path,data)=>api(path,{method:'POST',body:JSON.stringify(data)}),clients=[],initialClient='',initialMonth='',notify=()=>{},onRecord=()=>{},onProfiles=()=>{},onSaft=()=>{},onUpload=()=>{}}){
- let disposed=false,busy=false,epoch=0;
+ let disposed=false,busy=false,epoch=0,disposeD394=null;
  const c={clients,client:clients.some(v=>String(v.id)===String(initialClient))?String(initialClient):'',month:validMonth(initialMonth)?initialMonth:'',stage:'overview',data:null,record:null,recordId:'',recordOffset:0,role:'declaration',catalogForm:'',inspection:null,declarationInspection:null,checkKind:'',checkResult:null,resultPage:0,findingPage:0,message:''};
  const live=()=>!disposed&&el.isConnected;
  const find=s=>el.querySelector(s);
  function error(message){const target=find('[data-fd-error]');if(!target)return;target.textContent=String(message||'');if(message){const form=find('.fd-stage form');if(form)form.append(target);target.tabIndex=-1;target.focus({preventScroll:true});target.scrollIntoView({block:'nearest'});}}
  function focusResult(prefix){const heading=[...el.querySelectorAll('.fd-stage h3')].find(h=>h.textContent.startsWith(prefix));if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});heading.scrollIntoView({block:'start'});}}
  function lock(value){busy=value;el.setAttribute('aria-busy',String(value));for(const control of el.querySelectorAll('button,input,select,textarea')){if(value&&!control.disabled){control.dataset.fdBusy='1';control.disabled=true;}else if(!value&&control.dataset.fdBusy){delete control.dataset.fdBusy;control.disabled=false;}}}
- function render(focus=false){if(!live())return;el.innerHTML=fiscalDossierHTML(c);if(busy)lock(true);if(focus)find('.fd-stage-head h2')?.focus({preventScroll:true});}
+ function render(focus=false){if(!live())return;disposeD394?.();disposeD394=null;el.innerHTML=fiscalDossierHTML(c);const d394=find('[data-fd-d394]');if(d394&&c.record)disposeD394=mountD394Reviewed(d394,{client:c.client,record:c.record,post});if(busy)lock(true);if(focus)find('.fd-stage-head h2')?.focus({preventScroll:true});}
  function clearInspection(){c.inspection=null;c.declarationInspection=null;c.checkResult=null;c.checkKind='';c.resultPage=0;c.findingPage=0;}
  function chooseRecord(id){const r=c.data?.records.find(v=>v.id===id)||null;if(c.recordId!==id){clearInspection();c.role='declaration';}c.record=r;c.recordId=r?.id||'';if(r&&!c.checkKind)c.checkKind=CONTROL_KINDS.find(v=>v.forms.includes(r.form_code))?.id||'';if(r)c.catalogForm=c.data.catalog.some(v=>v.form===r.form_code)?r.form_code:'';}
  function stage(next){if(!stages.some(s=>s[0]===next)||next!=='overview'&&!c.data)return;c.stage=next;c.message='';render(true);}
@@ -253,5 +254,5 @@ export function mountFiscalDossier(el,{api,post=(path,data)=>api(path,{method:'P
  function submit(e){const f=e.target.closest('[data-fd-form]');if(!f||!el.contains(f))return;e.preventDefault();if(busy||!f.reportValidity())return;if(f.dataset.fdForm==='filter'){const fd=new FormData(f);void load(String(fd.get('client')||''),String(fd.get('month')||''));}else if(f.dataset.fdForm==='inspect'){void inspect(f);}else if(f.dataset.fdForm==='validation'){void validation(f);}else if(f.dataset.fdForm==='check'){void runCheck(f);}}
  el.addEventListener('click',click);el.addEventListener('change',change);el.addEventListener('submit',submit);render();
  if(c.client&&validMonth(c.month))void load(c.client,c.month);
- return ()=>{disposed=true;epoch++;el.removeEventListener('click',click);el.removeEventListener('change',change);el.removeEventListener('submit',submit);};
+ return ()=>{disposed=true;epoch++;disposeD394?.();el.removeEventListener('click',click);el.removeEventListener('change',change);el.removeEventListener('submit',submit);};
 }

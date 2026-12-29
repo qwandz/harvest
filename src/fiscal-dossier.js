@@ -7,6 +7,7 @@ import {preflightAnafDeclaration} from './anaf-form-preflight.js';
 import {projectFiscalDossier,fiscalDossierRange} from './fiscal-dossier-model.js';
 import {FISCAL_DOSSIER_CATALOG,fiscalCatalogFresh,ANAF_DECLARATION_INDEX,ANAF_FORM_GUIDE,ANAF_DUK} from './fiscal-dossier-catalog.js';
 import {scopedInvoiceEvidence} from './invoice-evidence.js';
+import {d394Candidates,d394Review,D394_RATE_SOURCE} from './d394-reviewed-evidence.js';
 import {handlePayrollEvidence} from './payroll-evidence.js';
 const BASE='/api/fiscal-dossier',MAX_RECORDS=50,MAX_SAFT=12,MAX_INVOICES=500,MAX_BYTES=2*1024*1024;
 const uuid=x=>typeof x==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(x);
@@ -106,12 +107,30 @@ export async function handleFiscalDossier(req,env,u,h){
   const today=accountingDay();
   return reply({client:{id:firm.id,name:firm.name,cui:firm.cui},month,today,records,catalog:FISCAL_DOSSIER_CATALOG,catalog_fresh:fiscalCatalogFresh(today),official_links:{index:ANAF_DECLARATION_INDEX,guide:ANAF_FORM_GUIDE,duk:ANAF_DUK},checks,documents:documents.slice(0,100).map(d=>({...d,eligible_validator:!!d.eligible_validator})),documents_truncated:documents.length>100});
  }
- if(m!=='POST'||!['/inspect','/validation','/check'].some(s=>p===BASE+s)||url.search)throw h.err(405,'Metodă nepermisă.');
+ if(m!=='POST'||!['/inspect','/validation','/check','/d394-preview','/d394-review'].some(s=>p===BASE+s)||url.search)throw h.err(405,'Metodă nepermisă.');
  await h.limit(req,env,'fiscal-dossier-'+u.workspace_id);
- const b=await readBoundedJSON(req,h.err,48000);
+ const b=await readBoundedJSON(req,h.err,p===BASE+'/d394-review'?128*1024:48000);
  h.ok(b?.confirm===true&&segment(b.client)&&uuid(b.record)&&uuid(b.revision),'Confirmă firma, fișa și revizia.');
  const firm=await checkClient(b.client),r=await record(b.client,b.record);
  if(r.revision!==b.revision)throw h.err(409,'Fișa s-a modificat.');
+ if(p===BASE+'/d394-preview'||p===BASE+'/d394-review'){
+  const review=p.endsWith('/d394-review');
+  h.ok(exact(b,review?['client','record','revision','confirm','source_hash','selected','normal_vat_confirmed','control']:['client','record','revision','confirm'])&&r.form_code==='D394'&&r.state!=='not_required','Alege fișa D394 aplicabilă.');
+  const range=fiscalDossierRange(r.report_period);
+  h.ok(range.from>='2025-08-01','Profilul sursă D394 v5 nu acoperă integral intervalul selectat.');
+  const load=()=>scopedInvoiceEvidence(env,u,h,firm,range.from,range.to,r.report_period,{rateEvidence:true});
+  const src=await load(),sourceHash=await h.sha(JSON.stringify([r.id,r.revision,r.client_cui,D394_RATE_SOURCE.revision,src]));
+  let preview,output;
+  try{preview=d394Candidates(src)}catch(e){throw h.err(409,e.message)}
+  if(review){
+   if(b.source_hash!==sourceHash)throw h.err(409,'Facturile sau versiunea sursă s-au modificat. Reîncarcă lotul.');
+   h.ok(b.normal_vat_confirmed===true,'Confirmă regimul normal, categoria partenerului și perioada pentru facturile selectate.');
+   try{output=d394Review(preview,b.selected,b.control)}catch(e){throw h.err(400,e.message)}
+  }
+  const current=await load();
+  if(await h.sha(JSON.stringify([r.id,r.revision,r.client_cui,D394_RATE_SOURCE.revision,current]))!==sourceHash||!sameRecord(r,await record(b.client,b.record)))throw h.err(409,'Fișa sau sursele s-au modificat.');
+  return reply({client:{id:firm.id,cui:firm.cui},record:r.id,revision:r.revision,report_period:r.report_period,range,source_hash:sourceHash,source:D394_RATE_SOURCE,official_validation:'not_run',...(review?{review:output}:{preview})});
+ }
  if(p===BASE+'/inspect'){
   h.ok(exact(b,['client','record','revision','document','role','confirm'])&&uuid(b.document)&&['declaration','receipt'].includes(b.role),'Confirmă originalul asociat.');
   if((b.role==='declaration'?r.declaration_doc:r.receipt_doc)!==b.document)throw h.err(409,'Documentul nu este originalul asociat în fișă.');
