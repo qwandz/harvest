@@ -28,3 +28,10 @@ test('free-first registration and paid preference links do not promise payment, 
  const html=signupHTML(()=>'',{selectedPlan:'cabinet'});assert.match(html,/Creează un cont gratuit/);assert.match(html,/value="cabinet" checked required/);assert.match(html,/data-signup-step="2" hidden/);assert.match(html,/date.*anonimizate|informații anonimizate/);assert.doesNotMatch(html,/cont de test/i);assert.match(planContextText('cabinet','2027-01-01'),/Plan activ: Gratuit.*Fără rezervare garantată sau plată acum/);
  const landing=landingHTML(()=>'',false);assert.match(landing,/harvest-hero-workflow/);assert.doesNotMatch(landing,/Cabinet demo|Exemple de date|Cont de test/i);assert.match(landing,/Acte primite.*Verificare contabilă.*Dosar digital/);
 });
+test('public social metadata uses the verified custom domain and free-account wording',async()=>{
+ const {readFileSync}=await import('node:fs');const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ assert.match(html,/<link rel="canonical" href="https:\/\/harvestconta\.ro\/"\/>/);
+ assert.match(html,/property="og:url" content="https:\/\/harvestconta\.ro\/"/);
+ assert.match(html,/property="og:description" content="[^"]*Creează un cont gratuit, fără card/);
+ assert.doesNotMatch(html,/cont de test|pilot gratuit/i);
+});
