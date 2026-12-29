@@ -1,0 +1,25 @@
+.accountant-intake{max-width:1120px;margin:auto;display:grid;gap:20px;min-width:0;animation:intake-arrive .32s ease-out}
+.intake-hero{display:flex;gap:24px;align-items:center;justify-content:space-between;padding:clamp(22px,4vw,38px);border:1px solid #b5c4aa;border-radius:24px;background:linear-gradient(135deg,#edf3e9,#faf9f3);min-width:0}
+.intake-hero h1{font-size:clamp(26px,4vw,40px);margin:8px 0;line-height:1.15}.intake-hero p{max-width:660px;color:#536654;line-height:1.55;margin:0}
+.intake-hero-icon{flex:0 0 90px;width:90px;height:90px;border-radius:24px;background:#304736;color:#f1f7ed;display:grid;place-items:center}.intake-hero-icon svg{width:44px;height:44px}
+.intake-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;list-style:none;padding:0;margin:0}
+.intake-steps li{display:flex;align-items:center;gap:13px;min-width:0;padding:15px 14px;border:1px solid #cdd8c9;background:#fafbf7;border-radius:16px}
+.intake-step-number{display:grid;place-items:center;width:42px;height:42px;flex:0 0 42px;border-radius:13px;background:#dce8d5;color:#344a37;font-weight:800;font-size:15px}
+.intake-steps strong,.intake-steps small{display:block}.intake-steps small{margin-top:4px;color:#596a59;line-height:1.35}
+.accountant-intake #upload-form{display:grid;gap:16px;min-width:0}
+.intake-phase{padding:clamp(18px,3vw,25px);min-width:0;border-radius:21px;border:1px solid #cbd7c8;background:#fffef9;transition:border-color .2s,box-shadow .2s}
+.intake-phase h2{margin:0 0 5px;font-size:clamp(18px,2vw,23px)}.intake-phase .muted{margin:4px 0 16px}
+.intake-context-fields{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:13px;align-items:end}.intake-context-fields .field{min-width:0;margin:0}.intake-context-fields input,.intake-context-fields select{width:100%;min-height:46px}
+.intake-context-note{margin:12px 0 0;line-height:1.45;font-size:13px;font-weight:650;color:#405e41}
+.intake-phase[data-locked="yes"] .capture-choice{opacity:.55;cursor:not-allowed}.intake-phase[data-locked="yes"] input{cursor:not-allowed}
+.accountant-intake .capture-choice{min-height:190px;border-radius:20px;transition:transform .21s,background .21s,box-shadow .21s}
+.accountant-intake .capture-choice:not(:has(:disabled)):hover{transform:translateY(-2px);box-shadow:0 7px 18px #243b2222}
+.accountant-intake .capture-choice b{font-size:19px}.accountant-intake .capture-choice span{font-size:13px}.accountant-intake .capture-choice svg{width:38px;height:38px}
+.accountant-intake #capture-send{width:100%;min-height:52px;margin-top:12px}
+.accountant-intake .capture-row{animation:intake-arrive .24s ease-out}
+.intake-result{border:1px solid #b6cbb1;border-radius:20px;background:#eaf3e7;padding:20px;overflow-wrap:anywhere;animation:intake-arrive .26s ease-out}
+.intake-result[hidden]{display:none}.intake-result h2{margin:0 0 5px}.intake-result-context{font-weight:700}.intake-result-list{display:grid;gap:8px;list-style:none;margin:12px 0;padding:0}.intake-result-list li{display:flex;gap:12px;align-items:center;justify-content:space-between;border:1px solid #c7d9c3;padding:10px;border-radius:12px;background:#f9fcf8;min-width:0}.intake-result-list span{overflow-wrap:anywhere;min-width:0}.intake-result-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.intake-footer{padding:16px;color:#586956;border:1px dashed #c1cfbe;border-radius:16px;display:flex;align-items:center;justify-content:space-between;gap:16px;line-height:1.6}.intake-empty{padding:24px}
+@keyframes intake-arrive{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:none}}
+@media(max-width:730px){.intake-context-fields{grid-template-columns:minmax(0,1fr);gap:12px}.intake-steps{grid-template-columns:minmax(0,1fr);gap:8px}.intake-steps li{padding:12px}.intake-hero{align-items:flex-start}.intake-hero-icon{width:54px;height:54px;flex-basis:54px;border-radius:15px}.intake-hero-icon svg{width:26px;height:26px}.accountant-intake .capture-choice{min-height:156px}.accountant-intake .capture-choice b{font-size:16px}.accountant-intake .capture-choice span{font-size:11px}.intake-footer{flex-direction:column;align-items:stretch}.intake-result-actions .btn{width:100%}}
+@media(prefers-reduced-motion:reduce){.accountant-intake,.intake-result,.accountant-intake .capture-row{animation:none}.intake-phase,.accountant-intake .capture-choice{transition:none}.accountant-intake .capture-choice:hover{transform:none}}

@@ -27,7 +27,7 @@ import {connectionOverviewRows} from '../src/connection-studio-ui.js';
 test('connection overview omits disconnected providers, reports only saved access without overclaiming firm checks',()=>{
  assert.deepEqual(connectionOverviewRows({anaf:a,saga:s}),[]);
  const actual=connectionOverviewRows({anaf:{...a,configured:true,connected:true},saga:{...s,connected:true,state:'ready'},checks:[{provider:'anaf',client_id:'one',state:'verified'}],savedConnections:[{provider:'fgo',state:'configured',client_id:'one'},{provider:'sorted',state:'connected',client_id:'two',real_enabled:false}]});
- assert.deepEqual(actual.map(x=>x.family),['anaf','saga','vendors','sorted']);
+ assert.deepEqual(actual.map(x=>x.family),['anaf','saga','provider-fgo','sorted']);
  assert.match(actual[0].detail,/1 firmă verificată/);assert.equal(actual[1].tag,'Cheie salvată');assert.equal(actual[1].tone,'pending');assert.match(actual[3].detail,/transfer real dezactivat/);
  assert.deepEqual(connectionOverviewRows({anaf:{...a,configured:true,connected:true},saga:{...s,connected:true},savedConnections:[{provider:'fgo',state:'verified'}],pilot:true}),[]);
 });

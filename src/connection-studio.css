@@ -12,3 +12,25 @@
 .operational-fiscal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.operational-fiscal-tile{padding:16px;border:1px solid #c9d7bd;border-radius:15px;background:#fbfaf4;display:grid;gap:8px;align-content:start}.operational-fiscal-tile h3,.operational-fiscal-tile p{margin:0}.operational-fiscal-tile .btn{justify-self:start;white-space:normal}.operational-fiscal-summary{padding:16px;border:1px solid #c9d7bd;border-radius:14px;display:grid;gap:10px}.operational-fiscal-summary h3,.operational-fiscal-summary p{margin:0}.operational-fiscal-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.operational-fiscal-stats>div{padding:12px;background:#ebf1e2;border-radius:10px;display:grid;gap:4px}.operational-fiscal-stats b{font-size:25px}.operational-fiscal-stats span{font-size:13px}.operational-fiscal-record{display:flex;gap:8px;flex-wrap:wrap;align-items:center;border-bottom:1px solid #c9d7bd;padding:9px 0}.operational-fiscal-record>b{flex:1}.operational-fiscal .field{max-width:320px}@media(max-width:640px){.operational-fiscal-grid{grid-template-columns:1fr}.operational-fiscal-stats>div{padding:9px}.operational-fiscal-stats b{font-size:20px}}
 
 .operational-declaration-editor{padding:clamp(1rem,2vw,1.5rem);border:1px solid var(--line,#c8d2b7);border-radius:18px;background:#fffdf5}.operational-declaration-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}.operational-declaration-grid .field{min-width:0}.operational-declaration-grid input,.operational-declaration-grid select{width:100%}.operational-declaration-result{overflow-wrap:anywhere;padding-top:12px}.operational-declaration-editor details summary{cursor:pointer;padding:12px 0}.operational-declaration-host[hidden]{display:none!important}
+
+/* Self-service setup: explicit scope, large responsive cards, no dropdown navigation. */
+.connection-service-panel{min-width:0}
+.connection-service-panel>.section{min-width:0}
+.connection-service-grid,.connection-service-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px;min-width:0}
+.connection-service-card{min-width:0;text-align:left;min-height:165px;display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;white-space:normal}
+.connection-service-card .connection-open-label{margin-top:auto}
+.connection-service-card .connection-studio-tag{white-space:normal}
+.connection-category-tabs{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.connection-category-tabs [aria-pressed=true]{background:#385f3d;color:white;border-color:#385f3d}
+.connection-service-panel input[type=search]{width:100%;min-height:48px;padding:.75rem 1rem;border:1px solid #becbb8;border-radius:10px;background:#fffdf6}
+.connection-service-credential{padding:18px;border-radius:16px;background:#edf2e7;border:1px solid #bdcfb8}
+.connection-service-credential h3,.connection-service-step h3{margin:.45rem 0}
+.connection-service-step{padding:18px;border-radius:16px;border:1px solid #ccd8c2;background:#fffdf6;min-width:0;overflow-wrap:anywhere}
+.connection-service-step p{font-size:.95rem;margin:.5rem 0 0}
+.connection-vendor-status{display:grid;gap:10px;min-width:0}
+.connection-vendor-status>.btn{justify-self:start}
+.connection-vendor-status .connection-flow-form{min-width:0}
+.connection-service-panel .connection-actions{flex-wrap:wrap}
+.connection-service-panel .connection-actions a{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:560px){.connection-service-grid,.connection-service-steps{grid-template-columns:minmax(0,1fr)}.connection-service-card{min-height:135px}.connection-vendor-status>.btn{justify-self:stretch}.connection-service-panel .connection-actions a{width:100%}}
+@media(prefers-reduced-motion:no-preference){.connection-service-card,.connection-service-step{animation:connection-appear .24s ease-out both}.connection-service-card:hover{transform:translateY(-2px)}@keyframes connection-appear{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}}

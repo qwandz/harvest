@@ -6,7 +6,7 @@ export const WORKFLOW_STAGES={
     [
       "Colectează și verifică",
       "Primește actele și revizuiește diferențele; nu trimite solicitări automat.",
-      "mail-inbox documents supplier-gap-suggestions daily-review document-security-review"
+      "document-intake mail-inbox documents supplier-gap-suggestions daily-review document-security-review"
     ],
     [
       "Organizează luna",
