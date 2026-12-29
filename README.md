@@ -108,3 +108,6 @@ Comparație rețetă/consum/rezultat declarat, contribuție aritmetică pe produ
 
 ## Instrumente de plată declarate și revizuire securitate documente
 Cecuri/bilete la ordin: valori, date și rezultate declarate, fără efect juridic sau plată. Observații de securitate declarate extern și coadă manuală privată; nu există scanner antivirus, verificare fișier curat, carantină sau blocare acces. [Surse și limite](docs/FINAL_PRIVATE_EVIDENCE.md), [matrice și praguri de lansare](docs/COMPETITOR_MASTER_MATRIX.md).
+
+## Studio fiscal ghidat (pilot)
+Conexiuni → Raportare fiscală: registru RON de lucru persistent, modele OMFP, controale aritmetice TVA/salarizare, candidați XML D100/D300, transformare PDF ANAF dezactivată real și dosar de semnare/depunere/recipise consemnate manual. Exclusiv fictiv; nu contabilitate statutară, validare legală sau depunere. [Acoperire și praguri de acceptare](docs/STATUTORY_STUDIO.md).
