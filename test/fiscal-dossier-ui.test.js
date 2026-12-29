@@ -20,3 +20,8 @@ test('independent controls preserve exact cents; unknown remains null, duplicate
  assert.deepEqual(parseFiscalDossierControl('vânzare;RO:123456;RON;2;100,01;19.00;119,01'),[{direction:'sale',party_id:'RO:123456',currency:'RON',count:2,net_cents:10001,vat_cents:1900,gross_cents:11901}]);
  assert.equal(parseFiscalDossierControl(' '),null);assert.throws(()=>parseFiscalDossierControl('vanzare;RO:123456;RON;2;1,001;0;1,00'));assert.throws(()=>parseFiscalDossierControl('vanzare;RO:ABC;RON;2;1;0;1'));assert.throws(()=>parseFiscalDossierControl('__proto__;RO:123456;RON;2;1;0;1'));assert.throws(()=>parseFiscalDossierControl('vanzare;RO:12;RON;2;1;0;1\nvanzare;RO:12;RON;2;1;0;1'));
 });
+
+test('D390 arithmetic panel shows original summary differences and source caveat, not validation',()=>{
+ const r={...record,form_code:'D390'},x={...inspection,result:{...inspection.result,form:'D390',d390_arithmetic:{status:'differences',operations:2,consignment_rows:0,rectificative:false,condition_issues:1,source:{annex:'https://static.anaf.ro/annex.pdf',xsd:'https://static.anaf.ro/schema.xsd'},metrics:[{key:'totalPlata_A',declared:'61',observed:'62',difference:'-1'}]}}};
+ const html=fiscalDossierHTML({...context,record:r,inspection:x,declarationInspection:x});assert.match(html,/D390 · Reconcilierea rezumatului din original/);assert.match(html,/Diferențe sau condiții de verificat/);assert.match(html,/Sumă de control/);assert.match(html,/<td>61<\/td><td>62<\/td><td>-1<\/td>/);assert.match(html,/nu validare fiscală/);
+});
