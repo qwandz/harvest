@@ -1,8 +1,8 @@
-name: Harvest verified D390 local release
+name: Harvest verified ANAF diagnostics release
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/harvest-d390-local-release.yml']
+    paths: ['.github/workflows/harvest-anaf-diagnostic-release.yml']
 permissions:
   contents: read
 concurrency:
@@ -10,14 +10,14 @@ concurrency:
   cancel-in-progress: false
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event.before == 'd53957073ddece750851c3c3163687b0221466ce' && startsWith(github.event.head_commit.message, 'Add D390 original summary reconciliation')
+    if: github.ref == 'refs/heads/main' && github.event.before == 'd53957073ddece750851c3c3163687b0221466ce' && startsWith(github.event.head_commit.message, 'Release ANAF authorization diagnostics and D390 checks')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
       - name: Verify exact release subject
         env:
           RELEASE_MESSAGE: ${{ github.event.head_commit.message }}
-          RELEASE_SUBJECT: 'Add D390 original summary reconciliation'
+          RELEASE_SUBJECT: 'Release ANAF authorization diagnostics and D390 checks'
         run: test "$(printf '%s\n' "$RELEASE_MESSAGE" | head -n 1)" = "$RELEASE_SUBJECT"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

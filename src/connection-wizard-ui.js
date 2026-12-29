@@ -1,3 +1,4 @@
+import {describeAnafAttempt} from './anaf-auth-diagnostics.js';
 import {ANAF_AUTH,validCredential} from './integrations.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action,cls='btn secondary')=>{const n=make('button',text,cls);n.type='button';if(action)n.onclick=action;return n};
@@ -80,7 +81,9 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
    body.append(setup.el);
    const auth=section(2,'Autorizează ANAF cu certificatul contabilului','Conectează-te o singură dată; mandatul pentru fiecare firmă rămâne cel acordat în SPV.',authorized?'done':configured?'active':'pending');
    auth.el.classList.add('wizard-auth-step');
-   if(authResult==='error'&&!authorized)auth.body.append(note('Autorizarea anterioară nu a reușit. Verifică aplicația, callback-ul și certificatul în ANAF; apoi reîncearcă.'));
+   const diagnosis=describeAnafAttempt(status.lastAuthorizationAttempt);
+   if(diagnosis){const detail=make('div',undefined,'wizard-check');detail.append(pill(diagnosis.title,diagnosis.failed?'failed':authorized?'good':'pending'),make('p',diagnosis.message));if(diagnosis.when)detail.append(make('small',diagnosis.when));auth.body.append(detail);}
+   else if(authResult==='error'&&!authorized)auth.body.append(note('Încercarea anterioară a eșuat fără un diagnostic disponibil. Reîncearcă o singură dată din această filă; noul rezultat va indica etapa exactă.'));
    if(authorized){auth.body.append(pill('Autorizație salvată în Harvest','good'),make('p','Autorizat la '+(status.lastAuthorized||'—')+' UTC. Verificarea firmelor este separată.','mini'))}
    else auth.body.append(note('Folosește dispozitivul pe care ai certificatul calificat înrolat în SPV. ANAF îți va solicita autorizarea; PIN-ul rămâne în portal. După confirmare revii automat în Harvest.'));
    const connect=button(authorized?'Reautorizează certificatul':'Conectează-te la ANAF',()=>void act(async()=>{if(!ready||!configured||status.callbackMatches===false)throw Error('Salvează profilul corect mai întâi.');const r=await safePost('/anaf/connect',{});if(live())onNavigate(validateAuthorizationUrl(r.url,location.origin))}),'btn');connect.disabled=!ready||!configured||status.callbackMatches===false;auth.body.append(connect);
