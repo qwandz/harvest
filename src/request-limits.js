@@ -30,7 +30,7 @@ export async function readDocumentUpload(req,err){
  if(!/^multipart\/form-data(?:;|$)/i.test(contentType)||contentType.length>512)throw err(415,'Formular multipart necesar.');
  const bytes=await readBoundedBytes(req,REQUEST_LIMITS.documentUpload,err);
  let form;try{form=await new Response(bytes,{headers:{'Content-Type':contentType}}).formData()}catch{throw err(400,'Formular invalid.')}
- const allowed=new Set(['file','client_id','kind','period','task_id','raw_text']),seen=new Set();
+ const allowed=new Set(['file','client_id','kind','period','task_id','raw_text','replaces']),seen=new Set();
  for(const [name,value] of form.entries()){
   if(!allowed.has(name)||seen.has(name))throw err(400,'Câmp multipart necunoscut sau repetat.');
   seen.add(name);
@@ -46,3 +46,21 @@ export async function readDocumentUpload(req,err){
  if(!seen.has('file')||!seen.has('kind'))throw err(400,'Fișierul și tipul sunt obligatorii.');
  return form;
 }
+
+// Everyday screens, opened and saved many times an hour by a whole cabinet behind one address.
+// Everything else (sign-in, codes, invitations, keys, external providers) keeps the strict default.
+export const EVERYDAY_LIMIT=600,STRICT_LIMIT=30;
+const EVERYDAY=Object.freeze([
+ 'activity-tariff','advance-settlement','annual-finance','asset-close','asset-depreciation','asset-evidence','bank-allocation','bank-continuity-review',
+ 'bank-coverage-controls','bulk-workflow','cabinet-profiles','cashbook','channel-settlements','client-profile','close-studio','commercial-review',
+ 'commercial-service-plans','commercial-work','cost-centres','counterparty-register','current-close-evidence','declaration-profiles','declarations',
+ 'deferred-schedules','document-security-review','finance-plans','finance-review','fiscal-account-evidence','fiscal-dossier','fiscal-evidence',
+ 'grant-match','grant-review','grant-studio','historical-ledger','historical-staging','hub-message','hub-obligation-ack','hub-obligation-create',
+ 'hub-obligation-state','hub-read','hub-report-publish','hub-report-revoke','invoice-tracking','journal-bulk','mail-filing','management-report',
+ 'native-ledger','owner-task-timer','partner-aging','payment-instrument','payroll-evidence','payroll-inputs','payroll-variable','practice-fees-renewals',
+ 'practice-lifecycle-evidence','practice-projects','practice-review','practice-worklog','private-client-digest','procurement-work','product-contribution',
+ 'production-variance','receivable-followup','retail-tender','saft-validation-evidence','sales-delivery-match','sales-warehouse-evidence','stock-counts',
+ 'stock-evidence','stock-recipes','stock-replenishment','stock-work','supplier-gap','team-capacity','team-responsibilities','work-assets','workspace-preset',
+ 'z-evidence'
+]);
+export const requestAllowance=which=>EVERYDAY.some(x=>which===x||which.startsWith(x+'-'))?EVERYDAY_LIMIT:STRICT_LIMIT;

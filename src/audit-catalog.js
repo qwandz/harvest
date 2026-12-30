@@ -284,6 +284,7 @@ export const AUDIT_CATALOG=Object.freeze({
  "anaf.auto_enabled":{label:"Import e-Factura automat pornit",category:"integrations"},
  "anaf.auto_disabled":{label:"Import e-Factura automat oprit",category:"integrations"},
  "anaf.auto_synced":{label:"Import e-Factura automat rulat",category:"integrations"},
+ "document.replaced":{label:"Document corectat primit",category:"documents"},
  "platform.job_changed":{label:"Rulare programată modificată",category:"security"},
  "platform.form_reviewed":{label:"Fișier oficial ANAF revizuit",category:"documents"},
  "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
@@ -316,6 +317,8 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "ANAF deconectat",
   "category": "integrations"
  },
+ "bank.rest_explained":{label:"Rest bancar explicat",category:"bank"},
+ "bank.rest_removed":{label:"Explicația restului eliminată",category:"bank"},
  "bank.allocation_created": {
   "label": "Alocare bancară înregistrată",
   "category": "bank"

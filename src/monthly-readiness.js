@@ -1,5 +1,6 @@
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {documentDataValid} from './document-integrity.js';
+import {replacedSQL} from './document-corrections.js';
 export const READINESS_LIMIT=500;
 export const READINESS_STATUS=Object.freeze({correction:'Corecturi sau dovezi indisponibile',overdue:'Termene salvate depășite',review:'Documente / recipise de verificat',waiting:'Așteaptă documente sau confirmare',work:'Sarcini / declarații deschise',unplanned:'Planificare incompletă sau neîncepută',reviewed:'Fără blocaje în evidența selectată'});
 export function classifyReadiness(r){
@@ -33,7 +34,7 @@ export async function handleMonthlyReadiness(req,env,u,h){
  ), docs AS (
  SELECT d.client_id,count(*) docs_total,sum(d.status='review' AND ${documentDataValid('d')}=1) review,sum(d.status='rejected') corrections,
  sum(d.status<>'rejected' AND ${documentDataValid('d')}=0) invalid,sum(d.status IN ('approved','exported') AND ${documentDataValid('d')}=1) verified
- FROM documents d JOIN selected c ON d.client_id=c.id AND d.workspace_id=c.workspace_id WHERE d.intake_period=? OR (d.intake_period IS NULL AND substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,7)=?)
+ FROM documents d JOIN selected c ON d.client_id=c.id AND d.workspace_id=c.workspace_id WHERE (d.intake_period=? OR (d.intake_period IS NULL AND substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,7)=?)) AND NOT ${replacedSQL('d')}
  GROUP BY d.client_id
  ), returns AS (
  SELECT r.client_id,count(*) decl_total,sum(r.state='not_required') decl_not_required,

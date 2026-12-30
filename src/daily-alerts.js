@@ -1,4 +1,5 @@
 import {todayBoard} from './today-board.js';
+import {openNoticesSQL} from './anaf-notices.js';
 import {accountingDay,validDueDate} from './workflow.js';
 import {readBoundedJSON} from './request-limits.js';
 
@@ -11,6 +12,7 @@ export const alertSQL=`WITH items AS (
  SELECT client_id,workspace_id,'task' AS kind,title,due_date AS due FROM workflow_tasks WHERE workspace_id=? AND status IN ('open','submitted')
  UNION ALL SELECT client_id,workspace_id,'obligation',title,due_date FROM hub_obligations WHERE workspace_id=? AND state='open'
  UNION ALL SELECT client_id,workspace_id,'filing',form_code||' · '||report_period,due_date FROM declaration_work WHERE workspace_id=? AND state IN ('planned','prepared','rejected')
+ UNION ALL SELECT client_id,workspace_id,kind,title,due FROM (${openNoticesSQL}) WHERE workspace_id=?
 ), pending AS (
  SELECT i.kind,i.title,i.due,c.name,EXISTS(SELECT 1 FROM team_grants g JOIN team_members m ON m.user_id=g.user_id AND m.workspace_id=g.workspace_id
   WHERE m.active=1 AND g.client_id=i.client_id AND g.workspace_id=i.workspace_id AND g.user_id=?) AS covered
@@ -51,7 +53,7 @@ export async function handleDailyAlerts(req,env,u,h){
   {enabled:1,lead_days:3,substitute:null,starts:null,ends:null,revision:null};
  const dates=alertWindow(new Date(),prefs.lead_days);
  const away=prefs.substitute&&prefs.starts<=dates.today&&dates.today<=prefs.ends?prefs.substitute:null;
- const rows=prefs.enabled?await h.all(env,alertSQL,w,w,w,away,dates.through,dates.today,dates.today):[];
+ const rows=prefs.enabled?await h.all(env,alertSQL,w,w,w,w,away,dates.through,dates.today,dates.today):[];
  const summary={...dates,enabled:!!prefs.enabled,total:rows[0]?.total??0,overdue:rows[0]?.overdue??0,todayCount:rows[0]?.today_count??0};
  if(url.searchParams.get('mode')==='summary')return h.json(summary);
  const team=await h.all(env,'SELECT a.id,a.name FROM team_members t JOIN users a ON a.id=t.user_id AND a.workspace_id=t.workspace_id WHERE t.workspace_id=? AND t.active=1 ORDER BY a.name',w);

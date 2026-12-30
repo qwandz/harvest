@@ -1,5 +1,6 @@
 import {validPeriod,validDueDate} from './workflow.js';
 import {documentDataValid} from './document-integrity.js';
+import {replacedSQL} from './document-corrections.js';
 export const CLIENT_CHECKLIST_LIMITS=Object.freeze({requests:100,documents:200,links:10});
 export const CLIENT_EVIDENCE_LABELS={received:'Primit · în verificare',verified:'Verificat de contabil',correction:'Corectură solicitată',unavailable:'Date indisponibile'};
 export function requestEvidence(status,counts){
@@ -27,7 +28,7 @@ export async function handleClientChecklist(req,env,u,h){
  CASE WHEN json_valid(d.data) THEN CASE WHEN json_type(d.data,'$.date')='text' THEN substr(json_extract(d.data,'$.date'),1,7) END END AS legacy_month,
  CASE WHEN d.status='rejected' THEN 'correction' WHEN ${documentDataValid('d')}=0 THEN 'unavailable' WHEN d.status IN ('approved','exported') THEN 'verified' ELSE 'received' END AS evidence,
  CASE WHEN d.status='rejected' THEN substr(d.client_correction,1,1000) END AS correction_message
- FROM documents d WHERE d.workspace_id=? AND d.client_id=?
+ FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND NOT ${replacedSQL('d')}
  ), month_docs AS (SELECT * FROM scoped WHERE intake_period=? OR (intake_period IS NULL AND legacy_month=?)),
  explicit AS (SELECT id,kind,period,substr(title,1,160) AS title,status,due_date FROM workflow_tasks WHERE workspace_id=? AND client_id=? AND period=? AND kind IS NOT NULL AND status<>'cancelled'),
  request_page AS (SELECT * FROM explicit ORDER BY CASE status WHEN 'submitted' THEN 0 WHEN 'open' THEN 1 ELSE 2 END,coalesce(due_date,'9999-12-31'),id LIMIT ${lim.requests}),

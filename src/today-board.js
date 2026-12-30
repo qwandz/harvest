@@ -1,4 +1,5 @@
 import {accountingDay} from './workflow.js';
+import {openNoticesSQL} from './anaf-notices.js';
 const filters={
  all:'1',correction:"state='rejected'",waiting:"state='submitted' AND kind='filing'",
  late:"due<:today AND state NOT IN ('rejected','submitted')",today:"due=:today AND state NOT IN ('rejected','submitted')",
@@ -24,6 +25,8 @@ export async function todayBoard(env,u,h,url){
   LEFT JOIN declaration_followup f ON f.revision=r.revision AND f.record_id=r.id
   LEFT JOIN declaration_history h ON h.id=r.revision AND h.record_id=r.id
   WHERE r.state IN ('planned','prepared','submitted','rejected')
+  UNION ALL
+  SELECT n.id,n.workspace_id,n.client_id,n.kind,n.title,n.period,n.due,n.state,NULL,n.observed FROM (${openNoticesSQL}) n JOIN params ON w=n.workspace_id
  ), ranked AS (
   SELECT i.*,c.name,c.cui,p.today,fr.primary_user_id primary_id,
    CASE WHEN i.state='rejected' THEN 0 WHEN i.due<p.today AND i.state<>'submitted' THEN 1

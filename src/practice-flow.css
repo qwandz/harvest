@@ -7,7 +7,7 @@
 .practice-flow-steps li[data-completed=true]>span{background:#e4efdd;border-color:#b7c9af;color:#1c4930}
 .practice-flow-next{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid #e0e3d9;margin-top:11px;padding-top:10px}
 .practice-flow-next p{margin:3px 0 0;font-size:.95rem;font-weight:700;line-height:1.45}
-.practice-flow-kicker{color:#546b55;letter-spacing:.06em;font-weight:800;font-size:.66rem}
+.practice-flow-kicker{color:#546b55;letter-spacing:.06em;font-weight:800;font-size:.7rem}
 .practice-flow-context{border:1px solid #d5ddcf;border-radius:9px;padding:5px 9px;font-size:.75rem;color:#384c3d;overflow-wrap:anywhere;max-width:45%;text-align:right}
 .practice-flow-detail,.practice-flow-register,.practice-flow-row-form{border:1px solid #dce2d5;border-radius:12px;padding:0;background:#fff;min-width:0}
 .practice-flow-detail{margin:8px 0 12px;border-radius:9px;background:#f7f8f2}

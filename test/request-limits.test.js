@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';
-import worker from '../src/worker.js';import {REQUEST_LIMITS,readBoundedBytes,readBoundedJSON,readDocumentUpload} from '../src/request-limits.js';
+import worker from '../src/worker.js';import {requestAllowance,REQUEST_LIMITS,readBoundedBytes,readBoundedJSON,readDocumentUpload} from '../src/request-limits.js';
 const err=(status,message)=>Object.assign(Error(message),{status});
 const origin='https://example.invalid';
 function streamRequest(path,parts,contentType='application/json',extra={},cancel=()=>{}){
@@ -42,4 +42,9 @@ test('worker rejects chunked oversized auth, workflow JSON and upload before wri
  const f=new FormData();f.append('kind','other');f.append('client_id','c');f.append('file',new File(['%PDF-1.4 synthetic'],'demo.pdf',{type:'application/pdf'}));
  await call(new Request(origin+'/api/documents',{method:'POST',headers:{Origin:origin,...cookie},body:f}),201);assert.equal(writes,1);
  }finally{db.close()}
+});
+
+test('everyday work has room for a whole cabinet; sign-in, codes and external calls stay strict',()=>{
+ for(const x of ['cashbook-w','bank-allocation-w','declarations-w','hub-message','hub-read'])assert.equal(requestAllowance(x),600,x);
+ for(const x of ['login','setup','invite','mfa-login-u','change-password-u','team-invite-w','anaf-connect','anaf-pdf-run','companylookup','external-connector','unknown'])assert.equal(requestAllowance(x),30,x);
 });

@@ -1,5 +1,6 @@
 import {invoiceCents} from './invoice-tracker.js';
 import {validDueDate} from './workflow.js';
+export const REMAINDER_KINDS=Object.freeze({advance:'Avans fără factură',refund:'Retur',fx:'Diferență de curs',fee:'Comision bancar'});
 const normalize=x=>typeof x==='string'?x.trim().toUpperCase().replace(/^RO\s*/,'').replace(/\s/g,''):'';
 export function allocationSource(row,data,clientCui){
  if(!row||!Number.isSafeInteger(row.cents)||!row.cents||Math.abs(row.cents)>100000000000||!validDueDate(row.date)||!data||data.currency!=='RON'||!validDueDate(data.date)||data.date>row.date||Date.parse(row.date)-Date.parse(data.date)>180*86400000)return null;

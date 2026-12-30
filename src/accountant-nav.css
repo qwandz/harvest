@@ -35,7 +35,7 @@
  .hc-commands button span{display:none}
  .hc-commands .hc-menu{display:inline-flex}
  nav.mobile-nav.hc-dock{grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:3px;gap:0}
- nav.mobile-nav.hc-dock button{min-width:0;padding:3px 0;line-height:1.25;min-height:54px;font-size:clamp(10px,2.78vw,12px);overflow-wrap:anywhere}
+ nav.mobile-nav.hc-dock button{min-width:0;padding:3px 0;line-height:1.25;min-height:54px;font-size:clamp(11px,2.9vw,12px);overflow-wrap:anywhere}
  nav.mobile-nav.hc-dock button.active{background:#dfedda;color:#164c39}
  #today-board .task-row{align-items:stretch;flex-direction:column}
  #today-board .task-controls{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap}
