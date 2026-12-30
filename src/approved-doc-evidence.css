@@ -1,0 +1,7 @@
+.approved-evidence{padding:20px 0;border-top:1px solid var(--line,#ddd);margin-top:14px;overflow-wrap:anywhere}
+.approved-evidence header h2{margin:5px 0}.approved-evidence header p{margin:6px 0 14px}
+.approved-evidence-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,195px),1fr));gap:12px}
+.approved-evidence-card{padding:16px;border:1px solid var(--line,#d5dbd0);border-radius:16px;background:rgba(125,155,105,.08);min-width:0}
+.approved-evidence-card h3{margin:0 0 8px}.approved-evidence-card strong{font-size:1.8rem}.approved-evidence-card p{margin:5px 0}
+.approved-evidence-total{display:block;margin:6px 0;font-size:1.02rem}.approved-evidence-card small{display:block;margin-top:9px}
+.approved-evidence .task-row{min-width:0;flex-wrap:wrap}.approved-evidence .task-main{min-width:0}

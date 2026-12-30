@@ -1,5 +1,6 @@
 import {extractZFields,zIdentity} from './paperwork.js';
 import {validDueDate} from './workflow.js';
+import {extractFiscalText,decodeOCRPasses,mergeFiscalPasses} from './ocr-fiscal.js';
 import { XMLParser } from 'fast-xml-parser';
 import {readInvoiceMembers} from './safe-invoice-zip.js';
 import {inspectInvoiceXML,XML_LIMITS} from './safe-invoice-xml.js';
@@ -37,21 +38,12 @@ export function blankDocument(kind,client){
 }
 // OCR never manufactures financial values. Extract only labelled values; leave ambiguous fields blank.
 export function extractText(text,kind,client){
- const d=blankDocument(kind,client),t=String(text??'');
- if(kind==='z')return {...d,...extractZFields(t),extraction:'ocr'};
- const get=(re)=>t.match(re)?.[1]?.trim()??'';
- const amount=(re)=>{let v=get(re);if(!v)return null;v=v.replace(/\s/g,'');if(v.includes(',')&&v.includes('.'))v=v.lastIndexOf(',')>v.lastIndexOf('.')?v.replace(/\./g,'').replace(',','.'):v.replace(/,/g,'');return money(v)};
- const m=t.match(/\b(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})\b/);if(m)d.date=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');
- const iso=t.match(/\b(20\d{2}-\d{2}-\d{2})\b/);if(iso)d.date=iso[1];
- d.number=get(/(?:factur[ăa]|nr\.?\s*(?:raport\s*z|document)|raport\s*z)\s*(?:nr\.?\s*)?[:#]?\s*([A-Z0-9][A-Z0-9 /_.-]{0,30})(?=\n|$)/im);
- d.seller.cui=get(/(?:CUI|CIF|Cod\s+fiscal)\s*[:.]?\s*(RO\s*\d{2,10}|\d{2,10})\b/i);
- d.total=amount(/(?:total\s*(?:general|de\s*plat[ăa]|cu\s*TVA|vânzări|vanzari)|TOTAL)\s*[:=]?\s*([\d .]+[,.]\d{2})(?=\s|$)/im);
- d.net=amount(/(?:total\s*f[ăa]r[ăa]\s*TVA|valoare\s*net[ăa]|baza\s*impozabil[ăa])\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
- d.vat=amount(/(?:total\s*TVA|valoare\s*TVA)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
- d.cash=amount(/(?:numerar|cash)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
- d.card=amount(/(?:card|POS)\s*[:=]?\s*([\d .]+[,.]\d{2})/im);
- d.flags=['Date extrase automat; comparați fiecare câmp cu originalul.'];d.extraction='ocr';
- return d;
+ const d=blankDocument(kind,client),passes=decodeOCRPasses(text),parse=kind==='z'?t=>({...d,...extractZFields(t)}):t=>extractFiscalText(t,kind);
+ // Old single-pass raw text remains compatible. New scans preserve independent
+ // OCR readings; conflicting labels stay blank until reviewed by the accountant.
+ const result=passes.length===1&&passes[0].confidence===null?parse(passes[0].text):mergeFiscalPasses(passes,parse,kind);
+ const {multi,typeMismatch,blocked,flags=[],...fields}=result;
+ return {...d,...fields,currency:blocked?.includes('currency')?'':fields.currency||d.currency,seller:{...d.seller,...(fields.seller||{})},buyer:{...d.buyer,...Object.fromEntries(Object.entries(fields.buyer||{}).filter(([,v])=>v))},flags:['Date extrase automat; comparați fiecare câmp cu originalul.',...flags],extraction:'ocr',kind};
 }
 export function validateInvoice(d,client){
  const issues=[];if(!d.number?.trim()||!/^\d{4}-\d{2}-\d{2}$/.test(d.date??'')||!Number.isFinite(Date.parse(d.date)))issues.push('Număr și dată obligatorii.');
@@ -64,6 +56,18 @@ export function validateInvoice(d,client){
  const ls=d.lines??[];for(const [i,l]of ls.entries())if(!l.description||![l.quantity,l.unitPrice,l.net,l.vat,l.vatRate].every(n=>typeof n==='number'&&Number.isFinite(n))||l.quantity===0||l.vatRate<0||l.vatRate>100||!l.account||!/^[0-9][0-9.]{1,24}$/.test(l.account)||!['','N50','I'].includes(l.deduction??'')||Math.abs(l.net-l.quantity*l.unitPrice)>.02)issues.push('Linia '+(i+1)+': verificați cantitate, preț, valoare, TVA, cont și deducere.');
  if(![d.net,d.vat,d.total].every(n=>typeof n==='number'&&Number.isFinite(n)))issues.push('Bază, TVA și total obligatorii.');
  else if(Math.abs(ls.reduce((a,l)=>a+(Number(l.net)||0),0)-d.net)>.02||Math.abs(ls.reduce((a,l)=>a+(Number(l.vat)||0),0)-d.vat)>.02||Math.abs(d.total-d.net-d.vat)>.02)issues.push('Totalurile nu se reconciliază cu liniile.');
+ return issues;
+}
+// A fiscal receipt cannot become an approved financial source with no date
+// or amount. Zero is allowed only as an explicitly entered numeric value;
+// optional amounts are never inferred from an absent field.
+export function validateReceipt(d){
+ const issues=[];if(!validDueDate(d.date))issues.push('Completează data bonului fiscal din original.');
+ const numeric=v=>typeof v==='number'&&Number.isFinite(v)&&Math.abs(v)<=1e9;
+ if(!numeric(d.total))issues.push('Completează totalul bonului fiscal din original.');
+ if(!/^[A-Z]{3}$/.test(d.currency||''))issues.push('Confirmă moneda bonului.');
+ for(const v of [d.net,d.vat,d.cash,d.card])if(v!=null&&!numeric(v)){issues.push('Valoare numerică nevalidă.');break;}
+ if([d.net,d.vat,d.total].every(numeric)&&Math.abs(Math.round(d.total*100)-Math.round(d.net*100)-Math.round(d.vat*100))>2)issues.push('Baza, TVA și totalul nu se reconciliază.');
  return issues;
 }
 export function validateZ(d){

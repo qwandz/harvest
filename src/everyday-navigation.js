@@ -10,7 +10,7 @@ const clients=make('clients','Clienți și documente','Clienți','users','Adaug�
  topic('documents','Acte primite','Încarcă, verifică și găsește documentele.','document-intake documents mail-inbox archive'),
  topic('communication','Comunicare','Conversații și solicitări adresate clienților.','hub private-client-digest')]);
 const work=make('work','Lucru și termene','Lucru','calendar','Organizează activitatea, termenele și predările.',[
- topic('today','Ce fac azi?','Vezi prioritățile și acțiunile restante.','accountant-control daily-review !reminders-open'),
+ topic('today','Ce fac azi?','Vezi prioritățile și acțiunile restante.','accountant-control daily-review accountant-activity !reminders-open'),
  topic('month','Dosarul lunii','Urmărește documentele și obligațiile declarate.','work monthly-readiness fiscal-dossier declaration-queue'),
  topic('close','Închidere și pregătire anuală','Sigilează ciornele, revizuiește dovezile și descarcă pachetul privat.','work-month-seal annual-close-dossier annual-audit-pack'),
  topic('team','Echipă și proiecte','Organizează sarcinile și timpul.','practice-projects team-task-responsibilities practice-worklog')]);
@@ -27,7 +27,7 @@ const settings=make('settings','Setări și instrumente','Mai mult','settings','
  topic('connections','Conexiuni și export','Configurează furnizorii autorizați și exporturi.','connections connectors exports'),
  topic('setup','Ghid și migrare','Configurează cabinetul și clasifică fișierele.','!onboarding-open harvest-migration historical-staging')]);
 const lawWork=make('work',work.title,work.short,work.icon,work.description,[
- topic('today','Ce fac azi?','Consultă acțiunile și termenele introduse manual.','daily-review !reminders-open'),
+ topic('today','Ce fac azi?','Consultă acțiunile și termenele introduse manual.','daily-review accountant-activity !reminders-open'),
  topic('month','Sarcini și dosare','Organizează sarcini și documente lunare.','work practice-runbook'),
  topic('team','Echipă și proiecte','Organizează proiecte, timp și responsabilități.','practice-projects practice-worklog team-task-responsibilities')]);
 const lawMoney=make('money','Evidență financiară','Bani','bank','Urmărește sume declarate, estimări și rapoarte interne.',[
@@ -35,7 +35,7 @@ const lawMoney=make('money','Evidență financiară','Bani','bank','Urmărește 
  topic('accounting','Estimări și contracte','Ciorne comerciale și onorarii interne.','commercial cost-centres'),
  topic('reports','Situații interne','Rapoarte și observații declarate.','management cashbook')]);
 const businessWork=make('work',work.title,work.short,work.icon,work.description,[
- topic('today','Ce fac azi?','Consultă prioritățile și termenele salvate.','daily-review !reminders-open'),
+ topic('today','Ce fac azi?','Consultă prioritățile și termenele salvate.','daily-review accountant-activity !reminders-open'),
  topic('month','Dosare și sarcini','Organizează actele și activitățile lunare.','work monthly-readiness'),
  topic('team','Echipă și proiecte','Organizează proiecte și responsabilități.','practice-projects team-task-responsibilities practice-worklog')]);
 const businessMoney=make('money','Afacere și bani','Bani','bank','Planifică activitatea comercială, gestiunea și sumele.',[

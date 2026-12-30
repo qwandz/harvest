@@ -29,7 +29,7 @@ test('client portal native acceptance: invite, photos/PDF, exact month states, p
  await api('/documents/'+photo.id+'/file',{cookie:otherClient,code:404});await api('/documents/'+photo.id+'/file',{cookie:foreign,code:404});assert.deepEqual(Buffer.from(await (await api('/documents/'+photo.id+'/file',{cookie:client})).arrayBuffer()),png);
  await post('/documents/'+photo.id+'/approve',{data:{},confirm:true},client,403);
  await post('/documents/'+photo.id+'/reject',{note:'Fotografie mai clară, te rog.'},owner);s=await check();assert.equal(s.request_states.correction,1);assert.equal(s.packet.correction,1);assert.equal(s.documents[0].correction_message,'Fotografie mai clară, te rog.');
- await post('/documents/'+photo.id+'/approve',{data:{},note:'PRIVATE INTERNAL REVIEW',confirm:true},owner);s=await check();assert.equal(s.request_states.verified,1);assert.equal(s.packet.verified,1);assert(!JSON.stringify(s).includes('PRIVATE INTERNAL'));
+ await post('/documents/'+photo.id+'/approve',{data:{},note:'PRIVATE INTERNAL REVIEW',confirm:true},owner,400);await post('/documents/'+photo.id+'/approve',{data:{date:'2026-11-30',total:121,net:100,vat:21,currency:'RON'},note:'PRIVATE INTERNAL REVIEW',confirm:true},owner);s=await check();assert.equal(s.request_states.verified,1);assert.equal(s.packet.verified,1);assert(!JSON.stringify(s).includes('PRIVATE INTERNAL'));
  await api('/tasks/'+task,{method:'PATCH',body:{status:'done'},cookie:owner});assert.equal((await check()).request_states.closed,1);
  const msg=(await j(post('/hub/messages',{client_id:firm.id,text:'Bună! Am trimis actele.',document_id:photo.id},client,201))).id;
  const reply=(await j(post('/hub/messages',{client_id:firm.id,text:'Mulțumesc! Am verificat bonul.',document_id:photo.id},owner,201))).id;

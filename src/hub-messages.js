@@ -75,9 +75,11 @@ export async function handleHubMessages(req,env,u,h){
  if(p==='/api/hub/messages'&&m==='GET'){
   const client=await h.checkClient(env,u,conversationId(url.searchParams.get('client'),h));
   let cursor=null;
-  const before=url.searchParams.get('before');
-  if(before!==null){
-   const row=await h.first(env,'SELECT seq FROM client_messages WHERE id=? AND workspace_id=? AND client_id=?',messageId(before,h),u.workspace_id,client.id);
+  const before=url.searchParams.get('before'),through=url.searchParams.get('through');
+  h.ok(!(before!==null&&through!==null)&&url.searchParams.getAll('through').length<=1,'Alege o singură referință de mesaj.');
+  if(through!==null)h.accountant(u);
+  if(before!==null||through!==null){
+   const row=await h.first(env,'SELECT seq FROM client_messages WHERE id=? AND workspace_id=? AND client_id=?',messageId(through??before,h),u.workspace_id,client.id);
    if(!row)throw h.err(404,'Mesaj inexistent.');
    cursor=row.seq;
   }
@@ -90,7 +92,7 @@ export async function handleHubMessages(req,env,u,h){
    FROM client_messages cm
    LEFT JOIN users a ON a.id=cm.author_id AND a.workspace_id=cm.workspace_id AND a.role=cm.author_role AND (cm.author_role='accountant' OR a.client_id=cm.client_id)
    LEFT JOIN documents d ON d.id=cm.document_id AND d.workspace_id=cm.workspace_id AND d.client_id=cm.client_id
-   WHERE cm.workspace_id=? AND cm.client_id=?${cursor===null?'':' AND cm.seq<?'}
+   WHERE cm.workspace_id=? AND cm.client_id=?${cursor===null?'':through!==null?' AND cm.seq<=?':' AND cm.seq<?'}
    ORDER BY cm.seq DESC LIMIT ${PAGE+1}`,u.role,opposite,u.workspace_id,client.id,...(cursor===null?[]:[cursor]));
   const more=rows.length>PAGE,messages=rows.slice(0,PAGE).reverse();
   const count=await h.first(env,`SELECT COUNT(*) AS unread FROM client_messages cm
