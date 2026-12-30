@@ -39,7 +39,7 @@
 .hub-firm-context-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .hub-firm-context-title>div{min-width:0}
 .hub-firm-context-title h2{margin:4px 0;font-size:19px;overflow-wrap:anywhere}
-.hub-firm-context-title small{color:var(--muted);font-size:10px;font-weight:800;letter-spacing:.08em}
+.hub-firm-context-title small{color:var(--muted);font-size:12px;font-weight:800;letter-spacing:.08em}
 .hub-firm-context-title p{margin:0}
 .hub-firm-tabs{padding:0}
 .hub-period-filter{padding:8px 0 0;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:end}

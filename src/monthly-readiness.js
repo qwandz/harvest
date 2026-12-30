@@ -1,5 +1,6 @@
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {documentDataValid} from './document-integrity.js';
+import {replacedSQL} from './document-corrections.js';
 export const READINESS_LIMIT=500;
 export const READINESS_STATUS=Object.freeze({correction:'Corecturi sau dovezi indisponibile',overdue:'Termene salvate depășite',review:'Documente / recipise de verificat',waiting:'Așteaptă documente sau confirmare',work:'Sarcini / declarații deschise',unplanned:'Planificare incompletă sau neîncepută',reviewed:'Fără blocaje în evidența selectată'});
 export function classifyReadiness(r){
@@ -10,6 +11,11 @@ export function classifyReadiness(r){
  if(r.task_open||r.decl_open)return 'work';
  if(!r.tasks_total||!r.decl_total)return 'unplanned';
  return 'reviewed';
+}
+/** Three different answers: nothing is known, nothing is due, or there is work. */
+export function fiscalAnswer(r){
+ if(!r.decl_total)return r.vector_seen?['unchecked','Aplicabilitate neverificată']:['incomplete','Profil fiscal necompletat'];
+ return r.decl_not_required===r.decl_total?['none','Verificat, fără obligații']:r.decl_open?['open','Declarații în lucru']:['done','Declarații încheiate'];
 }
 const order=Object.keys(READINESS_STATUS);
 export function readinessRows(rows){
@@ -33,7 +39,7 @@ export async function handleMonthlyReadiness(req,env,u,h){
  ), docs AS (
  SELECT d.client_id,count(*) docs_total,sum(d.status='review' AND ${documentDataValid('d')}=1) review,sum(d.status='rejected') corrections,
  sum(d.status<>'rejected' AND ${documentDataValid('d')}=0) invalid,sum(d.status IN ('approved','exported') AND ${documentDataValid('d')}=1) verified
- FROM documents d JOIN selected c ON d.client_id=c.id AND d.workspace_id=c.workspace_id WHERE d.intake_period=? OR (d.intake_period IS NULL AND substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,7)=?)
+ FROM documents d JOIN selected c ON d.client_id=c.id AND d.workspace_id=c.workspace_id WHERE (d.intake_period=? OR (d.intake_period IS NULL AND substr(CASE WHEN json_valid(d.data) THEN json_extract(d.data,'$.date') END,1,7)=?)) AND NOT ${replacedSQL('d')}
  GROUP BY d.client_id
  ), returns AS (
  SELECT r.client_id,count(*) decl_total,sum(r.state='not_required') decl_not_required,

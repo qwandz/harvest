@@ -1,13 +1,13 @@
 const labels={all:'Toate',correction:'Respinse',late:'Restante',today:'Scadente azi',waiting:'Fără recipisă',review:'De verificat',undated:'Fără termen'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const issue=x=>x.state==='rejected'?'Necesită corectură':x.state==='submitted'?(x.kind==='filing'?'Așteaptă recipisa':'Primit de verificat'):
- x.priority===1?'Termen depășit':x.priority===2?'Termen azi':!x.due?'Lipsește termenul':x.state==='prepared'?'Depunere de confirmat':'În lucru';
+ x.priority===1?'Termen depășit':x.priority===2?'Termen azi':!x.due?'Lipsește termenul':x.state==='prepared'?'Depunere de confirmat':x.state==='answered'?'Așteaptă dovada':'În lucru';
 export function boardHTML(r){
  const pages=Math.max(1,Math.ceil(r.counts[r.filter]/r.size));
  const chips=Object.entries(labels).map(([key,title])=>'<button type="button" class="btn small '+(r.filter===key?'':'secondary')+'" aria-pressed="'+(r.filter===key)+'" data-group="'+key+'">'+title+' · '+r.counts[key]+'</button>').join('');
  const rows=r.rows.map((x,i)=>{
   const owner=x.responsible?(x.assignment==='firm'?'Firmă · ':x.assignment==='cover'?'Înlocuitor · ':'')+x.responsible:x.assignment?'Acces de reverificat':'Neatribuit';
-  const action=x.kind==='filing'?(x.state==='submitted'?'Verifică recipisa':x.state==='rejected'?'Corectează':'Deschide fișa'):x.kind==='task'?'Vezi sarcina':'Vezi plata';
+  const action=x.kind==='filing'?(x.state==='submitted'?'Verifică recipisa':x.state==='rejected'?'Corectează':'Deschide fișa'):x.kind==='task'?'Vezi sarcina':x.kind==='notice'?'Vezi notificarea':'Vezi plata';
   return '<div role="row" class="hc-line" data-urgency="'+(x.state==='rejected'?'rejected':x.priority<3?'soon':'routine')+'">'+
    '<div role="cell"><button type="button" data-preview="'+i+'" aria-haspopup="dialog">'+esc(x.name)+'<span>'+esc(x.title)+'</span></button></div>'+
    '<div role="cell" class="hc-date">'+esc(x.due?x.due.split('-').reverse().join('.'):'Fără termen')+'</div>'+

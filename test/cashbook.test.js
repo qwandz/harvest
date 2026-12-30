@@ -5,9 +5,9 @@ function adapter(db){return {prepare(sql){return {bind(...args){return {first:as
 test('cashbook exact cents, date and direction, correction cancels both sides, negative balance flagged',()=>{
  const input={book:crypto.randomUUID(),revision:crypto.randomUUID(),entry_date:'2026-12-01',direction:'out',amount:'0,01',description:'Synthetic',reference:'ABC',confirm:true};
  assert.equal(cashEntryInput(input,'2026-12','2026-12-27').amount,1);
- for(const x of [{...input,amount:'-1'},{...input,amount:'0'},{...input,amount:'0.001'},{...input,entry_date:'2026-12-28'},{...input,entry_date:'2026-11-30'},{...input,entry_date:'2026-12-32'},{...input,direction:'transfer'},{...input,confirm:false},{...input,client:'x'}])assert.throws(()=>cashEntryInput(x,'2026-12','2026-12-27'));
+ for(const x of [{...input,amount:'-1'},{...input,amount:'0'},{...input,amount:'0.001'},{...input,entry_date:'2026-12-28'},{...input,entry_date:'2026-11-30'},{...input,entry_date:'2026-12-32'},{...input,direction:'transfer'},{...input,kind:'card'},{...input,kind:'pos'},{...input,confirm:false},{...input,client:'x'}])assert.throws(()=>cashEntryInput(x,'2026-12','2026-12-27'));
  const ledger=cashProjection(10,[{id:'1',direction:'out',amount:11},{id:'2',direction:'in',amount:1},{id:'3',direction:'in',amount:11,reversal_of:'1'}]);
- assert.deepEqual(ledger.totals,{opening:10,incoming:1,outgoing:0,balance:11,negative:false,active:1,originals:2});
+ assert.deepEqual(ledger.totals,{opening:10,incoming:1,outgoing:0,balance:11,negative:false,pos:0,transfers:0,missing:1,active:1,originals:2});
  assert.equal(ledger.entries[0].state,'reversed');assert.equal(ledger.entries[2].state,'correction');
  assert.equal(cashProjection(10,[{id:'1',direction:'out',amount:12}]).totals.negative,true);
 });
@@ -59,6 +59,14 @@ test('cashbook explicit opening and private movements, scope, stale revision, im
  st=await call(query);assert.equal(st.totals.originals,200);await call(base+'/entry','POST',{...movement,revision:st.book.revision},409);
  await call(base+'/reverse','POST',{book,revision:st.book.revision,entry:second.id,reason:'At cap',confirm:true},201);
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action LIKE 'cashbook.%'").get().n,7);
+ // Next month: opening against closing, card receipts and transfers.
+ const closing=(await call(query)).totals.balance,next=base+'?client=c1&period=2020-02';assert.deepEqual((await call(next)).previous,{period:'2020-01',balance:closing});
+ await call(base+'/open','POST',{...open,period:'2020-02',opening:'5.00'},201);st=await call(next);assert.equal(st.previous.difference,500-closing);assert.equal((await call(query)).next.difference,500-closing);
+ const add=async x=>{const now=(await call(next)).book;return call(base+'/entry','POST',{book:now.id,revision:now.revision,entry_date:'2020-02-03',direction:'in',amount:'10',description:'Fictional',reference:'',confirm:true,...x},201)};
+ const card=await add({kind:'pos'});await add({kind:'transfer',direction:'out',amount:'6'});await add({entry_date:'2020-02-04',amount:'2'});
+ st=await call(next);assert.equal(st.totals.balance,100);assert.equal(st.totals.pos,1000);assert.equal(st.totals.transfers,1);assert.equal(st.totals.missing,1);
+ assert.deepEqual(st.days.map(x=>[x.date,x.balance,x.pos]),[['2020-02-03',-100,1000],['2020-02-04',100,0]]);
+ await call(base+'/reverse','POST',{book:st.book.id,revision:st.book.revision,entry:card.id,reason:'Wrong terminal',confirm:true},201);st=await call(next);assert.equal(st.totals.pos,0);assert.equal(st.totals.balance,100);
  assert.equal(db.prepare("SELECT count(*) n FROM documents").get().n,0);
  }finally{db.close()}
 });

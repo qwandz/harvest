@@ -58,7 +58,7 @@
 .finance-step-form h3{font-size:1rem;margin:0 0 8px}
 .finance-record-summary{display:flex;flex-wrap:wrap;gap:6px 14px;margin:.5rem 0;font-size:.84rem}
 .finance-primary-action{font-weight:800;min-height:44px}
-@media(max-width:650px){.finance-workflow-steps{gap:4px}.finance-workflow-steps li{font-size:.69rem;padding:7px 5px;gap:4px;min-height:54px}.fw-index{width:20px;height:20px;flex-basis:20px;font-size:.65rem}.finance-workflow-next{display:block;padding:11px 12px}.finance-workflow-next>span{display:block;margin-bottom:4px}.finance-fold-content{padding:0 7px 9px}.finance-step-form{padding:11px}.finance-scope summary,.finance-fold summary{min-height:42px;box-sizing:border-box}}
+@media(max-width:650px){.finance-workflow-steps{gap:4px}.finance-workflow-steps li{font-size:.7rem;padding:7px 5px;gap:4px;min-height:54px}.fw-index{width:20px;height:20px;flex-basis:20px;font-size:.7rem}.finance-workflow-next{display:block;padding:11px 12px}.finance-workflow-next>span{display:block;margin-bottom:4px}.finance-fold-content{padding:0 7px 9px}.finance-step-form{padding:11px}.finance-scope summary,.finance-fold summary{min-height:42px;box-sizing:border-box}}
 .finance-choice{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0;margin:0;border:0;min-width:0}
 .finance-choice legend{margin:0 0 6px;font-weight:750;font-size:.8rem;color:#425940}
 .finance-choice label{position:relative;display:flex;align-items:center;gap:7px;padding:9px 12px;min-height:42px;border:1px solid #d5dfcc;border-radius:10px;background:#f8faf4;cursor:pointer;font-size:.83rem;color:#30432c;font-weight:700}

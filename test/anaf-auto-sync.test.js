@@ -13,6 +13,8 @@ test('nightly import reads only verified firms, survives an outage and stops on 
   return real(raw,o)};
  try{
   const s=await seedCabinet(cab,{firms:3}),{post,json,request,DB}=cab,[a,b]=s.clients,tick=()=>worker.scheduled({},cab.env),state=async()=>json('/anaf/auto',{cookie:s.owner});
+  // Shared public-source jobs have their own test and would take the first ticks.
+  await DB.prepare('UPDATE platform_jobs SET enabled=0').run();
   const later=h=>DB.prepare('UPDATE anaf_auto_runs SET started_at=started_at-?').bind(h*3600).run();
   const on={enabled:true,frequency:'daily',budget:200,confirm:true};
   await post('/anaf/auto',on,s.owner,409);await post('/anaf/auto',on,s.client,403);

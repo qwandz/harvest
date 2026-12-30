@@ -50,7 +50,7 @@
 .ux-primary-next{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:14px;border:1px solid #a9c29d;border-left:4px solid #427346;border-radius:12px;background:#ecf3e7}
 .ux-primary-next h2{font-size:1.11rem;color:var(--ux-ink);margin:3px 0 2px;line-height:1.3}
 .ux-primary-next p{font-size:.84rem;color:var(--ux-muted);line-height:1.4;margin:0}
-.ux-primary-next .eyebrow{font-size:.65rem;letter-spacing:.05em}
+.ux-primary-next .eyebrow{font-size:.7rem;letter-spacing:.05em}
 .ux-primary-next .btn{white-space:normal;text-align:center}
 .ux-home-categories{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ux-home-category{border:1px solid var(--ux-line);background:var(--ux-paper);border-radius:14px;min-width:0;overflow:hidden}
@@ -154,7 +154,7 @@
  .ux-doc-table tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 9px;padding:11px;border:1px solid #c9d7c2;border-radius:10px;background:#fffefa}
  .ux-doc-table td{display:block;min-width:0;border:0!important;padding:3px 0;font-size:.8rem}
  .ux-doc-table td:first-child,.ux-doc-table td:last-child{grid-column:1/-1}
- .ux-doc-table td:nth-child(2)::before,.ux-doc-table td:nth-child(3)::before,.ux-doc-table td:nth-child(4)::before,.ux-doc-table td:nth-child(5)::before{display:block;color:#627465;font-size:.66rem;font-weight:800;letter-spacing:.03em}
+ .ux-doc-table td:nth-child(2)::before,.ux-doc-table td:nth-child(3)::before,.ux-doc-table td:nth-child(4)::before,.ux-doc-table td:nth-child(5)::before{display:block;color:#627465;font-size:.7rem;font-weight:800;letter-spacing:.03em}
  .ux-doc-table td:nth-child(2)::before{content:"FIRMA"}.ux-doc-table td:nth-child(3)::before{content:"PRIMIT"}.ux-doc-table td:nth-child(4)::before{content:"VALOARE"}.ux-doc-table td:nth-child(5)::before{content:"STARE"}
  .ux-doc-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:space-between}
  .ux-doc-actions .btn{min-height:44px}

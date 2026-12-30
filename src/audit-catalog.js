@@ -284,6 +284,12 @@ export const AUDIT_CATALOG=Object.freeze({
  "anaf.auto_enabled":{label:"Import e-Factura automat pornit",category:"integrations"},
  "anaf.auto_disabled":{label:"Import e-Factura automat oprit",category:"integrations"},
  "anaf.auto_synced":{label:"Import e-Factura automat rulat",category:"integrations"},
+ "fiscal_rule.registered":{label:"Versiune de regulă fiscală înregistrată",category:"access"},
+ "fiscal_rule.withdrawn":{label:"Regulă fiscală retrasă",category:"access"},
+ "fiscal_rule.analysis":{label:"Analiză cerută după retragerea unei reguli",category:"work"},
+ "document.replaced":{label:"Document corectat primit",category:"documents"},
+ "platform.job_changed":{label:"Rulare programată modificată",category:"security"},
+ "platform.form_reviewed":{label:"Fișier oficial ANAF revizuit",category:"documents"},
  "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
  "originals.restored":{label:"Original restaurat, identic",category:"documents"},
  "personal_data.exported":{label:"Copie a datelor personale exportată",category:"security"},
@@ -314,6 +320,8 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "ANAF deconectat",
   "category": "integrations"
  },
+ "bank.rest_explained":{label:"Rest bancar explicat",category:"bank"},
+ "bank.rest_removed":{label:"Explicația restului eliminată",category:"bank"},
  "bank.allocation_created": {
   "label": "Alocare bancară înregistrată",
   "category": "bank"

@@ -28,7 +28,7 @@ export function trackingHTML(mode,x){
 }
 function recordHTML(r){const d=r.data||{};return '<article class="evidence-row"><strong>'+esc(d.reference||'Referință nespecificată')+' · Revizia '+esc(r.revision)+'</strong><p>Dată observată: '+val(d.observed_date)+' · '+val(r.created_at)+'</p>'+(isCompare(r.mode)?'<dl class="evidence-totals"><div><dt>Sumă externă declarată</dt><dd>'+esc(money(d.external_cents))+'</dd></div><div><dt>Sumă locală declarată</dt><dd>'+esc(money(d.local_cents))+'</dd></div><div><dt>Diferență externă − locală</dt><dd>'+esc(money(d.difference_cents))+'</dd></div></dl><p>Referință externă: '+val(d.external_reference)+' · Referință locală: '+val(d.local_reference)+'</p><p class="notice">'+(d.difference_cents===0?'Egalitate aritmetică între valorile declarate, nu confirmare de sold.':d.difference_cents==null?'Date necomparabile.':'Diferență declarativă de verificat.')+'</p>':'<p>Stare: '+esc(outcomes[d.outcome]||d.outcome||'Nespecificată')+'</p><dl class="evidence-totals"><div><dt>Revenire declarată</dt><dd>'+val(d.follow_up_date)+'</dd></div><div><dt>Revizuire declarată</dt><dd>'+val(d.review_date)+'</dd></div><div><dt>Expirare declarată</dt><dd>'+val(d.expiry_date)+'</dd></div></dl>')+trackingHTML(r.mode,d.tracking)+recordSource(d)+(r.source_stale?'<p class="notice">Dovada locală este neactuală, modificată sau indisponibilă. Nu reutiliza automat referința veche.</p>':'')+(d.note?'<p>Notă: '+esc(d.note)+'</p>':'')+'</article>'}
 const blank=(r)=>{const d=r?.data||{};return {...Object.fromEntries(Object.entries(d.tracking||{}).map(([k,v])=>[k,typeof v==='number'?fiscalMoneyInput(v):v])),reference:d.reference||'',observed_date:d.observed_date||'',external_reference:d.external_reference||'',local_reference:d.local_reference||'',external_amount:fiscalMoneyInput(d.external_cents),local_amount:fiscalMoneyInput(d.local_cents),follow_up_date:d.follow_up_date||'',review_date:d.review_date||'',expiry_date:d.expiry_date||'',outcome:d.outcome||'',note:d.note||''}};
-export function mountFiscalAccountEvidence(root,{api,post,clients=[],notify=()=>{},mode=''}) {
+export function mountFiscalAccountEvidence(root,{api,post,clients=[],notify=()=>{},mode='',firm=''}) {
  const base='/fiscal-account-evidence',preset=Object.hasOwn(modes,mode)?mode:'',choices=Object.entries(modes).filter(([k])=>mode==='comparison'?isCompare(k):mode==='authority'?!isCompare(k):true);
  let m=preset,client='',list=null,offset=0,editor=null,draft=null,sourceChoice=null,docs=null,docOffset=0,history=null,histOffset=0,histId='',error='',busy=false,disposed=false,epoch=0;
  const alive=()=>!disposed&&root.isConnected,q=(path,params)=>base+path+'?'+new URLSearchParams(params),read=f=>Object.fromEntries(new FormData(f));
@@ -73,5 +73,8 @@ export function mountFiscalAccountEvidence(root,{api,post,clients=[],notify=()=>
   if(i!=='first'&&i!=='next')return;remember();
   const map={list:[list,load,r=>list=r,x=>offset=x],docs:[docs,loadDocs,r=>docs=r,x=>docOffset=x],hist:[history,loadHistory,r=>history=r,x=>histOffset=x]};const z=map[a],o=i==='first'?0:z?.[0]?.next;if(!z||o==null||o===false)return;void act(()=>z[1](o),r=>{z[2](r);z[3](o)})
  }
- root.addEventListener('submit',submit);root.addEventListener('click',click);render();return()=>{disposed=true;epoch++;root.removeEventListener('submit',submit);root.removeEventListener('click',click)};
+ root.addEventListener('submit',submit);root.addEventListener('click',click);render();
+ // Opened from "Astăzi": go straight to the notices of that firm.
+ if(clients.some(c=>c.id===firm)){client=firm;m='notice';void act(()=>load(0),r=>list=r)}
+ return()=>{disposed=true;epoch++;root.removeEventListener('submit',submit);root.removeEventListener('click',click)};
 }

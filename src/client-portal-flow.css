@@ -5,7 +5,7 @@
 .client-portal-flow{--client-ink:#26382c;--client-muted:#526353;max-width:680px;padding:22px 18px 100px;color:var(--client-ink);display:grid;gap:14px;font-size:15px;min-width:0}
 .client-portal-flow>*{min-width:0;margin:0!important}
 .client-portal-flow h1,.client-portal-flow h2,.client-portal-flow p{margin:0}
-.client-greeting{padding:4px 1px 5px}.client-greeting .eyebrow{font-size:10px;letter-spacing:.13em;color:#4c7043}
+.client-greeting{padding:4px 1px 5px}.client-greeting .eyebrow{font-size:12px;letter-spacing:.13em;color:#4c7043}
 .client-greeting h1{font-size:clamp(27px,7vw,36px);font-weight:800;line-height:1.15;letter-spacing:-.04em;margin:5px 0}
 .client-greeting p{color:var(--client-muted);font-size:14px;overflow-wrap:anywhere}
 .client-send-card{background:#284330;color:#fffdf6;padding:17px;border-radius:18px;box-shadow:0 8px 24px #233c2e17}
@@ -84,7 +84,7 @@
 .client-portal-nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;position:relative;border:0;background:none;color:#536457;border-radius:13px;min-height:51px;font:inherit;font-size:11px;font-weight:700;cursor:pointer}
 .client-portal-nav button svg{width:22px;height:22px}
 .client-portal-nav button.active{background:#dce9c8;color:#28482f}
-.client-nav-badge{position:absolute;top:2px;left:calc(50% + 7px);font-size:10px;background:#315d30;color:#fff;border-radius:10px;padding:2px 5px}
+.client-nav-badge{position:absolute;top:2px;left:calc(50% + 7px);font-size:12px;background:#315d30;color:#fff;border-radius:10px;padding:2px 5px}
 .client-portal-flow button:focus-visible,.client-portal-nav button:focus-visible,.client-portal-flow a:focus-visible{outline:2px solid #436c37;outline-offset:3px}
 .client-chat-screen .panel{margin:0;border-radius:17px}
 .client-chat-screen .hub-message-tools{gap:6px;font-size:12px;margin-bottom:8px}
@@ -101,7 +101,7 @@
 .client-chat-screen .client-chat-attachment summary svg{height:16px;width:16px}
 .client-chat-screen #hub-message-form>.btn{justify-self:end;min-width:110px}
 @media(min-width:700px){.client-portal-nav{max-width:650px;left:50%;right:auto;width:calc(100% - 28px);transform:translateX(-50%);bottom:14px;border-radius:18px;border:1px solid #c5d5b5;padding:7px;box-shadow:0 5px 20px #233c2e13}}
-@media(max-width:390px){.client-portal-flow{padding-inline:12px;gap:12px}.client-compact-card,.client-send-card{padding:13px}.client-stat{padding:10px 3px}.client-stat strong{font-size:22px}.client-stat span{font-size:10px}.client-card-head{gap:6px}.client-month-picker input{width:123px}}
+@media(max-width:390px){.client-portal-flow{padding-inline:12px;gap:12px}.client-compact-card,.client-send-card{padding:13px}.client-stat{padding:10px 3px}.client-stat strong{font-size:22px}.client-stat span{font-size:12px}.client-card-head{gap:6px}.client-month-picker input{width:123px}}
 .client-stat-grid button.client-stat{border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
 .client-stat-grid button.client-stat:hover{border-color:#50754c}
 .client-stat-grid .client-stat span,.client-doc-label small,.client-doc-label .pill,.client-portal-nav button,.client-nav-badge,.client-greeting .eyebrow{font-size:12px}
@@ -115,3 +115,4 @@
 .capture-options input,.capture-options canvas,.capture-options button{max-width:100%;white-space:normal}
 .client-send-form .capture-row:has(.capture-options[open]){display:grid;grid-template-columns:1fr auto}
 .client-send-form .capture-row:has(.capture-options[open]) .capture-info{grid-column:1/-1;grid-row:2}
+.correction-photo{position:relative;max-width:420px;margin:10px 0;touch-action:none;user-select:none}.correction-photo img{display:block;width:100%;border-radius:10px}.correction-mark{position:absolute;border:3px solid #a8431f;background:rgb(168 67 31/.16);border-radius:6px;pointer-events:none}

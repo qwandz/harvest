@@ -1,4 +1,4 @@
-import {allocationSource,allocationConflict,allocationCap} from './bank-allocation.js';
+import {REMAINDER_KINDS,allocationSource,allocationConflict,allocationCap} from './bank-allocation.js';
 import {bankReferenceMatch} from './bank.js';
 const route=/^\/api\/bank\/statements\/([a-f0-9-]+)\/allocations$/;
 const BODY_LIMIT=16_000;
@@ -27,9 +27,10 @@ export async function handleBankAllocations(req,env,u,h){
  const i=Number(rawIndex),row=rows[i];h.ok(row&&Number.isSafeInteger(row.cents)&&row.cents!==0,'Tranzacție invalidă.');
  await h.limit(req,env,'bank-allocation-'+u.workspace_id);
  const current=await readBankAllocations(env,u,h,st.id,i),total=current.reduce((n,a)=>n+a.amount_cents,0),legacy=await h.first(env,'SELECT document_id FROM bank_links WHERE statement_id=? AND row_index=?',st.id,i);
+ const rest=await h.first(env,'SELECT id,kind,amount_cents,note,created_at FROM bank_remainders WHERE statement_id=? AND row_index=? AND workspace_id=?',st.id,i,u.workspace_id);
  if(req.method==='GET'){
-  const base={allocations:current,recorded_cents:total,remaining_cents:Math.max(0,Math.abs(row.cents)-total),legacy:!!legacy,blocked_stale:current.some(a=>a.stale)};
-  if(legacy||base.blocked_stale||base.remaining_cents<=0||current.length>=allocationCap.row)return h.json({...base,candidates:[],truncated:false});
+  const base={rest,allocations:current,recorded_cents:total,remaining_cents:Math.max(0,Math.abs(row.cents)-total),legacy:!!legacy,blocked_stale:current.some(a=>a.stale)};
+  if(legacy||rest||base.blocked_stale||base.remaining_cents<=0||current.length>=allocationCap.row)return h.json({...base,candidates:[],truncated:false});
   const q=String(url.searchParams.get('q')??'').trim().slice(0,100);
   const candidates=await h.all(env,`SELECT d.id,d.data,d.bank_revision,
     coalesce(sum(a.amount_cents),0) AS allocated,min(a.source_hash) AS min_hash,max(a.source_hash) AS max_hash,
@@ -54,8 +55,22 @@ export async function handleBankAllocations(req,env,u,h){
  }
  h.ok(b.confirm===true,'Confirmă operațiunea.');
  const session=await h.sha(h.tokenFrom(req)),guardArgs=[session,u.id,h.now(),u.workspace_id];
+ const reason=typeof b.reason==='string'?b.reason.trim():'',reasonOk=reason.length>=3&&reason.length<=300;
+ if(b.remove_rest===true){
+  if(!rest)throw h.err(404,'Restul nu este explicat.');h.ok(reasonOk,'Introdu motivul corecției (3–300 caractere).');
+  await env.DB.batch([h.sql(env,'DELETE FROM bank_remainders WHERE id=? AND workspace_id=? AND '+activeOwner,rest.id,u.workspace_id,...guardArgs),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'bank.rest_removed',?,? WHERE changes()=1",h.uuid(),u.workspace_id,u.id,rest.id,JSON.stringify({row:i,kind:rest.kind,amount_cents:rest.amount_cents,reason}))]);
+  return h.json({ok:true});
+ }
+ if(b.rest_kind!==undefined){
+  const left=Math.abs(row.cents)-total;h.ok(Object.hasOwn(REMAINDER_KINDS,b.rest_kind)&&reasonOk&&b.amount_cents===left&&left>0,'Alege tipul restului și explică-l (3–300 caractere). Suma trebuie să fie exact restul nealocat.');
+  if(legacy||rest||current.some(a=>a.stale))throw h.err(409,'Tranzacția este deja explicată sau are alocări de reverificat.');
+  const id=h.uuid();
+  try{await env.DB.batch([h.sql(env,'INSERT INTO bank_remainders(id,statement_id,row_index,workspace_id,kind,amount_cents,note,user_id) SELECT ?,?,?,?,?,?,?,? WHERE '+activeOwner,id,st.id,i,u.workspace_id,b.rest_kind,left,reason,u.id,...guardArgs),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'bank.rest_explained',?,? WHERE changes()=1",h.uuid(),u.workspace_id,u.id,id,JSON.stringify({row:i,kind:b.rest_kind,amount_cents:left}))])}catch(e){conflict(h,e)}
+  return h.json({id},201);
+ }
  if(b.remove_id!==undefined){
-  const entry=current.find(a=>a.id===b.remove_id),reason=typeof b.reason==='string'?b.reason.trim():'';
+  if(rest)throw h.err(409,'Elimină întâi explicația restului, apoi alocarea.');
+  const entry=current.find(a=>a.id===b.remove_id);
   if(!entry)throw h.err(404,'Alocare inexistentă.');
   h.ok(reason.length>=3&&reason.length<=500,'Introdu motivul corecției (3–500 caractere).');
   const detail=JSON.stringify({row:i,document_id:entry.document_id,amount_cents:entry.amount_cents,reason});
@@ -63,6 +78,7 @@ export async function handleBankAllocations(req,env,u,h){
   if(await h.first(env,'SELECT id FROM bank_allocations WHERE id=? AND workspace_id=?',entry.id,u.workspace_id))throw h.err(409,'Alocarea nu a fost eliminată. Reautentifică-te și verifică.');
   return h.json({ok:true});
  }
+ if(rest)throw h.err(409,'Elimină întâi explicația restului.');
  if(legacy||current.some(a=>a.stale))throw h.err(409,'Elimină asocierea integrală sau alocările neactualizate înainte de o alocare nouă.');
  h.ok(typeof b.document_id==='string'&&/^[a-f0-9-]{1,80}$/.test(b.document_id)&&Number.isSafeInteger(b.amount_cents)&&b.amount_cents>0&&b.amount_cents<=100000000000&&['incoming','outgoing'].includes(b.direction),'Selectează factura, sensul și suma exactă în bani pozitivi.');
  const d=await h.first(env,"SELECT id,data,bank_revision FROM documents WHERE id=? AND workspace_id=? AND client_id=? AND kind='invoice' AND status IN ('approved','exported')",b.document_id,u.workspace_id,client.id);

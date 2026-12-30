@@ -34,7 +34,7 @@
 .gs-check input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:#4f7043}.gs-check small{display:block;color:#626872;font-weight:550}
 .gs-confirmations{display:grid;gap:8px}
 .gs-refs{display:grid;gap:8px;margin:2px 0;padding:13px;background:#f5f6ef;border:1px dashed #c9d3c0;border-radius:13px;min-width:0}
-.gs-refs .eyebrow{margin:0;font-size:10px}
+.gs-refs .eyebrow{margin:0;font-size:11px}
 .gs-ref{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:12px;min-width:0;overflow-wrap:anywhere}
 .gs-ref .btn{flex:none;font-size:11px;min-height:35px;padding:8px 11px}
 .gs-line{min-width:0;border:1px solid #dfe3d9;border-radius:16px;background:#f6f8f4;overflow-wrap:anywhere}
@@ -83,7 +83,7 @@
 .module-page .grant-studio .gs-hero-actions .btn:hover{background:#ffffff24;border-color:#dbe9d1}
 .module-page .grant-studio .gs-hero-actions .btn:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .module-page .grant-studio .gs-hero-main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
-.module-page .grant-studio .gs-hero .eyebrow{margin:0 0 5px;font-size:10px;letter-spacing:1.2px}
+.module-page .grant-studio .gs-hero .eyebrow{margin:0 0 5px;font-size:11px;letter-spacing:1.2px}
 .module-page .grant-studio .gs-hero h2{margin:0;font-size:clamp(23px,3vw,34px);line-height:1.18}
 .module-page .grant-studio .gs-hero p{margin:5px 0 0;font-size:13px;line-height:1.35}
 .module-page .grant-studio .gs-step-count{display:flex;align-items:center;justify-content:center;gap:4px;min-height:0;min-width:0;width:auto;padding:8px 10px;border-radius:10px;white-space:nowrap}

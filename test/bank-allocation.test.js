@@ -75,6 +75,21 @@ test('split/partial reconciliation guards row and invoice totals, legacy conflic
  await call(route,'POST',payload(0,'aa1',100,7000,'changed'),'a',201);
  assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action='bank.allocation_removed'").get().n,2);
  assert.equal(db.prepare('SELECT count(*) n FROM invoice_tracking_payments').get().n,0);
+ // The part without an invoice is explained explicitly and can be undone.
+ const mid=await get(6);assert.equal(mid.remaining_cents,10000);
+ // Two suppliers with the same amount: both are offered, none is chosen for the user.
+ assert(mid.candidates.filter(c=>c.available_cents===10000).length>=1);assert.equal('selected' in mid,false);
+ await add(6,'aa7',4000);await call(route,'POST',{index:6,rest_kind:'advance',amount_cents:5999,reason:'Avans contract',confirm:true},'a',400);
+ await call(route,'POST',{index:6,rest_kind:'tip',amount_cents:6000,reason:'Avans contract',confirm:true},'a',400);
+ await call(route,'POST',{index:6,rest_kind:'advance',amount_cents:6000,reason:'Avans contract',confirm:true},'b',403);
+ await call(route,'POST',{index:6,rest_kind:'advance',amount_cents:6000,reason:'Avans contract',confirm:true},'a',201);
+ const explained=await get(6);assert.equal(explained.rest.kind,'advance');assert.deepEqual(explained.candidates,[]);
+ await add(6,'aa4',100,10000,409);await call(route,'POST',{index:6,remove_id:explained.allocations[0].id,reason:'Greșit',confirm:true},'a',409);
+ assert.equal((await call(base)).statement.rests[6].amount_cents,6000);assert.match(await call(base+'/csv'),/Avans fără factură : 60\.00/);
+ await call(route,'POST',{index:6,remove_rest:true,reason:'Factura a sosit',confirm:true});
+ await call(route,'POST',{index:6,remove_id:explained.allocations[0].id,reason:'Greșit',confirm:true});
+ const restored=await get(6);assert.equal(restored.remaining_cents,10000);assert.equal(restored.rest,null);
+ assert.equal(db.prepare("SELECT count(*) n FROM audit WHERE action LIKE 'bank.rest_%'").get().n,2);
  assert.throws(()=>db.prepare("DELETE FROM bank_statements WHERE id='aaa-1'").run(),/bank_allocation_legacy_conflict/);
  db.close();
 });

@@ -22,6 +22,7 @@ test('summary drops resolved items and substitute coverage ends on revocation, e
  CREATE TABLE workflow_tasks(workspace_id,client_id,title,due_date,status);
  CREATE TABLE hub_obligations(workspace_id,client_id,title,due_date,state);
  CREATE TABLE declaration_work(workspace_id,client_id,form_code,report_period,due_date,state);
+ CREATE TABLE fiscal_account_evidence(id,revision,workspace_id,client_id,mode,reference,observed_date,data_json);
  INSERT INTO workspaces VALUES('w');INSERT INTO users VALUES('u','w','accountant','Owner'),('s','w','client','Staff');
  INSERT INTO sessions VALUES('h','u',2);INSERT INTO team_members VALUES('s','w',1);INSERT INTO team_grants VALUES('s','w','a');
  INSERT INTO clients VALUES('a','w','<demo>'),('b','w','B');
@@ -34,7 +35,7 @@ test('summary drops resolved items and substitute coverage ends on revocation, e
  const run=body=>handleDailyAlerts(new Request('https://example.invalid/api/daily-alerts',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),{DB:db},{workspace_id:'w',id:'u'},h);
  const b={enabled:true,lead_days:2,starts:'2026-12-28',ends:'2026-12-30',substitute:'s',confirm:true,revision:null};
  await run(b);await assert.rejects(run(b));const today='2026-12-30';
- const alerts=()=>db.prepare(alertSQL).all('w','w','w','s','2027-01-01',today,today);
+ const alerts=()=>db.prepare(alertSQL).all('w','w','w','w','s','2027-01-01',today,today);
  const staff=day=>db.prepare(substituteSQL).all('w','s',day,day);
  assert.equal(alerts().length,4);assert.equal(alerts()[0].overdue,2);
  assert.equal(staff(today).length,1);assert.equal(staff('2026-12-31').length,0);
