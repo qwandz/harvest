@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- D03–04 · test/anaf-validator-native.test.js. Ultimele cinci rezumate ale serviciului XML pe firmă, CUI, document, SHA-256 și cod. Se păstrează adresa API cu versiunea, ora, starea, numărul mesajelor și identificatorul de urmărire. Fără corp XML sau mesaje brute. Versiunea motorului intern rămâne necunoscută. Nu schimbă starea depunerii.
+
 - C09 · test/daily-alerts.test.js. Sumar intern la deschiderea paginii sau a calendarului, configurabil între 0 și 30 de zile. Înlocuitorul vede numărul sarcinilor numai pentru firmele la care are deja acces. Nu se transferă drepturi. Nu se trimit mesaje.
 
 - [#136](https://github.com/qwandz/harvest/pull/136) · [CI](https://github.com/qwandz/harvest/actions/runs/52770775617) · C05–C08 · test/tax-vector.test.js, test/portfolio-plan.test.js. Profil fiscal cu referință documentară, revizii și data efectivă. Indiciile din profil cer analiza contabilului. Planificarea pe portofoliu pornește numai din profiluri de declarații confirmate. Teste pentru T4 în ianuarie, schimbări la mijlocul lunii, perioade alese manual și aplicare repetată. Exercițiile modificate rămân de verificat manual.

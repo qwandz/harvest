@@ -43,6 +43,12 @@ export async function handleAnafValidator(req,env,u,h){
  const sourceCurrent=async()=>!!await h.first(env,'SELECT 1 AS ok WHERE '+OWNER_GUARD+' AND '+DOCUMENT_GUARD,...ownerArgs(),...documentArgs);
  if(!await sourceCurrent())throw h.err(409,'Firma, documentul sau sesiunea s-a schimbat.');
  if(op==='preview'){
+  if(mode==='production'){
+   details.history=await h.all(env,`SELECT endpoint,checked_ms,provider_status,message_count,trace_id
+    FROM anaf_validation_reports WHERE workspace_id=? AND client_id=? AND document_id=? AND cui=? AND sha256=? AND code=?
+    AND ${OWNER_GUARD} AND ${DOCUMENT_GUARD} ORDER BY checked_ms DESC,id DESC LIMIT 5`,
+    u.workspace_id,c.id,fileId,c.cui,evidence.sha256,b.code,...ownerArgs(),...documentArgs);
+  }
   if(mode==='production'&&!enabled(env,u))return h.json({...details,canRun:false,challenge:null});
   const raw=h.rand(),stamp=Date.now(),expires=stamp+300000;
   const batch=await env.DB.batch([h.sql(env,'DELETE FROM anaf_validation_challenges WHERE expires_ms<=? OR (workspace_id=? AND owner_id=? AND session_hash=? AND client_id=?)',stamp,u.workspace_id,u.id,session,c.id),h.sql(env,'INSERT INTO anaf_validation_challenges(hash,workspace_id,owner_id,session_hash,client_id,cui,file_id,mode,declaration_code,sha256,byte_count,created_ms,expires_ms) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,? WHERE '+OWNER_GUARD+' AND '+DOCUMENT_GUARD,await h.sha(raw),u.workspace_id,u.id,session,c.id,c.cui,fileId,mode,b.code,evidence.sha256,evidence.bytes,stamp,expires,...ownerArgs(),...documentArgs)]);
@@ -60,5 +66,15 @@ export async function handleAnafValidator(req,env,u,h){
  }
  const scope={tenantId:u.workspace_id,companyId:c.id,fileId,mode};let result;try{result=await validateAnafXml({config:{...scope,liveEnabled:enabled(env,u)},request:{...scope,code:b.code},consent:{...scope,purpose:'anaf-xml-validation',explicit:true,consumed:true,code:b.code,sha256:evidence.sha256,confirmedAt:stamp,expiresAt:consumed.expires_ms},xml:bytes,fetcher:mode==='mock'?fixtureTransport:(u,o)=>fetch(u,o)});}catch(e){throw h.err(e?.code==='rate_limited'?429:502,'Răspunsul de validare nu a fost confirmat. Reia inspecția pentru altă încercare; nu s-a făcut depunere.');}
  if(!await sourceCurrent())throw h.err(409,'Sesiunea, firma sau originalul nu mai este disponibil.');
+ if(mode==='production'){
+  const checked=Date.now();
+  const saved=await h.first(env,`INSERT INTO anaf_validation_reports
+   (id,workspace_id,client_id,document_id,cui,sha256,code,endpoint,checked_ms,provider_status,message_count,trace_id)
+   SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${OWNER_GUARD} AND ${DOCUMENT_GUARD} RETURNING id`,
+   h.uuid(),u.workspace_id,c.id,fileId,c.cui,evidence.sha256,b.code,details.destination,checked,
+   result.providerStatus,result.messageCount,result.traceId,...ownerArgs(),...documentArgs);
+  if(!saved)throw h.err(409,'Accesul sau originalul s-a schimbat. Rezultatul nu a fost arhivat.');
+  details.checked_ms=checked;
+ }
  return h.json({...details,source:mode==='mock'?'synthetic-local':'official-response',providerStatus:mode==='mock'?null:result.providerStatus,messageCount:mode==='mock'?null:result.messageCount,traceId:mode==='mock'?null:result.traceId,filing:false});
 }
