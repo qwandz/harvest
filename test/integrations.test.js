@@ -6,7 +6,7 @@ import {ANAF_AUTH,ANAF_TOKEN,ANAF_HELLO,ANAF_BASE,SAGA_BALANCE,callbackUrl,autho
 import {ANAF_REGISTRY} from '../src/anaf-registry.js';
 import worker from '../src/worker.js';
 const migration=name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8');
-function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{for(const statement of statements)await statement.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push({meta:await statement.run()});db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('official endpoints, empty list distinct from denial, read-only SAGA',async()=>{
  assert.throws(()=>callbackUrl('http://public.invalid'));
  const auth=new URL(authorizeUrl({clientId:'demo-app-id',redirectUri:'https://example.invalid/api/anaf/callback'},'state'));
