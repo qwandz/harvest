@@ -4,12 +4,12 @@ import worker from '../src/worker.js';import {DOCUMENT_LIFECYCLE_COLUMNS} from '
 function adapter(db){return{prepare(s){return{bind(...args){return{first:async()=>db.prepare(s).get(...args)??null,run:async()=>db.prepare(s).run(...args),all:async()=>({results:db.prepare(s).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 const migrationFiles=readdirSync(new URL('../migrations/',import.meta.url)).sort(),migration=n=>readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8');
 const migrations=(before=false)=>{const db=new DatabaseSync(':memory:');for(const n of migrationFiles)if(!before||n<'0109')db.exec(migration(n));return db;};
-test('schema move preserves all source columns and guards every direct FK except snapshotted read acknowledgements',()=>{
+test('schema move preserves all source columns and guards each durable direct FK except explicitly disposable caches and snapshotted reads',()=>{
  const db=migrations();try{
  assert.deepEqual(db.prepare('PRAGMA table_info(documents)').all().map(x=>x.name),DOCUMENT_LIFECYCLE_COLUMNS);
  assert.deepEqual(db.prepare('PRAGMA table_info(archived_documents)').all().map(x=>x.name).slice(0,DOCUMENT_LIFECYCLE_COLUMNS.length),DOCUMENT_LIFECYCLE_COLUMNS);
  const guard=db.prepare("SELECT sql FROM sqlite_master WHERE name IN ('documents_lifecycle_delete_guard','documents_lifecycle_journal_source_guard')").all().map(r=>r.sql).join('\n');
- for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all())if(name!=='client_activity_document_reads')for(const f of db.prepare('PRAGMA foreign_key_list("'+name.replaceAll('"','""')+'")').all())if(f.table==='documents')assert(guard.includes('"'+name+'"')&&guard.includes('"'+f.from+'"'),name+'.'+f.from);
+ for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all())if(name!=='client_activity_document_reads')for(const f of db.prepare('PRAGMA foreign_key_list("'+name.replaceAll('"','""')+'")').all())if(f.table==='documents'){if(name==='document_ocr_previews'){assert.equal(f.on_delete,'CASCADE');assert.equal(f.from,'document_id');}else assert(guard.includes('"'+name+'"')&&guard.includes('"'+f.from+'"'),name+'.'+f.from);}
  assert.match(guard,/journal_drafts j.*instr\(j.description,OLD.id\)/);assert.match(guard,/journal_draft_versions v.*instr\(v.description,OLD.id\)/);
  }finally{db.close()}
 });
@@ -45,6 +45,7 @@ test('actual Worker lifecycle: scoping, exact archive/restore, duplicate re-uplo
  db.prepare("UPDATE documents SET status='approved' WHERE id=?").run(id);
  const expected=db.prepare('SELECT * FROM documents WHERE id=?').get(id);
  db.prepare('INSERT INTO client_activity_document_reads(workspace_id,user_id,document_id) VALUES(?,?,?)').run(workspace,owner,id);
+ db.prepare("INSERT INTO document_ocr_previews(document_id,workspace_id,client_id,source_sha,kind,engine,state,attempts,raw_text,finished_at) VALUES(?,?,?,?,?,'local-neural-v1','ready',1,'temporary suggestion',CURRENT_TIMESTAMP)").run(id,workspace,firm.id,doc.sha256,doc.kind);
  const seen=db.prepare('SELECT * FROM client_activity_document_reads WHERE document_id=?').get(id),other=await upload('foreign',f.cookie,ff);
  for(const c of [portal.cookie,staff.cookie]){await call(root,'GET',null,c,403);await call(root+'/'+id+'/preview','GET',null,c,403)}
  await call(root,'GET',null,'',401);await call(root+'/'+other+'/preview','GET',null,a.cookie,404);await call(root+'/'+id+'/preview','GET',null,f.cookie,404);
@@ -52,7 +53,7 @@ test('actual Worker lifecycle: scoping, exact archive/restore, duplicate re-uplo
  db.prepare('UPDATE documents SET note=? WHERE id=?').run(expected.note,id);
  const race=(await preview(id)).revision;interleave=()=>db.prepare("UPDATE documents SET note='during original read' WHERE id=?").run(id);
  await archive(id,'test',409,race);assert.equal(db.prepare('SELECT note FROM documents WHERE id=?').get(id).note,'during original read');assert.equal(db.prepare('SELECT count(*) n FROM archived_documents WHERE id=?').get(id).n,0);db.prepare('UPDATE documents SET note=? WHERE id=?').run(expected.note,id);
- await archive(id);assert.equal(deleteCalls,0);assert(files.has(doc.object_key));assert.equal(db.prepare('SELECT * FROM documents WHERE id=?').get(id),undefined);assert.equal(db.prepare('SELECT * FROM client_activity_document_reads WHERE document_id=?').get(id),undefined);
+ await archive(id);assert.equal(deleteCalls,0);assert(files.has(doc.object_key));assert.equal(db.prepare('SELECT * FROM documents WHERE id=?').get(id),undefined);assert.equal(db.prepare('SELECT * FROM client_activity_document_reads WHERE document_id=?').get(id),undefined);assert.equal(db.prepare('SELECT * FROM document_ocr_previews WHERE document_id=?').get(id),undefined);
  await call('/documents/'+id,'GET',null,a.cookie,404);await call('/documents/'+id+'/file','GET',null,portal.cookie,404);assert(!(await call('/documents','GET',null,portal.cookie)).documents.some(d=>d.id===id));assert(!(await call('/archive','GET',null,a.cookie)).documents.some(d=>d.id===id));
  const row=(await archived()).find(d=>d.id===id);assert.equal(row.state,'archived');assert.equal(row.can_purge,true);assert.equal(row.status,'approved');
  for(const k of ['data','raw_text','sha256','object_key','note','uploader','seen_json'])assert(!Object.hasOwn(row,k),k);
