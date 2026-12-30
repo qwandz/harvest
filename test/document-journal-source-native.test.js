@@ -134,5 +134,45 @@ test('native D1 document-linked drafts: duplicate/stale guard, source race, arch
  await DB.prepare("UPDATE monthly_packets SET status='draft' WHERE workspace_id=? AND client_id=? AND period='2026-11'").bind(me.workspace_id,firm.id).run();
  await post('/document-lifecycle/'+closed+'/restore',{revision:closedArchive.revision,confirm:true},owner);
  assert.equal((await get('/documents/'+closed,owner)).document.status,'approved');
+ // Exercise the real XML writer and D1 commit using synthetic copies with equal timestamps.
+ const template=JSON.parse((await DB.prepare('SELECT data FROM documents WHERE id=?').bind(invoice).first()).data);
+ async function seed(n,work,patch={},kind='invoice',status='approved'){
+  const id=crypto.randomUUID(),data={...template,number:'TEST-'+n,date:work+'-05',...patch};
+  await DB.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,status,data,created_at,intake_period) VALUES(?,?,?,?,'upload',?,?,'application/xml',?,?,?,?,'2027-03-01 08:00:00',?)")
+   .bind(id,me.workspace_id,firm.id,me.id,kind,id+'.xml',me.workspace_id+'/'+firm.id+'/'+id,String(n).padStart(64,'0'),status,JSON.stringify(data),work).run();
+ }
+ const list=(period,end=period,page=0)=>get('/exports/preview?'+new URLSearchParams({client:firm.id,period,end,page}),owner);
+ const payload=(period,rows)=>({client_id:firm.id,period,confirm:true,items:rows.map(({id,version})=>({id,version}))});
+ for(let n=1;n<=5;n++)await seed(n,n<=2?'2026-12':'2027-01');
+ const dec=await list('2026-12'),both=await list('2026-12','2027-01');
+ assert.equal(dec.items.length,2);assert.equal(both.items.length,5);
+ const mixed={...payload('2026-12',both.items),end:'2027-01'};
+ await post('/exports',mixed,owner,409);
+ await post('/exports',{...mixed,end:'2026-12',confirmRange:true},owner,409);
+ assert.equal((await post('/exports',payload('2026-12',dec.items),owner)).count,2);
+ assert.equal((await list('2027-01')).items.length,3);
+ await seed(6,'2027-02');
+ const range=await list('2027-01','2027-02');
+ const multi=await post('/exports',{...payload('2027-01',range.items),end:'2027-02',confirmRange:true},owner);
+ assert.equal(multi.count,4);
+ assert.deepEqual(JSON.parse((await DB.prepare("SELECT detail FROM audit WHERE action='export.created' AND target=?").bind(multi.id).first()).detail).months,{'2027-01':3,'2027-02':1});
+ await seed(7,'2027-03',{currency:'EUR'});
+ await seed(8,'2027-03');
+ await seed(9,'2027-03',{number:'TEST-8'},'receipt','exported');
+ const excluded=(await list('2027-03')).items;
+ assert.equal(excluded.length,2);assert(excluded.every(x=>x.issue&&x.action));
+ assert(excluded.some(x=>x.issue.includes('Bon')));assert(excluded.some(x=>x.issue.includes('Valuta')));
+ const storno={lines:template.lines.map(l=>({...l,quantity:-l.quantity,net:-l.net,vat:-l.vat})),net:-template.net,vat:-template.vat,total:-template.total};
+ await seed(10,'2027-04',storno);
+ for(let n=11;n<=110;n++)await seed(n,'2027-04');
+ const firstPage=await list('2027-04'),lastPage=await list('2027-04','2027-04',1);
+ assert.equal(firstPage.items.length,100);assert.equal(lastPage.items.length,1);
+ assert([...firstPage.items,...lastPage.items].some(x=>x.total<0&&!x.issue));
+ const once=payload('2027-04',firstPage.items);
+ const exported=await post('/exports',once,owner);assert.equal(exported.count,100);
+ await post('/exports',once,owner,409);
+ const remaining=await list('2027-04');
+ assert.deepEqual(remaining.items,lastPage.items);
+ assert.equal((await post('/exports',payload('2027-04',remaining.items),owner)).count,1);
  }finally{await mf.dispose()}
 });

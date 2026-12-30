@@ -65,3 +65,15 @@ test('archived search shares active filters and a stable, scoped cursor',()=>{
  assert.equal(ids.length,302);assert.equal(new Set(ids).size,302);
  assert(!ids.includes('outside'));assert.throws(()=>read('archive=everything'));db.close();
 });
+
+test('month range has strict bounds, explicit selection, deterministic breakdown and version binding',async()=>{
+ const db=fixture();
+ db.exec("DELETE FROM documents WHERE id NOT IN ('001','002','102','103','104','outside')");
+ const list=end=>query(db,invoiceQuery('w','a','2026-12',null,0,end));
+ assert.equal(list().length,2);assert.equal(list('2027-01').length,5);
+ assert.throws(()=>list('2026-11'));assert.throws(()=>list('2026-13'));
+ const preview=end=>invoicePreview(list(end),{id:'a',cui:'123'},['2026-12',end],{sha:s=>createHash('sha256').update(s).digest('hex'),validateInvoice:()=>[],cui:String});
+ const single=await preview('2026-12'),both=await preview('2027-01');
+ assert.notEqual(single[0].version,both[0].version);
+ assert.deepEqual(both.map(i=>i.period),['2026-12','2026-12','2027-01','2027-01','2027-01']);db.close();
+});
