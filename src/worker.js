@@ -110,6 +110,7 @@ import {handleAccountSecurity} from './account-security.js';
 import {handleInvoiceTracker} from './invoice-tracker.js';
 import {handleMonthArchive} from './month-archive.js';
 import {handleHubMessages} from './hub-messages.js';
+import {handleClientActivity} from './client-activity.js';
 import {handleHubDeliverables} from './hub-deliverables.js';
 import {validateRequest,mailtoRequest,relayReady,sendIntegrationRelay} from './integration-requests.js';
 import {archiveMatch,ARCHIVE_PAGE} from './archive.js';
@@ -416,7 +417,7 @@ async function route(req,env){
  }
  if(p.startsWith('/api/hub/')){
   const helpers={json,err,ok,sql,first,all,run,audit,checkClient,accountant,limit,uuid,clean,reservePilot,mimeOf,sha};
-  const response=await handleHubMessages(req,env,u,helpers)||await handleHubDeliverables(req,env,u,helpers);
+  const response=await handleClientActivity(req,env,u,helpers)||await handleHubMessages(req,env,u,helpers)||await handleHubDeliverables(req,env,u,helpers);
   if(response)return response;
  }
  if(p==='/api/integration-requests'&&m==='GET'){
