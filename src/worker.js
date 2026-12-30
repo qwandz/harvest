@@ -26,6 +26,8 @@ import {handleCommercialServicePlans} from './commercial-service-plans.js';
 import {handlePracticeFeesRenewals} from './practice-fees-renewals.js';
 import {handleSagaReceipts} from './saga-receipts-api.js';
 import {preferredName} from './client-portal-flow.js';
+import {observeRegistry} from './registry-observation.js';
+import {handleEtvaReview} from './etva-review.js';
 import {invoiceOrigins} from './invoice-origins.js';
 import {accessGuard,accessChanged,saveAccessCheck} from './anaf-access.js';
 import {syncInvoices,reportView,windowReview} from './anaf-sync.js';
@@ -446,6 +448,7 @@ async function route(req,env){
  const taskTimer=await handleOwnerTaskTimer(req,env,u,helpers);if(taskTimer)return taskTimer;
  const practiceLifecycle=await handlePracticeLifecycleEvidence(req,env,u,helpers);if(practiceLifecycle)return practiceLifecycle;
  const currentClose=await handleCurrentCloseEvidence(req,env,u,helpers);if(currentClose)return currentClose;
+ const etvaReview=await handleEtvaReview(req,env,u,helpers);if(etvaReview)return etvaReview;
  const fiscalAccount=await handleFiscalAccountEvidence(req,env,u,helpers);if(fiscalAccount)return fiscalAccount;
  const channelSettlement=await handleChannelSettlements(req,env,u,helpers);if(channelSettlement)return channelSettlement;
  const retailTender=await handleRetailTenderReview(req,env,u,helpers);if(retailTender)return retailTender;
@@ -740,7 +743,28 @@ async function route(req,env){
   const sorted=isPilot(u)?[]:await all(env,"SELECT l.client_id,'sorted' AS provider,l.state,c.name AS client_name FROM sorted_bridge_links l JOIN clients c ON c.id=l.client_id AND c.workspace_id=l.workspace_id WHERE l.workspace_id=? AND l.owner_id=? AND l.state='connected' AND l.token_expires>? ORDER BY c.name",u.workspace_id,u.id,now());
   return json({viesReadEnabled:viesReadEnabled(env,u),checks,savedConnections:[...external,...transport,...sorted.map(c=>({...c,real_enabled:env.HARVEST_SORTED_REAL_SYNC_ENABLED==='true'}))]});
  }
- if(p==='/api/registry/check'&&m==='POST'){accountant(u);await limit(req,env,'registry-check');const b=await body(),c=await checkClient(env,u,b.client_id);await registryGate(env);try{const result=await lookupCompany(c.cui);return json(await recordCheck(env,u,c,'registry',result?'verified':'failed',result?200:404,result?'Registrul a confirmat firma și datele publice.':'CUI negăsit în registrul public.'));}catch(e){return json(await recordCheck(env,u,c,'registry','failed',e.httpStatus??null,'Registrul ANAF nu a returnat date valide.'))}}
+ if(p==='/api/registry/history'&&m==='GET'){
+  accountant(u);const c=await checkClient(env,u,url.searchParams.get('client'));
+  return json({items:await all(env,'SELECT operation_date,checked_at,outcome,vat,inactive FROM registry_observations WHERE workspace_id=? AND client_id=? AND cui=? ORDER BY checked_at DESC,rowid DESC LIMIT 20',u.workspace_id,c.id,c.cui)});
+ }
+ if(p==='/api/registry/check'&&m==='POST'){
+  accountant(u);await limit(req,env,'registry-check');const b=await body(),c=await checkClient(env,u,b.client_id);
+  const date=b.date??accountingDay();
+  await registryGate(env);const x=await observeRegistry(c,date,lookupCompany);
+  const state=x.outcome==='found'?'verified':'failed',event=uuid();
+  const [saved]=await env.DB.batch([
+   sql(env,`INSERT INTO registry_observations(id,workspace_id,client_id,cui,operation_date,outcome,vat,inactive,actor)
+    SELECT ?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM clients WHERE workspace_id=? AND id=? AND cui=?)`,
+    event,u.workspace_id,c.id,c.cui,date,x.outcome,x.vat,x.inactive,u.id,u.workspace_id,c.id,c.cui),
+   sql(env,`INSERT INTO integration_checks(workspace_id,client_id,provider,state,http_status,message)
+    SELECT ?,?,'registry',?,?,? WHERE changes()=1
+    ON CONFLICT(workspace_id,client_id,provider) DO UPDATE SET state=excluded.state,http_status=excluded.http_status,message=excluded.message,checked_at=CURRENT_TIMESTAMP`,
+    u.workspace_id,c.id,state,x.httpStatus,x.message),
+   sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'registry.checked',?,? WHERE changes()=1",uuid(),u.workspace_id,u.id,c.id,x.outcome)
+  ]);
+  if(!saved.meta.changes)throw err(409,'Firma s-a modificat. Repetă verificarea.');
+  return json({...x,state});
+ }
  if(p==='/api/anaf/config'&&m==='POST'){
   accountant(u);await limit(req,env,'anaf-config');const b=await body(),clientId=String(b.client_id??'').trim(),clientSecret=String(b.client_secret??'').trim();
   ok(encryptionReady(env),'Criptarea nu este configurată.');ok(validCredential(clientId)&&validCredential(clientSecret),'Introdu client ID și client secret generate de ANAF.');

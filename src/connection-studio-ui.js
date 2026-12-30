@@ -5,6 +5,7 @@ import {mountAnafValidator} from './anaf-validator-ui.js';
 import {mountInstitutionEvidence,mountInstitutionDirectory} from './institution-evidence-ui.js';
 import {mountServiceChooser,mountServiceGuide,mountVendorWizard} from './connection-service-ui.js';
 import {isConnectionFamily,serviceById} from './connection-service-catalog.js';
+import {mountEtvaReview} from './etva-review-ui.js';
 import {mountEtvaEvidence} from './etva-evidence-ui.js';
 import {mountAnafTransport} from './anaf-transport-read-ui.js';
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
@@ -78,11 +79,24 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
   if(family==='saga-desktop'){guide(service,()=>choose('saga'),'Deschide exportul SAGA');return;}
   if(family==='anaf'||family==='saga'){const provider=family;cleanup.push(mountCabinetConnectionWizard(child('cabinet-connection-wizard'),{provider,api,post,clients,clientId,pilot,today,initialStatus:provider==='anaf'?anaf:saga,checks,authResult:provider==='anaf'?authResult:'',onClient:id=>{clientId=id;f.value=id;onClient?.(id);updateCards()},onStatus:(p,current,rows)=>{if(p==='anaf')anaf=current;else saga=current;checks=rows;onStatus?.(p,current,rows);updateCards()}}));if(provider==='saga'&&findClient()&&saga?.state==='ready'){const more=make('details',undefined,'wizard-portfolio');more.append(make('summary','Consultări SAGA avansate'),make('p','Funcții de citire documentate, în funcție de drepturile firmei.','mini'));let dispose=null;more.ontoggle=()=>{if(more.open&&!dispose){const node=make('div');more.append(node);dispose=mountInstitutionEvidence(node,{post,clients,pilot,today,sagaEnabled:saga?.readbackEnabled,sagaReady:true,viesEnabled,selectedClient:clientId,allowedKinds:['saga_trial','saga_account','saga_stock','saga_stock_report','saga_article','saga_catalog']});}};cleanup.push(()=>dispose?.());stage.append(more)}return;}
   if(service.action==='vendor'){guide(service);cleanup.push(mountVendorWizard(child('vendor-connection-wizard'),{service,client:c,pilot,api,post,onSaved:rows=>{const vendors=new Set(['fgo','oblio','smartbill']);savedConnections=[...savedConnections.filter(x=>!vendors.has(x.provider)),...rows.filter(x=>vendors.has(x.provider))];onSaved?.(savedConnections);},onReports:()=>choose('fgo-reports')}));return;}
-  if(family==='public'){guide(service);showOld('public');evidence(['vat','efactura','annual','agric','cult']);history('registry');return;}
+  if(family==='public'){guide(service);showOld('public');evidence(['vat','efactura','annual','agric','cult']);history('registry');
+   if(c&&!pilot){
+    const log=addStage('Registrul ANAF · ultimele 20 de consultări','Data operațiunii și momentul consultării sunt distincte. VIES și ONRC se verifică separat.');
+    const flag=x=>x===1?'da':x===0?'nu':'necunoscut';
+    api('/registry/history?client='+encodeURIComponent(c.id)).then(({items})=>{
+     if(!log.isConnected)return;
+     if(!items.length)log.append(make('p','Nicio consultare înregistrată pentru acest CUI.'));
+     for(const x of items){
+      const info=x.outcome==='found'?'TVA · '+flag(x.vat)+' · Inactiv · '+flag(x.inactive):x.outcome==='not_found'?'CUI negăsit':'Serviciu indisponibil';
+      log.append(make('p',x.operation_date+' · '+info+' · consultat la '+x.checked_at+' UTC'));
+     }
+    }).catch(()=>{if(log.isConnected)log.append(make('p','Istoricul nu poate fi încărcat.'))});
+   }
+   return;}
   if(family==='bnr'||family==='vies'){guide(service);evidence([family]);return;}
   if(family==='etransport'){guide(service);const chosen=clientId;cleanup.push(mountAnafTransport(child('connection-transport-screen'),{api,post,client:c,pilot,callback,onState:r=>{if(active&&family==='etransport'&&chosen===clientId){transportStatus=r;updateCards();}}}));return;}
   if(family==='validator'){guide(service);cleanup.push(mountAnafValidator(child('connection-validator-screen'),{client:c,pilot,api,post}));return;}
-  if(family==='etva'){guide(service);cleanup.push(mountEtvaEvidence(child('connection-etva-screen'),{client:c,pilot}));return;}
+  if(family==='etva'){guide(service);cleanup.push(mountEtvaEvidence(child('connection-etva-screen'),{client:c,pilot}));if(c&&!pilot)cleanup.push(mountEtvaReview(child('etva-review-screen'),{client:c,api,post,today}));return;}
   if(family==='fgo-reports'){guide(service,()=>choose('provider-fgo'),'Gestionează cheia FGO');cleanup.push(mountFgoReports(child('connection-fgo-screen'),{api,post,client:c,pilot,today,onConnect:()=>choose('provider-fgo')}));return;}
   if(service.action==='spv'||service.action==='fiscal'){guide(service,navService('fiscal-dossier'),'Deschide dosarul fiscal');return;}
   if(service.action==='saft'){guide(service,navService('saft-source'),'Deschide SAF-T');return;}
