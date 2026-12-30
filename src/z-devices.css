@@ -1,0 +1,7 @@
+.z-device{padding:14px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.z-device summary{font-weight:750;cursor:pointer;padding-block:6px}
+.z-device-days{display:grid;grid-template-columns:repeat(auto-fit,minmax(136px,1fr));gap:6px;margin:12px 0}
+.z-device-days article{background:#f4f4ee;padding:10px;border-radius:10px;font-size:13px}
+.z-device-days strong,.z-device-days small{display:block;font-variant-numeric:tabular-nums}
+.z-device-days .zd-verified{background:#e0edce}.z-device-days .zd-conflict{background:#fae2dc}
+.z-device-days .zd-review,.z-device-days .zd-unclear{background:#fff0cd}
