@@ -28,13 +28,15 @@ const browser=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/opt/go
 test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pixels', {skip:!browser&&!process.env.GITHUB_ACTIONS,timeout:50000},async t=>{
  assert.ok(browser,'Chrome required on the Linux checks runner');
  const tmp=mkdtempSync(join(tmpdir(),'harvest-ui-'));
- const modules=['accountant-nav','workspace-preset-ui','workspace-presets','workspace-navigation','today-board-ui'];
+ const modules=['accountant-nav','workspace-preset-ui','workspace-presets','workspace-navigation','today-board-ui','amef-check','driver-report'];
  const styles=['style','workflow-redesign','everyday-navigation','harvest-palette','dashboard-module-design','dashboard-ux-refit','accountant-nav'];
  const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
  const css=styles.map(x=>read(x+'.css')).join('\n').replace(/@import[^;]+;/g,'');
  const page=`<!doctype html><html lang="ro"><meta charset="utf-8"><style>${css}</style><body><div id="root"></div><script type="module">
  import {accountantNav,scopeBar,mountToolFinder} from '/accountant-nav.js';
  import {boardHTML,bindPreview} from '/today-board-ui.js';
+ import {inspectXML,mountAmef,amefPanel} from '/amef-check.js';
+ import {mountReport,reportPanel} from '/driver-report.js';
  const width=innerWidth;
  try{
  const ic=()=>'<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7"/></svg>';
@@ -58,6 +60,25 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
  check(panel.open&&panel.textContent.includes('Companie sintetică 19')&&panel.scrollWidth<=panel.clientWidth+1,'panel');
  panel.querySelector('button').click();
  check(document.activeElement===last&&Math.abs(last.getBoundingClientRect().top-top)<2,'return row');
+ if(width===390){
+  const fixture=document.createElement('div');
+  root.append(fixture);fixture.innerHTML=amefPanel+reportPanel;
+  const scope={cui:'12345678',period:'2026-12',serial:'TEST'};
+  const form=fixture.querySelector('form');
+  mountAmef(form,scope);
+  const xml='<msj xmlns="mfp:anaf:dgti:a4202:declaratie:v1" idM="m" an="2026" luna="12" cif="12345678"><rT idR="r"/></msj>';
+  const files=new DataTransfer();
+  files.items.add(new File([xml],'test.xml'));
+  form.elements.xml.files=files.files;
+  await form.elements.xml.onchange();
+  check(!form.querySelector('fieldset').disabled,'header '+form.querySelector('[role=alert]').textContent);
+  mountReport(fixture,{period:scope.period,client:{name:'Test',cui:scope.cui},device:{driver:'Test',serial:scope.serial,first_day:'2026-12-01'},days:[{state:'verified',reports:1,date:'2026-12-01',cents:123456789}],today:'2026-12-01'});
+  fixture.querySelector('[data-preview-report]').click();
+  check(fixture.querySelector('pre').textContent.includes('1.234.567,89 lei'),'amount');
+  fixture.querySelector('[data-requests]').dispatchEvent(new Event('input',{bubbles:true}));
+  check(fixture.querySelector('[data-save-report]').hidden,'outdated preview');
+  fixture.remove();
+ }
  const trigger=document.querySelector('[data-hc-search]');trigger.focus();trigger.click();
  check(document.querySelectorAll('.hc-results button').length===${allToolsCount},'directory');
  const input=document.querySelector('.hc-finder input');

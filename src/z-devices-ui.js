@@ -1,3 +1,5 @@
+import {reportPanel,mountReport} from './driver-report.js';
+import {amefPanel,mountAmef} from './amef-check.js';
 import {DECLARATION_FORMS} from './declaration-forms.js';
 import {deviceCalendar} from './z-devices.js';
 import {accountingDay} from './workflow.js';
@@ -23,12 +25,18 @@ export async function mountZDevices(el,data,{api,post}){
     '<p>Activ din '+esc(device.first_day)+' până la '+esc(device.last_day||'o dată nespecificată')+'</p><div class="z-device-days">'+days.map(x=>'<article class="zd-'+x.state+'"><strong>'+x.date.slice(-2)+'</strong> '+labels[x.state]+
     (x.reports?'<small>'+x.reports+' rapoarte'+(x.cents===null?'':' · '+(x.cents/100).toLocaleString('ro-RO',{minimumFractionDigits:2})+' lei brut')+'</small>':'')+
     (x.reason?'<small>'+esc(x.reason)+'</small>':'')+'</article>').join('')+'</div>'+
+    '<div data-amef-device="'+esc(device.id)+'">'+amefPanel+reportPanel+'</div>'+
     (options?'<form class="section" data-device="'+esc(device.id)+'"><label class="field">Ziua<select name="day">'+options+'</select></label><label class="field">Decizie<select name="action"><option value="review">De întrebat</option><option value="inactive">Fără activitate confirmată</option>'+(!device.last_day?'<option value="end">Ultima zi activă a aparatului</option>':'')+'</select></label><label class="field">Motiv pentru zi (opțional la închiderea aparatului)<input maxlength="200" name="reason"></label>'+save+'</form>':'')+'</details>';
    }).join('');
    el.innerHTML='<h2>Aparate și șoferi</h2><p>O zi fără raport nu înseamnă venit zero. Confirmările nu generează F4109. Pentru A4202 folosește XML-ul original al aparatului.</p>'+
     amef+missing+(cards||'<p>Niciun aparat înregistrat pentru această lună.</p>')+
     '<details class="z-device"><summary>Adaugă aparat sau schimbă șoferul</summary><p>Închide mai întâi intervalul anterior dacă se schimbă șoferul aceleiași serii.</p><form class="section"><input type="hidden" name="action" value="add"><label class="field">Serie fiscală<input name="serial" required maxlength="32"></label><label class="field">Șofer sau indicativ<input name="driver" required maxlength="60"></label><label class="field">Prima zi activă<input type="date" name="start" required></label><label class="field">Ultima zi activă, dacă este cunoscută<input type="date" name="end"></label>'+save+'</form></details>';
-   for(const form of el.querySelectorAll('form'))form.onsubmit=async e=>{
+   for(const holder of el.querySelectorAll('[data-amef-device]')){
+    const device=devices.find(d=>d.id===holder.dataset.amefDevice);
+    if(device)mountReport(holder,{device,client:data.client,period:data.period,today,days:deviceCalendar(device,data.days,data.sources,notes,today)});
+    if(device)mountAmef(holder.querySelector('form'),{serial:device.serial,cui:data.client.cui,period:data.period});
+   }
+   for(const form of el.querySelectorAll('form:not([data-amef])'))form.onsubmit=async e=>{
     e.preventDefault();const v=Object.fromEntries(new FormData(form)),device=devices.find(x=>x.id===form.dataset.device);
     const button=form.querySelector('button');if(button.disabled)return;
     button.disabled=true;

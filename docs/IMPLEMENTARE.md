@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- G10 · La 30.12.2026 am verificat [A4202](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4202.html), [schema 1.02](https://static.anaf.ro/static/10/Anaf/Declaratii_R/AplicatiiDec/a4202_20190114.xsd), [A4200](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4200.html), [F4105](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4105.html), [F4109](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4109.html) și [F4110](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4110.html). test/amef-check.test.js acoperă verificarea parțială a antetului. Validarea completă se face extern. Contabilul confirmă manual seria, corespondența și rezultatul, apoi descarcă fișa cu amprentele SHA-256. Fără depunere sau stocare pe server.
+- G11 · test/driver-report.test.js. Previzualizare și TXT local pe șofer, aparat și interval activ. Documentele cerute și obligațiile se completează manual. Se exclud notele interne, zilele viitoare și încasările neclare.
+
 - [#147](https://github.com/qwandz/harvest/pull/147) · Chrome a verificat 320, 390, 683, 768 și 1366 px. Testele rulează succesiv pentru focus independent.
 - G02–03 · test/portal-retry.test.js. 12 originale, două eșecuri, dublu clic, schimbare de lună și o dublură. Rezultatul pe lot se păstrează în memorie, cu liste separate și fără a marca documentele drept verificate.
 - G05 · test/client-portal-audit-native.test.js. Același PNG la cabinet și prin portal, cu operator vizibil doar contabilului, original unic pe firmă.
@@ -159,7 +162,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **G08 P1** La OCR afișează imaginea lângă număr, dată, serie, numerar, card, TVA și total. Evidențiază câmpurile incerte. Testează bon termic decolorat, virgulă zecimală, 0/O, fotografie înclinată și captură lungă.
 - [ ] **G09 P1** Compară încasările Z cu numerar, POS, bancă și decontări de platformă unde există. Separă brutul, comisionul și viramentul. Un virament net nu adaugă încă o dată venitul brut.
 - [ ] **G10 P0** Pentru A4202 solicită XML-ul original al aparatului și documentează validarea. Verifică separat A4200, F4105, F4109 și F4110 după situație. Lipsa fotografiilor nu declanșează F4109. Nu genera fișiere fiscale din OCR.
-- [ ] **G11 P1** În raportul lunar către șofer include încasări verificate, zile de clarificat, documente cerute și obligații comunicate de contabil. Marchează explicit ce perioadă și ce aparate acoperă raportul. Brutul nu devine profit.
+- [x] **G11 P1** În raportul lunar către șofer include încasări verificate, zile de clarificat, documente cerute și obligații comunicate de contabil. Marchează explicit ce perioadă și ce aparate acoperă raportul. Brutul nu devine profit.
 
 ## H · Conexiuni cu programe, bănci și companii
 
