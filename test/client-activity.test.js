@@ -29,6 +29,8 @@ test('owner home activity uses actual portal messages and uploads; tenant, role,
  const later=await send(portal,c,'New after previous acknowledgement');assert.equal((await init()).items[0].id,later.id);
  db.prepare("UPDATE client_messages SET created_at=datetime('now','-8 days') WHERE id=?").run(m.id);assert(!(await init()).items.some(x=>x.id===m.id));
  for(let i=0;i<22;i++)await send(portal,c,'More '+i);const bounded=await init();assert.equal(bounded.items.length,20);assert.equal(bounded.unread_messages,23);assert.equal(bounded.total,24);assert(validClientActivity(bounded));assert(bounded.items.every(x=>x.company_total===24&&x.company_unread_messages===23));assert.equal(groupClientActivity(bounded.items)[0].messages,23);
+ const secondFirm=(await call('/clients','POST',{name:'Second company',cui:'87654321'},a.cookie,201)).client,secondPortal=await addClient(a,secondFirm,'second-client-activity');
+ const secondMessage=await send(secondPortal,secondFirm,'Second firm notification');const fair=await init();assert.equal(fair.total,25);assert(fair.items.some(x=>x.id===secondMessage.id));assert.equal(groupClientActivity(fair.items).length,2);
  assert.equal((await call('/hub/client-activity','GET',null,f.cookie)).total,2);
  }finally{db.close()}
 });
