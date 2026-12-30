@@ -1,3 +1,4 @@
+import {closeInventory} from './close-inventory.js';
 import {readBoundedJSON,readBoundedBytes} from './request-limits.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {projectDraftLedger} from './draft-ledger-reports.js';
@@ -48,7 +49,7 @@ async function monthResult(env,h,s,p){
  const latest=await monthCurrent(env,h,s,p),history=await h.all(env,'SELECT id,period,version,state,source_hash,report,reason,created_at FROM work_month_seals WHERE workspace_id=? AND client_id=? AND period=? ORDER BY version DESC LIMIT 20',...s,p);
  let current=null,problem=null;
  try{const v=await monthSource(env,h,s,p);current={hash:v.hash,summary:v.summary}}catch(e){if(e.status!==409)throw e;problem=e.message;}
- return {period:p,latest:publicSeal(latest),history:history.map(publicSeal),current,problem,stale:latest?.state==='sealed'&&(!current||current.hash!==latest.source_hash)};
+ return {period:p,inventory:latest?await closeInventory(env,h,s,p,latest.version):null,latest:publicSeal(latest),history:history.map(publicSeal),current,problem,stale:latest?.state==='sealed'&&(!current||current.hash!==latest.source_hash)};
 }
 export const ANNUAL_CATEGORIES=Object.freeze([
  ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']

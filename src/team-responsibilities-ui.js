@@ -1,3 +1,4 @@
+import {assignmentBatch,applyAssignments} from './task-assignment-batch.js';
 import {practiceFlowGuide,practiceScope} from './practice-flow-ui.js';
 // Owner-only responsibility metadata. Safe DOM construction; no interpolated HTML.
 const stateLabel={unassigned:'Neatribuit',active:'Responsabil activ',unavailable:'Indisponibil · acces retras sau cont dezactivat'};
@@ -42,8 +43,50 @@ export function mountTeamResponsibilities(el,{api,post,clients=[],mode='firms',i
  pager.append(prev,count,more);el.replaceChildren(guide,intro,message,content,pager);
  function guidance(){guide.innerHTML=practiceFlowGuide({step:selected?2:rows.length?2:1,steps:['Alege contextul',firms?'Atribuie responsabil':'Atribuie sarcina','Verifică lista'],scope:practiceScope(clients,filterClient,period),next:selected?'Alege explicit persoanele eligibile și confirmă responsabilitatea.':busy?'Se caută responsabilitățile pentru selecția curentă.':rows.length?'Selectează o fișă și modifică responsabilitatea dacă este necesar.':'Alege firma'+(firms?' sau toate firmele.':' și, opțional, luna sarcinii.')});}
  function setBusy(v){busy=v;search.disabled=v;prev.disabled=v||!pageStack.length;more.disabled=v||!next;clientSelect.disabled=v;month.disabled=v;for(const b of content.querySelectorAll('button,input,select'))b.disabled=v;}
+ function batchPanel(){
+  const pool=rows.filter(r=>!r.assignee_user_id&&['open','submitted'].includes(r.status)&&!r.candidates_over_limit&&r.candidates.length);
+  if(!pool.length)return;
+  const box=node('details',undefined,'panel section'),who=node('select'),list=node('div',undefined,'section'),preview=node('div',undefined,'section');
+  const people=new Map(pool.flatMap(r=>r.candidates.map(x=>[x.id,x.name])));
+  who.append(option('','Alege colaboratorul'));
+  for(const [id,name] of people)who.append(option(id,name));
+  box.append(node('summary','Atribuie în lot · sarcini fără responsabil'),node('p','Doar sarcinile de pe această pagină accesibile persoanei alese. Nu se trimit mesaje și nu se schimbă drepturi.','mini'),label('Responsabil',who),list,preview);
+  const describe=r=>r.client_name+' · '+r.period+' · '+r.title+' · '+(r.due_date||'fără termen');
+  who.onchange=()=>{
+   preview.replaceChildren();list.replaceChildren();if(!who.value)return;
+   const eligible=pool.filter(x=>x.candidates.some(c=>c.id===who.value));
+   const controls=eligible.map(r=>{
+    const x=node('input');x.type='checkbox';x.onchange=()=>preview.replaceChildren();list.append(label(describe(r),x));return [r,x];
+   });
+   const review=button('Verifică selecția');list.append(review);
+   review.onclick=()=>{
+    const chosen=controls.filter(([,x])=>x.checked).map(([r])=>r);
+    let pending;
+    try{pending=assignmentBatch(pool,chosen.map(x=>x.id),who.value)}
+    catch(e){preview.textContent=e.message;return}
+    const confirm=button('Confirmă atribuirea internă',''),result=node('div');result.setAttribute('role','status');
+    preview.replaceChildren(node('strong',people.get(who.value)+' · '+pending.length+' sarcini'),...chosen.map(x=>node('p',describe(x))),confirm,result);
+    const total=pending.length;
+    confirm.onclick=async()=>{
+     if(busy||!pending.length||!box.isConnected)return;
+     setBusy(true);const current=++epoch;
+     const res=await applyAssignments(pending,b=>post?post('/team-responsibilities',b):api('/team-responsibilities',{method:'POST',body:JSON.stringify(b)}),()=>live()&&epoch===current&&box.isConnected);
+     if(!live()||epoch!==current||!res)return;
+     pending=res.failed.map(x=>x.item);
+     if(!pending.length){notify?.('Toate cele '+total+' atribuiri au fost confirmate.');await load();return}
+     result.replaceChildren(node('strong',(total-pending.length)+' din '+total+' salvate. Verifică rezultatele neconfirmate.'));
+     for(const x of res.failed)result.append(node('p',describe(chosen.find(c=>c.id===x.item.target_id))+' · '+x.message));
+     confirm.textContent='Reîncearcă doar cele '+pending.length+' neconfirmate';
+     const reload=button('Reîncarcă starea actuală');reload.onclick=()=>{if(!busy)load()};result.append(reload);
+     busy=false;confirm.disabled=false;box.open=true;
+    };
+   };
+  };
+  content.append(box);
+ }
  function draw(){
   if(!live())return;guidance();message.textContent=error;content.replaceChildren();
+  if(!firms&&!selected)batchPanel();
   const rest=selected?node('details',undefined,'practice-flow-register'):null;if(rest)rest.append(node('summary','Alte înregistrări de pe această pagină'));
   if(!rows.length)content.append(node('p','Nicio înregistrare în selecție.','empty'));
   for(const row of rows){
