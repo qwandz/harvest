@@ -6,7 +6,7 @@ import {isPilot} from './plans.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 export const PLATFORM_WORKSPACE='harvest-owner';
 // Checked against migrations/ by test/platform-admin.test.js.
-export const EXPECTED_MIGRATION='0139_fiscal_rule_versions.sql';
+export const EXPECTED_MIGRATION='0142_declaration_identity.sql';
 export const USAGE_METRICS=Object.freeze({
  stored_bytes:{label:'Spațiu nou ocupat de originale',unit:'bytes',fallback:'Încărcările manuale existente rămân descărcabile. Primește actele noi prin import EML sau amână loturile mari.'},
  uploads:{label:'Documente primite',unit:'count',fallback:'Originalele deja primite rămân accesibile; actele noi se pot aduna la client până la revizuirea limitei.'},

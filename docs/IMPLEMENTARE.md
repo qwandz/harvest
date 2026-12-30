@@ -4,6 +4,11 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- H · test/browser/month.spec.js. SAGA C: contabilul alege o dată un folder de pe calculator (Chrome sau Edge), iar loturile XML ajung în subfolderul fiecărei firme, sunt recitite și comparate; un fișier existent nu este înlocuit. Testat cu un folder simulat de browser, nu cu SAGA C. Importul și validarea în SAGA rămân manuale.
+- E, F · test/month-flow.test.js, test/notifications.test.js, test/browser/month.spec.js. Ecranul Astăzi ține luna pentru toate firmele: decizie de cont o singură dată pe furnizor, aprobare în grup numai pentru facturi electronice care trec toate controalele, lot SAGA pe fiecare firmă, lista clienților. Pozele și scanările se deschid individual. Meniul contabilului nu mai trece prin pagini intermediare.
+- I · test/notifications.test.js, test/browser/month.spec.js. Un singur centru de notificări: termene, loturi SAGA respinse, autorizare ANAF expirată, mesaje și acte de la clienți, formulare ANAF schimbate, știri, apeluri românești deschise cu termen. Lucrările dispar când sunt rezolvate, nu când sunt citite. Anunțul pe ecran funcționează cât timp Harvest este deschis și nu conține nume de firme.
+- D · test/declaration-desk.test.js, test/browser/declarations.spec.js. Declarațiile firmei se propun din răspunsurile contabilului. D300 se completează din facturile aprobate, numai cu 21% și 11%, în lei, fără taxare inversă sau TVA la încasare; restul se afișează cu motivul. D112, D100, D390, D394 și D406 se generează în programul de contabilitate și se verifică la antet. ANAF nu oferă depunere directă pentru acestea: semnarea și încărcarea rămân ale contabilului.
+- J11 · test/close-studio-native.test.js. Soldurile inițiale se compară cu dosarul anual aprobat; diferențele se afișează pe cont. Valorile balanței sunt încărcate de contabil.
 - B05 · `test/invoice-origins.test.js`. XML identic din email și ANAF: o pereche, o singură aprobare. O rectificare rămâne separată.
 - B10 · `test/registry-observation.test.js`, `test/vies-read.test.js`. Indisponibil, negăsit și invalid sunt rezultate distincte. ONRC nu are interogare automată.
 - D09, D11, D12, D14 · `test/declaration-comparison.test.js`. Fișe de comparare cu valori introduse de contabil, cu documente și motiv. Nu calculează salarii și nu generează declarația.
@@ -250,7 +255,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **J08 P2** Active — urmărește punerea în funcțiune, amortizarea contabilă și fiscală, modificările și ieșirea. Testează vânzarea înainte de amortizare completă și reconciliază fișa cu balanța.
 - [ ] **J09 P2** Stocuri — leagă recepția, transferul, consumul, inventarul și ajustarea aprobată. Testează unități diferite, retur, lipsă și stoc negativ. Returul nu majorează din nou vânzările.
 - [ ] **J10 P2** Pentru retail, producție și comerț online activează modulele numai în profilurile relevante. Reconciliază decontul platformei cu vânzări, comisioane, retururi și bancă. Explică marja până la documentele incluse.
-- [ ] **J11 P1** La final de an oferă o listă separată pentru inventariere, confirmări solduri, amortizări, regularizări, închidere, situații financiare și report. Exercițiul nou păstrează legătura cu soldurile finale aprobate.
+- [x] **J11 P1** La final de an oferă o listă separată pentru inventariere, confirmări solduri, amortizări, regularizări, închidere, situații financiare și report. Exercițiul nou păstrează legătura cu soldurile finale aprobate.
 
 ## K · Protecția datelor, performanță și lansare
 

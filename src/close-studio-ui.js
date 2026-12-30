@@ -1,7 +1,8 @@
+import {mountYearOpening} from './year-opening-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const currency=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0')+' RON':'Indisponibil';
 const CATEGORIES=[
- ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']
+ ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['confirmations','Confirmări de solduri'],['depreciation','Amortizări'],['adjustments','Regularizări și închiderea conturilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']
 ];
 const LABEL={sealed:'Sigilată',reopened:'Redeschisă',missing:'Nesigilată',draft:'Ciornă',prepared:'Pregătire revizuită',pending:'De verificat',reviewed:'Revizuit',exception:'Excepție',not_applicable:'Declarat neaplicabil'};
 const title={month:'Sigiliu de lucru lunar',annual:'Dosar anual de pregătire',pack:'Pachet anual de dovezi'};
@@ -20,7 +21,7 @@ const disclosure=(label,html)=>'<details class="work-flow-details work-flow-regi
 const blankChecks=()=>CATEGORIES.map(([category])=>({category,state:'pending',document:'',note:''}));
 export function mountCloseStudio(root,{api,post,clients,notify=()=>{},mode='month'}){
  if(!root||!Object.hasOwn(title,mode))return ()=>{};
- let client='',value=mode==='month'?date().slice(0,7):String(Number(date().slice(0,4))-1),data=null,checks=blankChecks(),state='draft',review=null,busy=false,error='',epoch=0,disposed=false;
+ let client='',value=mode==='month'?date().slice(0,7):String(Number(date().slice(0,4))-1),data=null,checks=blankChecks(),state='draft',review=null,opening=null,busy=false,error='',epoch=0,disposed=false;
  const alive=()=>!disposed&&root.isConnected,base='/close-studio';
  const read=form=>Object.fromEntries(new FormData(form));
  const select=()=>'<form class="close-filter" data-close="filter"><label>Firmă<select name="client" required>'+options(clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')]),client)+'</select></label><label>'+(mode==='month'?'Luna de lucru':'An calendaristic')+'<input name="value" '+(mode==='month'?'type="month" min="2000-01" max="'+esc(date().slice(0,7))+'"':'type="number" min="2000" max="'+esc(date().slice(0,4))+'" step="1"')+' value="'+esc(value)+'" required></label><button class="btn" '+(busy?'disabled':'')+'>Deschide</button></form>';
@@ -53,10 +54,14 @@ export function mountCloseStudio(root,{api,post,clients,notify=()=>{},mode='mont
    }
   }
   root.innerHTML='<div class="close-studio">'+h+'</div>';
+  if(mode==='annual'&&client&&data){
+   const key=client+value;if(opening?.key!==key){opening={key,el:document.createElement('section')};root.firstElementChild.append(opening.el);mountYearOpening(opening.el,{api,post,client,year:String(value),notify})}
+   else root.firstElementChild.append(opening.el);
+  }
  }
  async function load(c=client,v=value){const token=++epoch;client=c;value=v;data=null;review=null;busy=true;error='';render();try{
   const q=new URLSearchParams({client,mode,[mode==='month'?'period':'year']:String(value)});const res=await api(base+'?'+q);
-  if(!alive()||token!==epoch)return;data=res;checks=res.saved?.snapshot?.checks||blankChecks();state=res.saved?.state||'draft';
+  if(!alive()||token!==epoch)return;data=res;checks=blankChecks().map(c=>res.saved?.snapshot?.checks?.find(x=>x.category===c.category)||c);state=res.saved?.state||'draft';
  }catch(e){if(token===epoch)error=e.message;}finally{if(token===epoch){busy=false;render();}}}
  const input=event=>{if(event.target.closest('[data-close="annual"]')&&review){review=null;const panel=root.querySelector('[data-close="annual-confirm"]')?.closest('section');if(panel)panel.remove();}};
  async function submit(event){

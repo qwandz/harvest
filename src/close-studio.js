@@ -16,6 +16,7 @@ const periodOk=v=>validPeriod(v)&&v<=accountingDay().slice(0,7);
 const countBytes=v=>new TextEncoder().encode(v).length;
 const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const argsOwner=async(req,u,h)=>[await h.sha(h.tokenFrom(req)),u.id,u.workspace_id];
+export const liveOwner=(...a)=>live(...a);
 async function live(req,env,u,h){h.accountant(u);if(!await h.first(env,'SELECT 1 AS ok WHERE '+owner,...await argsOwner(req,u,h)))throw h.err(403,'Sesiunea proprietarului nu mai este activă.');}
 const draftSet=`(SELECT json_group_array(json_patch(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
  CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state) END))
@@ -52,10 +53,10 @@ async function monthResult(env,h,s,p){
  return {period:p,inventory:latest?await closeInventory(env,h,s,p,latest.version):null,latest:publicSeal(latest),history:history.map(publicSeal),current,problem,stale:latest?.state==='sealed'&&(!current||current.hash!==latest.source_hash)};
 }
 export const ANNUAL_CATEGORIES=Object.freeze([
- ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']
+ ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['confirmations','Confirmări de solduri'],['depreciation','Amortizări'],['adjustments','Regularizări și închiderea conturilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']
 ]);
 export function annualChecks(input){
- if(!Array.isArray(input)||input.length!==ANNUAL_CATEGORIES.length)throw Error('Revizuiește toate cele șase categorii de pregătire.');
+ if(!Array.isArray(input)||input.length!==ANNUAL_CATEGORIES.length)throw Error('Revizuiește toate categoriile de pregătire.');
  return ANNUAL_CATEGORIES.map(([category])=>{
   const x=input.filter(c=>c?.category===category);if(x.length!==1||!shape(x[0],['category','state','document','note']))throw Error('Categorie nevalidă sau repetată.');
   const c=x[0];if(!['pending','reviewed','exception','not_applicable'].includes(c.state)||typeof c.document!=='string'||(c.document!==''&&!UUID(c.document))||typeof c.note!=='string'||c.note.length>250)throw Error('Stare sau document nevalid.');
@@ -76,7 +77,7 @@ async function annualSource(env,h,s,y,checks){
  const hash=await h.sha(JSON.stringify([y,checks,r.month_raw,r.document_raw,...(r.sources_ok?[]:['stale_document_journal'])]));
  return {...r,idsJSON,snapshot,hash,ready};
 }
-async function annualResult(env,h,s,y){
+export async function annualResult(env,h,s,y){
  const latest=await annualCurrent(env,h,s,y),saved=publicDossier(latest),history=await h.all(env,'SELECT id,version,state,source_hash,reason,created_at FROM work_annual_dossiers WHERE workspace_id=? AND client_id=? AND year=? ORDER BY version DESC LIMIT 20',...s,y);
  const docs=await h.all(env,`SELECT d.id,d.name,d.sha256,d.created_at FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.status IN ('approved','exported') AND ${documentDataValid('d')} ORDER BY d.created_at DESC,d.id LIMIT 101`,...s);
  let source=null,problem=null;
@@ -88,7 +89,7 @@ async function annualResult(env,h,s,y){
 function changed(e){return /close_seal_guard|close_annual_guard|UNIQUE constraint/.test(String(e.message));}
 async function pack(req,env,u,h,s,b){
  const saved=await annualCurrent(env,h,s,b.year);if(!saved||saved.version!==b.version||saved.state!=='prepared'||saved.source_hash!==b.source_hash)throw h.err(409,'Dosarul anual pregătit nu mai este cel selectat.');
- const checks=annualChecks(JSON.parse(saved.snapshot).checks);
+ const checks=JSON.parse(saved.snapshot).checks;
  const current=await annualSource(env,h,s,b.year,checks);
  if(!current.ready||current.hash!==saved.source_hash)throw h.err(409,'Dovezile anuale s-au modificat. Reia revizuirea.');
  const entries=Object.create(null),originals=[],months=[];let total=0;
