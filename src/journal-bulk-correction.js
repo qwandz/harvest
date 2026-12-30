@@ -38,7 +38,7 @@ async function read(env,h,s,p){
  const rows=await h.all(env,`SELECT d.id,d.entry_date,d.description,d.lines,d.revision,d.archived_at,
  (SELECT count(*) FROM journal_draft_versions v WHERE v.draft_id=d.id) AS version_count,
  CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END AS shape_ok
- FROM journal_drafts d WHERE d.workspace_id=? AND d.client_id=? AND d.archived_at IS NULL AND substr(d.entry_date,1,7)=? ORDER BY d.entry_date,d.id LIMIT 51`,...s,p);
+ FROM journal_drafts_source_view d WHERE d.workspace_id=? AND d.client_id=? AND d.archived_at IS NULL AND d.source_state IN ('manual','current') AND substr(d.entry_date,1,7)=? ORDER BY d.entry_date,d.id LIMIT 51`,...s,p);
  const accounts=await h.all(env,'SELECT id,code,name,revision,archived_at FROM work_accounts WHERE workspace_id=? AND client_id=? ORDER BY code,id LIMIT 201',...s);
  if(rows.length>50||accounts.length>200)throw h.err(409,'Sursa depășește limita instrumentului. Nu se oferă selecție incompletă.');
  const seal=await h.first(env,'SELECT state FROM work_month_seals WHERE workspace_id=? AND client_id=? AND period=? ORDER BY version DESC LIMIT 1',...s,p);
