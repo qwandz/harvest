@@ -48,7 +48,7 @@ test('Native fiscal dossier: actual owner registration, original and validator s
   let receiptRecord=await prepare(await create('D100','receipt-case'),receiptSource);
   await j('/declaration-work/update',{cookie:owner,code:201,body:{client:firm.id,record:receiptRecord.id,revision:receiptRecord.revision,state:'submitted',due_date:receiptRecord.due_date,declaration_doc:receiptSource.id,receipt_doc:'',index_ref:'Synthetic index',note:'External submission declared in fixture',confirm:true}});
   receiptRecord=(await list()).records.find(x=>x.id===receiptRecord.id);
-  await j('/declaration-work/update',{cookie:owner,code:201,body:{client:firm.id,record:receiptRecord.id,revision:receiptRecord.revision,state:'accepted',due_date:receiptRecord.due_date,declaration_doc:receiptSource.id,receipt_doc:receiptDoc.id,index_ref:'Synthetic index',note:'Manual receipt fixture',confirm:true}});
+  await j('/declaration-work/update',{cookie:owner,code:201,body:{client:firm.id,record:receiptRecord.id,revision:receiptRecord.revision,state:'accepted',due_date:receiptRecord.due_date,declaration_doc:receiptSource.id,receipt_doc:receiptDoc.id,receipt_cui:firm.cui,receipt_period:month,receipt_code:'D100',receipt_index:'Synthetic index',index_ref:'Synthetic index',note:'Manual receipt fixture',confirm:true}});
   receiptRecord=(await list()).records.find(x=>x.id===receiptRecord.id);
   const receiptObserved=await inspect(receiptRecord,receiptDoc,'receipt');assert.equal(receiptObserved.result.scope,'container-only');assert.equal(receiptObserved.result.status,'container_only');assert.equal(receiptObserved.result.official_validation,'not_run');
   await inspect(receiptRecord,receiptSource,'receipt',409);
