@@ -4,6 +4,10 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- D07 · test/correction-review.test.js. Comparație locală pentru o obligație D100 dintr-o fișă acceptată. Diferența se păstrează în motivul rectificării. Alte coduri sau perioade necesită verificare manuală. Nu se generează D710.
+
+- D05–06 · test/declaration-register.test.js și test/anaf-filing-evidence.test.js. Datele se transcriu manual, fără autentificare automată a semnăturii. Registrul respinge nepotrivirile și reutilizarea recipisei. Titularul preia respingerea cu termen intern. Rectificativa legată păstrează diferența declarată și istoricul originalului.
+
 - D03–04 · test/anaf-validator-native.test.js. Ultimele cinci rezumate ale serviciului XML pe firmă, CUI, document, SHA-256 și cod. Se păstrează adresa API cu versiunea, ora, starea, numărul mesajelor și identificatorul de urmărire. Fără corp XML sau mesaje brute. Versiunea motorului intern rămâne necunoscută. Nu schimbă starea depunerii.
 
 - C09 · test/daily-alerts.test.js. Sumar intern la deschiderea paginii sau a calendarului, configurabil între 0 și 30 de zile. Înlocuitorul vede numărul sarcinilor numai pentru firmele la care are deja acces. Nu se transferă drepturi. Nu se trimit mesaje.
@@ -79,9 +83,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **D02 P0** Detectează modificările paginilor oficiale și ale fișierelor asociate. Dacă XSD și anexa diferă, blochează doar operațiunea afectată și arată motivul. Un fișier nou cu același nume declanșează revizuire.
 - [ ] **D03 P0** Nu afișa „validat ANAF” după simpla citire a antetului. Salvează instrumentul folosit, versiunea, raportul, ora și identitatea fișierului. Un XML cu antet bun și totaluri greșite nu trece la „gata”.
 - [ ] **D04 P0** Autorizează explicit trimiterea unui document la un serviciu de validare. Arată ce pleacă, destinația și scopul. O transformare în PDF nu confirmă semnătura sau depunerea. Testează refuzul și indisponibilitatea serviciului.
-- [ ] **D05 P0** În [dosarul de depunere](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-filing-evidence.js) separă declarația contabilului despre transmitere de confirmarea oficială. Verifică firmă, perioadă, cod și index înainte de asociere. O recipisă a altei firme rămâne neasociată.
-- [ ] **D06 P0** Pentru respingere redeschide lucrarea cu eroare, responsabil și termen intern. Pentru rectificarea unei declarații acceptate creează versiune legată de original. Păstrează ambele fișiere, recipisele și diferența.
-- [ ] **D07 P1 · D100 / D710** Arată limitele actuale pentru 121, 150, 604, 605. Separă corecția de redepunerea după respingere. Verifică obligația, perioada, suma inițială și cea corectată. Codul nesuportat merge în flux manual.
+- [x] **D05 P0** În [dosarul de depunere](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-filing-evidence.js) separă declarația contabilului despre transmitere de confirmarea oficială. Verifică firmă, perioadă, cod și index înainte de asociere. O recipisă a altei firme rămâne neasociată.
+- [x] **D06 P0** Pentru respingere redeschide lucrarea cu eroare, responsabil și termen intern. Pentru rectificarea unei declarații acceptate creează versiune legată de original. Păstrează ambele fișiere, recipisele și diferența.
+- [x] **D07 P1 · D100 / D710** Arată limitele actuale pentru 121, 150, 604, 605. Separă corecția de redepunerea după respingere. Verifică obligația, perioada, suma inițială și cea corectată. Codul nesuportat merge în flux manual.
 - [ ] **D08 P1 · D101** Pregătește puntea dintre rezultatul contabil și cel fiscal, ajustări, pierderi, plăți precedente și justificări. Testează două exerciții diferite. Calculul rămâne în verificare până la reconciliere cu programul sursă.
 - [ ] **D09 P1 · D112** Leagă pontaje, modificări contractuale, absențe, concedii, stat și centralizator. Compară numărul de persoane, bazele și contribuțiile cu raportul salarial. Exemplul aritmetic din cod nu acoperă salarizarea integrală.
 - [ ] **D10 P1 · D205 / D207** Grupează pe beneficiar, rezidență, tip venit și impozit reținut. Semnalează date incomplete, documente de rezidență lipsă și diferențe față de plăți. Restricționează accesul la identificatori.
