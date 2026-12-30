@@ -23,6 +23,7 @@ import {handleFgoReport,reserveFgoRead} from './fgo-report-api.js';
 import {handleAssetCloseWork} from './asset-close-work.js';
 import {handleAnnualFinanceWork} from './annual-finance-work.js';
 import {handleCloseStudio} from './close-studio.js';
+import {handleYearOpening} from './year-opening.js';
 import {handleJournalBulkCorrection} from './journal-bulk-correction.js';
 import {handleAnafValidator} from './anaf-validator-api.js';
 import {handleAnafTransportRead} from './anaf-transport-read-api.js';
@@ -615,6 +616,7 @@ async function route(req,env){
   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
   return json({state:'verified',...output});
  }
+ const yearOpening=await handleYearOpening(req,env,u,{...helpers,audit});if(yearOpening)return yearOpening;
  const newsTasks=await handleNewsTasks(req,env,u,{...helpers,audit});if(newsTasks)return newsTasks;
  const fiscalRules=await handleFiscalRules(req,env,u,{...helpers,audit});if(fiscalRules)return fiscalRules;
  if(p==='/api/form-status'&&m==='GET'){accountant(u);return json(await formStatus(env,helpers));}

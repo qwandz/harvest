@@ -1,6 +1,11 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync,readdirSync} from 'node:fs';
 import {Miniflare,convertV4MiniflareOptions} from 'miniflare';import {unstable_splitSqlQuery} from 'wrangler';
-import {unzipSync,strFromU8} from 'fflate';import worker from '../src/worker.js';import {annualChecks,ANNUAL_CATEGORIES} from '../src/close-studio.js';
+import {unzipSync,strFromU8} from 'fflate';import worker from '../src/worker.js';import {annualChecks,ANNUAL_CATEGORIES} from '../src/close-studio.js';import {parseBalances,compareOpening} from '../src/year-opening.js';
+test('opening balances: Romanian amounts, one-ban imbalance, repeated and unclosed accounts',()=>{
+ const same='1012;0;1.234.567,89\n5121;1.234.567,89;0';assert.equal(compareOpening(same,same).total,123456789);
+ assert.throws(()=>compareOpening(same,same.replace('567,89;0','567,88;0')),/debit și credit/);assert.throws(()=>parseBalances('5121;1;0\n5121;0;1'),/două ori/);assert.throws(()=>parseBalances('5121;1.234;0'),/neclară/);assert.throws(()=>parseBalances('5121;1'),/Rândul 1/);
+ const open='607;10;0\n5121;0;10';assert.deepEqual(compareOpening(open,open).unclosed,['607']);assert.deepEqual(compareOpening(open,'5121;10;0\n401;0;10').differences.map(d=>d.account),['401','5121','607']);
+});
 test('annual checklist requires every category once and explicit source/exception reason',()=>{
  const empty=ANNUAL_CATEGORIES.map(([category])=>({category,state:'pending',document:'',note:''}));
  assert.deepEqual(annualChecks(empty),empty);
@@ -74,6 +79,15 @@ test('native D1/R2 close studio and bulk: atomic corrections, period locks, immu
  const av=await j('/close-studio','POST',{...annual,action:'preview-annual'});assert.equal(av.ready,true);assert.equal(av.snapshot.months.length,12);
  const dossier=await j('/close-studio','POST',{...annual,action:'save-annual',source_hash:av.hash,reason:'Synthetic calendar-year dossier',confirm:true},201);
  assert.equal(dossier.saved.state,'prepared');assert.equal(dossier.stale,false);
+ // The new year keeps a link to these exact approved balances.
+ const open={client:a,year,final:'cont;debit;credit\n1012;0;200,00\n5121;1.200,50;0\n121;0;1.000,50',opening:'1012\t0\t200\n121\t0\t1000.50\n5121\t1200,50\t0'},Y='/year-opening',openQ=Y+'?client='+a+'&year='+year;
+ assert.equal((await j(Y,'POST',open)).exact,true);
+ const okOpen={...open,confirm:true,version:0,dossier_id:dossier.saved.id,reason:''};
+ await call(Y,'POST',{...okOpen,opening:open.opening.replace('1200,50','1200,51')},400);
+ const moved={...okOpen,opening:'1012;0;200\n117;0;1000,50\n5121;1200,50;0'};await call(Y,'POST',moved,400);await call(Y,'POST',{...okOpen,dossier_id:crypto.randomUUID()},400);
+ const kept=await j(Y,'POST',okOpen,201);assert.equal(kept.latest.state,'matched');assert.equal(kept.latest.dossier_id,dossier.saved.id);assert.equal(kept.stale,false);
+ await call(Y,'POST',okOpen,400);assert.equal((await j(Y,'POST',{...moved,version:1,reason:'Rezultat trecut în 117'},201)).latest.differences.length,2);
+ await assert.rejects(DB.prepare('DELETE FROM year_openings').run(),/year_opening_immutable/);
  const pack={client:a,year,version:dossier.saved.version,source_hash:dossier.saved.source_hash,action:'pack',confirm:true};
  const result=await call('/close-studio','POST',pack);assert.equal(result.headers.get('Content-Type'),'application/zip');
  const unzip=unzipSync(new Uint8Array(await result.arrayBuffer())),manifest=JSON.parse(strFromU8(unzip['manifest.json']));
@@ -81,7 +95,7 @@ test('native D1/R2 close studio and bulk: atomic corrections, period locks, immu
  const months=JSON.parse(strFromU8(unzip['sigilii-lunare.json']));assert.equal(months.length,12);assert.equal(months[0].drafts.length,6);
  await FILES.put(object,new Uint8Array(bytes.length));await call('/close-studio','POST',pack,409);await FILES.put(object,bytes);
  const sealedJan=await j(scope('month'));await reopen(sealedJan);
- assert.equal((await j(scope('annual'))).stale,true);await call('/close-studio','POST',pack,409);
+ assert.equal((await j(scope('annual'))).stale,true);assert.equal((await j(openQ)).stale,true);await call(Y,'POST',{...okOpen,version:2},409);await call('/close-studio','POST',pack,409);
  await assert.rejects(DB.prepare("UPDATE work_month_seals SET reason='tampered'").run(),/close_seal_immutable/);
  await assert.rejects(DB.prepare("DELETE FROM work_annual_dossiers").run(),/close_annual_immutable/);
  assert.deepEqual((await DB.prepare('PRAGMA foreign_key_check').all()).results,[]);
