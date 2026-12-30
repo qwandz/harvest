@@ -233,3 +233,19 @@ details[open]>summary .wf-summary-hide{display:inline}
  .cc-focus-links .cc-action{width:100%}.cc-metric{min-height:88px;padding:10px}
 }
 @media(max-width:350px){.wf-review-toolbar{grid-template-columns:minmax(0,1fr)}.wf-review-metric span{font-size:10px}.wf-review-actions>.btn{flex:1 1 100%}.wf-profile-card>.wf-review-summary{flex-wrap:wrap}.wf-summary-action{max-width:100%}}
+
+/* Final-control refit: context and next action first, technical proof optional. */
+.control-next,.control-next-card{background:#edf4e7;border:1px solid #c6d7ba;border-radius:12px;padding:10px 13px;color:#29442d;line-height:1.45}
+.control-next-card .btn{margin-top:6px}
+.control-optional{border:1px solid #d0dec8;border-radius:12px;padding:10px 13px;background:#fffefa;margin:8px 0;min-width:0;overflow-wrap:anywhere}
+.control-optional>summary{cursor:pointer;color:#36583a;font-weight:750;font-size:14px;min-height:36px;align-content:center}
+.control-optional[open]>summary{margin-bottom:8px}
+.control-optional>summary:focus-visible{outline:2px solid #547d46;outline-offset:2px}
+.harvest-ai-layout:has(.harvest-ai-explain details:not([open])){grid-template-columns:minmax(0,1fr)}
+.harvest-ai-layout .harvest-ai-explain{background:transparent;border:0;padding:0}
+.harvest-ai-layout .harvest-ai-explain .control-optional{margin:0}
+.harvest-ai-hero .control-next,.migration-workflow-hero .control-next{margin-top:12px;max-width:75ch}
+.export-evidence-wrap .control-optional .export-evidence-list{margin-top:8px}
+.export-evidence-wrap .export-evidence-tools select,.export-evidence-wrap .export-evidence-fields select,.export-evidence-wrap .export-evidence-fields input,.export-evidence-wrap textarea{min-height:42px;border-radius:9px;border:1px solid #bacdb4;padding:8px 10px;background:#fffefa;max-width:100%}
+.cc .cc-focus-links.control-optional{display:block;min-width:0}.cc-focus-links.control-optional[open]>.cc-action{margin:4px}
+@media(max-width:700px){.control-optional>summary,.export-evidence-wrap select,.export-evidence-wrap input:not([type=checkbox]){min-height:44px}.export-evidence-wrap .export-evidence-fields{grid-template-columns:1fr}}

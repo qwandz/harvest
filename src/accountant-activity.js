@@ -21,6 +21,7 @@ const timestamp=v=>typeof v==='string'&&/^20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$
 const labels=Object.freeze({
  'document.approved':['Document aprobat','document','check'],
  'document.edited':['Document actualizat','document','edit'],
+ 'document.reclassified':['Tip document schimbat','document','edit'],
  'document.received':['Document încărcat','document','upload'],
  'document.rejected':['Corectură solicitată','document','alert'],
  'document.archived':['Document arhivat','document','doc'],
@@ -77,7 +78,7 @@ const cte=`WITH document_sources AS (
  WHEN r.id IS NOT NULL THEN substr(r.title,1,160) WHEN o.id IS NOT NULL THEN substr(o.title,1,160) ELSE '' END AS source_name,
  COALESCE(t.period,decl.work_month,r.period,o.period,a.template_month) AS period,d.source_state,d.document_kind
  FROM day_events a
- LEFT JOIN document_sources d ON a.action IN ('document.approved','document.edited','document.received','document.rejected','document.archived','document.restored','document.purged') AND d.id=a.target AND d.workspace_id=a.workspace_id
+ LEFT JOIN document_sources d ON a.action IN ('document.approved','document.edited','document.reclassified','document.received','document.rejected','document.archived','document.restored','document.purged') AND d.id=a.target AND d.workspace_id=a.workspace_id
  LEFT JOIN client_messages m ON a.action='hub.message_sent' AND m.id=a.target AND m.workspace_id=a.workspace_id AND m.author_id=? AND m.author_role='accountant'
  LEFT JOIN workflow_tasks t ON a.action IN ('task.created','task.updated','task.documents_received') AND t.id=a.target AND t.workspace_id=a.workspace_id
  LEFT JOIN declaration_work decl ON a.action IN ('declaration.created','declaration.updated') AND decl.id=a.target AND decl.workspace_id=a.workspace_id

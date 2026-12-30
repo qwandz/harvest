@@ -26,7 +26,7 @@ export function activitySourceTitle(x){
  return name&&!generatedName.test(name)?name:kind+' · fără denumire';
 }
 const actionNames={
- 'document.approved':'Aprobări','document.edited':'Actualizări acte','document.received':'Acte încărcate','document.rejected':'Corecturi solicitate','document.archived':'Arhivări','document.restored':'Restaurări','document.purged':'Eliminări',
+ 'document.approved':'Aprobări','document.edited':'Actualizări acte','document.reclassified':'Tipuri corectate','document.received':'Acte încărcate','document.rejected':'Corecturi solicitate','document.archived':'Arhivări','document.restored':'Restaurări','document.purged':'Eliminări',
  'hub.message_sent':'Mesaje trimise','task.completed':'Sarcini finalizate','task.created':'Sarcini create','task.updated':'Sarcini actualizate','task.reopened':'Sarcini redeschise','task.cancelled':'Sarcini neaplicabile','task.deadline_changed':'Termene modificate','task.documents_received':'Acte asociate','declaration.created':'Fișe create','declaration.updated':'Fișe actualizate','export.created':'Exporturi','bank.imported':'Extrase importate','bank.linked':'Asocieri bancare','bank.unlinked':'Asocieri eliminate','report.published':'Rapoarte publicate','report.revoked':'Rapoarte retrase','obligation.created':'Obligații comunicate','obligation.state':'Obligații actualizate','client.created':'Firme adăugate','client_profile.saved':'Profiluri salvate','invite.generated':'Invitații','task.template':'Liste lunare'
 };
 export function activityActionCounts(items){

@@ -351,6 +351,7 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "Document aprobat",
   "category": "documents"
  },
+ "document.reclassified": {"label":"Tip document schimbat","category":"documents"},
  "document.edited": {
   "label": "Document actualizat",
   "category": "documents"
