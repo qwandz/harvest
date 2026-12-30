@@ -47,5 +47,19 @@ test('client portal native acceptance: invite, photos/PDF, exact month states, p
  assert.deepEqual(Buffer.from(await (await api('/hub/reports/'+published+'/file',{cookie:client})).arrayBuffer()),pdf);
  await post('/hub/reports/'+published+'/revoke',{confirm:true},owner);assert.equal((await j(api('/hub/deliverables?client='+firm.id+'&period='+period,{cookie:client}))).reports.length,0);
  await api('/hub/reports/'+published+'/file',{cookie:client,code:404});assert.equal((await FILES.list()).objects.length,4);assert.deepEqual((await DB.prepare('PRAGMA foreign_key_check').all()).results,[]);
+ const desk=upload(png,'desk.png','image/png','receipt',period);
+ desk.append('client_id',other.id);
+ const original=await j(post('/documents',desk,owner,201));
+ assert.notEqual(original.id,photo.id);
+ const second=await j(post('/documents',upload(png,'phone.png','image/png','receipt',period),otherClient,201));
+ assert.equal(second.duplicate,true);
+ assert.equal(second.id,original.id);
+ const detail=async(id,cookie)=>(await j(api('/documents/'+id,{cookie}))).document;
+ const preserved=await detail(original.id,owner);
+ assert.equal(preserved.name,'desk.png');
+ assert.deepEqual(preserved.intake_origin,{channel:'office',operator:'Synthetic owner'});
+ assert.deepEqual((await detail(photo.id,owner)).intake_origin,{channel:'portal'});
+ assert.equal((await detail(original.id,otherClient)).intake_origin,undefined);
+ assert.equal((await FILES.list()).objects.length,5);
  }finally{await mf.dispose();}
 });
