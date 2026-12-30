@@ -69,9 +69,10 @@
 .mf-left ul{margin:8px 0 0;padding-left:20px}
 @media(max-width:850px){.mf-table td{width:104px;padding-left:5px}.mf-table th{font-size:13.5px}.mf-pick,.mf-pick label,.mf-pick select{width:100%}}
 /* Home: the work first, reference strips after it. */
-.main:is([data-module-view=home],[data-module-view=declaration-queue]){display:flex;flex-direction:column}
-.main:is([data-module-view=home],[data-module-view=declaration-queue])>:is(.hc-preferences,[class*=bnr]){order:5;margin-top:14px}
-.main:is([data-module-view=home],[data-module-view=declaration-queue])>*{min-width:0;flex-shrink:0;width:100%}
+.main[data-module-view=home]{display:flex;flex-direction:column}
+.main[data-module-view=home]>:is(.hc-preferences,[class*=bnr]){order:5;margin-top:14px}
+.main[data-module-view=home]>*{min-width:0;flex-shrink:0}
+.main>.dashboard-home{width:100%}
 .shell .sidebar .workspace-sidebar-nav{gap:2px}
 .mf-steps button{transition:background .15s,border-color .15s}
 .mf-steps button:not([aria-pressed=true]):hover{border-color:#2f6b4f;background:#f3f8ef}
@@ -79,6 +80,6 @@
 .mf-clients .mf-links .btn:hover{background:#dcebd5}
 .mf-clients .mf-head{align-items:center}
 .mf label.flex{justify-content:flex-start;gap:10px;align-items:flex-start;font-weight:500}
-.mf label.flex input[type=checkbox]{flex:none;width:22px;height:22px;min-height:0;margin:0;accent-color:#194b3b}
+.mf label.flex input[type=checkbox]{flex:0 0 22px;width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;margin:0;accent-color:#194b3b}
 .mf-table th[scope=col]:not(:first-child){text-align:right;padding-right:10px}
 .mf-actions label.flex{align-items:center}

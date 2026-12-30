@@ -20,6 +20,6 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8158],['phone',SIZES.pho
  await page.getByRole('link',{name:'Descarcă XML'}).waitFor();await b.noOverflow(page);await b.shot(page,'month-done-'+name);
  await page.locator('.nt-bell:visible').click();await page.locator('.nt-panel .nt-row').first().waitFor();
  await b.noOverflow(page);await page.waitForTimeout(300);await b.shot(page,'month-bell-'+name);
- await page.keyboard.press('Escape');assert.equal(await page.locator('.nt-panel').count(),0);
+ await page.keyboard.press('Escape');await page.locator('.nt-panel').waitFor({state:'detached'});
  assert.deepEqual(b.errors,[]);
 });
