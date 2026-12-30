@@ -1,7 +1,7 @@
 // Separate, disabled-by-default service registration + per-firm authorization.
 // The only permitted provider data operation is the documented read-only list.
 import {isPilot} from './plans.js';
-import {ANAF_TOKEN,authorizeUrl,validCredential} from './integrations.js';
+import {ANAF_TOKEN,ANAF_AGENT,authorizeUrl,validCredential} from './integrations.js';
 import {readBoundedBytes,readBoundedJSON} from './request-limits.js';
 import {listETransportNotices,normalizeETransportList} from './etransport-foundation.js';
 const SERVICE='anaf-etransport',PREFIX='/api/anaf-transport/';
@@ -14,7 +14,7 @@ const allowedOrigin=(origin)=>{const url=new URL(origin);return url.protocol==='
 const demo=()=>normalizeETransportList([{cod_decl:'12345678',tip:'NOT',stare:'OK',sursa:'A',data_creare:'202611031010',id_incarcare:'123'},{cod_decl:'12345678',tip:'COR',stare:'ERR',sursa:'I',data_creare:'202611031015'}],'12345678');
 export const sampleTransportNotices=demo;
 async function exchangeToken(cfg,code,h){
- let r;try{r=await fetch(ANAF_TOKEN,{method:'POST',headers:{Authorization:'Basic '+btoa(cfg.clientId+':'+cfg.clientSecret),'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json'},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:cfg.redirectUri,token_content_type:'jwt'}),redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw h.err(502,'ANAF nu a răspuns la autorizarea separată.');}
+ let r;try{r=await fetch(ANAF_TOKEN,{method:'POST',headers:{Authorization:'Basic '+btoa(cfg.clientId+':'+cfg.clientSecret),'Content-Type':'application/x-www-form-urlencoded',Accept:'application/json','User-Agent':ANAF_AGENT},body:new URLSearchParams({grant_type:'authorization_code',code,redirect_uri:cfg.redirectUri,token_content_type:'jwt'}),redirect:'error',signal:AbortSignal.timeout(20000)});}catch{throw h.err(502,'ANAF nu a răspuns la autorizarea separată.');}
  if(!r.ok){void r.body?.cancel().catch(()=>{});throw h.err(502,'ANAF nu a confirmat autorizarea separată.');}
  try{const b=await readBoundedBytes(r,65536,h.err),d=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(b));if(!jwt(d?.access_token))throw Error();return {accessToken:d.access_token};}catch{void r.body?.cancel().catch(()=>{});throw h.err(502,'Răspunsul ANAF nu a conținut un JWT acceptat.');}
  // Refresh token deliberately discarded: reauthorize manually rather than

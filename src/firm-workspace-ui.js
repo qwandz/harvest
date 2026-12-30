@@ -27,7 +27,7 @@ export function firmEvidence(firm,{docs=[],tasks=[],period,today}={}){
  const local=docs.filter(d=>d.client_id===firm),monthTasks=tasks.filter(t=>t.client_id===firm&&t.period===period),d=dashboardSummary(local,[firm]),t=summarizeTasks(monthTasks,today);
  return {documents:d,tasks:t,capped:docs.length>=300};
 }
-export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,today,checks,savedConnections,anaf,saga,pilot,profileHTML='',ic=()=>''}){
+export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,today,checks,savedConnections,anaf,saga,connectionsKnown=true,pilot,profileHTML='',ic=()=>''}){
  const id=esc(firm.id),{documents:d,tasks:t,capped}=firmEvidence(firm.id,{docs,tasks,period,today}),{rows,cabinet}=firmConnectionRows(firm.id,{checks,savedConnections,anaf,saga,pilot});
  const action=(route,icon,label,copy,href='')=>'<'+(href?'a href="'+href+'"':'button type="button" data-act="'+esc(route)+'"')+' class="ux-firm-action"><span class="ux-task-icon">'+ic(icon)+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(copy)+'</small></span>'+ic('arrow')+'</'+(href?'a':'button')+'>';
  const note=capped?'Lista documentelor este limitată; cifrele includ numai actele încărcate în această vedere.':'Situația documentelor reflectă datele încărcate în cabinet.';
@@ -42,7 +42,7 @@ export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,today,chec
  action('client-hub:'+id,'message','Mesaje','Conversații, rapoarte, obligații')+
  action('','download','Export SAGA','Batch XML sau SAGA WEB pentru firmă','#view=exports&amp;firm='+esc(encodeURIComponent(firm.id)))+
  action('client-intake:'+id,'camera','Preia acte','Fotografii și fișiere pentru firmă')+'</div></section>'+
- '<section class="ux-firm-connections"><header><div><span class="eyebrow">DOAR ACEASTĂ FIRMĂ</span><h2>Conexiuni și programe contabile</h2><p>'+verified+' conexiuni cu acces verificat sau asociere salvată pentru firmă.</p></div><a class="btn secondary" href="'+scoped(firm.id,'add')+'">'+ic('plus')+' Adaugă conexiune</a></header>'+(pilot?'<p class="mini">Cont pilot: serviciile reale nu sunt active.</p>':rows.length?'<div class="ux-provider-list">'+rows.map(provider).join('')+'</div>':'<p class="ux-provider-empty">Nu există o conexiune salvată pentru această firmă. Alege programul folosit de firmă și verifică accesul.</p>')+
+ '<section class="ux-firm-connections"><header><div><span class="eyebrow">DOAR ACEASTĂ FIRMĂ</span><h2>Conexiuni și programe contabile</h2><p>'+verified+' conexiuni cu acces verificat sau asociere salvată pentru firmă.</p></div><a class="btn secondary" href="'+scoped(firm.id,'add')+'">'+ic('plus')+' Adaugă conexiune</a></header>'+(pilot?'<p class="mini">Cont pilot: serviciile reale nu sunt active.</p>':!connectionsKnown&&!rows.length?'<p class="ux-provider-empty" role="status">Starea conexiunilor nu este încă verificată. Poți lucra în dosar între timp.</p>':rows.length?'<div class="ux-provider-list">'+rows.map(provider).join('')+'</div>':'<p class="ux-provider-empty">Nu există o conexiune salvată pentru această firmă. Alege programul folosit de firmă și verifică accesul.</p>')+
  (cabinet.length?'<details class="ux-cabinet-access"><summary>Conexiuni la nivelul cabinetului · '+cabinet.length+'</summary><p class="mini">Conexiunile cabinetului nu confirmă accesul la această firmă.</p>'+cabinet.map(provider).join('')+'</details>':'')+'</section>'+
  profileHTML+'</div>';
 }

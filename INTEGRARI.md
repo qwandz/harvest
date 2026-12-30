@@ -5,6 +5,7 @@
 - [Documentație oficială](https://static.anaf.ro/static/10/Anaf/Informatii_R/Servicii_web/servicii_sincron.html).
 
 ## RO e-Factura – OAuth și acces pe CUI
+- Ghid pentru cabinet și contabil, inclusiv autorizarea de pe alt calculator: [docs/ANAF-CONECTARE.md](docs/ANAF-CONECTARE.md).
 - [Înregistrare aplicație](https://spv.anaf.ro/public/inregistrare_v2?language=ro&pasActivId=PAS2_DEV) și [autentificare](https://spv.anaf.ro/public/autentificare_v2?language=ro), apoi [ghid oficial OAuth](https://static.anaf.ro/static/10/Anaf/Informatii_R/API/Oauth_procedura_inregistrare_aplicatii_portal_ANAF.pdf).
 - Din Conexiuni, copiază callback-ul aplicației, generează Client ID / Client Secret la ANAF, introdu-le în Harvest. Cheile sunt criptate cu AES-GCM pe server; nu se întorc în API sau în jurnal.
 - Autorizează certificatul calificat la `logincert.anaf.ro`, cu drepturi SPV pentru firma reprezentată. Callback-ul validează starea temporară de unică folosință și versiunea configurației.

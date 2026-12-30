@@ -1,5 +1,7 @@
 import {describeAnafAttempt} from './anaf-auth-diagnostics.js';
 import {ANAF_AUTH,validCredential} from './integrations.js';
+import {anafLinkPanel} from './anaf-link-ui.js';
+import {mountAccessRequest} from './platform-ui.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action,cls='btn secondary')=>{const n=make('button',text,cls);n.type='button';if(action)n.onclick=action;return n};
 const link=(text,href,cls='btn secondary')=>{const n=make('a',text,cls);n.href=href;n.target='_blank';n.rel='noopener noreferrer';return n};
@@ -60,7 +62,7 @@ export function validateAuthorizationUrl(raw,origin){
  return u.href;
 }
 export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],clientId='',pilot=false,today,initialStatus,checks=[],onClient=()=>{},onStatus=()=>{},authResult='',onNavigate=(url)=>{location.href=url}}){
- if(!root||!['anaf','saga'].includes(provider))return;let alive=true,working=false,status=initialStatus||{},records=checks,selected=clients.some(x=>x.id===clientId)?clientId:'',edit=false,edition=provider==='saga'?'web':'',editionSelected=false,message='',error='',fresh=false;
+ if(!root||!['anaf','saga'].includes(provider))return;let alive=true,working=false,status=initialStatus||{},records=checks,selected=clients.some(x=>x.id===clientId)?clientId:'',edit=false,edition=provider==='saga'?'web':'',editionSelected=false,message='',error='',fresh=false,issued='',stopAccess=null;
  let view=make('div',undefined,'connection-wizard'),header=make('div',undefined,'wizard-header'),body=make('div',undefined,'wizard-body'),feedback=make('div',undefined,'wizard-feedback');feedback.setAttribute('aria-live','polite');root.replaceChildren(view);view.append(header,feedback,body);
  const live=()=>alive&&root.isConnected, getClient=()=>clients.find(x=>x.id===selected), state=()=>cabinetConnectionState(provider,status,records,selected,pilot);
  function report(text,isError=false){if(!live())return;message=isError?'':text;error=isError?text:'';renderFeedback();if(isError){feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});}}
@@ -84,7 +86,7 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
  function portfolio(){const el=make('details',undefined,'wizard-portfolio');el.append(make('summary','Verificări pe portofoliu ('+clients.length+')'));const list=make('div',undefined,'wizard-portfolio-list');for(const c of clients){const row=make('div',undefined,'wizard-portfolio-row'),r=records.find(x=>x.provider===provider&&x.client_id===c.id),b=button(c.name+' · '+c.cui,()=>{if(!working){selected=c.id;onClient(selected);paint();body.querySelector('.wizard-test-step')?.scrollIntoView({block:'nearest'})}},'btn secondary small');row.append(b,pill(r?.state==='verified'?'Verificat':r?.state==='failed'?'Neconfirmat':'Netestat',r?.state==='verified'?'good':r?.state==='failed'?'failed':'neutral'));list.append(row)}el.append(list);return el}
  function paint(){
   if(!live())return;header.replaceChildren();body.replaceChildren();renderFeedback();const title=make('div');title.append(make('span','CONECTAREA CABINETULUI','eyebrow'),make('h2',provider==='anaf'?'ANAF · e-Factura':'SAGA · conectare'),make('p',provider==='anaf'?'Un singur profil de aplicație și certificat pentru cabinet. Verifici apoi firmele pe CUI.':'O cheie WEB pentru firmele autorizate. Desktop funcționează prin fișiere, fără cheie.','muted'));header.append(title,pill(state().text,state().tone));
-  if(pilot){body.append(note('Cont pilot: nu introduce chei, certificat, parole sau informații reale. Conectarea la servicii reale este blocată.'))}
+  if(pilot){body.append(note('Cont pilot: nu introduce chei, certificat, parole sau informații reale. Conectarea la servicii reale este blocată.'));stopAccess?.();const access=make('section');body.append(access);stopAccess=mountAccessRequest(access,{api,post,notify:text=>report(text)})}
   if(provider==='anaf'){
    const ready=!pilot&&fresh&&status.encryptionReady===true,configured=status.configured===true,callback=status.callback||location.origin+'/api/anaf/callback',authorized=configured&&status.connected===true&&status.callbackMatches!==false;
    const setup=section(1,'Profilul Harvest la ANAF','Pas de administrator, o singură dată pentru cabinet. Contabilul nu creează un profil pentru fiecare firmă.',configured?'done':'active');
@@ -107,6 +109,7 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
    else auth.body.append(note('Folosește dispozitivul pe care ai certificatul calificat înrolat în SPV. ANAF îți va solicita autorizarea; PIN-ul rămâne în portal. După confirmare revii automat în Harvest.'));
    const connect=button(authorized?'Reautorizează certificatul':'Conectează-te la ANAF',()=>void act(async()=>{if(!ready||!configured||status.callbackMatches===false)throw Error('Salvează profilul corect mai întâi.');const r=await safePost('/anaf/connect',{});if(live())onNavigate(validateAuthorizationUrl(r.url,location.origin))}),'btn');connect.disabled=!ready||!configured||status.callbackMatches===false;auth.body.append(connect);
    if(authorized&&ready)auth.body.append(button('Deconectează autorizația locală',()=>void act(async()=>{if(!window.confirm('Deconectezi autorizația ANAF pentru cabinet?'))return;await safePost('/anaf/disconnect',{});await refresh();report('Autorizația locală a fost eliminată.')}),'btn secondary small'));
+   if(configured&&!pilot&&fresh)auth.body.append(anafLinkPanel({status,ready:ready&&status.callbackMatches!==false,act,post:safePost,refresh,report,issued,setIssued:v=>{issued=v}}));
    body.append(auth.el);
    const test=pickCompany(3,'Verifică accesul fiecărei firme','O singură citire a listei e-Factura din ultima zi; fără descărcare, salvare ori depunere.',ready&&authorized);test.el.classList.add('wizard-test-step');
    if(test.form){const q=checkbox('Confirm că am mandatul firmei alese și autorizez testul de citire.');test.form.append(q.label);submit(test.form,'Testează accesul ANAF',async()=>{const c=getClient();if(!c||!q.box.checked)throw Error('Alege firma și confirmă mandatul.');const r=await safePost('/anaf/check',{client_id:c.id});await refresh();report(r.message,r.state!=='verified')})}
@@ -126,5 +129,5 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
   }
   const refreshBtn=button('Reîncarcă starea conexiunii',()=>void act(async()=>{await refresh();report('Starea conexiunii a fost actualizată.')}),'btn secondary small');body.append(refreshBtn);if(working)lock(true);
  }
- paint();if(!pilot)void act(async()=>{await refresh();});return ()=>{alive=false;root.replaceChildren()}
+ paint();if(!pilot)void act(async()=>{await refresh();});return ()=>{alive=false;stopAccess?.();root.replaceChildren()}
 }
