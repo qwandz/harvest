@@ -29,3 +29,6 @@ WHEN NEW.kind='invoice' AND NEW.status IN ('approved','exported') AND EXISTS(
  WHERE p.workspace_id=NEW.workspace_id AND p.client_id=NEW.client_id AND NEW.id IN(p.document_id,p.mail_id)
  AND other.status IN ('approved','exported'))
 BEGIN SELECT RAISE(ABORT,'invoice_origin_already_approved'); END;
+CREATE TRIGGER documents_lifecycle_anaf_origin_guard BEFORE DELETE ON documents
+WHEN EXISTS(SELECT 1 FROM "anaf_invoice_origins" a WHERE a."document_id"=OLD.id)
+BEGIN SELECT RAISE(ABORT,'document_lifecycle_linked_or_protected'); END;

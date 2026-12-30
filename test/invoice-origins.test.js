@@ -25,5 +25,6 @@ test('only byte-identical mail and ZIP XML from the same firm form a pair with o
  db.exec("UPDATE documents SET status='review' WHERE id='mail';UPDATE documents SET status='approved' WHERE id='zip'");
  assert.throws(()=>db.exec("UPDATE documents SET status='approved' WHERE id='mail'"),/already_approved/);
  db.exec("UPDATE documents SET status='approved' WHERE id IN ('other','corrected')");
+ assert.throws(()=>db.exec("DELETE FROM documents WHERE id='zip'"),/linked_or_protected/);
  assert.throws(()=>db.exec("DELETE FROM anaf_invoice_origins"),/retained/);
 });
