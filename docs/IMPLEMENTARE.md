@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- E08 · test/task-cover.test.js. Predarea temporară se confirmă în calendar și acoperă sarcinile deschise create de titular fără responsabil de sarcină sau firmă, pentru firmele accesibile la predare. Fără acordare de acces, fără modificarea termenelor. Istoric și expirare automată în ora României. Nu se transferă drepturi de depunere sau decizii fiscale.
+
 - E06–07 · test/task-assignment-batch.test.js și test/close-inventory.test.js. Atribuire internă a maximum zece sarcini neatribuite pe pagină, cu confirmare și reluare doar pentru erori. Sigiliile noi includ inventarul documentelor pe luna de lucru, aprobatorul și verificarea diferențelor ulterioare. Primele 25 de diferențe sunt vizibile. Nu se anulează exporturi și nu se relaxează protecțiile de mutare.
 
 - E01–05 · test/today-board.test.js. Astăzi sortează toate lunile, cu 16 lucrări pe pagină și filtre după blocaj. Pregătirea lunii încarcă loturi de maximum 500 și afișează 25 de firme pe pagină. Verificare SQLite cu 501 firme și 251 de declarații. Revenirea la rând necesită încă test vizual.

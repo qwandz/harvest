@@ -28,14 +28,19 @@ export async function handleDailyAlerts(req,env,u,h){
   h.ok(b?.confirm===true&&typeof b.enabled==='boolean'&&Number.isInteger(b.lead_days)&&b.lead_days>=0&&b.lead_days<=30&&
    (b.revision===null||typeof b.revision==='string')&&
    (b.substitute===null&&b.starts===null&&b.ends===null||typeof b.substitute==='string'&&b.substitute&&validDueDate(b.starts)&&validDueDate(b.ends)&&b.starts<=b.ends),'Verifică intervalul, înlocuitorul și confirmarea.');
+  const rev=h.uuid();
+  if(b.cover===true)h.ok(b.enabled&&b.substitute&&b.ends>=accountingDay(),'Alege un înlocuitor activ și o perioadă care nu a expirat.');
   const [saved]=await env.DB.batch([
    h.sql(env,`INSERT INTO daily_alert_preferences(workspace_id,owner,revision,enabled,lead_days,substitute,starts,ends)
     SELECT ?,?,?,?,?,?,?,? WHERE (SELECT revision FROM daily_alert_preferences WHERE workspace_id=? AND owner=?) IS ?
     AND (? IS NULL OR EXISTS(SELECT 1 FROM team_members WHERE user_id=? AND workspace_id=? AND active=1))
     AND EXISTS(SELECT 1 FROM sessions s JOIN users a ON a.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND a.workspace_id=? AND a.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members WHERE user_id=a.id))
     ON CONFLICT(workspace_id,owner) DO UPDATE SET revision=excluded.revision,enabled=excluded.enabled,lead_days=excluded.lead_days,substitute=excluded.substitute,starts=excluded.starts,ends=excluded.ends`,
-    w,u.id,h.uuid(),Number(b.enabled),b.lead_days,b.substitute,b.starts,b.ends,w,u.id,b.revision,b.substitute,b.substitute,w,await h.sha(h.tokenFrom(req)),u.id,h.now(),w),
+    w,u.id,rev,Number(b.enabled),b.lead_days,b.substitute,b.starts,b.ends,w,u.id,b.revision,b.substitute,b.substitute,w,await h.sha(h.tokenFrom(req)),u.id,h.now(),w),
    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'alerts.updated',?,? WHERE changes()=1",h.uuid(),w,u.id,u.id,b.enabled?'enabled':'disabled')
+   ,...(b.cover===true?[h.sql(env,`INSERT INTO task_cover_log(revision,workspace_id,owner,substitute,starts,ends)
+    SELECT revision,workspace_id,owner,substitute,starts,ends FROM daily_alert_preferences
+    WHERE changes()=1 AND workspace_id=? AND owner=? AND revision=?`,w,u.id,rev)]:[])
   ]);
   if(!saved.meta.changes)throw h.err(409,'Setările sau accesul colegului s-au schimbat. Redeschide calendarul.');
   return h.json({saved:true});
@@ -50,7 +55,12 @@ export async function handleDailyAlerts(req,env,u,h){
  const summary={...dates,enabled:!!prefs.enabled,total:rows[0]?.total??0,overdue:rows[0]?.overdue??0,todayCount:rows[0]?.today_count??0};
  if(url.searchParams.get('mode')==='summary')return h.json(summary);
  const team=await h.all(env,'SELECT a.id,a.name FROM team_members t JOIN users a ON a.id=t.user_id AND a.workspace_id=t.workspace_id WHERE t.workspace_id=? AND t.active=1 ORDER BY a.name',w);
- return h.json({...summary,prefs,team,away,covered:rows[0]?.delegated??0,rows:rows.map(({kind,title,due,name,covered})=>({kind,title,due,name,covered}))});
+ const history=url.searchParams.get('mode')==='settings'?await h.all(env,`SELECT l.starts,l.ends,l.created_at,u.name,
+   l.revision=? AS current_plan,(SELECT count(*) FROM task_cover_items i WHERE i.revision=l.revision) AS total,
+   (SELECT count(*) FROM eligible_task_cover e WHERE e.workspace_id=l.workspace_id AND e.owner=l.owner AND ? BETWEEN e.starts AND e.ends) AS active
+   FROM task_cover_log l JOIN users u ON u.id=l.substitute AND u.workspace_id=l.workspace_id
+   WHERE l.workspace_id=? AND l.owner=? ORDER BY l.rowid DESC LIMIT 10`,prefs.revision,dates.today,w,u.id):[];
+ return h.json({...summary,prefs,team,away,history,covered:rows[0]?.delegated??0,rows:rows.map(({kind,title,due,name,covered})=>({kind,title,due,name,covered}))});
 }
 
 // A substitute sees only the assigned task counts their existing grants allow.
