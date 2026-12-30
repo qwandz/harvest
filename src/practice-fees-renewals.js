@@ -29,9 +29,9 @@ const contractCols='c.id,c.title,c.counterparty,c.reference,c.start_date,c.end_d
 const contractSource=r=>({id:r.id,title:r.title,counterparty:r.counterparty,reference:r.reference,start_date:r.start_date,end_date:r.end_date,next_date:r.next_date,cadence:r.cadence,revision:r.revision});
 const renewalStatus=(r,today)=>r.renewal_id?(r.source_revision!==r.revision||r.archived_at?'stale':r.decision==='review'&&r.renewal_date<today?'overdue':r.decision):'unset';
 const renewalCols='r.id AS renewal_id,r.source_revision,r.source_snapshot,r.renewal_date,r.decision,r.reason,r.revision AS renewal_revision,r.version_no,r.changed_at';
-async function guardedWrite(env,u,h,stmt,event,target,table,checkId,revision=null,status=201){
+async function guardedWrite(env,u,h,stmt,event,target,table,checkId,revision=null,status=201,link=null){
  const audit=h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,target);
- try{await env.DB.batch([stmt,audit])}catch(e){if(/practice_fee_guard|practice_fee_limit|practice_renewal_guard|UNIQUE constraint failed: practice_|CHECK constraint failed/.test(String(e.message)))throw h.err(409,'Referința, soldul, sursa, revizia sau limita s-a schimbat. Reîncarcă.');throw e}
+ try{await env.DB.batch([stmt,...(link?[link]:[]),audit])}catch(e){if(/practice_fee_guard|practice_fee_limit|practice_renewal_guard|UNIQUE constraint failed: practice_|CHECK constraint failed/.test(String(e.message)))throw h.err(409,'Referința, soldul, sursa, revizia sau limita s-a schimbat. Reîncarcă.');throw e}
  const row=await h.first(env,'SELECT id'+(revision?',revision':'')+' FROM '+table+' WHERE id=? AND workspace_id=?',checkId,u.workspace_id);
  if(!row||revision&&row.revision!==revision)throw h.err(409,'Sesiunea, sursa sau revizia s-a schimbat. Reîncarcă.');
  return h.json({id:checkId,revision:revision||checkId},status);
@@ -48,14 +48,27 @@ export async function handlePracticeFeesRenewals(req,env,u,h){
  const readFee=async id=>{const r=await h.first(env,projectionSQL+' WHERE f.workspace_id=? AND f.id=?',ws,id);if(!r)throw h.err(404,'Onorariu inexistent.');return projection(r,today)};
  if(p===base&&m==='GET'){
   const mode=q.get('mode'),client=q.get('client'),period=q.get('period'),after=q.get('after')||'';
-  h.ok(['fees','renewals'].includes(mode)&&(!after||uuid(after))&&only('mode','client','after',...(mode==='fees'?['period']:[]))&&(mode!=='fees'||validPeriod(period)),'Alege firma, luna și modul.');await scope(client);
+  h.ok(['fees','renewals'].includes(mode)&&(!after||uuid(after))&&only('mode','client','after','work',...(mode==='fees'?['period']:[]))&&(mode!=='fees'||validPeriod(period)),'Alege firma, luna și modul.');await scope(client);
   if(mode==='fees'){
    // One bounded full monthly selection, not a sum of visible page rows.
    const list=await h.all(env,projectionSQL+' WHERE f.workspace_id=? AND f.client_id=? AND f.period=? ORDER BY f.id LIMIT 1001',ws,client,period);
    if(list.length>L.charges)throw h.err(409,'Limita onorariilor a fost depășită; totaluri indisponibile.');
    const rows=list.map(r=>projection(r,today)),eligible=rows.filter(r=>r.id>after),page=eligible.slice(0,L.page);
+   const work={};
+   if(q.get('work')==='1'){
+    const links=await h.all(env,`SELECT l.* FROM practice_fee_work l JOIN practice_fee_charges f ON f.id=l.fee_id
+     WHERE f.workspace_id=? AND f.client_id=? AND f.period=? AND f.id IN (SELECT value FROM json_each(?))`,
+     ws,client,period,JSON.stringify(page.map(x=>x.id)));
+    for(const row of page)row.link=links.find(x=>x.fee_id===row.id);
+    work.contracts=await h.all(env,`SELECT id,title,reference,revision FROM commercial_contracts WHERE workspace_id=? AND client_id=? AND archived_at IS NULL
+     AND (start_date IS NULL OR substr(start_date,1,7)<=?) AND (end_date IS NULL OR substr(end_date,1,7)>=?) ORDER BY title,id LIMIT 101`,ws,client,period,period);
+    work.tasks=await h.all(env,`SELECT t.id,t.title,coalesce(sum(CASE WHEN s.state IN ('stopped','corrected') THEN s.effective_seconds ELSE 0 END),0) seconds
+     FROM workflow_tasks t LEFT JOIN owner_task_timer_sessions s ON s.task_id=t.id AND s.workspace_id=t.workspace_id AND s.client_id=t.client_id AND s.owner_id=? AND s.task_period=t.period
+     WHERE t.workspace_id=? AND t.client_id=? AND t.period=? AND t.status='done'
+     GROUP BY t.id HAVING sum(CASE WHEN s.state IN ('active','needs_review') THEN 1 ELSE 0 END)=0 ORDER BY t.title,t.id LIMIT 101`,u.id,ws,client,period);
+   }
    if(!await isOwner())throw h.err(403,'Sesiune expirată.');
-   return h.json({mode,client,period,today,rows:page,next:eligible.length>L.page?page.at(-1).id:null,totals:feeTotals(rows),limits:L});
+   return h.json({...work,mode,client,period,today,rows:page,next:eligible.length>L.page?page.at(-1).id:null,totals:feeTotals(rows),limits:L});
   }
   const rows=await h.all(env,`SELECT * FROM (SELECT ${contractCols},${renewalCols} FROM commercial_contracts c LEFT JOIN practice_contract_renewals r ON r.contract_id=c.id AND r.workspace_id=c.workspace_id AND r.client_id=c.client_id
    WHERE c.workspace_id=? AND c.client_id=? AND (c.archived_at IS NULL OR r.id IS NOT NULL)
@@ -82,9 +95,18 @@ export async function handlePracticeFeesRenewals(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,4096),id=h.uuid(),amount=v=>{try{return feeMinor(v)}catch(e){throw h.err(400,e.message)}};
  if(p===base+'/fees'){
   const label=clean(b.label,160),reference=clean(b.reference,100);
-  h.ok(fields(b,['client','period','label','reference','currency','amount','charged_on','due_on'])&&label&&reference&&validPeriod(b.period)&&FEE_CURRENCIES.includes(b.currency)&&validDueDate(b.charged_on)&&b.charged_on<=today&&validDueDate(b.due_on)&&b.due_on>=b.charged_on,'Confirmă onorariul declarat, moneda, referința și datele explicite.');await scope(b.client);
+  h.ok(fields(b,['client','period','label','reference','currency','amount','charged_on','due_on','work'])&&label&&reference&&validPeriod(b.period)&&FEE_CURRENCIES.includes(b.currency)&&validDueDate(b.charged_on)&&b.charged_on<=today&&validDueDate(b.due_on)&&b.due_on>=b.charged_on,'Confirmă onorariul declarat, moneda, referința și datele explicite.');await scope(b.client);
   const stmt=h.sql(env,`INSERT INTO practice_fee_charges(id,workspace_id,client_id,period,label,reference,reference_key,currency,amount_minor,charged_on,due_on,created_by) SELECT ?,?,?,?,?,?,?,?,?,?,?,? WHERE ${session} AND EXISTS(SELECT 1 FROM clients WHERE id=? AND workspace_id=?)`,id,ws,b.client,b.period,label,reference,key(reference),b.currency,amount(b.amount),b.charged_on,b.due_on,u.id,...sa(),b.client,ws);
-  return guardedWrite(env,u,h,stmt,'practice.fee_declared',id,'practice_fee_charges',id);
+  let link=null;
+  if(Object.hasOwn(b,'work')){
+   const x=b.work;
+   h.ok(x&&['subscription','extra'].includes(x.basis)&&uuid(x.contract_id)&&clean(x.revision,100)&&clean(x.title,240),'Verifică datele contractului.');
+   const extra=x.basis==='extra';
+   if(extra)h.ok(uuid(x.task_id)&&clean(x.task_title,240)&&Number.isSafeInteger(x.seconds)&&x.seconds>=0&&clean(x.approval,160)&&x.approved===true,'Confirmă separat intervenția și referința aprobării.');
+   link=h.sql(env,`INSERT INTO practice_fee_work(fee_id,contract_id,contract_revision,contract_title,basis,task_id,task_title,seconds,approval)
+    SELECT ?,?,?,?,?,?,?,?,? WHERE changes()=1`,id,x.contract_id,x.revision,x.title,x.basis,extra?x.task_id:null,extra?x.task_title:null,extra?x.seconds:null,extra?x.approval.trim():null);
+  }
+  return guardedWrite(env,u,h,stmt,'practice.fee_declared',id,'practice_fee_charges',id,null,201,link);
  }
  if(match){
   const [,kind,feeId,action]=match,fee=await readFee(feeId),note=clean(b.note,400);
