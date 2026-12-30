@@ -135,6 +135,7 @@ import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatc
 import {ANAF_BASE,ANAF_HELLO,authorizeUrl,callbackUrl,validCredential,exchangeAnaf,readAnafMessages,checkSagaRead} from './integrations.js';
 import {validPeriod,validDueDate,workflowTemplate,accountingDay} from './workflow.js';
 import {parseUBL,decodeInvoiceZip,blankDocument,extractText,validateInvoice,validateReceipt,validateZ,duplicateKey,sagaXML,zSummaryCSV,cui} from './documents.js';
+import {claimTransfer,finishTransfer,interruptTransfer} from './saga-transfer.js';
 import {submitSagaBatch} from './saga.js';
 import {lookupCompany,SPV_MAX_DAYS,parseSpvDateTime} from './anaf-registry.js';
 const enc=new TextEncoder(), dec=new TextDecoder(), now=()=>Math.floor(Date.now()/1000), uuid=()=>crypto.randomUUID();
@@ -731,42 +732,41 @@ async function route(req,env){
   accountant(u);await limit(req,env,'saga-check');const b=await body(),c=await checkClient(env,u,b.client_id),account=String(b.account??'').trim(),day=String(b.date||accountingDay()),side=String(b.side||'D');
   ok(/^[0-9.]{1,25}$/.test(account)&&validDueDate(day)&&['D','C'].includes(side),'Alege cont contabil, dată și tip sold.');
   const initial=await first(env,'SELECT state,encrypted FROM saga_connections WHERE workspace_id=?',u.workspace_id);if(!initial||initial.state!=='ready')throw err(409,'Configurează sau reautorizează cheia SAGA WEB.');
-  const lock=await first(env,"UPDATE saga_connections SET state='sending',updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='ready' AND encrypted=? RETURNING workspace_id",u.workspace_id,initial.encrypted);if(!lock)throw err(409,'O altă operațiune SAGA este în curs.');
+  const lock=await first(env,"UPDATE saga_connections SET state='sending',updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='ready' AND encrypted=? RETURNING updated_at",u.workspace_id,initial.encrypted);if(!lock)throw err(409,'O altă operațiune SAGA este în curs.');
   let result;try{const credential=await crypt(env,'decrypt',initial.encrypted);result=await checkSagaRead({key:credential.key,company:c.cui,account,date:day.split('-').reverse().join('.'),side})}catch{result={verified:false,httpStatus:0,token:null,reauthorize:true}}
   const encrypted=result.token?await crypt(env,'encrypt',{key:result.token}):initial.encrypted;
   const message=result.verified?'SAGA a confirmat citirea soldului pentru firma selectată. Nicio sumă nu a fost salvată.':result.httpStatus===401||result.httpStatus===403?'Cheia sau accesul la firmă a fost refuzat de SAGA.':result.httpStatus===429?'SAGA limitează apelurile. Reîncearcă mai târziu.':result.httpStatus===400?'Verifică dacă firma și contul selectat există în SAGA.':result.httpStatus?'SAGA nu a confirmat citirea soldului (HTTP '+result.httpStatus+').':'Conexiunea nu a putut fi verificată. Verifică cheia înainte de reîncercare.';
-  const state=result.verified?'verified':'failed';await env.DB.batch([sql(env,"UPDATE saga_connections SET state=?,encrypted=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='sending' AND encrypted=?",result.reauthorize?'reauthorize':'ready',encrypted,u.workspace_id,initial.encrypted),checkRow(env,u,c,'saga',state,result.httpStatus||null,message),audit(env,u,'saga.checked',c.id,state)]);
+  const state=result.verified?'verified':'failed';
+  const [saved]=await env.DB.batch([
+   sql(env,"UPDATE saga_connections SET state=?,encrypted=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='sending' AND encrypted=? AND updated_at=?",result.reauthorize?'reauthorize':'ready',encrypted,u.workspace_id,initial.encrypted,lock.updated_at),
+   sql(env,`INSERT INTO integration_checks(workspace_id,client_id,provider,state,http_status,message)
+    SELECT ?,?,'saga',?,?,? WHERE changes()=1
+    ON CONFLICT(workspace_id,client_id,provider) DO UPDATE SET state=excluded.state,http_status=excluded.http_status,message=excluded.message,checked_at=CURRENT_TIMESTAMP`,
+    u.workspace_id,c.id,state,result.httpStatus||null,message),
+   sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'saga.checked',?,? WHERE changes()=1",uuid(),u.workspace_id,u.id,c.id,state)
+  ]);
+  if(!saved.meta.changes)throw err(409,'Verificarea a fost întreruptă. Reîncarcă starea SAGA.');
   return json({state,httpStatus:result.httpStatus||null,message});
  }
  if(p==='/api/saga/interrupt'&&m==='POST'){
   accountant(u);const b=await body();
   ok(b.confirm===true&&typeof b.started==='string','Confirmă verificarea în SAGA.');
-  const [result]=await env.DB.batch([
-   sql(env,`UPDATE saga_connections SET state='reauthorize',updated_at=CURRENT_TIMESTAMP
-    WHERE workspace_id=? AND state='sending' AND updated_at=? AND updated_at<=datetime('now','-10 minutes')`,u.workspace_id,b.started),
-   sql(env,"UPDATE exports SET saga_state='unknown' WHERE workspace_id=? AND saga_state='sending' AND changes()=1",u.workspace_id),
-   sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail)
-    SELECT ?,?,?,'saga.unknown',?,'transfer interrupted' WHERE changes()>0`,uuid(),u.workspace_id,u.id,u.workspace_id)
-  ]);
-  if(!result.meta.changes)throw err(409,'Operațiunea s-a schimbat sau este încă în termen.');
+  const changed=await interruptTransfer({db:env.DB,stmt:(...args)=>sql(env,...args),workspace:u.workspace_id,user:u.id},b.started,uuid());
+  if(!changed)throw err(409,'Operațiunea s-a schimbat sau este încă în termen.');
   return json({state:'reauthorize'});
  }
- if(p==='/api/saga/status'&&m==='GET'){accountant(u);const s=await first(env,"SELECT state,updated_at,updated_at<=datetime('now','-10 minutes') AS stale FROM saga_connections WHERE workspace_id=?",u.workspace_id);return json({interrupted:s?.state==='sending'&&s.stale===1,configured:!!env.TOKEN_ENCRYPTION_KEY&&env.TOKEN_ENCRYPTION_KEY.length>=32,connected:!!s,state:s?.state??'not_connected',updated_at:s?.updated_at??null,readbackEnabled:sagaReadbackEnabled(env,u)})}
+ if(p==='/api/saga/status'&&m==='GET'){accountant(u);const s=await first(env,"SELECT state,updated_at,updated_at<=datetime('now','-10 minutes') AS stale,(SELECT MAX(retry_at) FROM saga_import_attempts a WHERE a.workspace_id=saga_connections.workspace_id AND retry_at>unixepoch()) AS retry_at FROM saga_connections WHERE workspace_id=?",u.workspace_id);return json({retryAt:s?.retry_at??null,interrupted:s?.state==='sending'&&s.stale===1,configured:!!env.TOKEN_ENCRYPTION_KEY&&env.TOKEN_ENCRYPTION_KEY.length>=32,connected:!!s,state:s?.state??'not_connected',updated_at:s?.updated_at??null,readbackEnabled:sagaReadbackEnabled(env,u)})}
  if(p==='/api/saga/connect'&&m==='POST'){accountant(u);await limit(req,env,'saga-config');const b=await body(),key=String(b.key??'').trim();ok(key.length>=10&&key.length<=4096&&/^[\x21-\x7E]+$/.test(key),'Introduceți cheia API generată în SAGA WEB.');const saved=await first(env,"INSERT INTO saga_connections(workspace_id,encrypted,state) VALUES(?,?,'ready') ON CONFLICT(workspace_id) DO UPDATE SET encrypted=excluded.encrypted,state='ready',updated_at=CURRENT_TIMESTAMP WHERE saga_connections.state!='sending' RETURNING workspace_id",u.workspace_id,await crypt(env,'encrypt',{key}));if(!saved)throw err(409,'O operațiune SAGA este în curs.');await env.DB.batch([sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='saga'",u.workspace_id),audit(env,u,'saga.key_saved',u.workspace_id)]);return json({ok:true})}
  if(p==='/api/saga/disconnect'&&m==='POST'){accountant(u);const removed=await first(env,"DELETE FROM saga_connections WHERE workspace_id=? AND state!='sending' RETURNING workspace_id",u.workspace_id);if(!removed&&await first(env,'SELECT workspace_id FROM saga_connections WHERE workspace_id=?',u.workspace_id))throw err(409,'Verifică mai întâi operațiunea în curs.');await env.DB.batch([sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='saga'",u.workspace_id),audit(env,u,'saga.disconnected',u.workspace_id)]);return json({ok:true})}
  const sm=p.match(/^\/api\/exports\/([a-f0-9-]+)\/saga$/);
  if(sm&&m==='POST'){accountant(u);const b=await body();ok(b.confirm===true,'Confirmați trimiterea lotului către SAGA WEB, fără import automat.');const e=await first(env,'SELECT e.*,c.cui FROM exports e JOIN clients c ON c.id=e.client_id AND c.workspace_id=e.workspace_id WHERE e.id=? AND e.workspace_id=?',sm[1],u.workspace_id);if(!e)throw err(404,'Export inexistent.');const key=canonicalRecoveryObjectKey('export',e);if(!key||e.object_key!==key)throw err(404,'Fișier export indisponibil.');if(e.saga_state!=='not_sent')throw err(409,'Lotul a fost deja încercat. Verificați modulul Import date în SAGA; nu retrimiteți automat.');
  const s=await first(env,'SELECT state,encrypted FROM saga_connections WHERE workspace_id=?',u.workspace_id);if(!s||s.state!=='ready')throw err(409,'Conectați sau reautorizați SAGA WEB.');const credential=await crypt(env,'decrypt',s.encrypted),o=await env.FILES.get(key);if(!o)throw err(404,'Fișier export indisponibil.');const xml=await o.text(),filename='F_'+e.cui+'_multiple_'+e.created_at.slice(0,10).replaceAll('-','')+'.xml';
- const claimed=await first(env,"UPDATE saga_connections SET state='sending',updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='ready' AND encrypted=? RETURNING workspace_id",u.workspace_id,s.encrypted);if(!claimed)throw err(409,'Alt lot este în curs.');
- const [change]=await env.DB.batch([
-  sql(env,`UPDATE exports SET saga_state='sending' WHERE id=? AND workspace_id=? AND saga_state='not_sent'
-   AND NOT EXISTS(SELECT 1 FROM export_evidence_reviews WHERE export_id=exports.id)
-   AND NOT EXISTS(SELECT 1 FROM saga_import_attempts WHERE workspace_id=? AND retry_at>unixepoch())`,e.id,u.workspace_id,u.workspace_id),
-  sql(env,`INSERT INTO saga_import_attempts(export_id,workspace_id,actor) SELECT ?,?,? WHERE changes()=1`,e.id,u.workspace_id,u.id)
- ]).catch(async error=>{await run(env,"UPDATE saga_connections SET state='ready' WHERE workspace_id=? AND state='sending' AND encrypted=?",u.workspace_id,s.encrypted);throw error});
- if(!change.meta.changes){await run(env,"UPDATE saga_connections SET state='ready' WHERE workspace_id=? AND state='sending' AND encrypted=?",u.workspace_id,s.encrypted);throw err(409,'Lot încercat, verificat manual sau acces temporar limitat. Consultă istoricul SAGA.');}
+ const transfer={db:env.DB,stmt:(...args)=>sql(env,...args),workspace:u.workspace_id,user:u.id,id:e.id,encrypted:s.encrypted};
+ if(!await claimTransfer(transfer))throw err(409,'Lot încercat, verificat manual sau acces temporar limitat. Consultă istoricul SAGA.');
  let result;try{result=await submitSagaBatch({key:credential.key,company:e.cui,filename,xml});}catch{result={state:'unknown',httpStatus:0,token:null,reauthorize:true}}
- const newEncrypted=result.token?await crypt(env,'encrypt',{key:result.token}):s.encrypted;await env.DB.batch([sql(env,"UPDATE saga_connections SET state=?,encrypted=?,updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND state='sending' AND encrypted=? AND EXISTS(SELECT 1 FROM exports WHERE id=? AND saga_state='sending')",result.reauthorize?'reauthorize':'ready',newEncrypted,u.workspace_id,s.encrypted,e.id),sql(env,"UPDATE exports SET saga_state=?,saga_sent_at=CURRENT_TIMESTAMP WHERE id=? AND saga_state='sending' AND changes()=1",result.state,e.id),sql(env,'UPDATE saga_import_attempts SET http_status=?,retry_at=? WHERE workspace_id=? AND export_id=?',result.httpStatus,result.retryAfter?Math.floor(Date.now()/1000)+result.retryAfter:null,u.workspace_id,e.id),audit(env,u,'saga.'+result.state,e.id,String(result.httpStatus))]);return json({state:result.state,httpStatus:result.httpStatus,retryAfter:result.retryAfter??null});}
+ const newEncrypted=result.token?await crypt(env,'encrypt',{key:result.token}):s.encrypted;
+ if(!await finishTransfer(transfer,newEncrypted,result,uuid()))throw err(409,'Starea operațiunii s-a schimbat. Verifică istoricul și Import date în SAGA înainte de orice altă acțiune.');
+ return json({state:result.state,httpStatus:result.httpStatus,retryAfter:result.retryAfter??null});}
  if(p==='/api/anaf/status'&&m==='GET'){
   accountant(u);const cfg=await anafConfig(env,u),c=cfg?await first(env,'SELECT updated_at FROM anaf_connections WHERE workspace_id=? AND app_revision=?',u.workspace_id,cfg.revision):null;
   const lastAuthorizationAttempt=cfg?await first(env,'SELECT stage,reason,provider_error,http_status,started_at,updated_at FROM anaf_auth_attempts WHERE workspace_id=? AND app_revision=?',u.workspace_id,cfg.revision):null;

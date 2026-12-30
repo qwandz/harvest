@@ -12,6 +12,7 @@ export async function submitSagaBatch({key,company,filename,xml,fetcher=(u,o)=>f
  let success=false;if(r.status===200){try{const x=await r.json();success=x.success===true||x.Success===true;}catch{}}
  const confirmedRejected=[400,401,403,422,429].includes(r.status);
  const wait=r.headers.get('Retry-After');
- const retryAfter=r.status===429&&/^\d{1,8}$/.test(wait||'')?Number(wait):60;
+ const deadline=wait?.endsWith(' GMT')?Date.parse(wait):NaN;
+ const retryAfter=/^\d{1,8}$/.test(wait||'')?Number(wait):Number.isFinite(deadline)?Math.max(0,Math.ceil((deadline-Date.now())/1000)):60;
  return {...(r.status===429?{retryAfter}:{}),state:success?'queued':confirmedRejected?'rejected':'unknown',httpStatus:r.status,token,reauthorize:r.status===401||r.status===403||(!success&&!confirmedRejected)};
 }

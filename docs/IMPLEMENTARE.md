@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- A05, A07 · test/invoice-range-ui.test.js și test/document-journal-source-native.test.js. Se verifică două luni, selecția schimbată, cererile repetate, storno, bonul exportat și blocajele. Confirmarea importului într-o copie SAGA rămâne separată.
+- A09–A10 · test/saga-transfer.test.js, test/saga.test.js și test/saga-export-ui.test.js. Simulare cu stare incertă, răspuns întârziat, alt lot în curs, acces refuzat și limitare temporară. Nu se retrimite un lot încercat. Verificarea din SAGA rămâne manuală.
+
+- [#130](https://github.com/qwandz/harvest/pull/130) · [CI](https://github.com/qwandz/harvest/actions/runs/52721592487) · A05, A07 · test/invoice-range-ui.test.js și test/document-journal-source-native.test.js. Se verifică două luni, selecția schimbată, cererile repetate, storno, bonul exportat și blocajele. Confirmarea importului într-o copie SAGA rămâne separată.
 
 - [#129](https://github.com/qwandz/harvest/pull/129) · [CI](https://github.com/qwandz/harvest/actions/runs/52721069099) · A02–A04 · test/document-index.test.js, test/document-month.test.js și test/document-index-ui.test.js. Mutarea este permisă numai pentru un original manual independent, în verificare, între luni deschise. Testul verifică data din act, data primirii și luna efectivă din jurnal.
 
@@ -27,8 +29,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [x] **A06 P0** Înainte de XML arată documentele bifate, partenerul, seria, numărul, moneda, baza, TVA, totalul și excluderile motivate. Verifică ID-urile și versiunile la confirmare. Dacă un coleg modifică o factură, cere revizuirea diferenței.
 - [x] **A07 P0** Pentru 101 facturi eligibile generează două loturi reproductibile, 100 și 1. Testează date identice, dublu clic, factură în valută, storno, bon asociat și ciornă activă. Elementele neacceptate au motiv și acțiune.
 - [ ] **A08 P1** În SAGA C/PS oferă instrucțiuni și fișier adaptate ediției efectiv folosite. Într-o copie de test compară după import numărul de documente, partenerii, conturile, TVA și totalul. Salvează raportul de diferențe înainte de validare.
-- [ ] **A09 P0** Păstrează importAutomat=false în SAGA WEB. Separă „Fișier creat”, „În coadă”, „Respins”, „Rezultat necunoscut” și „Import verificat”. Simulează întreruperea după trimitere. Blochează retrimiterea până la clarificare.
-- [ ] **A10 P1** Tratează distinct cheia expirată, limita 429 cu Retry-After și o operațiune rămasă în sending. Arată cine a pornit-o și când. La reluare, verifică întâi starea lotului și păstrează istoricul.
+- [x] **A09 P0** Păstrează importAutomat=false în SAGA WEB. Separă „Fișier creat”, „În coadă”, „Respins”, „Rezultat necunoscut” și „Import verificat”. Simulează întreruperea după trimitere. Blochează retrimiterea până la clarificare.
+- [x] **A10 P1** Tratează distinct cheia expirată, limita 429 cu Retry-After și o operațiune rămasă în sending. Arată cine a pornit-o și când. La reluare, verifică întâi starea lotului și păstrează istoricul.
 
 ## B · ANAF, SPV și servicii publice
 
