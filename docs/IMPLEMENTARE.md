@@ -9,7 +9,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [#126](https://github.com/qwandz/harvest/pull/126) · [CI](https://github.com/qwandz/harvest/actions/runs/52684501204) · C01, D01, D03, E02, E03 · vezi testele form-directory și declaration-queue. Pragurile de calcul sunt limite tehnice. Nu sunt stabilite obligații pentru 2027.
 
 
-- F07–F08, G01–G03 · preferință individuală pentru salut, paginare pe stare și citire locală. Probe automate cu 203 documente într-o firmă, un document extern și 12 fișiere în sumar. Testarea fizică a camerei rămâne deschisă.
+- [#127](https://github.com/qwandz/harvest/pull/127) · [CI](https://github.com/qwandz/harvest/actions/runs/52684922305) · F07–F08, G01–G03 · preferință individuală pentru salut, paginare pe stare și citire locală. Probe automate cu 203 documente într-o firmă, un document extern și 12 fișiere în sumar. Testarea fizică a camerei rămâne deschisă.
+
+- G06–G07 · test/z-devices.test.js acoperă două ture, schimbarea șoferului și a intervalului, seriile distincte, suprapunerea, confirmările concurente și izolarea între firme. G10 rămâne deschis pentru validarea XML original.
 
 ## A · Documente și predare în SAGA
 
@@ -95,7 +97,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **F05 P1** Utilizează Manrope pentru operațiuni, cifre tabulare aliniate la dreapta și Fraunces doar pentru titluri scurte. Verifică „1.234.567,89 lei”, valori negative, societăți cu nume lungi și diacritice. Permite copierea sumei.
 - [ ] **F06 P1** Înlocuiește explicațiile repetitive cu un titlu, un verb concret și ajutor contextual. Exemple de acțiuni — „Verifică 3 facturi”, „Cere o poză mai clară”, „Atașează recipisa”. Un ecran are o singură acțiune dominantă.
 - [ ] **F07 P1** Oferă navigare completă cu tastatura, focus vizibil, revenire din dialog și anunțarea erorilor. Verifică la 320, 390, 768 și 1366 px, zoom 200%, contrast și reducerea mișcării. Mărește etichetele de 10 px din portalul compact.
-- [ ] **F08 P1** Folosește „Prenume preferat” pentru salut. [Portalul](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L1572) alege primul cuvânt. Testează „Popescu Ana Maria”, „Ana Maria Popescu” și nume lipsă. Dacă nu există prenume confirmat, afișează „Bună!”.
+- [x] **F08 P1** Folosește „Prenume preferat” pentru salut. [Portalul](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L1572) alege primul cuvânt. Testează „Popescu Ana Maria”, „Ana Maria Popescu” și nume lipsă. Dacă nu există prenume confirmat, afișează „Bună!”.
 - [ ] **F09 P2** Salvează preferințe de densitate, filtre și favorite per utilizator. Profilul taxi deschide rapid rapoartele Z, iar contabilul de retail vede și stocuri. Schimbarea preferinței nu schimbă permisiunile.
 
 ## G · Portalul clientului și taxi
@@ -105,8 +107,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **G03 P1** La succes afișează „10 din 12 documente primite pentru decembrie. Reîncearcă 2.” Separă primit de verificat. Atingerea unui număr deschide exact lista aferentă. Datele indisponibile apar cu explicație.
 - [ ] **G04 P1** Leagă conversația de solicitare și act. Contabilul marchează zona ilizibilă, clientul răspunde cu fotografia nouă, iar revizia anterioară rămâne în istoric. Notele interne nu apar la client.
 - [ ] **G05 P1** Pentru clienții fără portal păstrează preluarea la cabinet cu sursa și operatorul. Testează o fotografie primită la cabinet și același document transmis ulterior prin portal.
-- [ ] **G06 P1** În dosarul taxi înregistrează șofer, aparat, serie, perioadă activă și schimbări. [Rapoartele Z](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/z-evidence.js) se verifică pe aparat și număr. Două aparate cu același număr Z nu reprezintă automat un duplicat.
-- [ ] **G07 P1** Calendar pe aparat cu „verificat”, „neclar”, „de întrebat”, „fără activitate confirmată”. O zi fără fotografie nu înseamnă venit zero. Verifică două ture într-o zi, aparat schimbat la mijloc de lună și pauză justificată.
+- [x] **G06 P1** În dosarul taxi înregistrează șofer, aparat, serie, perioadă activă și schimbări. [Rapoartele Z](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/z-evidence.js) se verifică pe aparat și număr. Două aparate cu același număr Z nu reprezintă automat un duplicat.
+- [x] **G07 P1** Calendar pe aparat cu „verificat”, „neclar”, „de întrebat”, „fără activitate confirmată”. O zi fără fotografie nu înseamnă venit zero. Verifică două ture într-o zi, aparat schimbat la mijloc de lună și pauză justificată.
 - [ ] **G08 P1** La OCR afișează imaginea lângă număr, dată, serie, numerar, card, TVA și total. Evidențiază câmpurile incerte. Testează bon termic decolorat, virgulă zecimală, 0/O, fotografie înclinată și captură lungă.
 - [ ] **G09 P1** Compară încasările Z cu numerar, POS, bancă și decontări de platformă unde există. Separă brutul, comisionul și viramentul. Un virament net nu adaugă încă o dată venitul brut.
 - [ ] **G10 P0** Pentru A4202 solicită XML-ul original al aparatului și documentează validarea. Verifică separat A4200, F4105, F4109 și F4110 după situație. Lipsa fotografiilor nu declanșează F4109. Nu genera fișiere fiscale din OCR.

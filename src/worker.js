@@ -101,6 +101,7 @@ import {handleCommercialContracts} from './commercial-contracts.js';
 import {handleCommercialDrafts} from './commercial-drafts.js';
 import {handleRequestTriage} from './request-triage.js';
 import {handleClientChecklist} from './client-checklist.js';
+import {handleZDevices} from './z-devices.js';
 import {handleZEvidence} from './z-evidence.js';
 import {handleAuditView} from './audit-view.js';
 import {REQUEST_LIMITS,readBoundedBytes,readBoundedJSON,readDocumentUpload} from './request-limits.js';
@@ -431,6 +432,7 @@ async function route(req,env){
  const commercial=await handleCommercialDrafts(req,env,u,helpers);if(commercial)return commercial;
  const triage=await handleRequestTriage(req,env,u,helpers);if(triage)return triage;
  const clientChecklist=await handleClientChecklist(req,env,u,helpers);if(clientChecklist)return clientChecklist;
+ if(p==='/api/z-devices')return handleZDevices(req,env,u,{...helpers,body});
  const zEvidence=await handleZEvidence(req,env,u,helpers);if(zEvidence)return zEvidence;
  const management=await handleManagementReport(req,env,u,{...helpers,audit});if(management)return management;
  const aging=await handlePartnerAging(req,env,u,{accountant,json,ok,err,first,all,checkClient,limit});if(aging)return aging;
