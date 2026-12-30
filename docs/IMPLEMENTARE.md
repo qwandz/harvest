@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- A02–A04 · test/document-index.test.js, test/document-month.test.js și test/document-index-ui.test.js. Mutarea este permisă numai pentru un original manual independent, în verificare, între luni deschise. Testul verifică data din act, data primirii și luna efectivă din jurnal.
+- A05, A07 · test/invoice-range-ui.test.js și test/document-journal-source-native.test.js. Se verifică două luni, selecția schimbată, cererile repetate, storno, bonul exportat și blocajele. Confirmarea importului într-o copie SAGA rămâne separată.
+
+- [#129](https://github.com/qwandz/harvest/pull/129) · [CI](https://github.com/qwandz/harvest/actions/runs/52721069099) · A02–A04 · test/document-index.test.js, test/document-month.test.js și test/document-index-ui.test.js. Mutarea este permisă numai pentru un original manual independent, în verificare, între luni deschise. Testul verifică data din act, data primirii și luna efectivă din jurnal.
 
 - [#124](https://github.com/qwandz/harvest/pull/124) · [CI](https://github.com/qwandz/harvest/actions/runs/52683482027). A01 și A06. A03 și A07 au acoperire parțială. Testele acoperă interogările pe 301 de documente, paginile de 100 + 1 și controlul versiunii. A02 și A04 rămân deschise pentru unificarea cu arhiva și mutarea motivată între luni. A05 permite doar o lună per lot. Verificarea pe telefon și importul extern sunt în așteptare.
 - [#125](https://github.com/qwandz/harvest/pull/125) · A08–A10, B01–B03. [CI](https://github.com/qwandz/harvest/actions/runs/52684018077). Verificare externă în așteptare. Se verifică separat ediția SAGA și accesul autorizat pe firmă. Migrarea 0113 precedă publicarea.
@@ -21,9 +23,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [x] **A02 P1** Folosește o căutare comună pentru listă și arhivă, cu paginare stabilă după dată și ID. Căutarea după furnizor, număr, CUI sau fișier găsește și documentul 301. Arhivatele apar numai la cerere.
 - [x] **A03 P1** Diferențiază „Nu ai acte”, „Niciun rezultat”, „Lista este incompletă” și „Nu am putut încărca”. La eroare rămân filtrele și butonul „Reîncearcă”. Niciun total incomplet nu devine zero.
 - [x] **A04 P0** Afișează implicit „Luna dosarului” în fluxul de închidere. Păstrează „Data documentului” și „Primit la” separat. Pentru data lipsă oferă „De încadrat”. Testează 31 decembrie, încărcare pe 2 ianuarie și mutare motivată între luni.
-- [ ] **A05 P0** Aplică firma și perioada și facturilor, și bonurilor, inclusiv pe server. Pentru export pe mai multe luni cere alegere explicită și defalcare. Cu 2 facturi din decembrie și 3 din ianuarie, exportul din decembrie conține exact 2.
+- [x] **A05 P0** Aplică firma și perioada și facturilor, și bonurilor, inclusiv pe server. Pentru export pe mai multe luni cere alegere explicită și defalcare. Cu 2 facturi din decembrie și 3 din ianuarie, exportul din decembrie conține exact 2.
 - [x] **A06 P0** Înainte de XML arată documentele bifate, partenerul, seria, numărul, moneda, baza, TVA, totalul și excluderile motivate. Verifică ID-urile și versiunile la confirmare. Dacă un coleg modifică o factură, cere revizuirea diferenței.
-- [ ] **A07 P0** Pentru 101 facturi eligibile generează două loturi reproductibile, 100 și 1. Testează date identice, dublu clic, factură în valută, storno, bon asociat și ciornă activă. Elementele neacceptate au motiv și acțiune.
+- [x] **A07 P0** Pentru 101 facturi eligibile generează două loturi reproductibile, 100 și 1. Testează date identice, dublu clic, factură în valută, storno, bon asociat și ciornă activă. Elementele neacceptate au motiv și acțiune.
 - [ ] **A08 P1** În SAGA C/PS oferă instrucțiuni și fișier adaptate ediției efectiv folosite. Într-o copie de test compară după import numărul de documente, partenerii, conturile, TVA și totalul. Salvează raportul de diferențe înainte de validare.
 - [ ] **A09 P0** Păstrează importAutomat=false în SAGA WEB. Separă „Fișier creat”, „În coadă”, „Respins”, „Rezultat necunoscut” și „Import verificat”. Simulează întreruperea după trimitere. Blochează retrimiterea până la clarificare.
 - [ ] **A10 P1** Tratează distinct cheia expirată, limita 429 cu Retry-After și o operațiune rămasă în sending. Arată cine a pornit-o și când. La reluare, verifică întâi starea lotului și păstrează istoricul.
