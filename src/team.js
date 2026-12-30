@@ -1,3 +1,5 @@
+import {substituteSQL} from './daily-alerts.js';
+import {accountingDay} from './workflow.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 // Fail-closed collaborator access. Never dispatch collaborators to legacy
 // accountant/client routes. Account/MFA helpers authorize self-only operations.
@@ -41,7 +43,13 @@ export async function handleTeam(req,env,u,h){
  const url=new URL(req.url),p=url.pathname,m=req.method;
  if(u.role==='collaborator'){
   if(!allowedStaffRoute(p,m))throw h.err(403,'Accesul colaboratorului este limitat la firmele atribuite.');
-  if(p==='/api/staff/clients'&&m==='GET')return h.json({clients:await h.all(env,'SELECT c.id,c.name,c.cui FROM clients c '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? ORDER BY c.name LIMIT 100',u.workspace_id,u.id)});
+  if(p==='/api/staff/clients'&&m==='GET'){
+   const clients=await h.all(env,'SELECT c.id,c.name,c.cui FROM clients c '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? ORDER BY c.name LIMIT 100',u.workspace_id,u.id);
+   if(url.searchParams.get('coverage')!=='1')return h.json({clients});
+   const today=accountingDay(),rows=await h.all(env,substituteSQL,u.workspace_id,u.id,today,today);
+   const pending=new Map(rows.map(x=>[x.id,x.pending]));
+   return h.json({clients:clients.map(c=>({...c,cover:pending.get(c.id)||0}))});
+  }
   if((p==='/api/staff/documents'||p==='/api/staff/tasks')&&m==='GET'){
    const c=await granted(env,u,url.searchParams.get('client'),h),after=url.searchParams.get('after')||'';
    h.ok(after.length<=80,'Cursor invalid.');

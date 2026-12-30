@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- C05–C08 · test/tax-vector.test.js, test/portfolio-plan.test.js. Profil fiscal cu referință documentară, revizii și data efectivă. Indiciile din profil cer analiza contabilului. Planificarea pe portofoliu pornește numai din profiluri de declarații confirmate. Teste pentru T4 în ianuarie, schimbări la mijlocul lunii, perioade alese manual și aplicare repetată. Exercițiile modificate rămân de verificat manual.
+- C09 · test/daily-alerts.test.js. Sumar intern la deschiderea paginii sau a calendarului, configurabil între 0 și 30 de zile. Înlocuitorul vede numărul sarcinilor numai pentru firmele la care are deja acces. Nu se transferă drepturi. Nu se trimit mesaje.
+
+- [#136](https://github.com/qwandz/harvest/pull/136) · [CI](https://github.com/qwandz/harvest/actions/runs/52770775617) · C05–C08 · test/tax-vector.test.js, test/portfolio-plan.test.js. Profil fiscal cu referință documentară, revizii și data efectivă. Indiciile din profil cer analiza contabilului. Planificarea pe portofoliu pornește numai din profiluri de declarații confirmate. Teste pentru T4 în ianuarie, schimbări la mijlocul lunii, perioade alese manual și aplicare repetată. Exercițiile modificate rămân de verificat manual.
 
 - [#135](https://github.com/qwandz/harvest/pull/135) · [CI](https://github.com/qwandz/harvest/actions/runs/52725459959) · C02–C04, D01 · test/declaration-dates.test.js, test/anaf-releases.test.js. [Art. 155 alin. (2)](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_Procedura_Fiscala_2023.htm) se aplică numai la alegerea explicită a contabilului. Calendarul zilelor suplimentare și derogările sunt verificate manual. Nu se modifică XML-ul. Versiuni software indexate din paginile ANAF [D100](https://static.anaf.ro/static/10/Anaf/Declaratii_R/100.html), [D112](https://static.anaf.ro/static/10/Anaf/Declaratii_R/112.html), [D300](https://static.anaf.ro/static/10/Anaf/Declaratii_R/300.html) și [D394](https://static.anaf.ro/static/10/Anaf/Declaratii_R/394.html). Pachetele nu au fost executate. Nu există aprobare juridică implicită.
 
@@ -67,7 +69,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [x] **C06 P1** Propune obligații explicabile din profil plus evenimente. Pentru un PFA taxi fără angajați nu programa D112 doar pentru că există în catalog. O operațiune UE deschide analiza specifică, fără decizie automată.
 - [x] **C07 P1** Generează întâi o previzualizare pe portofoliu cu obligații noi, schimbate și deja existente. Aplicarea de două ori creează o singură fișă pentru aceeași firmă, declarație, variantă și perioadă.
 - [x] **C08 P1** Arată separat perioada raportată, luna de lucru și scadența. Testează T4 lucrat în ianuarie, an fiscal diferit, schimbare de vector la mijloc de an și o obligație fără periodicitate fixă.
-- [ ] **C09 P1** Planifică alerte interne configurabile, oprire la rezolvare, înlocuitor pentru concediu și sumar zilnic. Nu trimite clientului avertizări neverificate. Verifică ora Europe/Bucharest inclusiv la schimbarea orei.
+- [x] **C09 P1** Planifică alerte interne configurabile, oprire la rezolvare, înlocuitor pentru concediu și sumar zilnic. Nu trimite clientului avertizări neverificate. Verifică ora Europe/Bucharest inclusiv la schimbarea orei.
 
 ## D · Declarații și formulare oficiale
 

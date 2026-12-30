@@ -1,0 +1,47 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import {readFileSync} from 'node:fs';
+import {alertWindow,alertSQL,substituteSQL,handleDailyAlerts} from '../src/daily-alerts.js';
+import {alertHTML} from '../src/daily-alerts-ui.js';
+
+test('Bucharest date boundaries include spring and autumn transitions',()=>{
+ const at=s=>alertWindow(new Date(s),1);
+ assert.deepEqual(at('2026-03-28T22:05Z'),{today:'2026-03-29',through:'2026-03-30'});
+ assert.equal(at('2026-03-29T21:05Z').today,'2026-03-30');
+ assert.equal(at('2026-10-24T21:05Z').today,'2026-10-25');
+ assert.equal(at('2026-10-25T21:05Z').today,'2026-10-25');
+ assert.equal(at('2026-10-25T22:05Z').today,'2026-10-26');
+});
+test('summary drops resolved items and substitute coverage ends on revocation, expiry or pause',async t=>{
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());
+ db.exec(`CREATE TABLE workspaces(id PRIMARY KEY);CREATE TABLE clients(id PRIMARY KEY,workspace_id,name);
+ CREATE TABLE users(id PRIMARY KEY,workspace_id,role,name);CREATE TABLE team_members(user_id,workspace_id,active);
+ CREATE TABLE sessions(hash,user_id,expires);CREATE TABLE audit(id,workspace_id,user_id,action,target,detail);
+ CREATE TABLE team_grants(user_id,workspace_id,client_id);
+ CREATE TABLE workflow_tasks(workspace_id,client_id,title,due_date,status);
+ CREATE TABLE hub_obligations(workspace_id,client_id,title,due_date,state);
+ CREATE TABLE declaration_work(workspace_id,client_id,form_code,report_period,due_date,state);
+ INSERT INTO workspaces VALUES('w');INSERT INTO users VALUES('u','w','accountant','Owner'),('s','w','client','Staff');
+ INSERT INTO sessions VALUES('h','u',2);INSERT INTO team_members VALUES('s','w',1);INSERT INTO team_grants VALUES('s','w','a');
+ INSERT INTO clients VALUES('a','w','<demo>'),('b','w','B');
+ INSERT INTO workflow_tasks VALUES('w','a','T','2026-12-30','open'),('w','b','X','2026-12-30','open'),('other','a','Leak','2026-12-01','open');
+ INSERT INTO hub_obligations VALUES('w','a','Payment','2026-12-29','open');
+ INSERT INTO declaration_work VALUES('w','a','D100','2026-11','2026-12-21','rejected');`);
+ db.exec(readFileSync(new URL('../migrations/0124_daily_alerts.sql',import.meta.url),'utf8'));
+ db.batch=ops=>ops.map(f=>f());
+ const h={accountant:()=>{},ok:(x,m)=>{if(!x)throw Error(m)},err:(_,m)=>Error(m),tokenFrom:()=>'h',sha:x=>x,uuid:()=>crypto.randomUUID(),now:()=>1,sql:(_,sql,...args)=>()=>({meta:db.prepare(sql).run(...args)}),all:(_,sql,...args)=>db.prepare(sql).all(...args),first:(_,sql,...args)=>db.prepare(sql).get(...args),json:x=>x};
+ const run=body=>handleDailyAlerts(new Request('https://example.invalid/api/daily-alerts',body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{}),{DB:db},{workspace_id:'w',id:'u'},h);
+ const b={enabled:true,lead_days:2,starts:'2026-12-28',ends:'2026-12-30',substitute:'s',confirm:true,revision:null};
+ await run(b);await assert.rejects(run(b));const today='2026-12-30';
+ const alerts=()=>db.prepare(alertSQL).all('w','w','w','s','2027-01-01',today,today);
+ const staff=day=>db.prepare(substituteSQL).all('w','s',day,day);
+ assert.equal(alerts().length,4);assert.equal(alerts()[0].overdue,2);
+ assert.equal(staff(today).length,1);assert.equal(staff('2026-12-31').length,0);
+ const r=await run();assert.match(alertHTML({...r,rows:alerts()}),/&lt;demo&gt;/);
+ db.exec("UPDATE team_members SET active=0");assert.equal(staff(today).length,0);
+ db.exec("UPDATE workflow_tasks SET status='done';UPDATE declaration_work SET state='accepted';UPDATE hub_obligations SET state='paid'");
+ assert.equal(alerts().length,0);
+ await run({...b,revision:r.prefs.revision,enabled:false,substitute:null,starts:null,ends:null});
+ assert.equal((await run()).enabled,false);
+});
