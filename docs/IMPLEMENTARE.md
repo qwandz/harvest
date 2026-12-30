@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- F02 · test/current-read.test.js. Anulare și ignorare la A → B → A pentru sarcini, arhivă, dosar și declarații. Rămâne de verificat fiecare modul specializat și selecțiile de lot.
+- F03–07 · În Astăzi, tabel adaptiv cu termen, responsabil, acțiune și detaliu lateral. Testul Chrome deschide rândul 20 și verifică poziția și focusul la revenire. Verificarea celorlalte pagini rămâne deschisă.
+- F09 · test/desk-preferences.test.js. Densitate, până la patru favorite, filtru inițial și profiluri taxi/retail per cont pe dispozitiv. Fără date despre clienți și fără modificări de acces.
 - F01–07 · test/accountant-nav.test.js. Cinci destinații pentru contabil, acces la Conexiuni și căutare în 132 de instrumente. Verificare Chromium a componentelor la 320, 390, 768, 1366 și 683 px cu date sintetice. Testul nu acoperă toate ecranele sau zoomul real.
 
 - E09 · test/fee-work.test.js. Asociere explicită la contract și intervenție finalizată, cu timpul propriu confirmat, aprobarea separată și protecție tranzacțională împotriva dublării în modul asociat. Înregistrările manuale independente nu se deduplică după contract. Nu se emite factură.
@@ -139,7 +142,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **F06 P1** Înlocuiește explicațiile repetitive cu un titlu, un verb concret și ajutor contextual. Exemple de acțiuni — „Verifică 3 facturi”, „Cere o poză mai clară”, „Atașează recipisa”. Un ecran are o singură acțiune dominantă.
 - [ ] **F07 P1** Oferă navigare completă cu tastatura, focus vizibil, revenire din dialog și anunțarea erorilor. Verifică la 320, 390, 768 și 1366 px, zoom 200%, contrast și reducerea mișcării. Mărește etichetele de 10 px din portalul compact.
 - [x] **F08 P1** Folosește „Prenume preferat” pentru salut. [Portalul](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L1572) alege primul cuvânt. Testează „Popescu Ana Maria”, „Ana Maria Popescu” și nume lipsă. Dacă nu există prenume confirmat, afișează „Bună!”.
-- [ ] **F09 P2** Salvează preferințe de densitate, filtre și favorite per utilizator. Profilul taxi deschide rapid rapoartele Z, iar contabilul de retail vede și stocuri. Schimbarea preferinței nu schimbă permisiunile.
+- [x] **F09 P2** Salvează preferințe de densitate, filtre și favorite per utilizator. Profilul taxi deschide rapid rapoartele Z, iar contabilul de retail vede și stocuri. Schimbarea preferinței nu schimbă permisiunile.
 
 ## G · Portalul clientului și taxi
 
