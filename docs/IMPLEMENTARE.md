@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- D19–20 · test/form-directory.test.js. Pachetul anual 2025 apare în selector numai pentru entitatea verificată, exercițiul exact și variantele indicate de [ANAF](https://static.anaf.ro/static/10/Anaf/Declaratii_R/1002_5_2025.html). Cele opt trimiteri suplimentare sunt pentru consultare, fără activare fiscală automată.
+- E02–03 · test/declaration-queue.test.js. Totaluri filtrabile pentru toate paginile declarațiilor, inclusiv filtre goale și dosare mai vechi de 12 luni. Vechimea începe la consemnarea depunerii în Harvest.
+
 - D15–18 · test/d394-series.test.js, test/declaration-comparison.test.js, test/saft-trial.test.js, test/saft-validation-evidence-native.test.js și test/tax-vector.test.js. Analiza seriilor pe selecție și simularea D700 rămân locale. D394 compară separat totalurile transcrise de livrări și achiziții cu D300. D406 verifică balanța unui singur segment eligibil, cu versiunea raportului și poziția problemelor transcrise manual. Activele, stocurile și prelucrarea fișierelor mari necesită verificări suplimentare.
 
 - D08–14 · test/declaration-comparison.test.js și test/declaration-register.test.js. Fișe private, ultimele 10 versiuni afișate. Comparații exacte în bani pe valori transcrise. D101 anual, D112 cu referințe manuale, D205/207 pe coduri interne, D212 după sursă, D300 doar achiziții, D301/307/311 prin decizie separată, D390 lunar. Maximum 40 de linii și 2.000 de caractere. Nu extrage automat date din acte, nu verifică valabilitatea documentelor, nu descarcă din VIES și nu produce XML.
@@ -101,14 +104,14 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **D16 P1 · D406** Separă raportarea periodică, activele și stocurile la solicitare. Verifică identificatori, nomenclatoare, solduri inițiale, mișcări, solduri finale și corespondența cu balanța. O secțiune lipsă nu primește bifă verde.
 - [ ] **D17 P2 · D406** Importă raportul validatorului aferent versiunii folosite, leagă erorile de înregistrări și păstrează istoricul între corecții. Testează fișier mare, reluare, părți lipsă și raport aferent altei versiuni.
 - [x] **D18 P1 · D700** Pornește dintr-o modificare datată a vectorului fiscal. Prezintă înainte/după, documentele și consecințele propuse în calendar. Cererea pregătită nu schimbă singură statutul fiscal confirmat.
-- [ ] **D19 P1 · S1002–S1005** Catalogul de generare indică exercițiul 2025 ca referință. Selectează pachetul explicit după entitate și exercițiu, cu verificarea disponibilității fiecărui formular. Testează exercițiul 2026 fără reutilizarea tacită a versiunii 2025.
-- [ ] **D20 P2 · Extindere** Inventariază formularele suplimentare cerute de portofoliu, inclusiv D107, D177, D230, D318, D398, declarații de înregistrare și declarația de inactivitate. Verifică existența, valabilitatea, aplicabilitatea și canalul pentru anul vizat înainte de activare.
+- [x] **D19 P1 · S1002–S1005** Catalogul de generare indică exercițiul 2025 ca referință. Selectează pachetul explicit după entitate și exercițiu, cu verificarea disponibilității fiecărui formular. Testează exercițiul 2026 fără reutilizarea tacită a versiunii 2025.
+- [x] **D20 P2 · Extindere** Inventariază formularele suplimentare cerute de portofoliu, inclusiv D107, D177, D230, D318, D398, declarații de înregistrare și declarația de inactivitate. Verifică existența, valabilitatea, aplicabilitatea și canalul pentru anul vizat înainte de activare.
 
 ## E · Ziua contabilului și închiderea lunii
 
 - [ ] **E01 P1** Deschide „Astăzi” cu o listă ordonată după risc și dată. Coloane pentru firmă, lucrare, termen, blocaj, responsabil și acțiune. O recipisă respinsă rămâne vizibilă chiar dacă luna selectată s-a schimbat.
 - [ ] **E02 P1** Păstrează sumarul pe toate firmele și paginează detaliile. Testează 501 firme, 251 declarații și 16 termene. Din fiecare număr se ajunge la toate rândurile care îl compun, în aceeași ordine.
-- [ ] **E03 P1** Adaugă „Toate nerezolvate” independent de ultimele 12 luni. Testează o recipisă așteptată de 13 luni. Separă vechimea așteptării de întârzierea unei declarații încă netransmise.
+- [x] **E03 P1** Adaugă „Toate nerezolvate” independent de ultimele 12 luni. Testează o recipisă așteptată de 13 luni. Separă vechimea așteptării de întârzierea unei declarații încă netransmise.
 - [ ] **E04 P1** Unifică rezultatele din [pregătirea lunii](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/monthly-readiness.js), centrul de control și dosarul fiscal. Pentru o firmă fără declarații aplicabile, diferențiază „verificat, fără obligații” de „profil necompletat”. Afișează toate blocajele, chiar dacă există o prioritate principală.
 - [ ] **E05 P1** Creează un singur traseu „Acte → Verificare → Reconciliere → Declarații → Predare”. Din fiecare etapă deschide direct excepția. Revenirea păstrează rândul, firma, luna și poziția.
 - [ ] **E06 P1** Oferă acțiuni în lot pentru documente lipsă, atribuiri și verificări. Arată lista destinatarilor și mesajul înainte de trimitere. Dacă două firme eșuează din zece, reluarea privește doar acele două.
