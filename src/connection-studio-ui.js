@@ -24,22 +24,10 @@ const CARDS=[
  ['institutions','Alte instituții oficiale','ONRC, INS, AFM, CNAS, vamă, local','RO'],
  ['vendors','Programe contabile','Zece familii de aplicații și ERP','ERP'],
 ];
-export function connectionOverviewRows({anaf,saga,checks=[],savedConnections=[],graphConnected=false,pilot=false}){
- if(pilot)return [];
- const rows=[],verified=p=>checks.filter(x=>x.provider===p&&x.state==='verified').length,firmCount=n=>n===1?'1 firmă':n+' firme',verifiedCount=n=>firmCount(n)+(n===1?' verificată':' verificate');
- if(anaf?.connected&&anaf.callbackMatches!==false)rows.push({family:'anaf',name:'ANAF · RO e-Factura',tag:'Certificat autorizat',detail:verifiedCount(verified('anaf')),tone:'good'});
- if(saga?.connected)rows.push({family:'saga',name:'SAGA WEB',tag:saga.state==='reauthorize'?'Reautorizare necesară':saga.state==='sending'?'Operațiune în curs':'Cheie salvată',detail:verifiedCount(verified('saga')),tone:saga.state==='ready'&&verified('saga')?'good':'pending'});
- const names={fgo:'FGO',oblio:'Oblio',smartbill:'SmartBill Facturare',etransport:'ANAF · RO e-Transport',sorted:'Sorted · gestiune'};
- const groups=new Map();for(const r of savedConnections){if(!Object.hasOwn(names,r.provider))continue;const list=groups.get(r.provider)||[];list.push(r);groups.set(r.provider,list)}
- for(const [provider,list] of groups){const n=list.length,good=list.filter(x=>x.state==='verified'||provider==='etransport'&&x.state==='ready'||provider==='sorted'&&x.state==='connected').length;
-  const sorted=provider==='sorted',transport=provider==='etransport';
-  rows.push({family:transport?'etransport':sorted?'sorted':'provider-'+provider,name:names[provider],tag:sorted?'Asociat':transport?(good?'Autorizație salvată':'Necesită reautorizare'):(good?'Acces verificat':'Chei salvate'),detail:firmCount(n)+(sorted&&list.some(x=>!x.real_enabled)?' · transfer real dezactivat':transport?' · autorizare per firmă':' · '+good+' verificate'),tone:good>0?'good':'pending',clientId:n===1?list[0].client_id:''})
- }
- if(graphConnected)rows.push({family:'mail',name:'Microsoft 365 · email',tag:'Cutie profesională conectată',detail:'Citire autorizată',tone:'good'});
- return rows;
-}
+import {connectionOverviewRows} from './connection-evidence.js';
+export {connectionOverviewRows};
 export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clients,initialClient,initialFamily,pilot,today,anaf,saga,viesEnabled,checks,savedConnections=[],onClient,onFamily,onStatus,onSaved,onServiceNavigate,onFiscalNavigate,authResult,callback}){
- if(!el||!stage)return;let active=true,cleanup=[],family=isConnectionFamily(initialFamily)?initialFamily:'overview',clientId=clients.some(x=>x.id===initialClient)?initialClient:clients.length===1?clients[0].id:'',transportStatus=null,graphConnected=false,graphChecked=false;
+ if(!el||!stage)return;let active=true,cleanup=[],family=isConnectionFamily(initialFamily)?initialFamily:'overview',clientId=clients.some(x=>x.id===initialClient)?initialClient:clients.length===1?clients[0].id:'',transportStatus=null,graphConnected=false;
  const findClient=()=>clients.find(c=>c.id===clientId);
  const setHidden=(node,on)=>{if(node)node.hidden=on;};
  const hideOld=()=>{if(legacy?.setup){setHidden(legacy.setup,true);for(const c of legacy.setup.children)setHidden(c,true);}if(legacy?.tests){setHidden(legacy.tests,true);for(const c of legacy.tests.children)setHidden(c,true);}setHidden(legacy?.testHeading,true);setHidden(legacy?.history,true);setHidden(legacy?.pilotAnaf,true);setHidden(legacy?.pilotSaga,true);};
@@ -53,7 +41,7 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
   companyBox.hidden=['overview','add','anaf','saga','guide','vendors'].includes(family)||serviceById(family)?.action==='guide'||['mail','funding','files','bank'].includes(serviceById(family)?.action);
   headText.replaceChildren();
   for(const old of [...header.children].slice(1))old.remove();
-  if(family==='overview'){headText.append(make('span','CABINET · INTEGRĂRI','eyebrow'),make('h2','Conexiuni'),make('p','Conectează serviciile necesare, apoi verifică accesul pe fiecare firmă.','muted'));const add=btn('+ Adaugă conexiune',!pilot&&anaf?.connected&&anaf.callbackMatches!==false&&saga?.connected?'btn':'btn secondary');add.onclick=()=>choose('add');header.append(add);}
+  if(family==='overview'){headText.append(make('span','CABINET · INTEGRĂRI','eyebrow'),make('h2','Conexiuni'),make('p','Conectează serviciile necesare, apoi verifică accesul pe fiecare firmă.','muted'));const add=btn('+ Adaugă serviciu',!pilot&&anaf?.connected&&anaf.callbackMatches!==false&&saga?.connected?'btn':'btn secondary');add.onclick=()=>choose('add');header.append(add);}
   else{const back=btn('← Conexiunile mele');back.onclick=()=>choose('overview');headText.append(back,make('h2',family==='add'?'Adaugă o conexiune':serviceById(family)?.name||CARDS.find(c=>c[0]===family)?.[1]||'Ghid și instrumente'));if(family==='add')headText.append(make('p','Alege serviciul, pregătește accesul și urmează pașii de verificare.','muted'));}
  }
  const drop=()=>{for(const fn of cleanup)fn?.();cleanup=[];stage.replaceChildren();afterStage?.replaceChildren();hideOld();};
@@ -62,14 +50,46 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
  function history(provider){const c=selectedCheck(provider);if(!c)return;const body=addStage('Ultima verificare a firmei','Starea istorică poate fi modificată ulterior în furnizor.');body.append(make('span',c.state==='verified'?'Verificat la data afișată':'Neconfirmat','pill '+(c.state==='verified'?'green':'amber')),make('p',c.message),make('p',c.checked_at+' UTC'+(c.http_status?' · HTTP '+c.http_status:''),'mini'));}
  function evidence(kinds){if(!findClient()){const b=addStage('Selectează firma','Consultarea este legată de o firmă din cabinet.');b.append(make('p','Nicio consultare nu este pornită.','notice'));return;}cleanup.push(mountInstitutionEvidence(child('institution-evidence-screen',family==='saga'||family==='public'),{post,clients,pilot,today,sagaEnabled:saga?.readbackEnabled,sagaReady:saga?.state==='ready',viesEnabled,selectedClient:clientId,allowedKinds:kinds}));}
  function choose(key){if(!active||!isConnectionFamily(key))return;family=key;onFamily?.(family);paint();const heading=stage.querySelector('h2');if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}stage.scrollIntoView({block:'start',behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}
- function overview(){const panel=make('section',undefined,'panel connection-overview'),sectionHead=make('header',undefined,'wizard-header');const heading=make('div');heading.append(make('h2','Conexiunile mele'),make('p','Acces salvat local. Ultima verificare nu garantează accesul actual.','muted'));sectionHead.append(heading);panel.append(sectionHead);
-  const rows=connectionOverviewRows({anaf,saga,checks,savedConnections,graphConnected,pilot}),list=make('div',undefined,'connection-overview-grid');if(!rows.length)list.append(make('p',pilot?'Cont pilot · fără conexiuni reale.':'Nu ai încă nicio conexiune autorizată.','muted'));
-  for(const row of rows){const card=btn('','connection-studio-card connection-connected-card');card.dataset.connectionSaved=row.family;const p=make('span',row.tag,'connection-status');p.dataset.tone=row.tone;card.append(p,make('h3',row.name),make('p',row.detail,'mini'),make('span','Deschide →','connection-open-label'));card.onclick=()=>{if(row.clientId&&clients.some(c=>c.id===row.clientId)){clientId=row.clientId;f.value=clientId;onClient?.(clientId)}choose(row.family)};list.append(card)}
-  panel.append(list);stage.append(panel);
-  const missing=[...(!anaf?.connected||anaf.callbackMatches===false||pilot?[['anaf','RO e-Factura',pilot?'Consultă pașii fără chei sau certificat real.':anaf?.callbackMatches===false?'Verifică profilul și adresa Callback.':anaf?.configured?'Profil salvat. Autorizează certificatul contabilului.':'Pregătește profilul, autorizează certificatul, verifică firmele.',pilot?'Vezi pașii ANAF':anaf?.configured&&anaf?.callbackMatches!==false?'Autorizează ANAF':'Configurează ANAF']]:[]),...(!saga?.connected||pilot?[['saga','SAGA',pilot?'Consultă cele două metode, fără chei reale.':'Alege WEB (cheie API) sau Desktop (export XML).',pilot?'Vezi pașii SAGA':'Configurează SAGA']]:[])];
+ function overview(){graphConnected=false;const panel=make('section',undefined,'panel connection-overview'),sectionHead=make('header',undefined,'wizard-header');const heading=make('div');heading.append(make('h2','Conexiunile mele'),make('p','Verificările sunt istorice. O cheie salvată nu confirmă drepturile firmei.','muted'));sectionHead.append(heading);panel.append(sectionHead);
+  const rows=connectionOverviewRows({anaf,saga,checks,savedConnections,graphConnected,pilot,clients}),list=make('div',undefined,'connection-overview-grid');if(!rows.length)list.append(make('p',pilot?'Cont pilot · fără conexiuni reale.':'Nu ai încă nicio conexiune autorizată.','muted'));
+  const search=make('input');search.type='search';search.placeholder='Firmă, CUI sau serviciu';search.setAttribute('aria-label',search.placeholder);
+  const issues=make('input');issues.type='checkbox';const label=make('label');label.append(issues,' Doar conexiuni cu erori');
+  const count=make('p',undefined,'mini');count.setAttribute('role','status');
+  const more=btn('Afișează încă 24');
+  const normal=x=>String(x).normalize('NFD').replace(/\p{M}/gu,'').toLowerCase();
+  let limit=24;
+  function draw(){
+   const q=normal(search.value.trim());
+   const filtered=rows.filter(r=>(!issues.checked||r.tone==='failed')&&normal(r.firm+' '+r.name+' '+r.tag).includes(q))
+    .sort((a,b)=>Number(b.tone==='failed')-Number(a.tone==='failed'));
+   list.replaceChildren();more.hidden=filtered.length<=limit;
+   count.textContent=Math.min(limit,filtered.length)+' din '+filtered.length+' conexiuni';
+   for(const row of filtered.slice(0,limit)){
+    const card=btn('','connection-studio-card connection-connected-card');card.dataset.connectionSaved=row.family;
+    const p=make('span',row.tag,'connection-status');p.dataset.tone=row.tone;
+    card.append(p,make('h3',row.name),make('strong',row.firm),make('p',row.detail,'mini'),make('span',row.next+' →','connection-open-label'));
+    if(row.clientId&&!clients.some(c=>c.id===row.clientId)){card.disabled=true;card.lastElementChild.textContent='Firma nu este disponibilă în listă'}
+    card.onclick=()=>{if(row.clientId){clientId=row.clientId;f.value=clientId;onClient?.(clientId)}choose(row.family)};
+    list.append(card);
+   }
+  }
+  const filters=make('div',undefined,'flex');filters.append(search,label,count);panel.append(filters);filters.hidden=!rows.length;more.hidden=!rows.length;
+  {
+   search.oninput=issues.onchange=()=>{limit=24;draw()};
+   more.onclick=()=>{const old=limit;limit+=24;draw();list.children[old]?.focus()};if(rows.length)draw();
+  }
+  panel.append(list,more);stage.append(panel);
+  const missing=[...(!anaf?.connected||anaf.callbackMatches===false||pilot?[['anaf','RO e-Factura',pilot?'Consultă pașii fără chei sau certificat real.':anaf?.callbackMatches===false?'Verifică profilul și adresa Callback.':anaf?.configured?'Profil salvat. Autorizează certificatul contabilului.':'Pregătește profilul, autorizează certificatul, verifică firmele.',pilot?'Vezi pașii ANAF':anaf?.configured&&anaf?.callbackMatches!==false?'Autorizează ANAF':'Configurează ANAF']]:[])];
   if(missing.length){const focus=make('section',undefined,'connection-recommended');focus.append(make('h2','Următorii pași'),make('p','Alege doar serviciile pe care le folosești.','muted'));const grid=make('div',undefined,'connection-recommended-grid');for(const [index,[key,title,description,action]] of missing.entries()){const card=make('article',undefined,'connection-recommended-card'),copy=make('div');copy.append(make('h3',title),make('p',description,'muted'));const b=btn(action,index===0?'btn':'btn secondary');b.onclick=()=>choose(key);card.append(copy,b);grid.append(card)}focus.append(grid);stage.append(focus)}
   const tools=make('div',undefined,'connection-small-tools');const fiscal=btn('Raportare fiscală →');fiscal.onclick=()=>choose('statutory');const guide=btn('Ghid de conectare');guide.onclick=()=>choose('guide');const institutions=btn('Instituții pe firmă');institutions.onclick=()=>choose('institutions');tools.append(fiscal,institutions,guide);stage.append(tools);
-  if(!pilot&&!graphChecked){graphChecked=true;void api('/mail-graph/status').then(r=>{if(active&&r.connected===true){graphConnected=true;if(family==='overview')paint()}}).catch(()=>{})}
+  if(!pilot)void api('/mail-graph/status').then(r=>{
+   if(!active||!panel.isConnected||family!=='overview')return;
+   graphConnected=r.connected===true;
+   rows.splice(0,rows.length,...connectionOverviewRows({anaf,saga,checks,savedConnections,graphConnected,pilot,clients}));
+   filters.hidden=!rows.length;
+   if(rows.length)draw();
+   else{list.replaceChildren(make('p','Nu ai încă nicio conexiune autorizată.','muted'));more.hidden=true}
+  }).catch(()=>{if(active&&panel.isConnected)panel.append(make('p','Starea Microsoft 365 nu a putut fi verificată.','mini'))});
  }
  function chooser(category=''){cleanup.push(mountServiceChooser(child('connection-service-chooser'),{category,onSelect:choose}));}
  function guide(service,action,actionLabel){cleanup.push(mountServiceGuide(child('connection-service-guide'),service,{onAction:action,actionLabel}));}
@@ -82,7 +102,7 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
   const c=findClient();if(family==='statutory'){cleanup.push(mountOperationalFiscalStudio(child('statutory-studio-screen'),{client:c,pilot,api,today,onConnection:choose,onNavigate:onFiscalNavigate,anaf,saga,checks}));return;}
   const service=serviceById(family);if(!service)return;
   if(family==='saga-desktop'){guide(service,()=>choose('saga'),'Deschide exportul SAGA');return;}
-  if(family==='anaf'||family==='saga'){const provider=family;cleanup.push(mountCabinetConnectionWizard(child('cabinet-connection-wizard'),{provider,api,post,clients,clientId,pilot,today,initialStatus:provider==='anaf'?anaf:saga,checks,authResult:provider==='anaf'?authResult:'',onClient:id=>{clientId=id;f.value=id;onClient?.(id);updateCards()},onStatus:(p,current,rows)=>{if(p==='anaf')anaf=current;else saga=current;checks=rows;onStatus?.(p,current,rows);updateCards()}}));if(provider==='saga'&&findClient()&&saga?.state==='ready'){const more=make('details',undefined,'wizard-portfolio');more.append(make('summary','Consultări SAGA avansate'),make('p','Funcții de citire documentate, în funcție de drepturile firmei.','mini'));let dispose=null;more.ontoggle=()=>{if(more.open&&!dispose){const node=make('div');more.append(node);dispose=mountInstitutionEvidence(node,{post,clients,pilot,today,sagaEnabled:saga?.readbackEnabled,sagaReady:true,viesEnabled,selectedClient:clientId,allowedKinds:['saga_trial','saga_account','saga_stock','saga_stock_report','saga_article','saga_catalog']});}};cleanup.push(()=>dispose?.());stage.append(more)}return;}
+  if(family==='anaf'||family==='saga'){const provider=family;guide(service);cleanup.push(mountCabinetConnectionWizard(child('cabinet-connection-wizard'),{provider,api,post,clients,clientId,pilot,today,initialStatus:provider==='anaf'?anaf:saga,checks,authResult:provider==='anaf'?authResult:'',onClient:id=>{clientId=id;f.value=id;onClient?.(id);updateCards()},onStatus:(p,current,rows)=>{if(p==='anaf')anaf=current;else saga=current;checks=rows;onStatus?.(p,current,rows);updateCards()}}));if(provider==='saga'&&findClient()&&saga?.state==='ready'){const more=make('details',undefined,'wizard-portfolio');more.append(make('summary','Consultări SAGA avansate'),make('p','Funcții de citire documentate, în funcție de drepturile firmei.','mini'));let dispose=null;more.ontoggle=()=>{if(more.open&&!dispose){const node=make('div');more.append(node);dispose=mountInstitutionEvidence(node,{post,clients,pilot,today,sagaEnabled:saga?.readbackEnabled,sagaReady:true,viesEnabled,selectedClient:clientId,allowedKinds:['saga_trial','saga_account','saga_stock','saga_stock_report','saga_article','saga_catalog']});}};cleanup.push(()=>dispose?.());stage.append(more)}return;}
   if(service.action==='vendor'){guide(service);cleanup.push(mountVendorWizard(child('vendor-connection-wizard'),{service,client:c,pilot,api,post,onSaved:rows=>{const vendors=new Set(['fgo','oblio','smartbill']);savedConnections=[...savedConnections.filter(x=>!vendors.has(x.provider)),...rows.filter(x=>vendors.has(x.provider))];onSaved?.(savedConnections);},onReports:()=>choose('fgo-reports')}));return;}
   if(family==='public'){guide(service);showOld('public');evidence(['vat','efactura','annual','agric','cult']);history('registry');
    if(c&&!pilot){
