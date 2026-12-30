@@ -75,3 +75,14 @@ export function mountAccountantActivity(el,{api,icon,mode='full',initialDay,onDa
  el.addEventListener('click',click);el.addEventListener('change',change);void load();
  return ()=>{stopped=true;epoch++;el.removeEventListener('click',click);el.removeEventListener('change',change)};
 }
+
+export function validRecentFirms(data){
+ return !!data&&Array.isArray(data.firms)&&data.firms.length<=5&&new Set(data.firms.map(x=>x.id)).size===data.firms.length&&data.firms.every(x=>uuid(x.id)&&typeof x.name==='string'&&x.name.length<=200&&typeof x.last_action==='string'&&x.last_action.length<=100&&typeof x.last_at==='string'&&/^20\d{2}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(x.last_at)&&Number.isFinite(Date.parse(x.last_at.replace(' ','T')+'Z')));
+}
+export function recentFirmsHTML(data,icon=()=>'',error=false){
+ if(!validRecentFirms(data))return '<div class="recent-firms-heading"><h2>Firme recente</h2></div><p class="mini" role="status">'+(error?'Nu am putut încărca firmele recente.':'Se încarcă…')+'</p>';
+ return '<div class="recent-firms-heading"><div><h2>Firme recente</h2><p>Ultimele firme la care ai lucrat.</p></div><a href="#view=clients">Toate firmele '+icon('arrow')+'</a></div>'+(data.firms.length?'<div class="recent-firms-grid">'+data.firms.map(x=>'<a class="recent-firm" href="#'+esc(new URLSearchParams({view:'clients',firm:x.id}).toString())+'"><span class="recent-firm-icon">'+icon('users')+'</span><span class="recent-firm-copy"><strong>'+esc(x.name)+'</strong><small>'+esc(x.last_action)+'</small></span>'+icon('arrow')+'</a>').join('')+'</div>':'<p class="mini">După prima operațiune, firma va apărea aici.</p>');
+}
+export function mountRecentFirms(el,{api,icon,live=()=>true}={}){
+ if(!el)return ()=>{};let stopped=false;const active=()=>!stopped&&el.isConnected&&live();el.innerHTML=recentFirmsHTML(null,icon);void(async()=>{try{const data=await api('/accountant/recent-firms');if(active())el.innerHTML=recentFirmsHTML(data,icon,!validRecentFirms(data))}catch{if(active())el.innerHTML=recentFirmsHTML(null,icon,true)}})();return ()=>{stopped=true};
+}

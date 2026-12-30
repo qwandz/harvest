@@ -96,10 +96,24 @@ const cte=`WITH document_sources AS (
  COALESCE(SUM(event_code='document.approved'),0) AS approved,COALESCE(SUM(event_code='hub.message_sent'),0) AS messages,
  COALESCE(SUM(event_code='task.completed'),0) AS tasks_done FROM visible
 )`;
+async function recentFirms(req,env,u,h){
+ const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');
+ const session=await h.sha(token),until=new Date(Date.now()+1000).toISOString().slice(0,19).replace('T',' ');
+ // Actual recorded cabinet work only; onboarding/imports and invites do not
+ // displace companies the accountant has operated on. One row per firm.
+ const rows=await h.all(env,cte+` SELECT client_id,client_name,event_code,created_at FROM (
+ SELECT client_id,client_name,event_code,created_at,seq,ROW_NUMBER() OVER(PARTITION BY client_id ORDER BY created_at DESC,seq DESC) AS position
+ FROM visible WHERE event_code NOT IN ('client.created','invite.generated','task.template')
+ ) WHERE position=1 ORDER BY created_at DESC,seq DESC LIMIT 5`,u.workspace_id,u.id,Number.MAX_SAFE_INTEGER,'2000-01-01 00:00:00',until,session,h.now(),u.id);
+ const firms=rows.map(r=>({id:r.client_id,name:r.client_name,last_action:labels[r.event_code]?.[0],last_at:r.created_at}));
+ if(firms.some(r=>!id(r.id)||typeof r.name!=='string'||!r.last_action||!timestamp(r.last_at)))throw h.err(409,'Nu am putut verifica firmele recente.');
+ return h.json({firms});
+}
 export async function handleAccountantActivity(req,env,u,h){
- const url=new URL(req.url);if(url.pathname!=='/api/accountant/activity')return null;
+ const url=new URL(req.url);if(!['/api/accountant/activity','/api/accountant/recent-firms'].includes(url.pathname))return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
+ if(url.pathname==='/api/accountant/recent-firms'){h.ok(!url.search,'Filtre nepermise.');return recentFirms(req,env,u,h);}
  const q=url.searchParams,today=activityLocalDay(),day=q.get('day')??today;
  h.ok([...q.keys()].every(k=>['day','cursor'].includes(k)&&q.getAll(k).length===1)&&validDueDate(day)&&day<=today,'Alege o zi calendaristică validă (ora României).');
  const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');
