@@ -5,10 +5,11 @@ const enc=new TextEncoder(),dec=new TextDecoder('utf-8',{fatal:true});
 const b64=buf=>{const a=new Uint8Array(buf);let s='';for(let i=0;i<a.length;i+=8192)s+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(s)};
 const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const ownerCondition="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
-const keyFor=async env=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('harvest-client-confidential-v1:'+env.TOKEN_ENCRYPTION_KEY)),{name:'AES-GCM'},false,['encrypt','decrypt']);
+const deriveKey=async secret=>crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('harvest-client-confidential-v1:'+secret)),{name:'AES-GCM'},false,['encrypt','decrypt']);
+const keyFor=async env=>Object.assign(await deriveKey(env.TOKEN_ENCRYPTION_KEY),{previous:env.TOKEN_ENCRYPTION_KEY_PREVIOUS?.length>=32?await deriveKey(env.TOKEN_ENCRYPTION_KEY_PREVIOUS):null});
 const context=(w,id,rev,kind)=>enc.encode(JSON.stringify(['harvest-client-confidential-v1',w,id,rev,kind]));
 async function seal(key,w,id,rev,kind,data){const iv=crypto.getRandomValues(new Uint8Array(12));const c=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:context(w,id,rev,kind)},key,enc.encode(JSON.stringify(data)));return JSON.stringify({v:1,iv:b64(iv),c:b64(c)})}
-async function open(key,w,id,rev,kind,sealed){const x=JSON.parse(sealed);if(x.v!==1)throw Error('format');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(x.iv),additionalData:context(w,id,rev,kind)},key,bytes(x.c))))}
+async function open(key,w,id,rev,kind,sealed){const x=JSON.parse(sealed);if(x.v!==1)throw Error('format');const read=async k=>JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes(x.iv),additionalData:context(w,id,rev,kind)},k,bytes(x.c))));try{return await read(key)}catch(e){if(key.previous)return read(key.previous);throw e}}
 const digest=async arr=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',arr)),x=>x.toString(16).padStart(2,'0')).join('');
 export async function handleClientConfidential(req,env,u,h){
  const path=new URL(req.url).pathname,base='/api/client-confidential';

@@ -153,7 +153,7 @@ export const WORKSPACE_SECTIONS=[
  ['export-manifest-control','check','Control pachet export SAGA','Inspectează originalul XML exportat și identitățile salvate, fără trimitere sau import.'],
  ['export-import-results','doc','Rezultat import SAGA declarat','Consemnează manual rezultatele pe identități exportate, cu istoric, fără confirmarea postării.'],
  ['exports','download','Export SAGA','Pregătește XML și centralizatoare pentru verificare.'],
- ['recovery-integrity','shield','Inventarul referințelor de stocare','Verifică forma referințelor locale și metadatele disponibile: originale, exporturi și rapoarte; fără accesarea stocării sau restaurare.'],
+ ['recovery-integrity','shield','Originale și date personale','Verifică dacă originalele există în stocare, restaurează-le, răspunde la solicitări de date personale și închide accesul unei persoane.'],
  ['audit','shield','Jurnal activitate','Consultă activitatea cabinetului, în mod privat.'],
  ['!team-manager','users','Echipă','Invitații și permisiuni pe firme.'],
  ['!account-security','shield','Securitate cont','Parolă, 2FA și sesiuni.']

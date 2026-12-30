@@ -144,7 +144,7 @@ export async function handleCloseStudio(req,env,u,h){
   }else{if(prev.source_hash!==b.source_hash)throw h.err(409,'Sigiliu modificat.');source={raw:prev.snapshot,hash:prev.source_hash,summary:JSON.parse(prev.report)};}
   const id=h.uuid(),state=b.action==='seal'?'sealed':'reopened';
   try{await env.DB.batch([h.sql(env,`INSERT INTO work_month_seals(id,workspace_id,client_id,period,version,state,source_hash,snapshot,report,reason,actor)
-  SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${owner} AND ${sealLatest}=?`+guard,id,...s,b.period,b.version+1,state,source.hash,source.raw,JSON.stringify(source.summary),clean(b.reason,250),u.id,...auth,...s,b.period,b.version,...guardArgs),audit(env,h,u,'close_studio.'+state,id)])}catch(e){if(changed(e))throw h.err(409,'Starea lunii sau limita istoricului s-a modificat.');throw e;}
+  SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${owner} AND ${sealLatest}=?`+guard,id,...s,b.period,b.version+1,state,source.hash,source.raw,JSON.stringify(source.summary),clean(b.reason,250),u.id,...auth,...s,b.period,b.version,...guardArgs),audit(env,h,u,'close_studio.'+state,id)])}catch(e){if(String(e.message).includes('original_incident_open'))throw h.err(409,'Un document din această lună nu mai are originalul în stocare. Restaurează-l din Integritatea originalelor înainte de sigilare.');if(changed(e))throw h.err(409,'Starea lunii sau limita istoricului s-a modificat.');throw e;}
   if(!await h.first(env,'SELECT id FROM work_month_seals WHERE id=? AND workspace_id=? AND client_id=?',id,...s))throw h.err(409,'Sursa sau sesiunea s-a modificat înainte de salvare.');
   return h.json(await monthResult(env,h,s,b.period),201);
  }

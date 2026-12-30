@@ -169,7 +169,7 @@ export const FEATURE_GROUPS=[
  ['users','Șabloane pentru spațiul de lucru','Alege la înscriere contabilitate, cabinet de avocatură (organizare internă) sau administrarea afacerii. Panoul și navigarea se adaptează; catalogul complet rămâne accesibil și datele ori permisiunile nu se schimbă.'],
  ['check','Control pachet export SAGA','Inspectează originalul XML exportat și identitățile salvate, cu proveniență și amprentă observată. Fără import sau trimitere.'],
  ['doc','Rezultat import SAGA declarat','Consemnează observații manuale pe identitățile exportate și diferențe cu istoric imuabil, fără a confirma postarea în SAGA.'],
- ['shield','Inventarul referințelor de stocare','Consultă pe firmă metadatele referințelor pentru originale, exporturi și rapoarte, inclusiv respinse sau revocate. Identifică referințe lipsă ori neconforme și amprente indisponibile. Nu verifică octeții din stocare și nu reprezintă copie de siguranță sau restaurare.'],
+ ['shield','Originale și date personale','Verifică dacă fișierul fiecărui document există în stocare și restaurează numai copia identică. Pregătește o copie a datelor unei firme și închide accesul unei persoane. Nu reprezintă copie de siguranță.'],
  ['plug','Ghiduri de conectare · 45 servicii','Ghiduri individuale cu pași, linkuri oficiale și informații despre autorizare. Conexiunile efective și accesul la date sunt verificate separat, fără chei fictive.'],
  ['shield','Securitatea contului și jurnal de activitate','Autentificare cu utilizator și parolă, 2FA opțional cu coduri de recuperare, gestionarea sesiunilor și invitațiilor. Contabilul consultă jurnalul de activitate cu acces privat.']
  ]]

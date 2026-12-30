@@ -280,6 +280,11 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "Sesiuni revocate",
   "category": "security"
  },
+ "account.mfa_reset_by_owner":{label:"2FA resetat de titularul cabinetului",category:"security"},
+ "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
+ "originals.restored":{label:"Original restaurat, identic",category:"documents"},
+ "personal_data.exported":{label:"Copie a datelor personale exportată",category:"security"},
+ "personal_data.account_closed":{label:"Cont de portal închis și anonimizat",category:"security"},
  "anaf.link_created":{label:"Link de autorizare ANAF creat",category:"integrations"},
  "anaf.link_revoked":{label:"Link de autorizare ANAF anulat",category:"integrations"},
  "anaf.link_authorized":{label:"ANAF autorizat prin link",category:"integrations"},

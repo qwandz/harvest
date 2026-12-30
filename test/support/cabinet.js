@@ -11,13 +11,13 @@ const root=fileURLToPath(new URL('../../',import.meta.url));
 const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm','.txt':'text/plain; charset=utf-8'};
 export const PASSWORD='Synthetic-browser-42',SECRET='synthetic-bootstrap-secret-42';
 
-export async function openCabinet({origin='http://127.0.0.1:8127',env:extra={},beforeMigration}={}){
+export async function openCabinet({origin='http://127.0.0.1:8127',env:extra={},beforeMigration,persist,migrate=true}={}){
  const {unstable_splitSqlQuery}=await import('wrangler');
- const mf=new Miniflare(await convertV4MiniflareOptions({modules:true,script:'export default {fetch(){return new Response("OK")}}',d1Databases:{DB:'synthetic-cabinet-db'},r2Buckets:{FILES:'synthetic-cabinet-files'},host:'127.0.0.1',port:0}));
+ const mf=new Miniflare(await convertV4MiniflareOptions({modules:true,script:'export default {fetch(){return new Response("OK")}}',d1Databases:{DB:'synthetic-cabinet-db'},r2Buckets:{FILES:'synthetic-cabinet-files'},host:'127.0.0.1',port:0,...(persist?{resourcePersistencePath:persist}:{})}));
  const DB=await mf.getD1Database('DB'),FILES=await mf.getR2Bucket('FILES');
  const env={DB,FILES,BOOTSTRAP_SECRET:SECRET,TOKEN_ENCRYPTION_KEY:'synthetic_'.repeat(5),ASSETS:{fetch:assets},...extra};
  try{
- for(const name of readdirSync(join(root,'migrations')).filter(n=>n.endsWith('.sql')).sort()){
+ if(migrate)for(const name of readdirSync(join(root,'migrations')).filter(n=>n.endsWith('.sql')).sort()){
   await beforeMigration?.(name,DB);
   await DB.batch(unstable_splitSqlQuery(readFileSync(join(root,'migrations',name),'utf8')).map(s=>DB.prepare(s)));
  }

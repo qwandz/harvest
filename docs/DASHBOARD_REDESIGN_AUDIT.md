@@ -199,7 +199,7 @@ Counts are generated from the exact catalogue; paths below are matched to `app.j
 | `export-manifest-control` — Control pachet SAGA | mountExportEvidenceControl(manifest) · #export-evidence-control-screen |
 | `export-import-results` — Rezultat import SAGA declarat | mountExportEvidenceControl(results) · #export-evidence-control-screen |
 | `exports` — Export SAGA | Inline content() → XML/CSV panels |
-| `recovery-integrity` — Inventarul referințelor de stocare | mountRecoveryIntegrity · #recovery-integrity-screen |
+| `recovery-integrity` — Originale și date personale | mountRecoveryIntegrity · #recovery-integrity-screen |
 | `audit` — Jurnal activitate | auditView inline |
 | `!team-manager` — Echipă | Action team-manager → team manager modal |
 | `!account-security` — Securitate cont | Action account-security → securityModal() |

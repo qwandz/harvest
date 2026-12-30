@@ -4,6 +4,11 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- K02 · `test/rights-matrix.test.js`. Toate rutele API: anonim, coleg, client, alt cabinet și cont dezactivat. Titularul are rolul de manager; nu există un rol separat.
+- K03 · `test/data-care.test.js`, `test/mfa.test.js`, `docs/SECURITATE-SI-RESTAURARE.md`. Resetarea 2FA de către titular, avertizare vizibilă pentru titularul fără 2FA, cheie anterioară la rotație. 2FA nu este impus.
+- K04 (parțial) · `test/data-care.test.js`. Inventar, copie a datelor și închiderea contului de portal. Temeiul și termenele cer validare juridică.
+- K05 (parțial) · `test/restore-drill.test.js`. Două dosare restaurate local. Producția cere o copie separată a R2 și pierderea maximă acceptată de cabinet.
+- K06 · `test/data-care.test.js`, `test/restore-drill.test.js`. Incident la original lipsă, restaurare numai cu fișier identic, sigilarea lunii blocată.
 - ANAF · [Ghid de conectare](ANAF-CONECTARE.md), test/anaf-delegation.test.js, test/browser/anaf.spec.js. Titularul certificatului poate autoriza cabinetul de pe alt calculator, printr-un link de 24 de ore, fără cont Harvest. Cabinetul nou cere accesul real, iar administratorul îl aprobă. Probele folosesc un ANAF simulat; autorizarea cu un certificat real rămâne de confirmat.
 - K07 · Ecranele specializate se încarcă la prima deschidere (src/lazy-mount.js). Codul inițial a scăzut de la 719 KB la 353 KB comprimat. Stilurile rămân împreună, deoarece ordinea lor face parte din design.
 - K08 · test/browser/start.spec.js. Documentele apar înaintea răspunsurilor ANAF și SAGA întârziate artificial cu 6 secunde. O verificare eșuată se anunță fără să blocheze actele.
@@ -226,11 +231,11 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## K · Protecția datelor, performanță și lansare
 
 - [x] **K01 P0** Documentează diferența dintre pilotul public, cabinetul privat și planurile comerciale. [Planurile](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/plans.js) descriu interes comercial, iar [înregistrarea](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/worker.js#L293) creează pilot. Verifică accesul existent și condițiile din [planul de pilot](https://github.com/qwandz/harvest/blob/main/PILOT_READINESS.md) înainte de extinderea utilizării cu date reale.
-- [ ] **K02 P0** Matrice de drepturi pentru proprietar, manager, contabil, colaborator și client. Testează cu două cabinete sintetice documente, mesaje, descărcări, rapoarte, salarii, exporturi și schimbarea responsabilului. Revocarea oprește și sesiunile relevante.
-- [ ] **K03 P0** Verifică autentificarea în doi pași pentru rolurile privilegiate, recuperarea, invitațiile expirate, istoricul accesului și rotația secretelor. Exersează pierderea telefonului și plecarea unui angajat fără a trimite parole prin email.
+- [x] **K02 P0** Matrice de drepturi pentru proprietar, manager, contabil, colaborator și client. Testează cu două cabinete sintetice documente, mesaje, descărcări, rapoarte, salarii, exporturi și schimbarea responsabilului. Revocarea oprește și sesiunile relevante.
+- [x] **K03 P0** Verifică autentificarea în doi pași pentru rolurile privilegiate, recuperarea, invitațiile expirate, istoricul accesului și rotația secretelor. Exersează pierderea telefonului și plecarea unui angajat fără a trimite parole prin email.
 - [ ] **K04 P0** Inventariază datele personale, scopul, furnizorii, accesul, retenția pe categorie și temeiul validat. Maschează CNP, salarii și conturi în jurnale și capturi. Testează cererea de acces, export și ștergere cu excepții de arhivare revizuite juridic.
 - [ ] **K05 P0** Exersează restaurarea împreună a bazei D1, originalelor R2, reviziilor și recipiselor într-un mediu izolat. Verifică număr, integritate, drepturi și două dosare complete. Măsoară timpul și pierderea maximă de date acceptată de cabinet.
-- [ ] **K06 P0** Pentru fișier lipsă, încărcare întreruptă sau eroare între stocare și baza de date, creează incident vizibil și reluare controlată. Nu închide dosarul pe baza unei simple înregistrări fără original.
+- [x] **K06 P0** Pentru fișier lipsă, încărcare întreruptă sau eroare între stocare și baza de date, creează incident vizibil și reluare controlată. Nu închide dosarul pe baza unei simple înregistrări fără original.
 - [x] **K07 P1** [app.js](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js) are 479.607 octeți în Git, 202 importuri statice, inclusiv 66 CSS. Măsoară separat bundle-ul livrat. Încarcă la cerere OCR, finanțări și instrumentele rare. Verifică faptul că intrarea clientului nu descarcă modulele grele ale contabilului.
 - [x] **K08 P1** [refresh](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L276) încarcă succesiv mai multe grupuri de date. Separă actualizarea documentelor de starea conexiunilor. Dacă SAGA răspunde lent, accesul la mesajele și documentele deja disponibile continuă.
 - [ ] **K09 P1** Extrage treptat din app.js și worker.js modulele pentru dosar, export și sincronizare. Înainte de fiecare separare fixează testele pentru rute, permisiuni și răspunsuri. Evită rescrierea simultană a interfeței și a regulilor contabile.
