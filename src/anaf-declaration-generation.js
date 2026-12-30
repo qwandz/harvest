@@ -4,6 +4,7 @@
 import {D300_SCHEMA_FIELDS,D300_SCHEMA_TYPES} from './anaf-d300-generation-schema.js';
 const BASE='https://static.anaf.ro/static/10/Anaf/Declaratii_R/';
 const APP=BASE+'AplicatiiDec/';
+import {covers} from './fiscal-coverage.js';
 const CHECKED='2026-12-29';
 const STALE='Sursele ANAF trebuie reverificate pentru perioada exactă; compatibilitatea completă și acceptarea DUK/ANAF nu sunt confirmate.';
 const c=(form,title,page,release,coverage,note)=>Object.freeze({form,title,source_url:page.startsWith('https://')?page:BASE+page,release,coverage,note,checked_on:CHECKED});
@@ -60,7 +61,7 @@ function dateParts(y,m,d){
 const evidence=(code,year,month,due)=>{const stem='10'+code+'01'+pad(month)+String(year).slice(-2)+pad(due.day)+pad(due.month)+String(due.year).slice(-2)+'0000';return stem+checksum(stem)};
 function identity(input){
  if(input.reviewed!==true)reject('Confirmați explicit valorile și perioada documentului de către contabil.');
- if(typeof input.period!=='string'||!/^2026-(0[1-9]|1[0-2])$/.test(input.period))reject('Generatorul acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
+ if(!covers('candidate',input.period))reject('Generatorul acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
  const {company,declarant}=input;exact(company,['cui','name','address'],'firma');exact(declarant,['surname','givenName','role'],'declarant');
  const cui=company.cui;if(typeof cui!=='string'||!/^[1-9]\d{1,9}$/.test(cui))reject('CUI-ul firmei trebuie să conțină 2–10 cifre, fără RO.');
  const [y,m]=input.period.split('-');

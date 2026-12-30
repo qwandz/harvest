@@ -30,7 +30,7 @@ test('declaration queue uses selected scope, only saved deadlines, live receipt 
   const doc=(w,client)=>{const id=crypto.randomUUID();db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256) VALUES(?,?,?,?,'upload','other','Synthetic original','application/pdf',?,?)").run(id,w,client,w,id,id);return id};
   const state=(id,state,doc=null,receipt=null,index=null)=>db.prepare("UPDATE declaration_work SET state=?,declaration_doc=?,receipt_doc=?,index_ref=?,revision=? WHERE id=?").run(state,doc,receipt,index,crypto.randomUUID(),id);
   const past=make('w','c1',old,yesterday),due=make('w','c1',month,today),future=make('w','c2',month,tomorrow);
-  make('w','c1',outside,yesterday);make('other','c3',month,yesterday);
+  const historic=make('w','c1',outside,yesterday);make('other','c3',month,yesterday);
   const prepared=make('w','c1',month,yesterday),sub=make('w','c2',month,yesterday),corr=make('w','c1',month,yesterday),acc=make('w','c2',month,yesterday),not=make('w','c2',month,yesterday);
   const doc1=doc('w','c1'),doc2=doc('w','c2'),receipt1=doc('w','c1'),receipt2=doc('w','c2');
   state(prepared,'prepared',doc1);
@@ -53,6 +53,9 @@ test('declaration queue uses selected scope, only saved deadlines, live receipt 
   assert.deepEqual(ids(await call({filter:'awaiting_receipt'})),new Set([sub]));assert.deepEqual(ids(await call({filter:'correction'})),new Set([corr]));
   assert.deepEqual(ids(await call({filter:'evidence_issue'})),new Set([acc]));assert.deepEqual(ids(await call({filter:'due_today'})),new Set([due]));
   assert.deepEqual(ids(await call({client:'c2'})),new Set([future,sub,acc,not]));
+  assert(ids(await call({scope:'unresolved'})).has(historic));
+  assert(!ids(await call({scope:'unresolved'})).has(not));
+  await assert.rejects(()=>call({page:'-1'}),e=>e.status===400);
   assert.equal(declarationQueueStart('2000-03','backlog'),'2000-01');
   await assert.rejects(()=>call({client:'c3'}),e=>e.status===404);
   await assert.rejects(()=>call({filter:'1 OR 1=1'}),e=>e.status===400);await assert.rejects(()=>call('month='+month+'&month='+month),e=>e.status===400);await assert.rejects(()=>call({scope:'unbounded'}),e=>e.status===400);await assert.rejects(()=>call({month:'2026-13'}),e=>e.status===400);
@@ -62,6 +65,10 @@ test('declaration queue uses selected scope, only saved deadlines, live receipt 
   const csv=declarationQueueCSV(d);assert.ok(csv.includes("\"'=Test Company\""));assert.ok(csv.startsWith('\uFEFF'));assert.ok(!csv.includes('Synthetic note'));assert.ok(!csv.includes('sub index'));
   for(let i=0;i<6;i++){const id='cap'+i;db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run(id,'w','Synthetic '+id,String(10000000+i));for(let j=0;j<45;j++)make('w',id,month,yesterday);}
   const capped=await call({filter:'overdue'});assert.equal(capped.rows.length,DECLARATION_QUEUE_CAP);assert.equal(capped.summary.total,DECLARATION_QUEUE_CAP);assert.equal(capped.truncated,true);assert.ok(declarationQueueHTML(capped).includes('Listă parțială'));assert.ok(declarationQueueCSV(capped).includes('Da — rezultate parțiale'));
+  const rest=await call({filter:'overdue',page:1});
+  assert.equal(rest.rows.length+capped.rows.length,capped.matches);
+  assert.equal(rest.next,false);assert.equal(rest.truncated,true);
+  assert(rest.rows.every(x=>!ids(capped).has(x.id)));
  }finally{db.close()}
 });
 

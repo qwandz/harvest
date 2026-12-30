@@ -5,6 +5,7 @@ export const AMEF_GUIDE='https://static.anaf.ro/static/10/Anaf/AsistentaContribu
 // Reference catalogue only: never infer applicability or a deadline from a form name.
 export const DECLARATION_FORMS=[
  ['D100','Obligații către bugetul de stat','Impozite și rețineri, după vectorul fiscal.',downloads],
+ ['D710','Declarație rectificativă','Verifică obligația inițială, perioada și suma corectată.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/710.html'],
  ['D101','Impozit pe profit','Verifică regimul de impozitare și perioada.',downloads],
  ['D112','Salarii și contribuții','Pentru situații cu obligații salariale/asimilate.',downloads],
  ['D205','Informații privind impozitul reținut la sursă','După tipul veniturilor și plătitor.',downloads],
@@ -23,8 +24,9 @@ export const DECLARATION_FORMS=[
  ['F4109','AMEF neutilizate','Verifică dacă aparatul nu a fost utilizat în perioada de raportare; lipsa unui raport Z nu dovedește neutilizarea.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4109.html'],
  ['F4105','Notificare situație AMEF','În situațiile prevăzute de procedura ANAF.',AMEF_GUIDE],
  ['F4110','AMEF în zone fără comunicații','Numai dacă este cazul conform documentației.',downloads],
- ['S1002','Situații financiare','Verifică formularul exact, tipul entității și exercițiul.',downloads]
+ ...['S1002','S1003','S1004','S1005'].map(code=>[code,'Situații financiare','Verifică versiunea, disponibilitatea, entitatea și exercițiul.',downloads])
 ];
 export const DECLARATION_STATES={planned:'De pregătit',prepared:'Pregătită manual',submitted:'Depunere declarată',accepted:'Recipisă acceptată manual',rejected:'Necesită corectură',not_required:'Neaplicabilă confirmat'};
 export const DECLARATION_NEXT={planned:['planned','prepared','not_required'],prepared:['prepared','submitted','not_required'],submitted:['accepted','rejected'],rejected:['prepared'],accepted:[],not_required:[]};
 export const validReportPeriod=x=>typeof x==='string'&&/^20\d{2}(?:-(?:0[1-9]|1[0-2]|T[1-4]|S[12]))?$/.test(x);
+

@@ -2,7 +2,8 @@
 // A trusted route MUST enforce tenant ownership, immutable source/version,
 // explicit per-operation authorization and atomic single-use challenge consumption.
 import {ANAF_VALIDATOR_CODES,MAX_XML_BYTES,preflightAnafXml} from './anaf-validator-foundation.js';
-export const ANAF_PDF_CODES=Object.freeze([...ANAF_VALIDATOR_CODES,'DAC9']);
+import {ANAF_PDF_CODES} from './fiscal-coverage.js';
+export {ANAF_PDF_CODES};
 export const ANAF_PDF_BASE='https://webservicesp.anaf.ro/decl/transformare/rest/v1/';
 export const ANAF_DAC9_VALIDATOR='https://webservicesp.anaf.ro/decl/validare/rest/v1/wsdac9/api/v1/validate';
 export const ANAF_PDF_MAX_BYTES=8*1024*1024;

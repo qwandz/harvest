@@ -1,3 +1,4 @@
+import {covers} from './fiscal-coverage.js';
 import {prepFlow} from './fiscal-prep-flow-ui.js';
 // Private preparation of XML from the accountant's own confirmed amounts.
 // No samples, inferred fiscal regimes, server persistence, network or signing.
@@ -34,7 +35,7 @@ export function mountOperationalDeclarationEditor(root,{client,month}){
  const pick=S([['D100','D100 · Obligații bugetare'],['D300','D300 · Decont TVA']]),body=E('div',undefined,'connection-flow');wrap.append(L('Declarație',pick),body);root.replaceChildren(wrap);
  const paint=()=>{body.replaceChildren();if(!pick.value){showFlow(0,'Alege formularul disponibil pentru perioada de lucru.');return;}showFlow(1,'Transcrie identitatea și valorile confirmate din evidențele firmei.');
  const form=pick.value,cat=ANAF_GENERATION_CATALOG.find(c=>c.form===form),link=E('a','Formularul și validatorul oficial ANAF','btn secondary');link.href=cat.source_url;link.target='_blank';link.rel='noopener noreferrer';
- body.append(E('p',cat.release,'mini'),E('p',cat.note,'notice'),link);if(!/^2026-(0[1-9]|1[0-2])$/.test(month)){body.append(E('p','Alege formularul oficial corespunzător perioadei. Schema disponibilă aici este cea din 2026.','muted'));return;}
+ body.append(E('p',cat.release,'mini'),E('p',cat.note,'notice'),link);if(!covers('candidate',month)){body.append(E('p','Alege formularul oficial corespunzător perioadei. Schema disponibilă aici este cea din 2026.','muted'));return;}
  const identity=E('div',undefined,'operational-declaration-grid'),address=I(),surname=I(),given=I(),role=I();
  for(const [label,input] of [['Adresa firmei',address],['Nume declarant',surname],['Prenume declarant',given],['Funcție declarant',role]]){input.required=true;identity.append(L(label,input))}body.append(identity);
  let values,controls=new Map();const section=E('div',undefined,'connection-flow'),out=E('div',undefined,'operational-declaration-result'),status=E('p','');status.setAttribute('role','status');let result=null;
