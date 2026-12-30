@@ -38,10 +38,11 @@ export async function todayBoard(env,u,h,url){
   FROM ranked WHERE ${filters[filter]} ORDER BY pos LIMIT ${boardSize} OFFSET ?
  )
  SELECT counts,i.id,i.client_id,i.kind,i.title,i.period,i.due,i.state,i.name,i.cui,i.priority,
-  CASE WHEN i.assigned IS NOT NULL THEN 'direct' WHEN i.primary_id IS NOT NULL THEN 'firm' END assignment,
+  CASE WHEN e.substitute IS NOT NULL THEN 'cover' WHEN i.assigned IS NOT NULL THEN 'direct' WHEN i.primary_id IS NOT NULL THEN 'firm' END assignment,
   CASE WHEN u.id IS NOT NULL AND ((u.role='accountant' AND m.user_id IS NULL) OR (m.active=1 AND g.user_id IS NOT NULL)) THEN u.name END responsible
  FROM totals LEFT JOIN page i ON 1
- LEFT JOIN users u ON u.id=coalesce(i.assigned,i.primary_id) AND u.workspace_id=i.workspace_id
+ LEFT JOIN eligible_task_cover e ON i.kind='task' AND e.task_id=i.id AND e.client_id=i.client_id AND e.workspace_id=i.workspace_id AND i.today BETWEEN e.starts AND e.ends
+ LEFT JOIN users u ON u.id=coalesce(i.assigned,i.primary_id,e.substitute) AND u.workspace_id=i.workspace_id
  LEFT JOIN team_members m ON m.user_id=u.id AND m.workspace_id=i.workspace_id
  LEFT JOIN team_grants g ON g.user_id=m.user_id AND g.workspace_id=i.workspace_id AND g.client_id=i.client_id
  ORDER BY i.pos`.replaceAll(':today','today');

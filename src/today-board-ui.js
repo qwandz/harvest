@@ -6,7 +6,7 @@ export function boardHTML(r){
  const pages=Math.max(1,Math.ceil(r.counts[r.filter]/r.size));
  const chips=Object.entries(labels).map(([key,title])=>'<button type="button" class="btn small '+(r.filter===key?'':'secondary')+'" aria-pressed="'+(r.filter===key)+'" data-group="'+key+'">'+title+' · '+r.counts[key]+'</button>').join('');
  const rows=r.rows.map((x,i)=>{
-  const owner=x.responsible?(x.assignment==='firm'?'Firmă · ':'')+x.responsible:x.assignment?'Acces de reverificat':'Neatribuit';
+  const owner=x.responsible?(x.assignment==='firm'?'Firmă · ':x.assignment==='cover'?'Înlocuitor · ':'')+x.responsible:x.assignment?'Acces de reverificat':'Neatribuit';
   const action=x.kind==='filing'?(x.state==='submitted'?'Verifică recipisa':x.state==='rejected'?'Corectează':'Deschide fișa'):x.kind==='task'?'Vezi sarcina':'Vezi plata';
   return '<article class="task-row"><div class="task-main"><span class="pill '+(x.priority<3?'amber':'')+'">'+esc(issue(x))+'</span><h3>'+esc(x.name)+' · '+esc(x.title)+'</h3><p class="mini">'+esc('CUI '+x.cui+' · '+x.period+' · '+owner)+'</p></div><div class="task-controls"><strong>'+esc(x.due||'—')+'</strong><button class="btn secondary small" type="button" data-work="'+i+'">'+action+'</button></div></article>';
  }).join('');
