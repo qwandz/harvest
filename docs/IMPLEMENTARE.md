@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- B03 · `test/anaf-auto-sync.test.js`, `test/browser/anaf-auto.spec.js`. Acoperire pe firme, interval neacoperit, reluare manuală. Importul de noapte este oprit implicit, cu frecvență, buget, jurnal, oprire și alertă la autorizare expirată. Probe cu ANAF simulat.
+- B04 · `test/anaf-access.test.js`, `test/anaf-auto-sync.test.js`. Verificarea aparține firmei și CUI-ului; un mandat refuzat oprește rulările următoare.
 - K02 · `test/rights-matrix.test.js`. Toate rutele API: anonim, coleg, client, alt cabinet și cont dezactivat. Titularul are rolul de manager; nu există un rol separat.
 - K03 · `test/data-care.test.js`, `test/mfa.test.js`, `docs/SECURITATE-SI-RESTAURARE.md`. Resetarea 2FA de către titular, avertizare vizibilă pentru titularul fără 2FA, cheie anterioară la rotație. 2FA nu este impus.
 - K04 (parțial) · `test/data-care.test.js`. Inventar, copie a datelor și închiderea contului de portal. Temeiul și termenele cer validare juridică.
@@ -100,8 +102,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - [x] **B01 P0** Înlocuiește mesajul temporar de sincronizare cu un raport persistent pe CUI, interval și sens. Arată găsite, deja existente, importate, erori și rămase. Cu 45 de mesaje noi valide, trei loturi de 20, 20 și 5 ajung la zero rămase.
 - [x] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
-- [ ] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
-- [ ] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
+- [x] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
+- [x] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
 - [ ] **B05 P1** În e-Factura păstrează ZIP-ul original, XML-ul extras, identificatorii și sensul. Pentru aceeași factură primită și prin email afișează o singură operațiune cu două surse. Nu elimina automat o rectificare.
 - [ ] **B06 P2** Pentru emitere, etapă separată după validarea API și mandatului. Verifică profilul XML aplicabil, totalurile, referința la factura corectată, confirmarea, indexul și răspunsul. Un timeout rămâne nerezolvat până la verificare.
 - [ ] **B07 P1** Creează în SPV dosare de mesaje cu număr, dată de comunicare verificată, termen, responsabil, răspuns și dovadă. Import manual autorizat acolo unde lipsește accesul API. O notificare fără termen clar intră la verificare.

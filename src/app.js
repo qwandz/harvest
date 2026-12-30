@@ -31,6 +31,8 @@ import './institution-evidence.css';
 import './hub-inbox.css';
 import {friendlyDocumentLabel,archiveFilterDetailsOpen,hubFirmContext,uuidFilename} from './hub-archive-flow.js';
 import {mountAnafAuthorize,mountAnafResult,anafLinkToken,isAnafPublicRoute} from './anaf-link-ui.js';
+let anafAutoCleanup=null;
+const mountAnafAuto=lazyMount(()=>import('./anaf-auto-ui.js'),'mountAnafAuto');
 const mountDataCare=lazyMount(()=>import('./data-care-ui.js'),'mountDataCare');
 const mountPlatformPanel=lazyMount(()=>import('./platform-ui.js'),'mountPlatformPanel');
 import './platform.css';
@@ -1719,7 +1721,7 @@ function content(){
  if(S.page==='anaf'){
   const connected=!!S.anaf?.connected,status=connected?'Certificat autorizat':S.anaf?.configured?'Necesită autorizare':'Necesită configurare';
   const connect=panel('1 · Conexiunea ANAF',status,'<div class="section"><span class="pill '+(connected?'':'amber')+'">'+esc(status)+'</span><p class="muted">Certificatul este conectat la cabinet. Verifică separat accesul la lista e-Factura pentru fiecare CUI.</p>'+button('nav:connections',connected?'Verifică accesul firmei':'Configurează ANAF',connected?'secondary':'','shield')+'</div>');
-  return hero('INTEGRARE OFICIALĂ','ANAF · Spațiul Privat Virtual','Preia facturile electronice pentru firme autorizate, fără transmitere automată.')+connect+(connected?panel('2 · Import e-Factura','Confirmă firma autorizată și intervalul înainte de import.','<form id="anaf-sync" class="section"><div class="work-toolbar">'+select('client_id','Firma',[['','Alege firma'],...clientOptions()]).replace('<select ','<select required ')+select('days','Perioada',[['7','7 zile'],['30','30 zile'],['60','60 zile']],'30')+'</div><section class="notice" data-firm-access hidden><strong>e-Factura · citire listă · producție</strong><p role="status"></p><button type="button" class="btn secondary small">Verifică accesul fără import</button></section>'+formErr()+'<button class="btn" '+(!S.clients.length?'disabled':'')+' type="submit">Preia facturile</button><div data-sync-report role="status"></div><p class="mini">Maximum 20 facturi pe rulare. Dublurile sunt omise; toate documentele intră la verificare.</p></form>'):'<details class="workflow-detail-disclosure"><summary>Ce urmează după autorizare</summary><p>Alege firma, perioada și preia facturile. Actele vor fi disponibile pentru verificare în Documente.</p></details>')+button('nav:documents','Documente primite','secondary','doc');
+  return hero('INTEGRARE OFICIALĂ','ANAF · Spațiul Privat Virtual','Preia facturile electronice pentru firme autorizate, fără transmitere automată.')+connect+(connected?panel('2 · Import e-Factura','Confirmă firma autorizată și intervalul înainte de import.','<form id="anaf-sync" class="section"><div class="work-toolbar">'+select('client_id','Firma',[['','Alege firma'],...clientOptions()]).replace('<select ','<select required ')+select('days','Perioada',[['7','7 zile'],['30','30 zile'],['60','60 zile']],'30')+'</div><section class="notice" data-firm-access hidden><strong>e-Factura · citire listă · producție</strong><p role="status"></p><button type="button" class="btn secondary small">Verifică accesul fără import</button></section>'+formErr()+'<button class="btn" '+(!S.clients.length?'disabled':'')+' type="submit">Preia facturile</button><div data-sync-report role="status"></div><p class="mini">Maximum 20 facturi pe rulare. Dublurile sunt omise; toate documentele intră la verificare.</p></form>'):'<details class="workflow-detail-disclosure"><summary>Ce urmează după autorizare</summary><p>Alege firma, perioada și preia facturile. Actele vor fi disponibile pentru verificare în Documente.</p></details>')+(connected?'<div id="anaf-auto"></div>':'')+button('nav:documents','Documente primite','secondary','doc');
  }
  if(S.page==='exports')return renderSagaExportWorkspace({hero,button,icon:ic,clients:S.clients,saga:S.saga,checks:S.checks,exports:S.exports,initial:sagaReceiptState?.owner===S.user.id?sagaReceiptState:{client:S.connectionClient||'',period:accountingDay().slice(0,7)},date,formErr});
  if(S.page==='audit')return auditView();
@@ -2008,7 +2010,9 @@ function addClient(){modal('Client nou','<form id="client-form">'+ '<div class="
 const sessionDate=v=>v?new Date(Number(v)*1000).toLocaleString('ro-RO',{dateStyle:'short',timeStyle:'short'}):'—';
 // The owner can read every firm, so a missing second factor stays visible on the first page.
 async function securityNudge(anchor){
- if(!anchor)return;let r;try{r=await api('/mfa/status')}catch{return}
+ if(!anchor)return;let r;
+ try{if((await api('/anaf/auto?mode=alert')).reauthorize&&anchor.isConnected&&S.page==='home'){const b=document.createElement('button');b.type='button';b.className='security-nudge';b.dataset.act='nav:anaf';b.textContent='Autorizarea ANAF a expirat · importul automat este oprit · Reautorizează';anchor.after(b)}}catch{}
+ try{r=await api('/mfa/status')}catch{return}
  const low=r.enabled&&r.recovery_remaining<3;if(!r.available||(r.enabled&&!low)||!anchor.isConnected||S.page!=='home')return;
  const b=document.createElement('button');b.type='button';b.className='security-nudge';b.dataset.act='account-security';b.textContent=low?'Mai ai '+r.recovery_remaining+' coduri de recuperare · Generează altele':'Contul tău vede toate firmele și este protejat doar cu parola · Activează 2FA';anchor.after(b);
 }
@@ -2212,6 +2216,7 @@ function bindForms(){bindPersonalActivity();if(isAccountant()&&S.page==='clients
   portalName=r.name;f.elements.name.value=r.name;toast('Prenume salvat.');
  });
  const sync=document.querySelector('#anaf-sync');if(sync&&!sync.dataset.syncBound){sync.dataset.syncBound='1';mountSync(sync,{api,post,refresh,notify:toast,checks:()=>S.checks})}
+ const auto=document.querySelector('#anaf-auto');if(auto&&!auto.dataset.bound){auto.dataset.bound='1';anafAutoCleanup?.();anafAutoCleanup=mountAnafAuto(auto,{api,post,notify:toast,open:id=>{const f=document.querySelector('#anaf-sync');if(!f)return;f.elements.client_id.value=id;f.elements.client_id.dispatchEvent(new Event('change'));f.scrollIntoView({block:'start'});f.elements.client_id.focus({preventScroll:true})}})}
  bind('saga-key-form',async f=>{const v=Object.fromEntries(new FormData(f));busy(f,true);try{await post('/saga/connect',v);close();await refresh();render();toast('Cheie SAGA salvată securizat; nu a fost apelat API-ul.')}finally{busy(f,false)}});
 
  const search=document.querySelector('#search');if(search)search.oninput=e=>{S.query=e.target.value;updateTable(220)};const type=document.querySelector('#type-filter');if(type)type.onchange=e=>{S.typeFilter=e.target.value;updateTable()};const month=document.querySelector('#month-filter');if(month){

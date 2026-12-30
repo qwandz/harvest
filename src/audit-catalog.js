@@ -281,6 +281,9 @@ export const AUDIT_CATALOG=Object.freeze({
   "category": "security"
  },
  "account.mfa_reset_by_owner":{label:"2FA resetat de titularul cabinetului",category:"security"},
+ "anaf.auto_enabled":{label:"Import e-Factura automat pornit",category:"integrations"},
+ "anaf.auto_disabled":{label:"Import e-Factura automat oprit",category:"integrations"},
+ "anaf.auto_synced":{label:"Import e-Factura automat rulat",category:"integrations"},
  "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
  "originals.restored":{label:"Original restaurat, identic",category:"documents"},
  "personal_data.exported":{label:"Copie a datelor personale exportată",category:"security"},
