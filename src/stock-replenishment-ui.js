@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 import {replenishmentQty as qty,replenishmentCSV} from './stock-replenishment.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const e=esc;
@@ -18,7 +19,7 @@ export function stockReplenishmentHTML(clients,client,data,busy,error){
 export function mountStockReplenishment(root,{api,clients,notify}){
  let disposed=false,epoch=0,client='',data=null,busy=false,error='';
  const live=()=>!disposed&&root.isConnected;
- const draw=()=>{if(live())root.innerHTML=stockReplenishmentHTML(clients,client,data,busy,error)};
+ const draw=()=>{if(live()){root.innerHTML=stockReplenishmentHTML(clients,client,data,busy,error);presentCommerceWorkflow(root,'stock-replenishment',{phase:!data?1:data.draft?.state==='reviewed'&&!data.draft_stale?3:2,context:'#replenish-client',primary:!data?'[data-replenish=refresh]':data.draft?.state==='reviewed'&&!data.draft_stale?'[data-replenish=csv]':'#replenish-form button[value=draft]'})}};
  async function load(){
   const n=++epoch;data=null;error='';busy=!!client;draw();if(!client)return;
   try{const r=await api('/stock-replenishment?'+new URLSearchParams({client}));if(live()&&n===epoch){data=r;busy=false;draw()}}

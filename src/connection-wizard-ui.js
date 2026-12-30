@@ -34,6 +34,25 @@ export function cabinetConnectionState(provider,status,checks,clientId,pilot=fal
  if(check?.state==='failed')return {text:'Accesul firmei neconfirmat',tone:'failed'};
  return {text:'3 · Testează accesul firmei',tone:'pending'};
 }
+// The next step is a presentation choice only. Credentials, provider readiness
+// and per-firm verification are still decided by the existing wizard predicates.
+export function connectionStepFocus(provider,{configured=false,authorized=false,connected=false,edition='web',editionSelected=true,edit=false,callbackMatches=true}={}){
+ if(provider==='anaf')return !configured||edit||callbackMatches===false?1:!authorized?2:3;
+ return !editionSelected&&!connected?1:edition==='desktop'?2:!connected||edit?2:3;
+}
+function focusWizardStages(body,focus){
+ const steps=[...body.querySelectorAll('.wizard-step')];
+ steps.forEach((el,i)=>{
+  const n=i+1,b=el.querySelector('.wizard-step-body'),head=el.querySelector('.wizard-step-head');
+  if(!b||!head)return;
+  el.classList.toggle('wizard-current',n===focus);
+  if(n===focus){el.setAttribute('aria-current','step');head.append(make('span','Pasul curent','wizard-step-state'));return;}
+  const state=el.dataset.state,details=make('details',undefined,'wizard-step-disclosure');
+  const label=state==='done'?'Finalizat · gestionează setările':n>focus?'Pas ulterior · vezi condițiile':'Vezi sau schimbă opțiunea';
+  const summary=make('summary',label);details.append(summary);
+  while(b.firstChild)details.append(b.firstChild);b.append(details);
+ });
+}
 export function validateAuthorizationUrl(raw,origin){
  const u=new URL(raw);if(['response_type','redirect_uri','state','client_id'].some(k=>u.searchParams.getAll(k).length!==1)||u.origin!==new URL(ANAF_AUTH).origin||u.pathname!==new URL(ANAF_AUTH).pathname||u.username||u.password||u.hash||
  u.searchParams.get('response_type')!=='code'||u.searchParams.get('redirect_uri')!==new URL('/api/anaf/callback',origin).href||
@@ -41,7 +60,7 @@ export function validateAuthorizationUrl(raw,origin){
  return u.href;
 }
 export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],clientId='',pilot=false,today,initialStatus,checks=[],onClient=()=>{},onStatus=()=>{},authResult='',onNavigate=(url)=>{location.href=url}}){
- if(!root||!['anaf','saga'].includes(provider))return;let alive=true,working=false,status=initialStatus||{},records=checks,selected=clients.some(x=>x.id===clientId)?clientId:'',edit=false,edition=provider==='saga'?'web':'',message='',error='',fresh=false;
+ if(!root||!['anaf','saga'].includes(provider))return;let alive=true,working=false,status=initialStatus||{},records=checks,selected=clients.some(x=>x.id===clientId)?clientId:'',edit=false,edition=provider==='saga'?'web':'',editionSelected=false,message='',error='',fresh=false;
  let view=make('div',undefined,'connection-wizard'),header=make('div',undefined,'wizard-header'),body=make('div',undefined,'wizard-body'),feedback=make('div',undefined,'wizard-feedback');feedback.setAttribute('aria-live','polite');root.replaceChildren(view);view.append(header,feedback,body);
  const live=()=>alive&&root.isConnected, getClient=()=>clients.find(x=>x.id===selected), state=()=>cabinetConnectionState(provider,status,records,selected,pilot);
  function report(text,isError=false){if(!live())return;message=isError?'':text;error=isError?text:'';renderFeedback();if(isError){feedback.tabIndex=-1;feedback.focus({preventScroll:true});feedback.scrollIntoView({block:'nearest'});}}
@@ -92,9 +111,10 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
    const test=pickCompany(3,'Verifică accesul fiecărei firme','O singură citire a listei e-Factura din ultima zi; fără descărcare, salvare ori depunere.',ready&&authorized);test.el.classList.add('wizard-test-step');
    if(test.form){const q=checkbox('Confirm că am mandatul firmei alese și autorizez testul de citire.');test.form.append(q.label);submit(test.form,'Testează accesul ANAF',async()=>{const c=getClient();if(!c||!q.box.checked)throw Error('Alege firma și confirmă mandatul.');const r=await safePost('/anaf/check',{client_id:c.id});await refresh();report(r.message,r.state!=='verified')})}
    body.append(test.el,portfolio());
+   focusWizardStages(body,connectionStepFocus('anaf',{configured,authorized,edit,callbackMatches:status.callbackMatches}));
   }else{
-   const method=section(1,'Ce ediție de SAGA folosești?','SAGA WEB are API. SAGA C / PS Desktop utilizează import și export XML.','active');const choices=make('div',undefined,'wizard-editions');for(const [v,l,d] of [['web','SAGA WEB','Cheie API, acces pe CUI'],['desktop','SAGA Desktop','Schimb de fișiere XML fără cheie']]){const b=button('',()=>{if(!working){edition=v;edit=false;paint()}},'connection-studio-card');b.setAttribute('aria-pressed',String(edition===v));b.append(make('h3',l),make('p',d,'mini'));choices.append(b)}method.body.append(choices);body.append(method.el);
-   if(edition==='desktop'){const st=section(2,'Lucrează cu fișiere SAGA Desktop','Nu există cheia API WEB pentru ediția Desktop. Exportă documentele din Harvest și verifică importul în SAGA.', 'active');const ex=button('Deschide export XML');ex.dataset.act='nav:exports';st.body.append(link('Manual oficial import SAGA C ↗','https://manual.sagasoft.ro/sagac/'),ex,note('Nu modificăm baza de date SAGA direct. Importul trebuie verificat și validat de contabil.'));body.append(st.el);return}
+   const method=section(1,'Ce ediție de SAGA folosești?','SAGA WEB are API. SAGA C / PS Desktop utilizează import și export XML.','active');const choices=make('div',undefined,'wizard-editions');for(const [v,l,d] of [['web','SAGA WEB','Cheie API, acces pe CUI'],['desktop','SAGA Desktop','Schimb de fișiere XML fără cheie']]){const b=button('',()=>{if(!working){edition=v;editionSelected=true;edit=false;paint()}},'connection-studio-card');b.setAttribute('aria-pressed',String(edition===v));b.append(make('h3',l),make('p',d,'mini'));choices.append(b)}method.body.append(choices);body.append(method.el);
+   if(edition==='desktop'){const st=section(2,'Lucrează cu fișiere SAGA Desktop','Nu există cheia API WEB pentru ediția Desktop. Exportă documentele din Harvest și verifică importul în SAGA.', 'active');const ex=button('Deschide export XML');ex.dataset.act='nav:exports';st.body.append(link('Manual oficial import SAGA C ↗','https://manual.sagasoft.ro/sagac/'),ex,note('Nu modificăm baza de date SAGA direct. Importul trebuie verificat și validat de contabil.'));body.append(st.el);focusWizardStages(body,2);if(working)lock(true);return}
    const ready=!pilot&&fresh&&status.configured===true,connected=status.connected===true&&status.state==='ready';
    const setup=section(2,'Cheia API a cabinetului SAGA WEB','O generezi din contul administrativ SAGA WEB. Nu ai nevoie de o cheie diferită pentru fiecare CUI.',connected?'done':'active');
    if(!connected||edit||pilot){setup.body.append(link('Deschide SAGA WEB ↗',SAGA_WEB,'btn'),make('p','SAGA WEB → Utilizatori → Integrare API → Generează cheie de acces. Opțiunea este disponibilă pentru Admin.'),link('Documentația oficială ↗',SAGA_DOC));const form=make('form',undefined,'wizard-form'),key=input('key','password');key.minLength=10;key.maxLength=4096;key.autocomplete='new-password';form.append(field('Cheia API SAGA WEB',key));const save=submit(form,'Salvează cheia SAGA',async()=>{if(!ready||status.state==='sending')throw Error('Configurarea securizată nu este disponibilă acum.');const k=key.value.trim();if(k.length<10||!/^[\x21-\x7E]+$/.test(k))throw Error('Copiază cheia API exact din SAGA WEB.');if(status.connected&&!window.confirm('Înlocuiești cheia și ștergi verificările salvate?'))return;try{await safePost('/saga/connect',{key:k})}finally{key.value=''}edit=false;await refresh();report('Cheia este salvată. Verifică accesul unei firme.');focusStep('.wizard-test-step')});if(!ready||status.state==='sending'){key.disabled=save.disabled=true;form.append(note(pilot?'Câmp demonstrativ, dezactivat.':status.state==='sending'?'O operațiune SAGA este în curs. Reîncarcă starea.':'Criptarea sau starea nu este confirmată. Reîncarcă înainte de a introduce cheia.'))}if(connected&&edit)form.append(button('Renunță',()=>{edit=false;paint()}));setup.body.append(form)}
@@ -102,7 +122,7 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
    if(status.connected&&ready&&status.state!=='sending')setup.body.append(button('Șterge cheia locală',()=>void act(async()=>{if(!window.confirm('Ștergi cheia SAGA din Harvest?'))return;await safePost('/saga/disconnect',{});edit=false;await refresh();report('Cheia locală a fost eliminată.')}),'btn secondary small'));
    body.append(setup.el);
    const test=pickCompany(3,'Verifică accesul firmei în SAGA','Testul citește soldul unui cont existent la data aleasă, fără să salveze valoarea.',ready&&connected);test.el.classList.add('wizard-test-step');
-   if(test.form){const acc=input('account','text','5311'),date=input('date','date',today),side=select([['D','Debitor'],['C','Creditor']],'D');acc.setAttribute('inputmode','decimal');acc.pattern='[0-9.]{1,25}';test.form.append(field('Cont existent în planul firmei (ex. 5311)',acc),field('Data soldului',date),field('Tip sold',side));const q=checkbox('Confirm accesul la firma aleasă și testul de citire.');test.form.append(q.label);submit(test.form,'Testează accesul SAGA',async()=>{const c=getClient();if(!c||!q.box.checked)throw Error('Alege firma și confirmă testul.');const r=await safePost('/saga/check',{client_id:c.id,account:acc.value.trim(),date:date.value,side:side.value});await refresh();report(r.message,r.state!=='verified')})}body.append(test.el,portfolio())
+   if(test.form){const acc=input('account','text','5311'),date=input('date','date',today),side=select([['D','Debitor'],['C','Creditor']],'D');acc.setAttribute('inputmode','decimal');acc.pattern='[0-9.]{1,25}';test.form.append(field('Cont existent în planul firmei (ex. 5311)',acc),field('Data soldului',date),field('Tip sold',side));const q=checkbox('Confirm accesul la firma aleasă și testul de citire.');test.form.append(q.label);submit(test.form,'Testează accesul SAGA',async()=>{const c=getClient();if(!c||!q.box.checked)throw Error('Alege firma și confirmă testul.');const r=await safePost('/saga/check',{client_id:c.id,account:acc.value.trim(),date:date.value,side:side.value});await refresh();report(r.message,r.state!=='verified')})}body.append(test.el,portfolio());focusWizardStages(body,connectionStepFocus('saga',{connected,edition,editionSelected,edit}));
   }
   const refreshBtn=button('Reîncarcă starea conexiunii',()=>void act(async()=>{await refresh();report('Starea conexiunii a fost actualizată.')}),'btn secondary small');body.append(refreshBtn);if(working)lock(true);
  }

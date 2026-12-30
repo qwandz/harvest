@@ -36,3 +36,33 @@
 .finance-plan-flow .panel{min-width:0}
 .finance-plan-flow .panelhead h2{font-size:1.08rem;letter-spacing:-.015em}
 @media(max-width:700px){.finance-plan-flow .fp-hero{padding:17px} .finance-plan-flow .fp-next{padding:15px;align-items:stretch;gap:10px} .finance-plan-flow .fp-next>div:last-child{width:100%} .finance-plan-flow .fp-next button{min-height:44px;width:100%;white-space:normal} .finance-plan-flow .fp-record{padding:14px} .finance-plan-flow .fp-record .task-controls button{flex:1 1 120px;min-height:44px;white-space:normal} .finance-plan-flow .fp-fold>summary{min-height:44px}}
+
+/* A contextual workflow shared by the specialised finance pages. */
+.finance-workflow{margin:0 0 16px;display:grid;gap:8px}
+.finance-workflow-steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;list-style:none;margin:0;padding:0}
+.finance-workflow-steps li{display:flex;align-items:center;gap:9px;padding:9px 11px;border:1px solid #dce2d4;border-radius:12px;font-size:.81rem;font-weight:750;color:#53614f;background:#f8f9f4;min-width:0;overflow-wrap:anywhere}
+.finance-workflow-steps li.is-current{background:#e0eecf;border-color:#89a875;color:#274528}
+.finance-workflow-steps li.is-done{background:#f0f5e8;color:#395739}
+.fw-index{display:grid;place-items:center;flex:0 0 24px;width:24px;height:24px;border:1px solid currentColor;border-radius:50%;font-size:.76rem}
+.finance-workflow-next{display:flex;align-items:flex-start;gap:14px;padding:13px 15px;border:1px solid #d8e6cd;background:#f3f8ed;border-radius:13px;color:#26392b}
+.finance-workflow-next>span{white-space:nowrap;font-size:.73rem;font-weight:800;text-transform:uppercase;letter-spacing:.04em;line-height:1.6;color:#44603c}
+.finance-workflow-next strong{font-size:.95rem;font-weight:800;display:block}
+.finance-workflow-next p{margin:3px 0 0;font-size:.82rem;line-height:1.5;color:#465545}
+.finance-scope,.finance-fold{border:1px solid #dce2d6;background:#fbfcf8;border-radius:11px;margin:10px 0}
+.finance-scope summary,.finance-fold summary{cursor:pointer;padding:10px 12px;font-size:.85rem;font-weight:780;color:#36533d;line-height:1.4}
+.finance-scope summary:focus-visible,.finance-fold summary:focus-visible{outline:2px solid #466b37;outline-offset:3px}
+.finance-scope>p{margin:0;padding:0 13px 12px;font-size:.82rem;color:#4c5849;line-height:1.55}
+.finance-fold-content{padding:0 10px 12px;min-width:0}
+.finance-workflow-empty{background:#f8faf5;color:#4b5c48;border:1px dashed #c8d8bb;border-radius:10px;padding:14px 15px;font-size:.86rem;margin:8px 0}
+.finance-step-form{border:1px solid #dce2d6;border-radius:12px;padding:15px;margin:12px 0;background:#fff}
+.finance-step-form h3{font-size:1rem;margin:0 0 8px}
+.finance-record-summary{display:flex;flex-wrap:wrap;gap:6px 14px;margin:.5rem 0;font-size:.84rem}
+.finance-primary-action{font-weight:800;min-height:44px}
+@media(max-width:650px){.finance-workflow-steps{gap:4px}.finance-workflow-steps li{font-size:.69rem;padding:7px 5px;gap:4px;min-height:54px}.fw-index{width:20px;height:20px;flex-basis:20px;font-size:.65rem}.finance-workflow-next{display:block;padding:11px 12px}.finance-workflow-next>span{display:block;margin-bottom:4px}.finance-fold-content{padding:0 7px 9px}.finance-step-form{padding:11px}.finance-scope summary,.finance-fold summary{min-height:42px;box-sizing:border-box}}
+.finance-choice{display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:0;margin:0;border:0;min-width:0}
+.finance-choice legend{margin:0 0 6px;font-weight:750;font-size:.8rem;color:#425940}
+.finance-choice label{position:relative;display:flex;align-items:center;gap:7px;padding:9px 12px;min-height:42px;border:1px solid #d5dfcc;border-radius:10px;background:#f8faf4;cursor:pointer;font-size:.83rem;color:#30432c;font-weight:700}
+.finance-choice label:has(input:checked){background:#e0eecf;border-color:#7e9d68;color:#29482c}
+.finance-choice label:focus-within{outline:2px solid #52733e;outline-offset:2px}
+.finance-choice input{width:16px;height:16px;min-height:0;accent-color:#426d32}
+@media(max-width:650px){.finance-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.finance-choice legend{grid-column:1/-1}.finance-choice label{font-size:.76rem;min-height:48px;padding:8px}}

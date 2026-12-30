@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 import {COMMERCIAL_PLAN_CURRENCIES} from './commercial-plans-work.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const exact=(n,d)=>Number.isSafeInteger(n)?Math.floor(n/10**d)+','+String(n%10**d).padStart(d,'0'):'—';
@@ -53,7 +54,7 @@ export function commercialPlansHTML(clients,st){
 }
 export function mountCommercialPlansWork(root,{api,post,clients=[],notify=()=>{},mode='orders'}){
  const st={mode:mode==='prices'?'prices':'orders',client:'',data:null,editor:null,result:null,error:'',loading:false},path='/commercial-plans-work';
- let seq=0,alive=true,busy=false;const live=n=>alive&&root.isConnected&&seq===n,draw=()=>{if(alive&&root.isConnected)root.innerHTML=commercialPlansHTML(clients,st)};
+ let seq=0,alive=true,busy=false;const live=n=>alive&&root.isConnected&&seq===n,draw=()=>{if(alive&&root.isConnected){root.innerHTML=commercialPlansHTML(clients,st);presentCommerceWorkflow(root,st.mode==='orders'?'customer-orders':'partner-price-lists',{phase:!st.data?1:st.result||st.data.detail&&!st.editor?3:2,context:'[data-commercial-plan-form=filter]',focus:st.editor?['[data-commercial-plan-form='+st.editor.type+']']:st.data?.detail?['[data-commercial-plan-act=close-detail]']:[],fold:['[data-commercial-plan-act^=detail]'],primary:st.editor?'[data-commercial-plan-form='+st.editor.type+'] button.btn:not([data-commercial-plan-act])':st.data?.detail?(st.mode==='orders'?'[data-commercial-plan-act=fulfill]':'[data-commercial-plan-act=simulate]'):'[data-commercial-plan-act=new]'})}};
  async function load(client,plan=''){
   const token=++seq;st.client=client;st.data=null;st.editor=null;st.result=null;st.error='';st.loading=!!client;draw();if(!client)return;
   try{const d=await api(path+'?client='+encodeURIComponent(client)+'&mode='+st.mode+(plan?'&plan='+encodeURIComponent(plan):''));if(live(token))st.data=d}catch(e){if(live(token))st.error=e.message}finally{if(live(token)){st.loading=false;draw()}}

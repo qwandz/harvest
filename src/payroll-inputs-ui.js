@@ -1,3 +1,4 @@
+import {prepFlow,prepContext} from './fiscal-prep-flow-ui.js';
 // Two private owner workflows: pseudonymous references and manual monthly time.
 const el=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs)){if(v!=null)n.setAttribute(k,String(v))}return n};
 const field=(name,label,type,value='',attrs={})=>{const l=el('label',label);const input=el('input',null,{name,type,...attrs});input.value=value??'';l.append(input);return l};
@@ -12,6 +13,8 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
   if(!alive||!root.isConnected)return;
   root.replaceChildren();
   const wrap=el('div',null,{class:'payroll-inputs'});root.append(wrap);
+  wrap.insertAdjacentHTML('beforeend',prepFlow({steps:monthly?['Firmă și lună','Alege salariatul','Confirmă pontajul']:['Alege firma','Alege referința','Salvează fișa'],current:editor?2:data?1:0,hint:editor?(monthly?'Declară minutele și confirmă pontajul.':'Completează fișa cu datele declarate.'):data?(monthly?'Alege o referință pentru a înregistra pontajul.':'Adaugă o referință sau revizuiește una existentă.'):monthly?'Alege firma și luna, apoi deschide pontajul.':'Alege firma pentru a deschide registrul.',context:prepContext(clients,client,monthly?month:'')}));
+
   const filter=makePanel(wrap,monthly?'Pontaj lunar declarat':'Referințe de salariați');
   filter.append(el('p',monthly?'Înregistrează manual minutele de muncă și de absență pentru fiecare referință. Nu deducem drepturi, concedii, salarii, contribuții, declarații sau note contabile.':'Registru privat, cu cod generat automat, interval contractual și minute zilnice declarate. Nu introduce nume, CNP, adresă, informații de sănătate sau alte date de identificare.',{class:'notice'}));
   const f=el('form',null,{class:'payroll-input-fields'});filter.append(f);
@@ -20,13 +23,14 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
   for(const c of clients)sel.append(el('option',c.name+(c.cui?' · '+c.cui:''),{value:c.id}));
   sel.value=client;l.append(sel);f.append(l);
   if(monthly)f.append(field('month','Luna','month',month,{required:'required',min:'2000-01',max:'2099-12'}));
-  f.append(button('Actualizează','submit'));
+  f.append(button(monthly?'Deschide pontajul':'Deschide registrul','submit'));
   f.onsubmit=e=>{e.preventDefault();if(busy)return;client=sel.value;if(monthly)month=f.elements.month.value;back=[];void load('')};
-  sel.onchange=()=>{if(!busy){client=sel.value;if(monthly)month=f.elements.month.value;back=[];void load('')}};
+  // Scope is committed by the explicit submit button; changing one field alone does not load a different context.
   if(loading)filter.append(el('p','Se citesc datele private…',{role:'status'}));
   if(error)filter.append(el('p',error,{role:'alert',class:'error'}));
-  if(!data)return;
+  if(!data){if(!loading&&!error)wrap.append(el('p','Selectează contextul de lucru pentru a continua.',{class:'prep-flow-empty'}));return;}
   const panel=makePanel(wrap,monthly?'Salariați în intervalul selectat':'Registrul de referințe');
+  panel.hidden=!!editor;filter.hidden=!!editor;
   panel.append(el('p',monthly?'Lipsă înregistrare nu înseamnă zero minute. Confirmă separat fiecare pontaj. O modificare a fișei cere reconfirmarea pontajului.':'Fiecare cod este local firmei. Corecțiile schimbă revizia și pot face pontajele anterioare neconfirmate pentru fișa curentă.',{class:'mini'}));
   if(!monthly){const b=button('Adaugă referință');panel.append(b);b.onclick=()=>{if(!busy){editor={};draw()}}}
   for(const r of data.rows){
@@ -36,7 +40,7 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
     if(r.time_id){card.append(el('p','Muncă: '+r.worked_minutes+' min · Absență: '+r.absence_minutes+' min'),el('p','Revizie pontaj: '+r.time_version+(r.employee_version!==r.version?' · Necesită reconfirmare după modificarea fișei':''),{class:r.employee_version!==r.version?'notice':'mini'}))}
     else card.append(el('p','Pontaj nedeclarat',{class:'mini'}));
    }
-   const b=button(monthly?(r.time_id?'Corectează / reconfirmă':'Declară pontaj'):'Corectează fișa');card.append(b);b.onclick=()=>{if(!busy){editor=r;draw()}};panel.append(card);
+   const b=button(monthly?(r.time_id?'Corectează / reconfirmă':'Declară pontaj'):'Corectează fișa');if(r.time_id||!monthly)b.classList.add('secondary');card.append(b);b.onclick=()=>{if(!busy){editor=r;draw()}};panel.append(card);
   }
   if(!data.rows.length)panel.append(el('p',monthly?'Nu există referințe în interval. Adaugă mai întâi o fișă de salariat.':'Nu există referințe declarate.'));
   const paging=el('div',null,{class:'payroll-input-actions'});
@@ -53,7 +57,7 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
    const confirm=el('label','Confirm datele manuale; nu reprezintă un calcul salarial sau o transmitere oficială.',{class:'payroll-input-check'});
    const checkbox=el('input',null,{type:'checkbox',required:'required',name:'confirm'});confirm.prepend(checkbox);form.append(confirm);
    const status=el('p','',{role:'alert',class:'error'});form.append(status);
-   const controls=el('div',null,{class:'payroll-input-actions'}),save=button('Salvează','submit'),cancel=button('Renunță');controls.append(save,cancel);form.append(controls);cancel.onclick=()=>{if(!busy){editor=null;draw()}};
+   const controls=el('div',null,{class:'payroll-input-actions'}),save=button('Salvează','submit'),cancel=button('Înapoi la listă');cancel.classList.add('secondary');controls.append(save,cancel);form.append(controls);cancel.onclick=()=>{if(!busy){editor=null;draw()}};
    form.onsubmit=async e=>{e.preventDefault();if(busy||!checkbox.checked)return;
     const v=Object.fromEntries(new FormData(form)),payload={client,confirm:true,data:monthly?{month,worked_minutes:Number(v.worked_minutes),absence_minutes:Number(v.absence_minutes)}:{contract_start:v.contract_start,contract_end:v.contract_end||null,daily_minutes:Number(v.daily_minutes)}};
     if(monthly){payload.employee_id=r.id;payload.employee_version=r.version;if(r.time_id){payload.id=r.time_id;payload.version=r.time_version}}

@@ -1,3 +1,4 @@
+import {practiceFlowGuide,practiceScope} from './practice-flow-ui.js';
 // Owner-only responsibility metadata. Safe DOM construction; no interpolated HTML.
 const stateLabel={unassigned:'Neatribuit',active:'Responsabil activ',unavailable:'Indisponibil · acces retras sau cont dezactivat'};
 const tasksLabel={open:'Deschisă',submitted:'Predată',done:'Finalizată',cancelled:'Anulată'};
@@ -24,7 +25,7 @@ export function mountTeamResponsibilities(el,{api,post,clients=[],mode='firms',i
  const firms=mode==='firms';
  let disposed=false,epoch=0,busy=false,rows=[],next=null,selected=null,filterClient=initialClient||'',period='',after='',pageStack=[],error='';
  const live=()=>!disposed&&el.isConnected;
- const intro=node('section',undefined,'panel responsibility-intro'),head=node('div',undefined,'intel-header');
+ const intro=node('section',undefined,'panel responsibility-intro'),head=node('div',undefined,'intel-header'),guide=node('div');
  head.append(node('span','CABINET · ECHIPĂ','eyebrow'),node('h2',firms?'Responsabili pe firme':'Responsabili pe sarcini'),node('p',firms?'Stabilește persoana principală și o rezervă distinctă pentru fiecare firmă.':'Atribuie explicit unei persoane o sarcină deja existentă. Nu creează sarcini noi.'));
  intro.append(head,node('p','Evidență privată a cabinetului. Sunt eligibili numai colaboratorii activi cu acces deja acordat firmei. Nu modificăm drepturi, termene sau stări și nu trimitem mesaje.','notice'));
  const filters=node('form',undefined,'responsibility-filters');filters.dataset.responsibilityFilter='';
@@ -38,10 +39,12 @@ export function mountTeamResponsibilities(el,{api,post,clients=[],mode='firms',i
  const search=button('Aplică filtre','');search.type='submit';filters.append(search);intro.append(filters);
  const content=node('div',undefined,'responsibility-results'),message=node('p',undefined,'error');message.setAttribute('role','alert');
  const pager=node('div',undefined,'responsibility-pager'),prev=button('Pagina anterioară'),more=button('Pagina următoare'),count=node('span',undefined,'mini');
- pager.append(prev,count,more);el.replaceChildren(intro,message,content,pager);
+ pager.append(prev,count,more);el.replaceChildren(guide,intro,message,content,pager);
+ function guidance(){guide.innerHTML=practiceFlowGuide({step:selected?2:rows.length?2:1,steps:['Alege contextul',firms?'Atribuie responsabil':'Atribuie sarcina','Verifică lista'],scope:practiceScope(clients,filterClient,period),next:selected?'Alege explicit persoanele eligibile și confirmă responsabilitatea.':busy?'Se caută responsabilitățile pentru selecția curentă.':rows.length?'Selectează o fișă și modifică responsabilitatea dacă este necesar.':'Alege firma'+(firms?' sau toate firmele.':' și, opțional, luna sarcinii.')});}
  function setBusy(v){busy=v;search.disabled=v;prev.disabled=v||!pageStack.length;more.disabled=v||!next;clientSelect.disabled=v;month.disabled=v;for(const b of content.querySelectorAll('button,input,select'))b.disabled=v;}
  function draw(){
-  if(!live())return;message.textContent=error;content.replaceChildren();
+  if(!live())return;guidance();message.textContent=error;content.replaceChildren();
+  const rest=selected?node('details',undefined,'practice-flow-register'):null;if(rest)rest.append(node('summary','Alte înregistrări de pe această pagină'));
   if(!rows.length)content.append(node('p','Nicio înregistrare în selecție.','empty'));
   for(const row of rows){
    const card=node('article',undefined,'panel responsibility-row');card.dataset.responsibilityRow=row.id;
@@ -74,15 +77,16 @@ export function mountTeamResponsibilities(el,{api,post,clients=[],mode='firms',i
      try{if(post)await post('/team-responsibilities',body);else await api('/team-responsibilities',{method:'POST',body:JSON.stringify(body)});if(!live()||n!==epoch)return;notify?.('Responsabilitatea privată a fost salvată.');selected=null;await load()}
      catch(e){if(!live()||n!==epoch)return;panelError.textContent=(e.message||'Salvare indisponibilă.')+' Reîncarcă lista pentru accesul actual.';setBusy(false)}
     });
-    card.append(f);
-   }else{const edit=button('Modifică responsabilitatea');edit.dataset.responsibilityEdit=row.id;edit.disabled=row.candidates_over_limit;edit.addEventListener('click',()=>{if(!busy){selected=row.id;draw()}});card.append(edit)}
-   content.append(card);
+    card.classList.add('practice-flow-current');card.append(f);
+   }else{const edit=button('Modifică responsabilitatea');edit.dataset.responsibilityEdit=row.id;edit.disabled=row.candidates_over_limit;edit.addEventListener('click',()=>{if(!busy){selected=row.id;draw();content.querySelector('[data-responsibility-form] select')?.focus()}});card.append(edit)}
+   if(rest&&row.id!==selected)rest.append(card);else content.append(card);
   }
+  if(rest&&rest.children.length>1)content.append(rest);
   count.textContent='Pagina '+(pageStack.length+1)+' · '+rows.length+' înregistrări';setBusy(false);
   for(const card of content.querySelectorAll('[data-responsibility-row]')){const r=rows.find(x=>x.id===card.dataset.responsibilityRow);const b=card.querySelector('[data-responsibility-edit]');if(b&&r?.candidates_over_limit)b.disabled=true}
  }
  async function load(){
-  const n=++epoch;selected=null;error='';rows=[];next=null;content.replaceChildren(node('p','Se încarcă…','muted'));message.textContent='';setBusy(true);
+  const n=++epoch;selected=null;error='';rows=[];next=null;content.replaceChildren(node('p','Se încarcă…','muted'));message.textContent='';setBusy(true);guidance();
   try{const q=new URLSearchParams({mode,client:filterClient,after});if(!firms&&period)q.set('period',period);const d=await api('/team-responsibilities?'+q);if(!live()||n!==epoch)return;rows=d.rows;next=d.next;draw()}
   catch(e){if(!live()||n!==epoch)return;error=e.message||'Evidență indisponibilă.';draw()}
  }

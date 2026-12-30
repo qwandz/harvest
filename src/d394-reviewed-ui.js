@@ -1,3 +1,4 @@
+import {prepFlow} from './fiscal-prep-flow-ui.js';
 import {privateCsvCell} from './reviewed-invoice-csv.js';
 const evidenceCents=v=>{if(typeof v!=='string'||!/^\d{1,13}(?:[.,]\d{1,2})?$/.test(v))return null;const [a,b='']=v.split(/[.,]/);const n=Number(a)*100+Number(b.padEnd(2,'0'));return Number.isSafeInteger(n)?n:null};
 const E=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e};
@@ -19,15 +20,15 @@ export function mountD394Reviewed(root,{client,record,post}){
  const title=E('h3','D394 · facturi pe partener și cotă TVA');
  const desc=E('p','Pregătește baza și TVA înscrise în facturile aprobate, pe cote și parteneri. Confirmi fiecare document înainte de agregare.','muted');
  const status=E('p','','fd-status');status.setAttribute('role','status');
- const body=E('div'),load=B('Încarcă facturile aprobate',loadPreview,'btn');
- root.replaceChildren(title,desc,E('p','Numai facturi normale, pozitive în RON, cu parteneri înregistrați în scopuri de TVA în România (tip 1). Nu se deduce statutul TVA din CUI. Nu se generează XML oficial.','fd-note'),load,status,body);
+ const flow=E('div'),showFlow=(n,h)=>{flow.innerHTML=prepFlow({steps:['Încarcă facturile','Confirmă selecția','Revizuiește grupurile'],current:n,hint:h,context:record.report_period})};showFlow(0,'Încarcă numai facturile aprobate ale perioadei selectate.');const body=E('div'),load=B('Încarcă facturile aprobate',loadPreview,'btn');
+ root.replaceChildren(title,flow,desc,E('p','Numai facturi normale, pozitive în RON, cu parteneri înregistrați în scopuri de TVA în România (tip 1). Nu se deduce statutul TVA din CUI. Nu se generează XML oficial.','fd-note'),load,status,body);
  const valid=x=>x?.client?.id===client&&x.record===record.id&&x.revision===record.revision&&x.report_period===record.report_period&&x.official_validation==='not_run'&&/^[a-f0-9]{64}$/.test(x.source_hash||'');
  const current=()=>alive&&root.isConnected;
  async function operation(fn){if(busy||!current())return;busy=true;load.disabled=true;for(const el of body.querySelectorAll('button,input'))el.disabled=true;status.textContent='Se verifică sursele actuale…';try{await fn();if(current())status.textContent=''}catch(e){if(current()){status.textContent=(e.message||'Operațiunea nu a reușit.')+' Reîncarcă facturile înainte de o nouă confirmare.';body.replaceChildren();preview=null;last=null;selected=[]}}finally{busy=false;if(current()){load.disabled=false;for(const el of body.querySelectorAll('button,input'))el.disabled=false}}}
  function loadPreview(){return operation(async()=>{
   const x=await post('/fiscal-dossier/d394-preview',context);if(!current())return;
   if(!valid(x)||!x.preview||!Array.isArray(x.preview.candidates)||!Array.isArray(x.preview.exceptions))throw Error('Lotul nu corespunde fișei selectate.');
-  preview=x;selected=[];last=null;
+  preview=x;selected=[];last=null;showFlow(1,'Confirmă individual facturile aplicabile înainte de agregare.');
   const p=x.preview;body.replaceChildren(E('h4','Interval: '+x.range.from+' — '+x.range.to));
   if(p.over_limit){body.append(E('p','Lotul depășește limita de 500 de facturi sau 10.000 de linii. Nu se afișează subtotaluri parțiale.','fd-note'));return;}
   body.append(E('p',p.candidates.length+' facturi pentru clasificare · '+p.exceptions.length+' excepții','fd-note'));
@@ -53,7 +54,7 @@ export function mountD394Reviewed(root,{client,record,post}){
  function review(control){return operation(async()=>{
   const x=await post('/fiscal-dossier/d394-review',{...context,source_hash:preview.source_hash,selected,normal_vat_confirmed:true,control});
   if(!current())return;if(!valid(x)||x.source_hash!==preview.source_hash||!x.review||!Array.isArray(x.review.rows))throw Error('Rezultatul nu corespunde selecției.');
-  last=x;const r=x.review;body.replaceChildren(E('h4','Rezumat verificat manual · '+record.report_period),E('p',r.confirmed_count+' facturi confirmate · '+r.unconfirmed_count+' neconfirmate · '+r.excluded_count+' excluse','fd-note'),E('p',r.partial?'Lot parțial: diferențele față de un control complet nu se calculează.':'Lot local fără excluderi în această selecție; nu certifică integralitatea raportării fiscale.','fd-note'));
+  last=x;showFlow(2,'Verifică grupurile și, opțional, confruntă valorile cu evidența independentă.');const r=x.review;body.replaceChildren(E('h4','Rezumat verificat manual · '+record.report_period),E('p',r.confirmed_count+' facturi confirmate · '+r.unconfirmed_count+' neconfirmate · '+r.excluded_count+' excluse','fd-note'),E('p',r.partial?'Lot parțial: diferențele față de un control complet nu se calculează.':'Lot local fără excluderi în această selecție; nu certifică integralitatea raportării fiscale.','fd-note'));
   const inputs=[];
   for(const g of r.rows){
    const card=E('article',undefined,'fd-ref');card.append(E('h4',direction(g.direction)+' · '+g.party_id+' · '+g.rate+'%'));

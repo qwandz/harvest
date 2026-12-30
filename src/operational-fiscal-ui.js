@@ -1,3 +1,4 @@
+import {prepFlow} from './fiscal-prep-flow-ui.js';
 // Operational desk uses saved documents and actual firm-scoped evidence. No
 // synthetic fixtures, simulated declarations, or unvalidated statutory posting.
 import {DECLARATION_STATES} from './declaration-forms.js';
@@ -17,7 +18,7 @@ export function mountOperationalFiscalStudio(root,{client,pilot,api,today,onConn
  if(!root)return;let active=true,epoch=0,disposeEditor=null;const wrap=E('section',undefined,'panel connection-work-panel operational-fiscal'),head=E('div',undefined,'panelhead'),title=E('div');title.append(E('span','RAPORTARE FISCALĂ','eyebrow'),E('h2','Dosarul firmei, de la documente la recipise'),E('p','Lucrează cu documentele sursă, situațiile contabile și declarațiile efectiv pregătite.','muted'));head.append(title);wrap.append(head);const body=E('div',undefined,'section connection-flow');wrap.append(body);root.replaceChildren(wrap);
  if(pilot){body.append(E('p','Operațiunile cu date reale și conectarea la serviciile oficiale necesită un cabinet autorizat. Acest cont nu are acces la raportare operațională.','notice'),B('Conexiuni și autorizare',()=>onConnection('overview'),'btn'));return ()=>{active=false;root.replaceChildren()}}
  if(!client){body.append(E('p','Alege firma din portofoliu. Dosarul și verificările sunt separate pentru fiecare CUI.','notice'));return ()=>{active=false;root.replaceChildren()}}
- const month=E('input');month.type='month';month.value=String(today||'').slice(0,7);const dateField=L('Luna de lucru',month);body.append(E('h3',client.name+' · '+client.cui),dateField);
+ const month=E('input');month.type='month';month.value=String(today||'').slice(0,7);const dateField=L('Luna de lucru',month),flow=E('div');body.append(flow,E('h3',client.name+' · '+client.cui),dateField);const showFlow=(n,h)=>{flow.innerHTML=prepFlow({steps:['Documente / e-Factura','Pregătește raportarea','Verifică recipisele'],current:n,hint:h,context:client.name+' · '+month.value})};showFlow(0,'Alege luna de lucru; se încarcă situația dosarului.');
  const cstatus=checks.find(r=>r.provider==='anaf'&&r.client_id===client.id),sstatus=checks.find(r=>r.provider==='saga'&&r.client_id===client.id);
  const rows=E('div',undefined,'operational-fiscal-grid');body.append(rows);
  const go=route=>{if(active&&validMonth(month.value))onNavigate(route,client.id,month.value)};
@@ -28,9 +29,14 @@ export function mountOperationalFiscalStudio(root,{client,pilot,api,today,onConn
  const editor=E('div',undefined,'operational-declaration-host');editor.hidden=true;
  const openEditor=B('Pregătește XML D100 / D300',()=>{if(!validMonth(month.value))return;if(!editor.hidden){disposeEditor?.();disposeEditor=null;editor.hidden=true;openEditor.textContent='Pregătește XML D100 / D300';return;}editor.hidden=false;openEditor.textContent='Închide editorul XML';disposeEditor=mountOperationalDeclarationEditor(editor,{client,month:month.value});},'btn');
  body.append(openEditor,editor);
- const summary=E('div',undefined,'operational-fiscal-summary');body.append(summary);
+ const summary=E('div',undefined,'operational-fiscal-summary');body.insertBefore(summary,rows);
  const info=E('div',undefined,'notice');info.append(E('b','Contabilul păstrează controlul raportării.'),E('p','Pregătește XML D100 și D300 din valorile confirmate, sau adaugă originalele generate în SAGA. Validează fiecare fișier în instrumentul oficial înainte de semnare. Calculele fiscale finale și postarea contabilă rămân responsabilitatea contabilului.'));body.append(info,B('Documente ale firmei',()=>go('documents')),B('SAF-T · inspectează originalul',()=>go('saft-source')));
  async function load(){const order=++epoch,m=month.value;if(!validMonth(m)){summary.replaceChildren(E('p','Selectează o lună validă.','notice'));return}summary.replaceChildren(E('p','Se încarcă fișele cabinetului…','mini'));try{const r=await api('/fiscal-dossier?'+new URLSearchParams({client:client.id,month:m}));if(!active||!root.isConnected||order!==epoch)return;const q=summarizeOperationalFiscal(r,client.id,m);
+  const step=!q.records.length||q.originals<q.records.length?1:q.receipts<q.records.length?2:2;
+  const suggestion=!q.records.length?'Nu există fișe salvate: pregătește declarațiile aplicabile.':q.originals<q.records.length?'Există fișe fără original asociat. Verifică documentele înainte de depunere.':q.receipts<q.records.length?'Există fișe fără recipisă asociată. Verifică starea în registru.':'Consultă fișele și recipisele salvate; verifică și obligațiile neînregistrate.';
+  showFlow(step,suggestion);
+  const preferred=rows.children[!q.records.length?2:q.originals<q.records.length?2:3];for(const t of rows.children){const b=t.querySelector('button');if(b)b.classList.toggle('secondary',t!==preferred)}
+
   const h=E('h3','Starea dosarului · '+m),stats=E('div',undefined,'operational-fiscal-stats');for(const [n,l] of [[q.records.length,'Fișe de declarații'],[q.originals,'Originale asociate'],[q.receipts,'Recipise asociate']]){const d=E('div');d.append(E('b',String(n)),E('span',l));stats.append(d)}summary.replaceChildren(h,stats,E('p',q.scope,'mini'));
   if(!q.records.length)summary.append(E('p','Nu există încă fișe salvate pentru această lună. Adaugă declarațiile aplicabile în registru.','notice'),B('Pregătește fișele',()=>go('declaration-work')));
   else{const list=E('div',undefined,'operational-fiscal-list');for(const r of q.records){const item=E('div',undefined,'operational-fiscal-record');item.append(E('b',r.form+' · '+r.period),E('span',r.state,'pill'),E('span',r.original?'Original asociat':'Fără original','mini'),E('span',r.receipt?'Recipisă asociată':'Fără recipisă','mini'));list.append(item)}summary.append(list)}

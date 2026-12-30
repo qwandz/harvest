@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 import {privateCsvCell as cell} from './reviewed-invoice-csv.js';
 // Physical stock count working sheets; never create inventory movements.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -25,11 +26,11 @@ function render(clients,st){
  if(err)return html+'<p class="panel section error" role="alert">'+esc(err)+'</p>';
  if(!l)return html;
  const list=l.sessions.map(s=>'<div class="task-row"><div class="task-main"><span class="pill">'+esc(labels[s.state])+'</span><h3>'+esc(s.location_name)+'</h3><p class="mini">'+esc(s.created_at)+' · '+s.counted+' / '+s.line_count+' produse numărate</p></div>'+btn('open:'+s.id,'Deschide')+'</div>').join('');
- html+=panel('Fișe de lucru','Alege o fișă pentru cantități, diferențe și istoric.',list||'<p class="empty">Nu există fișe pentru selecție.</p>');
+ html+=panel('Fișe de lucru','Alege o fișă pentru cantități, diferențe și istoric.',(stock?.items.length&&stock?.locations.length?'<div class="section">'+btn('create-open',st.createOpen?'Închide fișa nouă':'Fișă nouă de numărare')+'</div>':'')+(list||'<p class="empty">Nu există fișe pentru selecție.</p>'));
  html+='<div class="flex">'+(f.page>0?btn('prev','Pagina anterioară'):'')+(l.next!==null?btn('next','Pagina următoare'):'')+'</div>';
- if(stock?.items.length&&stock?.locations.length){
-  html+=panel('Fișă nouă','Cantitățile scriptice sunt fixate de server la momentul salvării, nu se schimbă când registrul este modificat.','<form id="count-create"><label class="field">Gestiune<select name="location_id" required>'+option('','Alege gestiunea','')+stock.locations.map(v=>option(v.id,v.name,'')).join('')+'</select></label><p class="mini">Selectează produsele existente pentru această sesiune (maximum 100).</p><div class="flex">'+btn('select-all','Selectează toate')+' '+btn('clear-all','Deselectează toate')+'</div><div style="max-height:280px;overflow-y:auto">'+stock.items.map(x=>'<label class="flex mini"><input type="checkbox" name="product_id" value="'+esc(x.id)+'"> '+esc(x.sku)+' · '+esc(x.name)+' ('+esc(x.unit)+')</label>').join('')+'</div>'+confirm('Confirm crearea fișei private de lucru.')+error+'<button class="btn">Creează fișa</button></form>');
- }else html+=panel('Fișă nouă','Adaugă mai întâi produse și gestiuni în registrul intern de stoc.','<p class="empty">Lipsesc produsele sau gestiunile.</p>');
+ if(stock?.items.length&&stock?.locations.length&&st.createOpen){
+  html+=panel('Fișă nouă','Cantitățile scriptice sunt fixate de server la momentul salvării, nu se schimbă când registrul este modificat.','<form id="count-create"><label class="field">Gestiune<select name="location_id" required>'+option('','Alege gestiunea','')+stock.locations.map(v=>option(v.id,v.name,'')).join('')+'</select></label><p class="mini">Selectează produsele existente pentru această sesiune (maximum 100).</p><div class="flex">'+btn('select-all','Selectează toate')+' '+btn('clear-all','Deselectează toate')+'</div><div style="max-height:280px;overflow-y:auto">'+stock.items.map(x=>'<label class="flex mini"><input type="checkbox" name="product_id" value="'+esc(x.id)+'"> '+esc(x.sku)+' · '+esc(x.name)+' ('+esc(x.unit)+')</label>').join('')+'</div>'+confirm('Confirm crearea fișei private de lucru.')+error+'<div class="flex"><button class="btn">Creează fișa</button>'+btn('create-cancel','Renunță')+'</div></form>');
+ }else if(!stock?.items.length||!stock?.locations.length)html+=panel('Fișă nouă','Adaugă mai întâi produse și gestiuni în registrul intern de stoc.','<p class="empty">Lipsesc produsele sau gestiunile.</p><button class="btn secondary" type="button" data-act="nav:stock-work">Deschide gestiunea stocurilor</button>');
  if(!d)return html;
  const warning=d.stock_changed?'<p class="notice">Registrul de mișcări s-a schimbat de la deschiderea fișei. Scripticul rămâne fotografia inițială; verifică diferențele și mișcările ulterioare separat.</p>':'';
  html+=panel('Fișă · '+d.location_name,labels[d.state]+' · '+d.created_at,warning+'<p class="mini">Cantitatea 0 este un rezultat numărat; un câmp gol înseamnă necompletat. Nu se amestecă unități diferite.</p>'+
@@ -40,10 +41,10 @@ function render(clients,st){
  return html;
 }
 export function mountStockCounts(root,{api,clients,notify}){
- let disposed=false,epoch=0,st={filters:{client:clients[0]?.id||'',state:'',page:0},listing:null,stock:null,detail:null,history:null,loading:false,err:''};
- const live=()=>!disposed&&root.isConnected,draw=()=>{if(live())root.innerHTML=render(clients,st)},tell=e=>notify?.(e.message||String(e));
+ let disposed=false,epoch=0,st={filters:{client:'',state:'',page:0},listing:null,stock:null,detail:null,history:null,createOpen:false,loading:false,err:''};
+ const live=()=>!disposed&&root.isConnected,draw=()=>{if(live()){root.innerHTML=render(clients,st);presentCommerceWorkflow(root,'stock-counts',{phase:!st.listing?1:st.detail&&(st.detail.state!=='draft'||st.detail.lines.every(x=>x.actual_milli!==null))?3:2,context:'#count-filter',focus:st.createOpen?['#count-create']:st.detail?['[data-count=csv]']:[],fold:['#count-create','[data-count=create-open]','[data-count^=open]'],primary:!st.listing?'#count-filter button':st.detail?.state==='draft'?(st.detail.lines.every(x=>x.actual_milli!==null)?'#count-final button[value=review]':'#count-edit button.btn'):st.detail?'[data-count=csv]':st.createOpen?'#count-create button:not([type=button])':'[data-count=create-open]'})}},tell=e=>notify?.(e.message||String(e));
  async function load(filters,open=null){
-  const token=++epoch;st={...st,filters,listing:null,stock:null,detail:null,history:null,loading:!!filters.client,err:''};draw();if(!filters.client)return;
+  const token=++epoch;st={...st,filters,listing:null,stock:null,detail:null,history:null,createOpen:false,loading:!!filters.client,err:''};draw();if(!filters.client)return;
   try{
    const [listing,stock,detail]=await Promise.all([api('/stock-counts?'+new URLSearchParams(filters)),api('/stock-work?'+new URLSearchParams({client:filters.client})),open?api('/stock-counts/'+open):null]);
    if(live()&&token===epoch){st={...st,listing,stock,detail:detail?.session??null,loading:false};draw()}
@@ -72,11 +73,12 @@ export function mountStockCounts(root,{api,clients,notify}){
  };
  const click=async e=>{
   const b=e.target.closest('[data-count]');if(!b||!root.contains(b)||b.disabled)return;const [act,id]=b.dataset.count.split(':');
+  if(act==='create-open'||act==='create-cancel'){st.createOpen=act==='create-open'&&!st.createOpen;if(st.createOpen){st.detail=null;st.history=null;}draw();if(st.createOpen)root.querySelector('#count-create select')?.focus();return}
   if(act==='select-all'||act==='clear-all'){root.querySelectorAll('#count-create input[name="product_id"]').forEach(x=>x.checked=act==='select-all');return}
   if(act==='next'||act==='prev'){void load({...st.filters,page:st.filters.page+(act==='next'?1:-1)});return}
   if(act==='csv'&&st.detail){download(st.detail);return}
   if(act==='open'||act==='history'){
-   const token=++epoch;b.disabled=true;try{const r=await api('/stock-counts/'+(act==='open'?id:st.detail.id+'/history'));if(live()&&token===epoch){if(act==='open'){st.detail=r.session;st.history=null}else st.history=r;draw()}}catch(e){if(live())tell(e)}finally{if(b.isConnected)b.disabled=false}
+   const token=++epoch;b.disabled=true;try{const r=await api('/stock-counts/'+(act==='open'?id:st.detail.id+'/history'));if(live()&&token===epoch){if(act==='open'){st.detail=r.session;st.history=null;st.createOpen=false}else st.history=r;draw()}}catch(e){if(live())tell(e)}finally{if(b.isConnected)b.disabled=false}
   }
  };
  root.addEventListener('submit',submit);root.addEventListener('click',click);void load(st.filters);return ()=>{disposed=true;epoch++;root.removeEventListener('submit',submit);root.removeEventListener('click',click)};

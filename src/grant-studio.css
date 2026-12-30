@@ -114,3 +114,4 @@
 .gs-pack-files{display:grid;gap:6px;margin:0;padding:0;list-style:none;max-height:250px;overflow:auto}
 .gs-pack-files li{display:grid;gap:3px;min-width:0;padding:9px 11px;background:#f3f5ef;border:1px solid #dce3d6;border-radius:10px}
 .gs-pack-files li span,.gs-pack-files li small{overflow-wrap:anywhere}.gs-pack-files li span{font-size:13px;font-weight:750}.gs-pack-files li small{font-size:11px;color:#536350}
+.gs-context-help{background:#edf3e9;border:1px solid #b4c9ae;border-radius:12px;padding:12px 15px;color:#28452f}.gs-context-help>p{margin:4px 0 0;font-size:.86rem;line-height:1.4}.gs-context-help strong{font-size:.95rem}

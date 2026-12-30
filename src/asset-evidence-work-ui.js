@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 // Private observations only, never modifies the asset register.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fixed=(n,d)=>Number.isSafeInteger(n)?Math.floor(n/10**d)+','+String(n%10**d).padStart(d,'0'):'—';
@@ -43,7 +44,7 @@ export function assetEvidenceHTML(clients,st){
 export function mountAssetEvidenceWork(root,{api,post,clients=[],notify=()=>{},mode='custody'}){
  const st={mode:mode==='vehicle'?'vehicle':'custody',client:'',asset:'',data:null,editor:null,error:'',loading:false};
  const path='/asset-evidence-work';let seq=0,alive=true,busy=false;
- const live=n=>alive&&root.isConnected&&seq===n,draw=()=>{if(alive&&root.isConnected)root.innerHTML=assetEvidenceHTML(clients,st)};
+ const live=n=>alive&&root.isConnected&&seq===n,draw=()=>{if(alive&&root.isConnected){root.innerHTML=assetEvidenceHTML(clients,st);presentCommerceWorkflow(root,mode==='vehicle'?'vehicle-fuel':'asset-custody',{phase:!st.data?.asset?1:st.editor?.type==='reverse'?3:2,context:'[data-ae-form=filter]',focus:st.editor?['[data-ae-form='+st.editor.type+']']:[],fold:['[data-asset-evidence-act=new]','[data-asset-evidence-act^=reverse]'],primary:st.editor?'[data-ae-form='+st.editor.type+'] button.btn:not([data-asset-evidence-act])':st.data?.asset?'[data-asset-evidence-act=new]':'[data-ae-form=filter] button'})}};
  const url=()=>path+'?client='+encodeURIComponent(st.client)+'&asset='+encodeURIComponent(st.asset)+'&mode='+st.mode;
  async function load(client,asset){const token=++seq;st.client=client;st.asset=asset;st.editor=null;st.error='';st.data=null;st.loading=!!client;draw();if(!client)return;try{const d=await api(url());if(live(token))st.data=d}catch(e){if(live(token))st.error=e.message}finally{if(live(token)){st.loading=false;draw()}}}
  root.onchange=e=>{if(busy||!e.target.closest('[data-ae-form="filter"]'))return;if(e.target.name==='client')void load(e.target.value,'');if(e.target.name==='asset')void load(st.client,e.target.value)};

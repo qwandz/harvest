@@ -1,5 +1,6 @@
 import {handleDocumentLifecycle} from './document-lifecycle.js';
 import {handleAccountantActivity} from './accountant-activity.js';
+import {handleCompanyWorkspace} from './company-workspace.js';
 import {handleDocumentOcrPreviews} from './document-ocr-previews.js';
 import {safeAnafOAuthError} from './anaf-auth-diagnostics.js';
 import {handleClientConfidential} from './client-confidential-api.js';
@@ -745,6 +746,7 @@ async function route(req,env){
  if(p==='/api/anaf/disconnect'&&m==='POST'){accountant(u);await env.DB.batch([sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.disconnected',u.workspace_id)]);return json({ok:true})}
  if(p==='/api/anaf/sync'&&m==='POST'){accountant(u);const b=await body(),c=await checkClient(env,u,b.client_id),days=Math.min(SPV_MAX_DAYS,Math.max(1,Math.floor(Number(b.days)||30)));const r=await anafFetch(env,u,'listaMesajeFactura',{zile:String(days),cif:c.cui}),data=await readAnafMessages(r);const msgs=data.sort((a,b)=>(parseSpvDateTime(String(b.data_creare??''))?.getTime()??0)-(parseSpvDateTime(String(a.data_creare??''))?.getTime()??0)).filter(x=>['FACTURA PRIMITA','FACTURA TRIMISA'].includes(String(x.tip).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')));let imported=0,skipped=0,failures=0,attempted=0;for(const x of msgs){try{const id=String(x.id??x.id_descarcare??'');if(!/^\d+$/.test(id))continue;if(await first(env,'SELECT id FROM documents WHERE client_id=? AND anaf_id=?',c.id,id)){skipped++;continue}if(attempted>=20)break;attempted++;const a=await anafFetch(env,u,'descarcare',{id});const bytes=await readBoundedBytes(a,REQUEST_LIMITS.file,err);if(mimeOf(bytes)!=='application/zip')throw Error('Format');const invoice=(await decodeInvoiceZip(bytes)).data;if(cui(invoice.buyer.cui)!==cui(c.cui)&&cui(invoice.seller.cui)!==cui(c.cui))throw Error('CUI');const result=await addDoc(env,u,c,{bytes,name:'ANAF-'+id+'.zip',kind:'invoice',source:'anaf',anafId:id,anafUploadId:x.id_solicitare});result.duplicate?skipped++:imported++}catch{failures++}}return json({imported,skipped,failures,total:msgs.length,limit:20})}
  const ocrPreview=await handleDocumentOcrPreviews(req,env,u,helpers);if(ocrPreview)return ocrPreview;
+ const companyWorkspace=await handleCompanyWorkspace(req,env,u,helpers);if(companyWorkspace)return companyWorkspace;
  const ownActivity=await handleAccountantActivity(req,env,u,helpers);if(ownActivity)return ownActivity;
  const activity=await handleAuditView(req,env,u,helpers);if(activity)return activity;
  throw err(404,'Endpoint inexistent.');

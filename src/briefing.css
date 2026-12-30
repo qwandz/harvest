@@ -100,3 +100,4 @@
  .briefing-card-actions .btn{flex:1 1 135px}
 }
 @media(prefers-reduced-motion:reduce){.briefing-masthead.is-refreshing .briefing-refresh .briefing-icon{animation:none}.briefing-tab{transition:none}}
+.briefing-reference-disclosure,.briefing-reason{border:1px solid #becbbc;border-radius:11px;background:#f8faf3;padding:8px 12px}.briefing-reference-disclosure summary,.briefing-reason summary{cursor:pointer;font-weight:750;color:#294732}.briefing-reference-disclosure[open] .briefing-quick-links{border:0;box-shadow:none;padding:10px 0 0}.briefing-reason{padding:4px 8px;font-size:.82rem}.briefing-reason[open] p{margin:6px 0}

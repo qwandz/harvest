@@ -1,0 +1,68 @@
+import {dashboardSummary} from './dashboard.js';
+import {summarizeTasks} from './workflow.js';
+const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
+const providerNames={fgo:['FGO','provider-fgo'],oblio:['Oblio','provider-oblio'],smartbill:['SmartBill Facturare','provider-smartbill'],etransport:['ANAF · RO e-Transport','etransport'],sorted:['Sorted · gestiune','sorted']};
+const scoped=(firm,family)=>'#view=connections&amp;service='+esc(encodeURIComponent(family))+'&amp;firm='+esc(encodeURIComponent(firm));
+export function firmConnectionRows(firm,{checks=[],savedConnections=[],anaf,saga,pilot=false}={}){
+ if(pilot||!firm)return {rows:[],cabinet:[]};
+ const rows=[],cabinet=[],seen=new Set();
+ for(const r of savedConnections){
+  if(r.client_id!==firm||!Object.hasOwn(providerNames,r.provider))continue;
+  const [name,family]=providerNames[r.provider],transport=r.provider==='etransport',sorted=r.provider==='sorted',key=r.provider+(transport?':'+r.environment:'');
+  if(seen.has(key))continue;seen.add(key);
+  const verified=sorted?r.state==='connected':!transport&&r.state==='verified';
+  const tag=sorted?(r.state==='connected'?'Asociat':'Stare de verificat'):transport?(r.state==='ready'?'Autorizație salvată':'Necesită reautorizare'):(r.state==='verified'?'Acces verificat':r.state==='reauthorize'?'Necesită reautorizare':'Cheie salvată · acces neverificat');
+  rows.push({family,name:name+(transport&&['test','prod'].includes(r.environment)?' · '+(r.environment==='prod'?'producție':'test'):''),tag,verified,detail:sorted?(r.real_enabled?'Transferul real este activat; confirmarea se face în Sorted.':'Transferul real nu este activat.'):(r.checked_at?'Ultima verificare salvată: '+String(r.checked_at).slice(0,19):transport?'Autorizarea este per firmă; accesul la date se verifică separat.':'Stare locală salvată.')});
+ }
+ const own=checks.filter(x=>x.client_id===firm),a=own.find(x=>x.provider==='anaf'),s=own.find(x=>x.provider==='saga');
+ const aActive=!!anaf?.connected&&anaf.callbackMatches!==false,sActive=!!saga?.connected&&saga.state==='ready';
+ for(const [family,name,st,active,check] of [['anaf','ANAF · RO e-Factura',anaf,aActive,a],['saga','SAGA WEB',saga,sActive,s]]){
+  const detail=check?.checked_at?'Verificare firmă: '+String(check.checked_at).slice(0,19):'Fără verificare salvată pentru firmă.';
+  if(active&&check?.state==='verified')rows.push({family,name,tag:'Acces verificat pentru firmă',verified:true,detail});
+  else if(st?.configured||st?.connected||check)cabinet.push({family,name,tag:active?'Acces firmă neverificat':st?.state==='reauthorize'?'Necesită reautorizare':'Configurare cabinet',detail:(family==='anaf'?'Certificatul cabinetului este separat de accesul acestei firme. ':'Cheia cabinetului este separată de accesul acestei firme. ')+detail});
+ }
+ return {rows,cabinet};
+}
+export function firmEvidence(firm,{docs=[],tasks=[],period,today}={}){
+ const local=docs.filter(d=>d.client_id===firm),monthTasks=tasks.filter(t=>t.client_id===firm&&t.period===period),d=dashboardSummary(local,[firm]),t=summarizeTasks(monthTasks,today);
+ return {documents:d,tasks:t,capped:docs.length>=300};
+}
+export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,today,checks,savedConnections,anaf,saga,pilot,profileHTML='',ic=()=>''}){
+ const id=esc(firm.id),{documents:d,tasks:t,capped}=firmEvidence(firm.id,{docs,tasks,period,today}),{rows,cabinet}=firmConnectionRows(firm.id,{checks,savedConnections,anaf,saga,pilot});
+ const action=(route,icon,label,copy,href='')=>'<'+(href?'a href="'+href+'"':'button type="button" data-act="'+esc(route)+'"')+' class="ux-firm-action"><span class="ux-task-icon">'+ic(icon)+'</span><span><strong>'+esc(label)+'</strong><small>'+esc(copy)+'</small></span>'+ic('arrow')+'</'+(href?'a':'button')+'>';
+ const note=capped?'Lista documentelor este limitată; cifrele includ numai actele încărcate în această vedere.':'Situația documentelor reflectă datele încărcate în cabinet.';
+ const provider=r=>'<a class="ux-provider-row" href="'+scoped(firm.id,r.family)+'"><span class="ux-task-icon">'+ic('plug')+'</span><span class="ux-provider-copy"><strong>'+esc(r.name)+'</strong><span class="ux-provider-state '+(r.verified?'ux-provider-verified':'')+'">'+esc(r.tag)+'</span><small>'+esc(r.detail)+'</small></span>'+ic('arrow')+'</a>';
+ const verified=rows.filter(x=>x.verified).length;
+ const local={documents:d,month_documents:{total:docs.filter(x=>x.client_id===firm.id&&x.intake_period===period).length},tasks:{done:t.done,total:t.total,open:t.open,cancelled:0,overdue:t.overdue},unread_messages:null};
+ return '<div class="ux-firm-dashboard"><section class="ux-firm-head"><div><span class="eyebrow">DOSARUL FIRMEI</span><h1>'+esc(firm.name)+'</h1><p>CUI '+esc(firm.cui)+' · Luna de lucru '+esc(periodLabel||period)+'</p></div><div class="ux-firm-head-actions"><button type="button" class="btn secondary" data-act="nav:clients">'+ic('users')+' Toate firmele</button><button type="button" class="btn" data-act="client-intake:'+id+'">'+ic('camera')+' Preia acte</button></div></section>'+
+ '<section class="ux-firm-summary" data-firm-summary="'+id+'" data-period="'+esc(period)+'" data-local-note="'+esc(note)+'">'+firmSummaryHTML(firm.id,local,{exact:false,periodLabel:periodLabel||period,note:note+' Se verifică situația completă…'})+'</section>'+
+ '<section class="ux-firm-work"><header><h2>Lucrează în dosarul firmei</h2><p>Fiecare acțiune pornește pentru firma selectată.</p></header><div class="ux-firm-work-links">'+
+ action('','doc','Documente','Consultă actele și verifică originalele','#view=documents&amp;firm='+esc(encodeURIComponent(firm.id)))+
+ action('client-work:'+id,'calendar','Lucru lunar','Sarcini, solicitări și termene')+
+ action('client-hub:'+id,'message','Mesaje','Conversații, rapoarte, obligații')+
+ action('','download','Export SAGA','Batch XML sau SAGA WEB pentru firmă','#view=exports&amp;firm='+esc(encodeURIComponent(firm.id)))+
+ action('client-intake:'+id,'camera','Preia acte','Fotografii și fișiere pentru firmă')+'</div></section>'+
+ '<section class="ux-firm-connections"><header><div><span class="eyebrow">DOAR ACEASTĂ FIRMĂ</span><h2>Conexiuni și programe contabile</h2><p>'+verified+' conexiuni cu acces verificat sau asociere salvată pentru firmă.</p></div><a class="btn secondary" href="'+scoped(firm.id,'add')+'">'+ic('plus')+' Adaugă conexiune</a></header>'+(pilot?'<p class="mini">Cont pilot: serviciile reale nu sunt active.</p>':rows.length?'<div class="ux-provider-list">'+rows.map(provider).join('')+'</div>':'<p class="ux-provider-empty">Nu există o conexiune salvată pentru această firmă. Alege programul folosit de firmă și verifică accesul.</p>')+
+ (cabinet.length?'<details class="ux-cabinet-access"><summary>Conexiuni la nivelul cabinetului · '+cabinet.length+'</summary><p class="mini">Conexiunile cabinetului nu confirmă accesul la această firmă.</p>'+cabinet.map(provider).join('')+'</details>':'')+'</section>'+
+ profileHTML+'</div>';
+}
+
+const nonnegative=n=>Number.isSafeInteger(n)&&n>=0;
+export function validFirmSummary(result,firm,period){
+ if(!result||result.client_id!==firm||result.period!==period||!nonnegative(result.unread_messages))return false;
+ for(const key of ['documents','month_documents']){const x=result[key];if(!x||['total','review','approved','exported','rejected','invalid'].some(k=>!nonnegative(x[k])))return false;if(x.review+x.approved+x.exported+x.rejected+x.invalid!==x.total)return false;}
+ const t=result.tasks;if(!t||['total','open','submitted','done','cancelled','overdue'].some(k=>!nonnegative(t[k]))||t.overdue>t.open+t.submitted||t.total!==t.open+t.submitted+t.done+t.cancelled)return false;
+ return true;
+}
+export function firmSummaryHTML(id,result,{exact,periodLabel,note=''}) {
+ const d=result.documents,t=result.tasks,firm=esc(id),link='#view=documents&amp;firm='+esc(encodeURIComponent(id)),doc=(n,l)=>'<a href="'+link+'"><b>'+n+'</b><span>'+l+'</span></a>',task=(n,l)=>'<button type="button" data-act="client-work:'+firm+'"><b>'+n+'</b><span>'+l+'</span></button>';
+ return '<header><h2>Privire de ansamblu</h2><p data-firm-summary-note>'+esc(note||(exact?'Totaluri din dosarul firmei, fără documente arhivate. Sarcinile și atribuirea actelor la lună nu reprezintă obligații fiscale calculate.':''))+'</p></header><div class="ux-firm-metric-section"><h3>Documente active · toate perioadele</h3><div class="ux-firm-metrics">'+doc(d.total,'Total')+doc(d.review,'De verificat')+doc(d.approved,'Aprobate')+doc(d.rejected,'Corecturi')+doc(d.exported,'Exportate')+(d.invalid?doc(d.invalid,'Date indisponibile'):'')+'</div></div><div class="ux-firm-metric-section"><h3>Luna de lucru · '+esc(periodLabel)+'</h3><div class="ux-firm-metrics ux-firm-month-metrics">'+doc(result.month_documents.total,'Acte atribuite lunii')+task(t.done+' / '+(t.total-t.cancelled),'Sarcini finalizate')+task(t.overdue,'Termene depășite')+'<button type="button" data-act="client-hub:'+firm+'"><b>'+esc(result.unread_messages??'—')+'</b><span>Mesaje necitite · toate perioadele</span></button></div></div>';
+}
+export function mountFirmWorkspaceSummary(el,{api,firm,period,periodLabel,live=()=>true}={}){
+ if(!el||el.dataset.loaded==='1')return;el.dataset.loaded='1';
+ const active=()=>el.isConnected&&live()&&el.dataset.firmSummary===firm&&el.dataset.period===period;
+ void(async()=>{try{const r=await api('/accountant/company-summary?'+new URLSearchParams({client:firm,period}));
+ if(!active())return;if(!validFirmSummary(r,firm,period))throw Error('Rezumatul nu corespunde firmei.');
+ el.innerHTML=firmSummaryHTML(firm,r,{exact:true,periodLabel});
+ }catch{if(active()){const elNote=el.querySelector('[data-firm-summary-note]');if(elNote)elNote.textContent=(el.dataset.localNote||'Datele afișate provin din lista locală.')+' Rezumatul complet nu a putut fi încărcat.';}}})();
+}
