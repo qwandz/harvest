@@ -11,3 +11,12 @@
 .saga-receipt-editor summary{cursor:pointer;font-size:.9rem;font-weight:650;color:#31552f;padding:8px 0}.saga-receipt-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:12px}.saga-receipt-fields .saga-receipt-check,.saga-receipt-fields .mini,.saga-receipt-fields .btn{grid-column:1/-1}
 .saga-receipt-check{display:flex;align-items:flex-start;gap:8px;font-size:.85rem}.saga-receipt-check input{flex:0 0 auto;margin-top:3px;width:18px;height:18px}.saga-receipt-preview:not(:empty),.saga-receipt-result{padding:16px;border:1px solid #adc8a7;border-radius:14px;background:#f0f7ed}.saga-receipt-result strong,.saga-receipt-result p{width:100%;margin:0}.saga-receipt-preview-rows{max-height:300px;overflow:auto;margin:12px 0}.saga-receipt-preview-rows p{font-size:.85rem;padding:5px 0;margin:0;border-bottom:1px solid #d9e2d4}.saga-receipt-preview form{display:grid;gap:10px}
 @media(max-width:680px){.saga-receipt-filter,.saga-receipt-fields{grid-template-columns:1fr}.saga-receipt-filter .btn{width:100%}.saga-receipt-actions .btn{flex:1 1 auto}.saga-receipt-card-head{display:grid}.saga-receipt-wrap{gap:12px}.saga-receipt-steps{grid-template-columns:1fr 1fr}}
+.saga-receipt-guide,.saga-receipt-why{border-top:1px solid #e0e7dc;padding-top:8px;color:#49644b}
+.saga-receipt-guide summary,.saga-receipt-why summary{cursor:pointer;font-size:.85rem;font-weight:650}.saga-receipt-guide p{font-size:.86rem;margin-top:8px}
+.saga-receipt-why .saga-receipt-reasons{margin-top:8px}
+.saga-receipt-progress{grid-template-columns:repeat(5,minmax(0,1fr))}
+.saga-receipt-progress>button{display:grid;gap:3px;padding:10px;text-align:left;border:1px solid #d8e3d6;border-radius:11px;background:#f7faf4;color:#334b36;cursor:pointer;min-width:0}
+.saga-receipt-progress>button.active{background:#dcecd3;border:2px solid #4c7647;padding:9px}.saga-receipt-progress>button:focus-visible{outline:2px solid #31552f;outline-offset:2px}
+.saga-receipt-toolbar{display:grid;gap:8px}.saga-stage-guide{font-size:.88rem;color:#536657;margin:0}.saga-receipt-card h3{overflow-wrap:anywhere}
+.saga-receipt-card{padding:11px 13px;gap:8px}.saga-receipt-wrap{margin:0}
+@media(max-width:620px){.saga-receipt-progress{grid-template-columns:repeat(2,minmax(0,1fr))}.saga-receipt-progress>button:last-child{grid-column:1/-1}.saga-receipt-card-actions{gap:6px}}
