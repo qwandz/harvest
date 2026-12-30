@@ -1,3 +1,4 @@
+import {invoiceSeries} from './d394-series.js';
 import {prepFlow} from './fiscal-prep-flow-ui.js';
 import {privateCsvCell} from './reviewed-invoice-csv.js';
 const evidenceCents=v=>{if(typeof v!=='string'||!/^\d{1,13}(?:[.,]\d{1,2})?$/.test(v))return null;const [a,b='']=v.split(/[.,]/);const n=Number(a)*100+Number(b.padEnd(2,'0'));return Number.isSafeInteger(n)?n:null};
@@ -55,6 +56,19 @@ export function mountD394Reviewed(root,{client,record,post}){
   const x=await post('/fiscal-dossier/d394-review',{...context,source_hash:preview.source_hash,selected,normal_vat_confirmed:true,control});
   if(!current())return;if(!valid(x)||x.source_hash!==preview.source_hash||!x.review||!Array.isArray(x.review.rows))throw Error('Rezultatul nu corespunde selecției.');
   last=x;showFlow(2,'Verifică grupurile și, opțional, confruntă valorile cu evidența independentă.');const r=x.review;body.replaceChildren(E('h4','Rezumat verificat manual · '+record.report_period),E('p',r.confirmed_count+' facturi confirmate · '+r.unconfirmed_count+' neconfirmate · '+r.excluded_count+' excluse','fd-note'),E('p',r.partial?'Lot parțial: diferențele față de un control complet nu se calculează.':'Lot local fără excluderi în această selecție; nu certifică integralitatea raportării fiscale.','fd-note'));
+  const series=E('details'),cancelled=E('textarea'),receipts=E('textarea'),out=E('div');
+  out.setAttribute('aria-live','polite');
+  series.append(E('summary','Serii, anulări și bonuri · verificare locală'),E('p','Numai livrările confirmate. Golurile din selecție nu dovedesc lipsa unei facturi. Notele se pierd la recalcularea grupurilor sau la ieșire. Nu se modifică totalurile.','fd-note'));
+  for(const [control,title] of [[cancelled,'Numere anulate, unul pe linie'],[receipts,'Factură | identificator unic bon, o pereche pe linie']]){
+   const label=E('label',title,'fd-field');control.maxLength=4000;control.rows=3;label.append(control);series.append(label);
+  }
+  function inspectSeries(){
+   const x=invoiceSeries(preview.preview.candidates,selected,cancelled.value,receipts.value);
+   out.replaceChildren(E('p','Facturi cu bon asociat · '+x.pairs+' · verifică să nu dublezi încasările din Z.'));
+   for(const line of x.summary)out.append(E('p',line));
+   for(const issue of x.issues)out.append(E('p',issue,'fd-note'));
+  }
+  series.append(out);body.append(series);series.addEventListener('input',inspectSeries);inspectSeries();
   const inputs=[];
   for(const g of r.rows){
    const card=E('article',undefined,'fd-ref');card.append(E('h4',direction(g.direction)+' · '+g.party_id+' · '+g.rate+'%'));

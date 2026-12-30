@@ -39,3 +39,14 @@ test('tax vector history cannot be overwritten or leak into another company',asy
  assert.throws(()=>db.exec("DELETE FROM tax_vector_events"),/immutable/);
  assert.equal(db.prepare('SELECT count(*) n FROM audit').get().n,2);
 });
+test('D700 preview observes dates and future overrides without editing the confirmed profile',async()=>{
+ const {vectorProposal}=await import('../src/tax-vector.js');
+ const events=[{attribute:'staff',value:'Nu',starts:'2025-12-01',seq:1,evidence:'A'},{attribute:'staff',value:'Nu',starts:'2026-04-01',seq:2}];
+ const prior=structuredClone(events);
+ const x=vectorProposal(events,'staff','2026-03-01','Da');
+ assert.equal(x.before,'Nu');assert.equal(x.next,'2026-04-01');assert.equal(x.prior,'A');
+ assert.ok(x.reviews.some(t=>t.includes('D112')));
+ assert.deepEqual(events,prior);
+ assert.throws(()=>vectorProposal(events,'staff','2026-02-30','Da'));
+ assert.throws(()=>vectorProposal(events,'staff','2026-03-01','Nu'));
+});

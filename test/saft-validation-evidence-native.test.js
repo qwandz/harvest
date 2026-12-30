@@ -43,7 +43,9 @@ test('D406 manual validator evidence is private, exact-versioned, immutable, and
   await get(base+'?client='+a+'&record='+wrongType,'a',404);await get(query,'b',403);await get(query,'c',403);await get(query,null,401);await get(query,'d',404);
   await update('prepared',{declaration_doc:xml.id});
   const r=await get(query);assert.equal(r.record.declaration_sha256,xml.hash);assert(r.documents.some(x=>x.id===v.id));assert(!r.documents.some(x=>[xml.id,wrong.id,clientFile.id,image.id].includes(x.id)));
-  const input={client_id:a,record_id:record,declaration_revision:r.record.revision,declaration_doc:xml.id,declaration_sha256:xml.hash,validator_doc:v.id,validator_sha256:v.hash,validator_version:'Synthetic official tool 1',observed_date:'2020-01-01',reported_status:'no_errors_reported',note:'Operator-reported manual evidence',confirm:true};
+  const input={client_id:a,record_id:record,declaration_revision:r.record.revision,declaration_doc:xml.id,declaration_sha256:xml.hash,validator_doc:v.id,validator_sha256:v.hash,validator_version:'Synthetic official tool 1',report_version:'Synthetic official tool 1',issue_location:'',observed_date:'2020-01-01',reported_status:'no_errors_reported',note:'Operator-reported manual evidence',confirm:true};
+  await post(base,{...input,report_version:'Another release'},'a',400);
+  await post(base,{...input,reported_status:'errors_reported'},'a',400);
   await post(base,{...input,reported_status:'accepted'},'a',400);
   await post(base,{...input,confirm:false},'a',400);await post(base,{...input,extra:true},'a',400);
   await post(base,{...input,declaration_sha256:'f'.repeat(64)},'a',409);
@@ -60,7 +62,7 @@ test('D406 manual validator evidence is private, exact-versioned, immutable, and
   await update('submitted',{index_ref:'External synthetic index'});
   let view=await get(query);assert.equal(view.record.index_ref,'External synthetic index');assert.equal(view.evidence[0].stale,true);
   await post(base,{...input,validator_doc:v2.id,validator_sha256:v2.hash},'a',409);
-  const second={...input,declaration_revision:view.record.revision,validator_doc:v2.id,validator_sha256:v2.hash,reported_status:'warnings_reported'};
+  const second={...input,declaration_revision:view.record.revision,validator_doc:v2.id,validator_sha256:v2.hash,reported_status:'warnings_reported',issue_location:'GL journal 2 entry 1'};
   const next=(await(await post(base,second)).json()).evidence;assert.equal(next.stale,false);
   await sql("UPDATE documents SET status='rejected' WHERE id=?",v2.id).run();view=await get(query);assert.equal(view.evidence.find(x=>x.id===next.id).stale,true);
   await update('accepted',{receipt_doc:receipt.id,receipt_cui:'12345678',receipt_period:month,receipt_code:'D406',receipt_index:'External synthetic index'});

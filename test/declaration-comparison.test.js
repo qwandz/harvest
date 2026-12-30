@@ -57,3 +57,8 @@ test('D300 distinguishes purchase VAT from deductible VAT and retains invoice, c
  assert.equal(compare('D300','2026-01',{...x,rows:x.rows.replace('10,90','10,91')}).matched,false);
  assert.throws(()=>compare('D300','2026-01',{...x,rows:x.rows.replace('-21','-1')}));
 });
+test('D394 keeps sales and purchases separate and requires a reason for D300 differences',()=>{
+ const values={sales:'1',reportedSales:'0',purchases:'0',reportedPurchases:'1',scope:'Lot A',reason:'Document date'};
+ assert.equal(compare('D394','2026-11',values).matched,false);
+ assert.throws(()=>compare('D394','2026-11',{...values,reason:''}));
+});

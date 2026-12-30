@@ -8,6 +8,10 @@ const withholding=[
  ['rows','Cod intern beneficiar | stat rezidență | tip venit | impozit reținut | plătit | referință rezidență','rows'],
  ['reason','Justificarea diferențelor sau confirmarea verificării','ref']];
 export const comparisonFields={
+ D394:[['sales','Livrări comparabile din rezumatul D394'],['reportedSales','Livrări comparabile D300'],
+ ['purchases','Achiziții comparabile din rezumatul D394'],['reportedPurchases','Achiziții comparabile D300'],
+ ['scope','Referință rezumat revizuit, serii, anulări și bonuri verificate','ref'],
+ ['reason','Explică diferențele față de D300 sau confirmă egalitatea','ref']],
  D300:[['rows','Rând | jurnal | document | data | cotă | TVA achiziții | TVA deductibilă | ajustare | rotunjire | TVA e-TVA comparabilă','rows'],
   ['reason','Versiunea formularului, tratamentul TVA și explicația diferențelor','ref']],
  D205:withholding,D207:withholding,
@@ -87,7 +91,7 @@ export function compareDeclaration(code,period,entries){
   }
   if(type==='count'&&!/^\d{1,7}$/.test(raw))throw Error('Introdu numărul întreg de persoane.');
   v[key]=type==='count'?BigInt(raw):bani(raw);
-  if(v[key]<0n&&!['result','sourceResult','sourceBalance','value','reported'].includes(key))throw Error('Valoarea trebuie să fie pozitivă sau zero pentru „'+label+'”.');
+  if(v[key]<0n&&!['result','sourceResult','sourceBalance','value','reported','sales','reportedSales','purchases','reportedPurchases'].includes(key))throw Error('Valoarea trebuie să fie pozitivă sau zero pentru „'+label+'”.');
  }
  let differences,lines=[];
  if(code==='D101'){
@@ -99,6 +103,8 @@ export function compareDeclaration(code,period,entries){
   lines=groups.map(g=>g.line);
   if(code==='D300')lines.unshift('Achiziții · TVA deductibilă ajustată și rotunjită / valoarea comparabilă introdusă din e-TVA');
   differences=code==='D212'?[['CAS',v.cas-v.reportedCas],['CASS',v.cass-v.reportedCass]]:[];
+ }else if(code==='D394'){
+  differences=[['Livrări',v.sales-v.reportedSales],['Achiziții',v.purchases-v.reportedPurchases]];
  }else if(code!=='D112'){
   differences=[['TVA',v.value-v.reported]];
   lines=['Verifică separat aplicabilitatea formularului '+code+'.'];
