@@ -15,7 +15,7 @@ test('taxi Z extracts explicitly labelled values, unknown payment split stays bl
  assert.deepEqual(zSequenceWarnings([{status:'approved',data:d},{status:'approved',data:{...d,number:'44'}},{status:'review',data:{...d,number:'46'}}]),[{serial:'DEMO12345',from:43,to:43}]);
  assert.match(zSummaryCSV([{client_name:'Demo',client_cui:'12345678',data:d,note:''}]),/DEMO12345/);
 });
-function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{for(const statement of statements)await statement.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push(await statement.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('monthly packets: client photos, explicit month, confirmation, additions, private folders, duplicate daily Z and CSV',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
  const origin='https://example.invalid',files=new Map(),env={DB:adapter(db),FILES:{put:async(k,v)=>files.set(k,v),delete:async k=>files.delete(k),get:async k=>({body:files.get(k)})}};

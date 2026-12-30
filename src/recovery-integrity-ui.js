@@ -4,7 +4,7 @@ const BASE='/recovery-integrity';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const count=v=>Number.isSafeInteger(v)&&v>=0?String(v):'—';
 const familyLabels={document:'Documente',export:'Exporturi',report:'Rapoarte'};
-const stateLabels={review:'De verificat',approved:'Aprobat în registrul existent',exported:'Exportat în registrul existent',rejected:'Respins',published:'Publicat',revoked:'Revocat',recorded:'Înregistrat',unknown:'Necunoscut'};
+const stateLabels={archived:'Arhivat · original păstrat',deleting:'Ștergere în curs · verifică arhiva',review:'De verificat',approved:'Aprobat în registrul existent',exported:'Exportat în registrul existent',rejected:'Respins',published:'Publicat',revoked:'Revocat',recorded:'Înregistrat',unknown:'Necunoscut'};
 const referenceLabels={canonical:'Referință conformă sintactic',missing:'Referință lipsă',invalid:'Referință nevalidă'};
 const metadataLabels={available:'Metadată disponibilă',unavailable:'Nu este disponibilă în această evidență',missing:'Metadată lipsă',invalid:'Metadată nevalidă'};
 const label=(map,value)=>Object.hasOwn(map,value)?map[value]:'Necunoscut';
