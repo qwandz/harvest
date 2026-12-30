@@ -115,6 +115,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'current_close.roll_reviewed':{label:'Control rulaj revizuit',category:'workflow'},
  'current_close.roll_acknowledged':{label:'Excepție rulaj consemnată',category:'workflow'},
  'current_close.roll_cancelled':{label:'Control rulaj anulat',category:'workflow'},
+ 'institution.scope':{label:'Aplicabilitatea instituției actualizată',category:'integrations'},
  'etva.review':{label:'Comparație e-TVA consemnată',category:'workflow'},
  'fiscal_account_evidence.created':{label:'Evidență fiscală declarată salvată',category:'workflow'},
  'fiscal_account_evidence.revised':{label:'Evidență fiscală declarată revizuită',category:'workflow'},

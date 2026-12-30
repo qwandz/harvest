@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- B07–B11 · test/fiscal-case.test.js, test/etva-review.test.js, test/anaf-transport-read-native.test.js, test/registry-observation.test.js. Notificările SPV sunt înregistrate manual cu responsabil și referințe. Compararea e-TVA și urmărirea plăților folosesc valori introduse de contabil. Fără transmitere, modificări de jurnale sau confirmări automate. Istoricul pe data operațiunii se aplică registrului ANAF, nu validează VIES sau ONRC.
+- B12 · test/institution-profile.test.js. Opt instituții au decizii separate pe firmă și CUI. Fiecare pornește în verificare. Confirmarea activează ghidul în lista de lucru, fără acces automat la portal.
+
+- [#133](https://github.com/qwandz/harvest/pull/133) · [CI](https://github.com/qwandz/harvest/actions/runs/52724353969) · B07–B11 · test/fiscal-case.test.js, test/etva-review.test.js, test/anaf-transport-read-native.test.js, test/registry-observation.test.js. Notificările SPV sunt înregistrate manual cu responsabil și referințe. Compararea e-TVA și urmărirea plăților folosesc valori introduse de contabil. Fără transmitere, modificări de jurnale sau confirmări automate. Istoricul pe data operațiunii se aplică registrului ANAF, nu validează VIES sau ONRC.
 
 - [#132](https://github.com/qwandz/harvest/pull/132) · [CI](https://github.com/qwandz/harvest/actions/runs/52723846075) · B01, B03–B05 · test/anaf-access.test.js, test/anaf-sync.test.js, test/integrations.test.js, test/invoice-origins.test.js. Citirea e-Factura este verificată separat pe CUI. Refuzul observat invalidează rezultatul. Nu există monitorizare continuă a mandatelor. Reluarea este manuală. XML-ul original se extrage la cerere din ZIP. Legătura cu e-mailul folosește identitatea octeților pentru importuri noi, fără consolidarea automată a dosarelor istorice.
 
@@ -49,7 +51,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [x] **B09 P1** Pentru e-Transport păstrează citirea separată din [implementarea actuală](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-transport-read-api.js). Afișează mediul și data ultimei liste. Orice creare, modificare sau anulare UIT rămâne indisponibilă până la validarea operațiunii specifice.
 - [ ] **B10 P1** La verificarea partenerului păstrează sursa, data consultată și data operațiunii. Distinge ANAF, VIES și ONRC. Testează serviciu indisponibil, cod invalid și schimbare de statut. Indisponibilitatea nu devine răspuns negativ.
 - [x] **B11 P1** Pentru fișa pe plătitor și Trezorerie compară obligația, plata și alocarea confirmată. O plată parțială păstrează soldul deschis. O declarație acceptată nu marchează automat plata.
-- [ ] **B12 P2** Activează contextual ONRC, INS/eSOP, Intrastat, AFM, CNAS, taxe locale, ONPCSB și CECCAR. Pentru fiecare indică instituția, rolul, documentele, canalul și rezultatul așteptat. Testează un profil neaplicabil și unul confirmat.
+- [x] **B12 P2** Activează contextual ONRC, INS/eSOP, Intrastat, AFM, CNAS, taxe locale, ONPCSB și CECCAR. Pentru fiecare indică instituția, rolul, documentele, canalul și rezultatul așteptat. Testează un profil neaplicabil și unul confirmat.
 
 ## C · Calendar, vector fiscal și trecerea dintre ani
 

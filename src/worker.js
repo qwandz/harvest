@@ -27,6 +27,7 @@ import {handlePracticeFeesRenewals} from './practice-fees-renewals.js';
 import {handleSagaReceipts} from './saga-receipts-api.js';
 import {preferredName} from './client-portal-flow.js';
 import {observeRegistry} from './registry-observation.js';
+import {handleInstitutionProfile} from './institution-profile.js';
 import {handleEtvaReview} from './etva-review.js';
 import {invoiceOrigins} from './invoice-origins.js';
 import {accessGuard,accessChanged,saveAccessCheck} from './anaf-access.js';
@@ -448,6 +449,7 @@ async function route(req,env){
  const taskTimer=await handleOwnerTaskTimer(req,env,u,helpers);if(taskTimer)return taskTimer;
  const practiceLifecycle=await handlePracticeLifecycleEvidence(req,env,u,helpers);if(practiceLifecycle)return practiceLifecycle;
  const currentClose=await handleCurrentCloseEvidence(req,env,u,helpers);if(currentClose)return currentClose;
+ const institutionProfile=await handleInstitutionProfile(req,env,u,helpers);if(institutionProfile)return institutionProfile;
  const etvaReview=await handleEtvaReview(req,env,u,helpers);if(etvaReview)return etvaReview;
  const fiscalAccount=await handleFiscalAccountEvidence(req,env,u,helpers);if(fiscalAccount)return fiscalAccount;
  const channelSettlement=await handleChannelSettlements(req,env,u,helpers);if(channelSettlement)return channelSettlement;
