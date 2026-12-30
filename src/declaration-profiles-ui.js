@@ -1,3 +1,5 @@
+import {mountPlan} from './portfolio-plan-ui.js';
+import {mountTaxVector} from './tax-vector-ui.js';
 import {prepFlow,prepDisclosure,prepContext} from './fiscal-prep-flow-ui.js';
 import {APPLICABILITY,CADENCES,declarationSource} from './declaration-profiles.js';
 import {DECLARATION_FORMS} from './declaration-forms.js';
@@ -27,13 +29,19 @@ export function declarationProfilesHTML(data,{client,clients,month=accountingDay
  if(client&&data){
   const counts='<div class="wf-review-metrics wf-profile-metrics">'+[[active.length,'Profiluri active'],[active.filter(p=>p.applicability==='required').length,'Marcate aplicabile'],[active.filter(p=>p.applicability==='undetermined').length,'De clarificat'],[archived,'Arhivate']].map(([n,t])=>'<div class="wf-review-metric"><b>'+n+'</b><span>'+t+'</span></div>').join('')+'</div>';
   const create='<details class="wf-review-card wf-profile-card wf-profile-create" '+(!profiles.length?'open':'')+'><summary class="wf-review-summary"><div><h2>Adaugă un profil</h2><p class="mini">Formular, periodicitate și sursa oficială verificată.</p></div><span class="wf-summary-action"><span class="wf-summary-show">Adaugă</span><span class="wf-summary-hide">Restrânge</span></span></summary><div class="wf-profile-body">'+(profiles.length>=30?'<p>Limita este de 30 de profiluri pe firmă, inclusiv arhivate.</p>':'<form class="wf-profile-form" data-profile-form="create">'+select('form_code','Formular',DECLARATION_FORMS.map(f=>[f[0],f[0]+' · '+f[1]]).concat([['CUSTOM','Alt formular (cod manual)']]),'D100')+field('custom','Cod manual numai pentru alt formular','','text','maxlength="20"')+field('title','Denumire (numai pentru alt formular)','','text','maxlength="140"')+field('variant','Variantă / referință','initiala','text','required maxlength="40"')+common(null)+confirm+error+'<button class="btn" type="submit">Adaugă profil</button></form>')+'</div></details>';
-  body=counts+prepDisclosure('Surse oficiale și limitele profilului',note)+'<section class="wf-review-list"><header class="wf-review-list-head"><div><h2>Profiluri salvate ('+profiles.length+')</h2><p class="mini">Consultă aplicabilitatea și generează numai fișe confirmate.</p></div></header>'+create+'<div class="wf-review-cards">'+(profiles.map(p=>profileCard(p,month)).join('')||'<p class="wf-review-empty">Niciun profil. Adaugă doar situații verificate.</p>')+'</div></section>';
+  body=counts+'<div data-tax-vector></div>'+prepDisclosure('Surse oficiale și limitele profilului',note)+'<section class="wf-review-list"><header class="wf-review-list-head"><div><h2>Profiluri salvate ('+profiles.length+')</h2><p class="mini">Consultă aplicabilitatea și generează numai fișe confirmate.</p></div></header>'+create+'<div class="wf-review-cards">'+(profiles.map(p=>profileCard(p,month)).join('')||'<p class="wf-review-empty">Niciun profil. Adaugă doar situații verificate.</p>')+'</div></section>';
  }else body=note+'<div class="wf-review-empty" '+(errorMessage?'role="alert"':'role="status"')+'>'+esc(errorMessage|| (client?'Se încarcă profilurile…':'Adaugă sau selectează o firmă din portofoliu.'))+'</div>';
- return '<section class="wf-review" aria-label="Profiluri de declarații">'+header+prepFlow({steps:['Alege firma','Verifică aplicabilitatea','Pregătește o fișă'],current:!data||!client?0:active.some(p=>p.applicability==='required')?2:1,hint:!client?'Selectează firma.':!data?'Se încarcă profilurile firmei.':active.some(p=>p.applicability==='required')?'Deschide un profil aplicabil pentru a pregăti o perioadă nouă.':'Adaugă un profil și confirmă aplicabilitatea din sursa oficială.',context:prepContext(clients,client)})+scope+body+'</section>';
+ return '<section class="wf-review" aria-label="Profiluri de declarații">'+header+prepFlow({steps:['Alege firma','Verifică aplicabilitatea','Pregătește o fișă'],current:!data||!client?0:active.some(p=>p.applicability==='required')?2:1,hint:!client?'Selectează firma.':!data?'Se încarcă profilurile firmei.':active.some(p=>p.applicability==='required')?'Deschide un profil aplicabil pentru a pregăti o perioadă nouă.':'Adaugă un profil și confirmă aplicabilitatea din sursa oficială.',context:prepContext(clients,client)})+scope+'<div data-portfolio-plan></div>'+body+'</section>';
 }
 export function mountDeclarationProfiles(el,{api,clients,notify=()=>{},initialClient='',onOpen=()=>{}}){
  if(!el)return ()=>{};let client=clients.some(c=>c.id===initialClient)?initialClient:'',data=null,errorMessage='',disposed=false,epoch=0;
- const render=()=>{if(!disposed&&el.isConnected)el.innerHTML=declarationProfilesHTML(data,{client,clients,errorMessage})};
+ const render=()=>{
+  if(disposed||!el.isConnected)return;
+  el.innerHTML=declarationProfilesHTML(data,{client,clients,errorMessage});
+  mountPlan(el.querySelector('[data-portfolio-plan]'),api);
+  const slot=el.querySelector('[data-tax-vector]'),c=clients.find(x=>x.id===client);
+  if(slot&&c)mountTaxVector(slot,c,api);
+ };
  async function load(){const e=++epoch;data=null;errorMessage='';render();if(!client)return;try{const d=await api('/declaration-profiles?'+new URLSearchParams({client}));if(!disposed&&e===epoch){data=d;render()}}catch(x){if(!disposed&&e===epoch){notify(x.message);errorMessage='Profilurile nu au putut fi încărcate. Schimbă firma sau redeschide modulul.';render()}}}
  const change=e=>{if(e.target.name==='client'){client=e.target.value;load()}};
  const submit=async e=>{

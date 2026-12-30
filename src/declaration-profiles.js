@@ -1,3 +1,4 @@
+import {planState,portfolioSQL,commitPlan} from './portfolio-plan.js';
 import {validPeriod,validDueDate,accountingDay} from './workflow.js';
 import {DECLARATION_FORMS,validReportPeriod} from './declaration-forms.js';
 import {readBoundedJSON} from './request-limits.js';
@@ -14,6 +15,20 @@ export function cadencePeriod(cadence,period){return !!(validReportPeriod(period
 function checkedData(b,h){const note=text(b.note,240);h.ok(note&&Object.hasOwn(APPLICABILITY,b.applicability)&&Object.hasOwn(CADENCES,b.cadence),'Confirmă aplicabilitatea, periodicitatea și explicația.');let source;try{source=declarationSource(b.source_url)}catch(e){throw h.err(400,e.message)}return {note,source};}
 export async function handleDeclarationProfiles(req,env,u,h){
  const url=new URL(req.url),base='/api/declaration-profiles',p=url.pathname,m=req.method;if(p!==base&&!p.startsWith(base+'/'))return null;h.accountant(u);
+ if(p===base+'/portfolio'&&m==='GET'){
+  const q=Object.fromEntries(url.searchParams),offset=Number(q.offset||0);
+  h.ok(/^[A-Z0-9-]{1,20}$/.test(q.code||'')&&validReportPeriod(q.report_period)&&validPeriod(q.work_month)&&validDueDate(q.due_date)&&Number.isSafeInteger(offset)&&offset>=0,'Verifică formularul, perioada raportată, luna de lucru și termenul.');
+  const rows=await h.all(env,portfolioSQL,q.report_period,u.workspace_id,q.code,offset);
+  return h.json({items:rows.slice(0,50).map(r=>({...r,plan:planState(r,q.work_month,q.due_date,cadencePeriod(r.cadence,q.report_period))})),next:rows.length>50?offset+50:null});
+ }
+ if(p===base+'/portfolio'&&m==='POST'){
+  await h.limit(req,env,'declaration-profiles-'+u.workspace_id);
+  const b=await readBoundedJSON(req,h.err,24000);
+  h.ok(b?.confirm===true&&typeof b.code==='string'&&/^[A-Z0-9-]{1,20}$/.test(b.code)&&validReportPeriod(b.report_period)&&validPeriod(b.work_month)&&validDueDate(b.due_date)&&text(b.note,240)&&
+   Array.isArray(b.items)&&b.items.length&&b.items.length<=50&&b.items.every(x=>uuid(x?.profile)&&uuid(x.revision)&&typeof x.cui==='string'&&typeof x.client==='string')&&new Set(b.items.map(x=>x.profile)).size===b.items.length,'Confirmă firmele, formularul și perioada.');
+  const allowed=Object.keys(CADENCES).filter(k=>cadencePeriod(k,b.report_period));
+  return h.json(await commitPlan(req,env,u,h,b,allowed));
+ }
  if(p===base&&m==='GET'){const client=url.searchParams.get('client');h.ok(client&&[...url.searchParams].length===1,'Alege firma.');await h.checkClient(env,u,client);
  return h.json({profiles:await h.all(env,'SELECT p.id,p.form_code,p.title,p.variant,p.applicability,p.cadence,p.source_url,p.note,p.revision,p.created_at,p.updated_at,p.archived_at,(SELECT count(*) FROM declaration_profile_generated g WHERE g.profile_id=p.id) generated_count FROM declaration_profiles p WHERE p.workspace_id=? AND p.client_id=? ORDER BY archived_at IS NOT NULL,form_code,variant LIMIT 30',u.workspace_id,client),today:accountingDay()});}
  const action=p.slice(base.length+1);if(url.search||m!=='POST'||!['create','update','archive','preview','generate'].includes(action))throw h.err(405,'Metodă nepermisă.');
@@ -48,3 +63,4 @@ export async function handleDeclarationProfiles(req,env,u,h){
  try{await env.DB.batch(stmts)}catch(e){if(/declaration_profile_guard|UNIQUE constraint failed: declaration_profiles/.test(e.message))throw h.err(409,'Profil duplicat sau limită atinsă.');throw e}
  if(!await h.first(env,'SELECT id FROM declaration_profiles WHERE id=? AND workspace_id=? AND revision=?',verify,u.workspace_id,id))throw h.err(409,'Sesiunea sau profilul s-a modificat.');return h.json({id:verify},201);
 }
+
