@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {readFileSync,existsSync,mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {accountantNav,scopeBar,primaryRoutes} from '../src/accountant-nav.js';
+import {filterTools,allToolsCount} from '../src/workspace-preset-ui.js';
+
+test('five direct destinations and the full tool directory remain available',()=>{
+ assert.deepEqual(primaryRoutes.map(x=>x[0]),['home','clients','documents','declaration-queue','hub']);
+ for(const mobile of [true,false]){
+  const html=accountantNav('declaration-work',()=>'',mobile);
+  assert.equal(html.match(/<button/g).length,5);
+  assert.equal(html.match(/aria-current/g).length,1);
+  assert.match(html,/nav:hub/);
+ }
+ const strip=scopeBar({workspace:'<script>',firm:'<img>',period:'2026-12'},()=> '');
+ assert.doesNotMatch(strip,/<script>|<img>/);
+ assert.match(strip,/nav:connections/);
+ assert.equal(filterTools('').flatMap(g=>g.items).length,allToolsCount);
+ assert.ok(filterTools('declaratii').length);
+});
+
+const browser=['/usr/bin/google-chrome','/usr/bin/google-chrome-stable','/opt/google/chrome/chrome'].find(x=>existsSync(x));
+test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pixels', {skip:!browser&&!process.env.GITHUB_ACTIONS,timeout:50000},async t=>{
+ assert.ok(browser,'Chrome required on the Linux checks runner');
+ const tmp=mkdtempSync(join(tmpdir(),'harvest-ui-'));
+ const modules=['accountant-nav','workspace-preset-ui','workspace-presets','workspace-navigation','today-board-ui'];
+ const styles=['style','workflow-redesign','everyday-navigation','harvest-palette','dashboard-module-design','dashboard-ux-refit','accountant-nav'];
+ const read=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
+ const css=styles.map(x=>read(x+'.css')).join('\n').replace(/@import[^;]+;/g,'');
+ const page=`<!doctype html><html lang="ro"><meta charset="utf-8"><style>${css}</style><body><div id="root"></div><script type="module">
+ import {accountantNav,scopeBar,mountToolFinder} from '/accountant-nav.js';
+ import {boardHTML} from '/today-board-ui.js';
+ const width=innerWidth;
+ try{
+ const ic=()=>'<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7"/></svg>';
+ const root=document.getElementById('root');
+ root.innerHTML='<div class="shell"><aside class="sidebar"><nav class="workspace-sidebar-nav">'+accountantNav('home',ic)+'</nav></aside><main class="main">'+scopeBar({workspace:'Cabinet de test',firm:'Societate sintetică pentru verificarea numelor foarte lungi',period:'2026-12'},ic)+'<details open id="today-board" class="wf-review-card"><summary>Astăzi · lucrări</summary>'+boardHTML({page:0,size:16,counts:{all:8,correction:3,review:4,today:0,late:1,waiting:0,undated:0},filter:'all',rows:[{name:'Companie sintetică',cui:'12345678',title:'D300 · 2026-12',kind:'filing',state:'rejected',period:'2026-12',due:'2026-12-31',priority:0}]})+'</details></main><nav class="mobile-nav hc-dock">'+accountantNav('home',ic,true)+'</nav></div>';
+ mountToolFinder(root);
+ const check=(condition,m)=>{if(!condition)throw Error(m)};
+ const links=[...document.querySelectorAll(width<=850?'.hc-dock button':'.sidebar button')];
+ check(links.length===5&&links.every(x=>x.clientWidth>0&&x.scrollWidth<=x.clientWidth+1),'labels');
+ for(const el of document.querySelectorAll('.hc-context,.hc-dock,#today-board')){
+  const rect=el.getBoundingClientRect();
+  check(rect.right<=width+1&&rect.left>=-1&&el.scrollWidth<=el.clientWidth+1,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);
+ }
+ const trigger=document.querySelector('[data-hc-search]');trigger.focus();trigger.click();
+ check(document.querySelectorAll('.hc-results button').length===${allToolsCount},'directory');
+ const input=document.querySelector('.hc-finder input');
+ input.value='declaratii';input.dispatchEvent(new Event('input'));
+ input.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
+ check(document.activeElement===document.querySelector('.hc-results button'),'keyboard');
+ document.querySelector('.hc-finder header button').click();
+ setTimeout(()=>parent.postMessage({width,result:document.activeElement===trigger?'pass':'focus'},location.origin),50);
+ }catch(e){parent.postMessage({width,result:e.message},location.origin)}
+ </script></html>`;
+ const widths=[320,390,768,1366,683];
+ const server=createServer((req,res)=>{
+  if(req.url==='/'){
+   res.setHeader('Content-Type','text/html');
+   // Only one frame can own keyboard focus. Finish its assertions before loading the next width.
+   return res.end(`<!doctype html><body><pre id="results"></pre><script>
+    const widths=${JSON.stringify(widths)};
+    function next(){
+     if(!widths.length)return;
+     const frame=document.createElement('iframe');
+     frame.style.cssText='border:0;height:740px;width:'+widths.shift()+'px';
+     frame.src='/frame';
+     onmessage=e=>{
+      if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+      document.querySelector("pre").textContent+=e.data.width+"="+e.data.result+";";
+      frame.remove();next();
+     };
+     document.body.append(frame);
+    }
+    next();
+   </script>`);
+  }
+  if(req.url==='/frame'){res.setHeader('Content-Type','text/html');return res.end(page)}
+  if(modules.some(m=>req.url==='/'+m+'.js')){res.setHeader('Content-Type','text/javascript');return res.end(read(req.url.slice(1)))}
+  res.writeHead(404);res.end();
+ });
+ t.after(()=>{server.closeAllConnections();server.close();rmSync(tmp,{recursive:true,force:true})});
+ await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+ const {stdout}=await promisify(execFile)(browser,['--headless','--no-sandbox','--disable-background-networking','--disable-gpu','--disable-dev-shm-usage','--user-data-dir='+tmp,'--virtual-time-budget=4000','--dump-dom','http://127.0.0.1:'+server.address().port+'/'],{timeout:40000});
+ const report=stdout.match(/<pre id="results">([^<]*)/i)?.[1]||'no results';
+ for(const w of widths)assert.ok(report.includes(w+'=pass;'),report);
+});
