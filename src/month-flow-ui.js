@@ -78,7 +78,7 @@ export function mountMonthFlow(root,{clients=[],api,post,notify,period,onPeriod,
    const needle=fold(query).trim(),rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)),shown=allClients||needle?rows:rows.slice(0,20);body.replaceChildren();
    for(const r of shown){
     const parts=[r.teach&&r.teach+' cu decizie de luat',r.check&&r.check+' de verificat',r.clean&&count(r.clean,'curată','curate'),r.ready&&r.ready+' gata de SAGA'].filter(Boolean),acts=make('div',undefined,'mf-links');
-    for(const [act,label] of [['client-docs','Documente'],['client-hub','Mesaje'],['client-work','Lucrări'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
+    for(const [act,label] of [['client-docs','Documente'],['client-declarations','Declarații'],['client-hub','Mesaje'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
     const line=row(r.name,loading?'Se citește…':error?'Starea facturilor nu a putut fi citită':parts.join(' · ')||'Nicio factură de lucrat în lună',acts);if(r.news)line.firstChild.append(make('span',r.news,'mf-new'));body.append(line);
    }
    if(!rows.length)body.append(make('p','Niciun client găsit.'));
