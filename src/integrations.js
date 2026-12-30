@@ -4,6 +4,9 @@ export const ANAF_AUTH='https://logincert.anaf.ro/anaf-oauth2/v1/authorize';
 export const ANAF_TOKEN='https://logincert.anaf.ro/anaf-oauth2/v1/token';
 export const ANAF_HELLO='https://api.anaf.ro/TestOauth/jaxrs/hello';
 export const ANAF_BASE='https://api.anaf.ro/prod/FCTEL/rest/';
+// ANAF's gateway may refuse anonymous automated clients. Identify the product
+// only; never the cabinet, firm or user.
+export const ANAF_AGENT='HarvestConta/1.0';
 export const SAGA_BALANCE='https://web.sagasoft.ro/api/v20260225/Situatii/GetSoldCont';
 export const validCredential=x=>typeof x==='string'&&x.length>=8&&x.length<=2048&&/^[\x21-\x7E]+$/.test(x)&&!x.includes(':');
 export function callbackUrl(origin){const u=new URL(origin);if(u.protocol!=='https:'&&!['localhost','127.0.0.1'].includes(u.hostname))throw Error('Este necesară o adresă HTTPS.');return u.origin+'/api/anaf/callback';}
@@ -14,7 +17,7 @@ async function anafTokenJson(r,max){
  const buf=new Uint8Array(size);let offset=0;for(const p of parts){buf.set(p,offset);offset+=p.byteLength}return JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(buf))}catch{return null}finally{try{reader.releaseLock()}catch{}}
 }
 export async function exchangeAnaf(config,params,{fetcher=(u,o)=>fetch(u,o)}={}){
- let r;try{r=await fetcher(ANAF_TOKEN,{method:'POST',headers:{Authorization:'Basic '+btoa(config.clientId+':'+config.clientSecret),'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:new URLSearchParams({...params,token_content_type:'jwt'}),redirect:'error',signal:AbortSignal.timeout(20000)})}catch{throw Object.assign(Error('Serviciul de token ANAF nu a răspuns.'),{status:502,anafAuthReason:'token_network'})}
+ let r;try{r=await fetcher(ANAF_TOKEN,{method:'POST',headers:{Authorization:'Basic '+btoa(config.clientId+':'+config.clientSecret),'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json','User-Agent':ANAF_AGENT},body:new URLSearchParams({...params,token_content_type:'jwt'}),redirect:'error',signal:AbortSignal.timeout(20000)})}catch{throw Object.assign(Error('Serviciul de token ANAF nu a răspuns.'),{status:502,anafAuthReason:'token_network'})}
  if(!r.ok){const d=await anafTokenJson(r,8192);throw Object.assign(Error('ANAF a refuzat autorizarea (HTTP '+r.status+').'),{status:502,httpStatus:r.status,anafAuthReason:'token_http',providerError:safeAnafOAuthError(d?.error)})}
  const t=await anafTokenJson(r,64000);if(typeof t?.access_token!=='string'||!t.access_token||t.access_token.length>16000)throw Object.assign(Error('Răspuns token ANAF invalid.'),{status:502,anafAuthReason:'token_response',providerError:safeAnafOAuthError(t?.error)});
  return {access_token:t.access_token,refresh_token:typeof t.refresh_token==='string'&&t.refresh_token.length<=16000?t.refresh_token:undefined,expires_in:Number(t.expires_in)||undefined,obtained:Math.floor(Date.now()/1000)};

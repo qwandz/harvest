@@ -1,3 +1,4 @@
+import {LEGAL_FORMS} from './client-profiles.js';
 import {CLIENT_IMPORT_LIMIT,CLIENT_IMPORT_BYTES,inspectClientRows} from './client-import.js';
 import {PILOT,isPilot} from './plans.js';
 import {AI_FIELDS,AI_LEARN_LIMIT} from './harvest-ai.js';
@@ -37,13 +38,13 @@ export async function handleClientImport(req,env,u,h){
  await h.limit(req,env,'client-import-'+u.workspace_id);
  const b=await readBody(req,h);
  h.ok(b&&typeof b==='object'&&b.confirm===true&&Array.isArray(b.rows)&&b.rows.length>0&&b.rows.length<=CLIENT_IMPORT_LIMIT,'Confirmă importul a 1–50 de firme.');
- h.ok(b.rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).every(k=>['name','cui','email'].includes(k))&&typeof row.name==='string'&&typeof row.cui==='string'&&(row.email==null||typeof row.email==='string')),'Cerere invalidă: doar denumire, CUI și email opțional.');
+ h.ok(b.rows.every(row=>row&&typeof row==='object'&&!Array.isArray(row)&&Object.keys(row).every(k=>['name','cui','email','legal_form'].includes(k))&&(!Object.hasOwn(row,'legal_form')||typeof row.legal_form==='string'&&Object.hasOwn(LEGAL_FORMS,row.legal_form))&&typeof row.name==='string'&&typeof row.cui==='string'&&(row.email==null||typeof row.email==='string')),'Cerere invalidă: verifică denumirea, CUI, forma juridică și emailul.');
  const hints=b.learn??[];
  h.ok(Array.isArray(hints)&&hints.length<=AI_FIELDS.length&&hints.every(x=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===2&&typeof x.fingerprint==='string'&&/^[a-f0-9]{64}$/.test(x.fingerprint)&&AI_FIELDS.includes(x.field))&&new Set(hints.map(x=>x.field)).size===hints.length&&new Set(hints.map(x=>x.fingerprint)).size===hints.length,'Mapare Harvest AI invalidă.');
  h.ok(!hints.length||b.confirm_learning===true,'Confirmă separat memorarea mapării.');
  const pilot=isPilot(u),pre=inspectClientRows(b.rows,[],pilot),bad=pre.filter(r=>r.errors.length);
  if(bad.length)throw h.err(400,'Importul conține rânduri invalide sau CUI-uri duplicate. Verifică previzualizarea.');
- const current=await h.sha(h.tokenFrom(req)),rows=pre.map(r=>({id:h.uuid(),audit:h.uuid(),name:r.name,cui:r.cui,email:r.email})),payload=JSON.stringify(rows);
+ const current=await h.sha(h.tokenFrom(req)),rows=pre.map((r,i)=>({id:h.uuid(),audit:h.uuid(),legal_form:b.rows[i].legal_form??null,revision:h.uuid(),name:r.name,cui:r.cui,email:r.email})),payload=JSON.stringify(rows);
  // One INSERT ... SELECT, so the complete list is evaluated as a unit.
  // The write snapshot rechecks workspace, active owner session, normalized
  // duplicates and remaining pilot capacity. No check-then-insert race.
@@ -53,6 +54,10 @@ export async function handleClientImport(req,env,u,h){
  try{await env.DB.batch([
   h.sql(env,insert,u.workspace_id,payload,current,u.id,h.now(),u.workspace_id,payload,u.workspace_id,pilot?1:0,u.workspace_id,rows.length,PILOT.clients),
   h.sql(env,audit,u.workspace_id,u.id,payload,u.workspace_id),
+  h.sql(env,`INSERT INTO client_profiles(workspace_id,client_id,legal_form,source,revision)
+   SELECT c.workspace_id,c.id,json_extract(j.value,'$.legal_form'),'import',json_extract(j.value,'$.revision')
+   FROM json_each(?) j JOIN clients c ON c.id=json_extract(j.value,'$.id')
+   WHERE c.workspace_id=? AND json_extract(j.value,'$.legal_form') IS NOT NULL`,payload,u.workspace_id),
   // Only a successfully inserted batch can teach the classifier. No source
   // column names, values, file name or raw file are written to this table.
   ...hints.map(x=>h.sql(env,"INSERT INTO harvest_ai_hints(workspace_id,fingerprint,field) SELECT ?,?,? WHERE (SELECT count(*) FROM clients c JOIN json_each(?) j ON c.id=json_extract(j.value,'$.id') WHERE c.workspace_id=?)=? AND (EXISTS(SELECT 1 FROM harvest_ai_hints WHERE workspace_id=? AND fingerprint=?) OR (SELECT count(*) FROM harvest_ai_hints WHERE workspace_id=?)<?) ON CONFLICT(workspace_id,fingerprint) DO UPDATE SET field=excluded.field, confirmations=CASE WHEN field=excluded.field THEN min(confirmations+1,1000) ELSE 1 END,updated_at=CURRENT_TIMESTAMP",u.workspace_id,x.fingerprint,x.field,payload,u.workspace_id,rows.length,u.workspace_id,x.fingerprint,u.workspace_id,AI_LEARN_LIMIT))

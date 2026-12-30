@@ -45,7 +45,7 @@ export async function provision(call,config){
  if(existing){const bindings=existing.bindings??[];const d=bindings.find(b=>b.name==='DB'&&b.type==='d1');const f=bindings.find(b=>b.name==='FILES'&&b.type==='r2_bucket');if((d?.id??d?.database_id)!==db.uuid||f?.bucket_name!==BUCKET)throw Error('Există un Worker harvest cu alte resurse. Nu va fi suprascris.')}
  const sub=await call('/workers/subdomain',{allow404:true});
  if(!sub?.subdomain||!/^[a-z0-9-]+$/.test(sub.subdomain))throw Error('Configurați mai întâi subdomeniul gratuit workers.dev din Cloudflare.');
- const out=structuredClone(config);out.d1_databases[0].database_id=db.uuid;out.workers_dev=true;out.preview_urls=false;out.keep_vars=true;
+ const out=structuredClone(config);out.d1_databases[0].database_id=db.uuid;out.workers_dev=true;out.preview_urls=false;out.keep_vars=true;out.vars={...out.vars,...(/^[a-f0-9]{40}$/.test(process.env.GITHUB_SHA??'')?{HARVEST_REVISION:process.env.GITHUB_SHA}:{}),...(/^\d+$/.test(process.env.GITHUB_RUN_ID??'')?{HARVEST_TEST_RUN:process.env.GITHUB_RUN_ID}:{})};
  return {config:out,url:'https://'+WORKER+'.'+sub.subdomain+'.workers.dev',existing:!!existing};
 }
 // The secrets-list API can briefly lag a successful deployment. Retry read-only

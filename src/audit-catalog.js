@@ -280,6 +280,12 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "Sesiuni revocate",
   "category": "security"
  },
+ "anaf.link_created":{label:"Link de autorizare ANAF creat",category:"integrations"},
+ "anaf.link_revoked":{label:"Link de autorizare ANAF anulat",category:"integrations"},
+ "anaf.link_authorized":{label:"ANAF autorizat prin link",category:"integrations"},
+ "access.requested":{label:"Acces la conexiuni reale solicitat",category:"access"},
+ "access.approved":{label:"Acces real aprobat unui cabinet",category:"access"},
+ "access.returned_to_pilot":{label:"Cabinet revenit la accesul pilot",category:"access"},
  "anaf.authorized": {
   "label": "ANAF autorizat",
   "category": "integrations"

@@ -11,7 +11,7 @@
 .client-send-card{background:#284330;color:#fffdf6;padding:17px;border-radius:18px;box-shadow:0 8px 24px #233c2e17}
 .client-send-card .client-card-head{margin-bottom:15px;align-items:flex-start}
 .client-send-card .client-card-head>svg{width:26px;height:26px;color:#cce5ae;flex:none}
-.client-send-card h2{font-size:21px;letter-spacing:-.025em;line-height:1.2;font-weight:800}
+.client-send-card h2,.clientwrap .client-send-card h2{color:#fffdf6;font-size:21px;letter-spacing:-.025em;line-height:1.2;font-weight:800}
 .client-send-card p{font-size:13px;color:#d5e7cb;margin-top:5px}
 .client-card-head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .client-card-head h2,.client-compact-card h2{font-size:18px;font-weight:800;letter-spacing:-.02em;line-height:1.25}

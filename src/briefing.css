@@ -2,6 +2,7 @@
    use real counts, not invented metrics. Content cards remain warm paper. */
 .briefing-work{display:grid;gap:10px;min-width:0;max-width:1120px;margin:0 auto;color:#1e3024}
 .briefing-icon{flex:none;display:inline-block;vertical-align:middle}
+.briefing-work{grid-template-columns:minmax(0,1fr)}
 .briefing-masthead{display:grid;gap:10px;background:linear-gradient(115deg,#25382b,#365c35);border:1px solid #315d38;border-radius:20px;padding:16px 18px;color:#fffdf6;box-shadow:0 5px 18px #25382b16;min-width:0}
 .briefing-masthead-main{display:flex;align-items:center;justify-content:space-between;gap:12px;min-width:0}
 .briefing-masthead-main>div{min-width:0}

@@ -1,3 +1,5 @@
+import {handleAnafLinkOwner,handleAnafLinkPublic,handleAnafLinkCallback} from './anaf-delegation.js';
+import {handlePlatform,recordFailure,recordUsage} from './platform-admin.js';
 import {handleDocumentKindReview} from './document-kind-review.js';
 import {handleDocumentLifecycle} from './document-lifecycle.js';
 import {handleAccountantActivity} from './accountant-activity.js';
@@ -139,7 +141,7 @@ import {getFiscalNews,getGrantPage,getGrantCatalog,GRANT_CATEGORIES} from './pub
 import {PILOT,isPilot,pilotRestrictedPath,validPlanId} from './plans.js';
 import {zSequenceWarnings} from './paperwork.js';
 import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatch,bankReviewCSV,BANK_BYTES} from './bank.js';
-import {ANAF_BASE,ANAF_HELLO,authorizeUrl,callbackUrl,validCredential,exchangeAnaf,readAnafMessages,checkSagaRead} from './integrations.js';
+import {ANAF_BASE,ANAF_HELLO,ANAF_AGENT,authorizeUrl,callbackUrl,validCredential,exchangeAnaf,readAnafMessages,checkSagaRead} from './integrations.js';
 import {validPeriod,validDueDate,workflowTemplate,accountingDay} from './workflow.js';
 import {parseUBL,decodeInvoiceZip,blankDocument,extractText,validateInvoice,validateReceipt,validateZ,duplicateKey,sagaXML,zSummaryCSV,cui} from './documents.js';
 import {claimTransfer,finishTransfer,interruptTransfer} from './saga-transfer.js';
@@ -198,7 +200,7 @@ async function addDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId
  if(source==='anaf'&&!intakePeriod&&validDueDate(d.date))intakePeriod=d.date.slice(0,7);d.kind=kind;
  if(anafId){d.anafDownloadId=String(anafId);d.anafUploadId=String(anafUploadId??'');d.anafDirection=anafDirection}
  if(d.lines?.length){const keys=[...new Set(d.lines.map(line=>line.description?.toLowerCase().trim()??''))];const maps=await all(env,'SELECT description,account,deduction FROM mappings WHERE workspace_id=? AND client_id=? AND supplier_cui=? AND description IN (SELECT value FROM json_each(?))',u.workspace_id,c.id,cui(d.seller?.cui),JSON.stringify(keys)),byDescription=new Map(maps.map(m=>[m.description,m]));for(const line of d.lines){const map=byDescription.get(line.description?.toLowerCase().trim()??'');if(map){line.account=map.account;line.deduction=map.deduction??'';}}}
- const id=uuid(),key=u.workspace_id+'/'+c.id+'/'+id,dup=duplicateKey(d);await reservePilot(env,u,{bytes:bytes.length,documents:1});await env.FILES.put(key,bytes,{httpMetadata:{contentType:mime}});
+ const id=uuid(),key=u.workspace_id+'/'+c.id+'/'+id,dup=duplicateKey(d);await reservePilot(env,u,{bytes:bytes.length,documents:1});await env.FILES.put(key,bytes,{httpMetadata:{contentType:mime}});await recordUsage(env,u.workspace_id,'stored_bytes',bytes.length);await recordUsage(env,u.workspace_id,'uploads');
  if(mail){
   // A mail attachment is filed only by an explicit owner action. Put bytes first
   // as for normal uploads, then condition the document + provenance + audits on
@@ -298,7 +300,8 @@ async function getToken(env,u,config,pin){if(!config)throw err(409,'Înregistrar
 }
 async function anafRequest(env,u,endpoint,query,pin){
  const config=await anafConfig(env,u);let t=await getToken(env,u,config,pin);
- const make=()=>fetch(endpoint+'?'+new URLSearchParams(query),{method:'GET',headers:{Authorization:'Bearer '+t.access_token},redirect:'error',signal:AbortSignal.timeout(20000)});
+ const make=()=>fetch(endpoint+'?'+new URLSearchParams(query),{method:'GET',headers:{Authorization:'Bearer '+t.access_token,'User-Agent':ANAF_AGENT},redirect:'error',signal:AbortSignal.timeout(20000)});
+ await recordUsage(env,u.workspace_id,'anaf_calls');
  let r=await make();if(r.status===401&&t.refresh_token){await r.body?.cancel().catch(()=>{});const n=await tokenRequest(config,{grant_type:'refresh_token',refresh_token:t.refresh_token});t={...n,refresh_token:n.refresh_token||t.refresh_token};await saveToken(env,u,t,config,true,null,pin);r=await make()}
  if(!r.ok){const code=r.status;await r.body?.cancel().catch(()=>{});throw Object.assign(err(502,'ANAF a răspuns cu HTTP '+code+'. Verifică drepturile certificatului și conexiunea.'),{httpStatus:code});}
  return r;
@@ -339,7 +342,15 @@ async function route(req,env){
  if(p==='/api/login'&&m==='POST'){await limit(req,env,'login');const b=await body(),identifier=username(b.username??b.email),u=validUsername(identifier)?await first(env,'SELECT * FROM users WHERE username=?',identifier):validEmail(identifier)?await first(env,'SELECT * FROM users WHERE username IS NULL AND email=?',identifier):null;const candidate=await pwhash(String(b.password??'').slice(0,128),u?.password_hash.split(':')[0]??'harvest-dummy-salt');if(!u||!equal(candidate,u.password_hash))throw err(401,'Utilizator sau parolă incorectă.');const marker=await first(env,'SELECT workspace_id,active FROM team_members WHERE user_id=?',u.id);if(marker&&(!marker.active||marker.workspace_id!==u.workspace_id)||!marker&&u.role==='client'&&!u.client_id)throw err(401,'Utilizator sau parolă incorectă.');if(marker)u.role='collaborator';if(u.mfa_encrypted)return loginWithMfa(req,env,u,b.mfa_code,{limit,encryptionReady,crypt,err,sha,sql,first,now,rand,json,cookie});return login(req,env,u,u.password_hash,u.mfa_revision)}
  if(p==='/api/team/redeem'&&m==='POST')return redeemTeam(req,env,{me,limit,ok,err,sha,first,now,username,clean,validUsername,passwordOk,uuid,pwhash,sql,login});
  if(p==='/api/invite/redeem'&&m==='POST'){if(await me(req,env))throw err(409,'Deconectează-te înainte de activarea contului.');await limit(req,env,'invite');const b=await body(),h=await sha(String(b.code??'')),i=await first(env,'SELECT * FROM invitations WHERE hash=? AND expires>? AND consumed=0',h,now());if(!i)throw err(400,'Invitație invalidă sau expirată.');ok(passwordOk(b.password)&&clean(b.name),'Nume și parolă min. 12 caractere.');if(await first(env,'SELECT id FROM users WHERE email=?',i.email))throw err(409,'Contul există deja.');const alias=username(b.username);ok(validUsername(alias),usernameError);if(await first(env,'SELECT id FROM users WHERE username=?',alias))throw err(409,'Numele de utilizator este deja folosit. Alege altul.');const u={id:uuid(),workspace_id:i.workspace_id,client_id:i.client_id,email:i.email,username:alias,name:clean(b.name),role:'client'};await env.DB.batch([sql(env,'INSERT INTO users(id,workspace_id,client_id,email,username,name,role,password_hash) SELECT ?,workspace_id,client_id,email,?,?,?,? FROM invitations WHERE hash=? AND consumed=0 AND expires>?',u.id,u.username,u.name,'client',await pwhash(b.password),h,now()),sql(env,'UPDATE invitations SET consumed=1 WHERE hash=?',h)]);if(!await first(env,'SELECT id FROM users WHERE id=?',u.id))throw err(409,'Invitație deja utilizată.');return login(req,env,u)}
- const u=await me(req,env);if(!u)throw err(401,'Autentificare necesară.');
+ if(p==='/api/anaf/callback'||p.startsWith('/api/anaf/link/')){
+  const linkTools={sha,first,sql,run,json,ok,err,now,limit,rand,uuid,crypt,anafConfig,tokenRequest};
+  const linked=p==='/api/anaf/callback'?await handleAnafLinkCallback(req,env,linkTools):await handleAnafLinkPublic(req,env,linkTools);
+  if(linked)return linked;
+ }
+ const u=await me(req,env);
+ // A browser returning from ANAF must see an explanation, never a JSON error.
+ if(p==='/api/anaf/callback'&&m==='GET'&&(!u||u.role!=='accountant'))return Response.redirect(url.origin+'/#anaf-rezultat=sesiune',303);
+ if(!u)throw err(401,'Autentificare necesară.');
  if(u.role==='collaborator'&&!allowedStaffRoute(p,m))throw err(403,'Accesul colaboratorului este limitat la firmele atribuite.');
  if(p==='/api/me')return json({user:u,workspace:await first(env,u.role==='accountant'?"SELECT name,access_mode,presentation_preset AS preset,presentation_revision AS preset_revision,requested_plan,CASE access_mode WHEN 'pilot' THEN 'free' ELSE 'private' END AS active_plan FROM workspaces WHERE id=?":'SELECT name,access_mode FROM workspaces WHERE id=?',u.workspace_id)});
  if(p==='/api/plan-interest'&&m==='POST'){
@@ -356,6 +367,7 @@ async function route(req,env){
  const security=await handleAccountSecurity(req,env,u,helpers);if(security)return security;
  const team=await handleTeam(req,env,u,{...helpers,clean,email,validEmail});if(team)return team;
  if(u.role==='collaborator')throw err(403,'Acces nepermis colaboratorului.');
+ const platform=await handlePlatform(req,env,u,{...helpers,audit});if(platform)return platform;
  const workspacePreset=await handleWorkspacePreset(req,env,u,helpers);if(workspacePreset)return workspacePreset;
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
@@ -532,6 +544,7 @@ async function route(req,env){
   let bundle;try{bundle=await crypt(env,'decrypt',row.encrypted)}catch{throw err(409,'Cheia nu poate fi decriptată. Configurează din nou.')}
   if(bundle.workspace!==u.workspace_id||bundle.client!==c.id||bundle.cui!==c.cui||bundle.provider!==provider)throw err(409,'Configurarea nu corespunde firmei.');
   if(provider==='fgo')await reserveFgoRead(env,helpers,c.cui);
+  await recordUsage(env,u.workspace_id,'connector_calls');
   let output;try{output=await readConnector(provider,bundle.credentials,c.cui,{preview:p.endsWith('/preview')});}
   catch(e){
    const updated=await first(env,"UPDATE external_connections SET state='failed',checked_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND provider=? AND revision=? RETURNING revision",u.workspace_id,c.id,provider,row.revision);
@@ -711,7 +724,7 @@ async function route(req,env){
   const proof=await invoiceOrigins(req,env,u,{accountant,checkDoc,first,err,json,sha,decodeInvoiceZip});if(proof)return proof;
  }
  const dm=p.match(/^\/api\/documents\/([a-f0-9-]+)(?:\/(file|approve|reject))?$/);
- if(dm){const d=await checkDoc(env,u,dm[1]),op=dm[2];if(op==='file'&&m==='GET'){const key=canonicalRecoveryObjectKey('document',d);if(!key||d.object_key!==key)throw err(404,'Original indisponibil.');const f=await env.FILES.get(key);if(!f)throw err(404,'Original indisponibil.');return new Response(f.body,{headers:{'Content-Type':d.mime,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(d.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
+ if(dm){const d=await checkDoc(env,u,dm[1]),op=dm[2];if(op==='file'&&m==='GET'){const key=canonicalRecoveryObjectKey('document',d);if(!key||d.object_key!==key)throw err(404,'Original indisponibil.');const f=await env.FILES.get(key);if(!f)throw err(404,'Original indisponibil.');await recordUsage(env,u.workspace_id,'downloads');return new Response(f.body,{headers:{'Content-Type':d.mime,'Content-Disposition':'attachment; filename*=UTF-8\'\''+encodeURIComponent(d.name),'Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}})}
  if(m==='GET'){
   const document=displayDoc(d,u);
   if(u.role==='accountant'&&d.source==='upload'){
@@ -779,22 +792,25 @@ async function route(req,env){
   if(!saved.meta.changes)throw err(409,'Firma s-a modificat. Repetă verificarea.');
   return json({...x,state});
  }
+ const anafLink=await handleAnafLinkOwner(req,env,u,{...helpers,audit,anafConfig});if(anafLink)return anafLink;
  if(p==='/api/anaf/config'&&m==='POST'){
   accountant(u);await limit(req,env,'anaf-config');const b=await body(),clientId=String(b.client_id??'').trim(),clientSecret=String(b.client_secret??'').trim();
   ok(encryptionReady(env),'Criptarea nu este configurată.');ok(validCredential(clientId)&&validCredential(clientSecret),'Introdu client ID și client secret generate de ANAF.');
   const revision=uuid(),redirectUri=callbackUrl(url.origin),encrypted=await crypt(env,'encrypt',{clientId,clientSecret,redirectUri});
-  await env.DB.batch([sql(env,'INSERT INTO anaf_apps(workspace_id,encrypted,revision) VALUES(?,?,?) ON CONFLICT(workspace_id) DO UPDATE SET encrypted=excluded.encrypted,revision=excluded.revision,updated_at=CURRENT_TIMESTAMP',u.workspace_id,encrypted,revision),sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.config_saved',u.workspace_id)]);
+  await env.DB.batch([sql(env,'INSERT INTO anaf_apps(workspace_id,encrypted,revision) VALUES(?,?,?) ON CONFLICT(workspace_id) DO UPDATE SET encrypted=excluded.encrypted,revision=excluded.revision,updated_at=CURRENT_TIMESTAMP',u.workspace_id,encrypted,revision),sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),sql(env,'DELETE FROM anaf_authorization_links WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.config_saved',u.workspace_id)]);
   return json({ok:true,redirectUri});
  }
- if(p==='/api/anaf/config/remove'&&m==='POST'){accountant(u);await env.DB.batch([sql(env,'DELETE FROM anaf_apps WHERE workspace_id=?',u.workspace_id),sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.config_removed',u.workspace_id)]);return json({ok:true})}
+ if(p==='/api/anaf/config/remove'&&m==='POST'){accountant(u);await env.DB.batch([sql(env,'DELETE FROM anaf_apps WHERE workspace_id=?',u.workspace_id),sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),sql(env,'DELETE FROM anaf_authorization_links WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.config_removed',u.workspace_id)]);return json({ok:true})}
  if(p==='/api/anaf/check'&&m==='POST'){
   accountant(u);await limit(req,env,'anaf-check');const b=await body(),c=await checkClient(env,u,b.client_id);
   const cfg=await anafConfig(env,u),pin={revision:cfg?.revision};
   const check={db:env.DB,stmt:(...args)=>sql(env,...args),workspace:u.workspace_id,user:u.id,event:uuid(),client:c,pin};
   try{
    if(!cfg)throw err(409,'Configurează și autorizează ANAF.');
-   const response=await anafRequest(env,u,ANAF_HELLO,{name:'Harvest'},pin);
-   if(!/^Hello,/i.test((await response.text()).trim()))throw err(502,'Serviciul de test OAuth nu a confirmat răspunsul.');
+   // ANAF's demo endpoint only helps to separate token from mandate problems.
+   // Its availability or wording never decides access to e-Factura.
+   try{const hello=await anafRequest(env,u,ANAF_HELLO,{name:'Harvest'},pin);await hello.body?.cancel().catch(()=>{})}
+   catch(e){if(e.accessChanged||e.httpStatus===401)throw e}
    await readAnafMessages(await anafFetch(env,u,'listaMesajeFactura',{zile:'1',cif:c.cui},pin));
   }catch(e){
    if(e.accessChanged)throw e;
@@ -846,12 +862,12 @@ async function route(req,env){
  if(p==='/api/anaf/status'&&m==='GET'){
   accountant(u);const cfg=await anafConfig(env,u),c=cfg?await first(env,'SELECT updated_at FROM anaf_connections WHERE workspace_id=? AND app_revision=?',u.workspace_id,cfg.revision):null;
   const lastAuthorizationAttempt=cfg?await first(env,'SELECT stage,reason,provider_error,http_status,started_at,updated_at FROM anaf_auth_attempts WHERE workspace_id=? AND app_revision=?',u.workspace_id,cfg.revision):null;
-  return json({configured:!!cfg,connected:!!c,source:cfg?.source??null,callback:callbackUrl(url.origin),callbackMatches:!cfg||cfg.redirectUri===callbackUrl(url.origin),encryptionReady:encryptionReady(env),lastAuthorized:c?.updated_at??null,lastAuthorizationAttempt});
+  return json({configured:!!cfg,connected:!!c,source:cfg?.source??null,callback:callbackUrl(url.origin),callbackMatches:!cfg||cfg.redirectUri===callbackUrl(url.origin),encryptionReady:encryptionReady(env),lastAuthorized:c?.updated_at??null,link:cfg?await first(env,'SELECT stage,reason,provider_error,http_status,expires,created_at,updated_at FROM anaf_authorization_links WHERE workspace_id=? AND app_revision=?',u.workspace_id,cfg.revision):null,lastAuthorizationAttempt});
  }
  if(p==='/api/anaf/connect'&&m==='POST'){
   accountant(u);await limit(req,env,'anaf-connect');const cfg=await anafConfig(env,u);ok(cfg,'Înregistrează aplicația Harvest la ANAF și salvează credențialele OAuth.');ok(cfg.redirectUri===callbackUrl(url.origin),'Adresa de revenire s-a schimbat. Actualizează aplicația ANAF și salvează din nou credențialele.');
   const state=rand(),stateHash=await sha(state),sessionHash=await sha(tokenFrom(req));
-  await env.DB.batch([sql(env,'DELETE FROM oauth_states WHERE user_id=? OR expires<=?',u.id,now()),sql(env,'INSERT INTO oauth_states(hash,user_id,expires,app_revision,session_hash) VALUES(?,?,?,?,?)',stateHash,u.id,now()+600,cfg.revision,sessionHash),sql(env,"INSERT INTO anaf_auth_attempts(workspace_id,user_id,app_revision,state_hash,session_hash,stage) VALUES(?,?,?,?,?,'started') ON CONFLICT(workspace_id) DO UPDATE SET user_id=excluded.user_id,app_revision=excluded.app_revision,state_hash=excluded.state_hash,session_hash=excluded.session_hash,stage='started',reason=NULL,provider_error=NULL,http_status=NULL,started_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP",u.workspace_id,u.id,cfg.revision,stateHash,sessionHash)]);
+  await env.DB.batch([sql(env,'DELETE FROM oauth_states WHERE user_id=? OR expires<=?',u.id,now()),sql(env,'INSERT INTO oauth_states(hash,user_id,expires,app_revision,session_hash) VALUES(?,?,?,?,?)',stateHash,u.id,now()+1800,cfg.revision,sessionHash),sql(env,"INSERT INTO anaf_auth_attempts(workspace_id,user_id,app_revision,state_hash,session_hash,stage) VALUES(?,?,?,?,?,'started') ON CONFLICT(workspace_id) DO UPDATE SET user_id=excluded.user_id,app_revision=excluded.app_revision,state_hash=excluded.state_hash,session_hash=excluded.session_hash,stage='started',reason=NULL,provider_error=NULL,http_status=NULL,started_at=CURRENT_TIMESTAMP,updated_at=CURRENT_TIMESTAMP",u.workspace_id,u.id,cfg.revision,stateHash,sessionHash)]);
   return json({url:authorizeUrl(cfg,state)});
  }
  if(p==='/api/anaf/callback'&&m==='GET'){
@@ -884,7 +900,7 @@ async function route(req,env){
    return Response.redirect(url.origin+'/#connections',303);
   }catch{return fail('save_failed',null,null,stateHash)}
  }
- if(p==='/api/anaf/disconnect'&&m==='POST'){accountant(u);await env.DB.batch([sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.disconnected',u.workspace_id)]);return json({ok:true})}
+ if(p==='/api/anaf/disconnect'&&m==='POST'){accountant(u);await env.DB.batch([sql(env,'DELETE FROM anaf_connections WHERE workspace_id=?',u.workspace_id),sql(env,"DELETE FROM integration_checks WHERE workspace_id=? AND provider='anaf'",u.workspace_id),sql(env,'DELETE FROM oauth_states WHERE user_id IN (SELECT id FROM users WHERE workspace_id=?)',u.workspace_id),sql(env,'DELETE FROM anaf_auth_attempts WHERE workspace_id=?',u.workspace_id),sql(env,'DELETE FROM anaf_authorization_links WHERE workspace_id=?',u.workspace_id),audit(env,u,'anaf.disconnected',u.workspace_id)]);return json({ok:true})}
  if((p==='/api/anaf/sync'&&m==='POST')||(p==='/api/anaf/sync-report'&&m==='GET')){
   accountant(u);
   const b=m==='GET'?Object.fromEntries(url.searchParams):await body();
@@ -929,4 +945,14 @@ async function route(req,env){
  const activity=await handleAuditView(req,env,u,helpers);if(activity)return activity;
  throw err(404,'Endpoint inexistent.');
 }
-export default {async email(message,env){await receiveMailForward(message,env)},async fetch(req,env){try{return await route(req,env)}catch(e){if(!e.status)console.error('Harvest request failed',e.name);return json({error:e.status?e.message:'Operațiunea a eșuat. Reîncercați sau verificați datele.'},e.status??500)}}};
+export default {
+ async email(message,env){await receiveMailForward(message,env)},
+ async fetch(req,env){
+  try{return await route(req,env)}
+  catch(e){
+   if(e.status)return json({error:e.message},e.status);
+   const code=await recordFailure(env,req,e);console.error('Harvest request failed',code,e.name);
+   return json({error:'Operațiunea a eșuat. Reîncearcă; dacă se repetă, comunică administratorului codul '+code+'.',support_code:code},500);
+  }
+ }
+};

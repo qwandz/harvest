@@ -8,6 +8,7 @@
     "dev": "npm run build && wrangler dev",
     "migrate": "wrangler d1 migrations apply DB --local",
     "test": "node --test test/*.test.js",
+    "test:browser": "node --test --test-concurrency=2 test/browser/*.spec.js",
     "deploy": "npm run build && wrangler deploy",
     "prebuild": "node scripts/assets.mjs"
   },
