@@ -1,6 +1,6 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';
 import worker from '../src/worker.js';import {requestEvidence,CLIENT_CHECKLIST_LIMITS} from '../src/client-checklist.js';
-function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{for(const s of stmts)await s.run();db.exec('COMMIT')}catch(e){db.exec('ROLLBACK');throw e}}};}
+function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,all:async()=>({results:db.prepare(sql).all(...args)}),run:async()=>db.prepare(sql).run(...args)}}}},async batch(stmts){db.exec('BEGIN');try{const results=[];for(const s of stmts)results.push(await s.run());db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};}
 test('client request state never equates receipt or accountant closure with verified documents',()=>{
  const empty={total:0,received:0,verified:0,correction:0,unavailable:0};
  assert.equal(requestEvidence('open',empty),'waiting');assert.equal(requestEvidence('submitted',empty),'waiting');assert.equal(requestEvidence('done',empty),'closed');

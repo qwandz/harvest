@@ -20,10 +20,12 @@ CREATE TRIGGER document_lifecycle_archive_guard BEFORE INSERT ON archived_docume
  OR NOT EXISTS(SELECT 1 FROM users u WHERE u.id=NEW.archive_actor AND u.workspace_id=NEW.workspace_id AND u.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=u.id))
  OR NEW.lifecycle_state<>'archived'
  BEGIN SELECT RAISE(ABORT,'document_lifecycle_archive_guard'); END;
--- Guard direct and embedded evidence references. Separate SELECT guards keep
+-- Guard each staged archive move. Existing DB-maintenance operations are not
+-- the application lifecycle and are unchanged. Separate SELECT guards keep
 -- SQLite expression depth bounded. Notification read rows alone may cascade;
 -- they are snapshotted before the move and reinstated on restore.
 CREATE TRIGGER documents_lifecycle_delete_guard BEFORE DELETE ON documents
+ WHEN EXISTS(SELECT 1 FROM archived_documents a WHERE a.id=OLD.id)
  BEGIN
  SELECT CASE WHEN NOT (OLD.source='upload' AND OLD.anaf_id IS NULL AND OLD.kind IN ('invoice','receipt','z','other') AND OLD.mime IN ('image/jpeg','image/png','image/heic','image/webp','application/pdf') AND OLD.status IN ('review','rejected','approved') AND (OLD.status<>'approved' OR OLD.kind='receipt') AND json_valid(OLD.data) AND CASE WHEN json_valid(OLD.data) THEN json_type(OLD.data)='object' ELSE 0 END
  AND OLD.object_key=OLD.workspace_id||'/'||OLD.client_id||'/'||OLD.id
