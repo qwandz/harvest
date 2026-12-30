@@ -2015,7 +2015,7 @@ function render(){disposeHarvestAI();syncBackgroundOcr();if(!S.user)return;if(S.
  },authResult:connectionAuthorizationOutcome,callback:location.origin+'/api/anaf-transport/callback'});loadBnrPanel();if(S.page==='home'){if(isAccountant()){
  const board=document.querySelector('#today-board'),ownerId=S.user.id;
  void homeAlerts(document.querySelector('#home-alerts'),api);
- const flow=document.querySelector('#month-flow');if(flow){monthFlowPeriod||=workMonth(accountingDay());monthFlowCleanup=mountMonthFlow(flow,{clients:S.clients,api,post,notify:toast,period:monthFlowPeriod,onPeriod:p=>{monthFlowPeriod=p},live:()=>flow.isConnected&&S.user?.id===ownerId})}
+ const flow=document.querySelector('#month-flow');if(flow){monthFlowPeriod||=workMonth(accountingDay());monthFlowCleanup=mountMonthFlow(flow,{clients:S.clients,owner:ownerId,api,post,notify:toast,period:monthFlowPeriod,onPeriod:p=>{monthFlowPeriod=p},live:()=>flow.isConnected&&S.user?.id===ownerId})}
  if(isAccountant()&&!pilotUser())void securityNudge(document.querySelector('#home-alerts'));
  const resume=todayReturn;todayReturn=null;
  mountToday(board,api,async (t,position)=>{

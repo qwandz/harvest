@@ -1,3 +1,4 @@
+import {folderSupported,savedFolder,chooseFolder,allowFolder,putFile} from './pc-folder.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const btn=(text,cls='btn')=>{const b=make('button',text,cls);b.type='button';return b};
 const count=(n,one,many)=>n===1?'1 '+one:n+(n%100>=20||n%100===0&&n?' de ':' ')+many;
@@ -17,8 +18,8 @@ export function clientRows(clients,items,news=[]){
  for(const n of news)if(by.has(n.client))by.get(n.client).news=n.text;
  return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro'));
 }
-export function mountMonthFlow(root,{clients=[],api,post,notify,period,onPeriod,live}){
- let items=[],hint={},step='',epoch=0,busy=false,done=[],news=[],query='',allClients=false,loading=true,error='',sagaReady=false;
+export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live}){
+ let items=[],hint={},step='',epoch=0,busy=false,done=[],news=[],query='',allClients=false,loading=true,error='',sagaReady=false,folder=null;
  const only=s=>items.filter(x=>x.state===s),firms=l=>new Set(l.map(x=>x.client_id)).size;
  const STEPS=[['teach','Decizii','Cont și TVA la furnizor nou'],['check','De verificat','Cer ochiul tău'],['clean','Curate','Trec toate controalele'],['ready','Gata de SAGA','Aprobate, nepredate']];
  async function load(keep=false){
@@ -55,9 +56,13 @@ export function mountMonthFlow(root,{clients=[],api,post,notify,period,onPeriod,
   ready(box){
    const list=only('ready'),by=new Map();for(const x of list){if(!by.has(x.client_id))by.set(x.client_id,[]);by.get(x.client_id).push(x)}
    for(const l of by.values())box.append(row(l[0].firm,count(l.length,'factură','facturi')));
-   const label=sagaReady?'Trimite în SAGA WEB · '+count(by.size,'firmă','firme'):'Pregătește fișierele SAGA · '+count(by.size,'firmă','firme'),b=btn(label),act=make('div',undefined,'mf-actions');
-   b.onclick=()=>run(b,async()=>{let n=0;for(const [client,l] of by)for(let i=0;i<l.length;i+=100){b.textContent='Se pregătește… '+(++n);const out={firm:l[0].firm};done.push(out);
-    try{const r=await post('/month-flow/prepare',{period,client_id:client,ids:l.slice(i,i+100).map(({id,version})=>({id,version})),confirm:true});out.id=r.id;out.text=count(r.count,'factură','facturi')+' · fișier creat';if(sagaReady){try{const s=await post('/exports/'+r.id+'/saga',{confirm:true});out.text+=s.state==='queued'?' · în coada SAGA':s.state==='rejected'?' · respins de SAGA':' · verifică în SAGA înainte de retrimitere';if(s.state!=='queued')sagaReady=false}catch(e){out.text+=' · netrimis: '+e.message;sagaReady=false}}}catch(e){out.text=e.message}}});
+   const usePC=!sagaReady&&!!folder,label=usePC?'Pune în folderul SAGA · '+count(by.size,'firmă','firme'):sagaReady?'Trimite în SAGA WEB · '+count(by.size,'firmă','firme'):'Pregătește fișierele SAGA · '+count(by.size,'firmă','firme'),b=btn(label),act=make('div',undefined,'mf-actions');
+   b.onclick=()=>run(b,async()=>{if(usePC&&!await allowFolder(folder))throw Error('Browserul nu a primit acces la folder. Încearcă din nou și alege „Permite”.');let n=0;for(const [client,l] of by)for(let i=0;i<l.length;i+=100){b.textContent='Se pregătește… '+(++n);const out={firm:l[0].firm};done.push(out);
+    try{const r=await post('/month-flow/prepare',{period,client_id:client,ids:l.slice(i,i+100).map(({id,version})=>({id,version})),confirm:true});out.id=r.id;out.text=count(r.count,'factură','facturi')+' · fișier creat';if(usePC){try{const f=await fetch('/api/exports/'+r.id);if(!f.ok)throw Error('descarcă-l de aici');const name=/filename="?([^";]+)/.exec(f.headers.get('Content-Disposition')||'')?.[1]||'saga-'+r.id+'.xml';out.text=count(r.count,'factură','facturi')+' · în folder: '+await putFile(folder,clients.find(c=>c.id===client)||{cui:'',name:l[0].firm},name,await f.blob())}catch(e){out.text+=' · nu a ajuns în folder: '+e.message}}else if(sagaReady){try{const s=await post('/exports/'+r.id+'/saga',{confirm:true});out.text+=s.state==='queued'?' · în coada SAGA':s.state==='rejected'?' · respins de SAGA':' · verifică în SAGA înainte de retrimitere';if(s.state!=='queued')sagaReady=false}catch(e){out.text+=' · netrimis: '+e.message;sagaReady=false}}}catch(e){out.text=e.message}}});
+   if(!sagaReady){
+    if(folderSupported()){const p=make('div',undefined,'mf-actions'),c=btn(folder?'Schimbă folderul':'Alege folderul SAGA','btn secondary small');c.onclick=async()=>{try{folder=await chooseFolder(owner);draw()}catch(e){if(e.name!=='AbortError')notify('Folderul nu a putut fi deschis.')}};p.append(make('p',folder?'Folder pe acest calculator: '+folder.name+'. Fiecare firmă are subfolderul ei.':'Lucrezi în SAGA C? Alege o dată un folder de pe calculator, iar Harvest pune acolo fișierele, pe firme.'),c);box.append(p)}
+    else box.append(make('p','Lucrezi în SAGA C? Deschide Harvest în Chrome sau Edge pe calculator ca să pună fișierele direct într-un folder.'));
+   }
    act.append(confirmBox('Confirm predarea pentru aceste firme',b),b);box.append(act);
   }
  };
@@ -68,7 +73,7 @@ export function mountMonthFlow(root,{clients=[],api,post,notify,period,onPeriod,
   const steps=make('div',undefined,'mf-steps');steps.setAttribute('role','group');steps.setAttribute('aria-label','Pașii lunii');
   STEPS.forEach(([id,title,sub],i)=>{const n=id==='teach'?teachGroups(items).length:only(id).length,b=btn('','');b.setAttribute('aria-pressed',step===id);b.append(make('b',(i+1)+'. '+title),make('strong',loading&&!items.length?'…':String(n)),make('small',sub));b.onclick=()=>{step=id;draw();root.querySelector('.mf-steps [aria-pressed=true]')?.focus({preventScroll:true})};steps.append(b)});
   const box=make('div',undefined,'mf-body');box.dataset.step=step;if(step&&only(step).length)panels[step](box);else if(!loading&&!error)box.append(make('p',items.length||done.length?empty[done.length&&!items.length?'ready':step]:'Nicio factură de lucrat în luna aleasă. Facturile din ANAF și cele trimise de clienți apar aici.'));else if(error){const b=btn('Încearcă din nou');b.onclick=()=>load();box.append(b)}
-  if(done.length){const d=make('section');d.append(make('h3','Loturi pregătite acum'));for(const x of done){const a=make('a','Descarcă XML','btn secondary small');if(x.id)a.href='/api/exports/'+x.id;d.append(row(x.firm,x.text,x.id?a:make('span')))}box.append(d)}
+  if(done.length){const d=make('section');d.append(make('h3','Loturi pregătite acum'));if(!sagaReady)d.append(make('p','În SAGA C: fă un backup, deschide firma, apoi Diverse → Import date, alege fișierul din folderul firmei și verifică înainte de validare.'));for(const x of done){const a=make('a','Descarcă XML','btn secondary small');if(x.id)a.href='/api/exports/'+x.id;d.append(row(x.firm,x.text,x.id?a:make('span')))}box.append(d)}
   root.replaceChildren(head,steps,box,clientList());
  }
  function clientList(){
@@ -87,6 +92,6 @@ export function mountMonthFlow(root,{clients=[],api,post,notify,period,onPeriod,
   q.oninput=()=>{query=q.value;fill()};fill();wrap.append(top,body);return wrap;
  }
  const redrawClients=()=>{const old=root.querySelector('.mf-clients');if(live()&&old&&!old.contains(document.activeElement))old.replaceWith(clientList())};
- root.classList.add('mf');void load();void api('/notifications').then(r=>{news=r.items.filter(i=>i.group==='clients');if(!busy)redrawClients()}).catch(()=>{});void api('/saga/status').then(s=>{sagaReady=s.state==='ready'&&!s.retryAt;if(step==='ready'&&!busy)draw()}).catch(()=>{});
+ root.classList.add('mf');void load();if(folderSupported())void savedFolder(owner).then(h=>{if(h&&live()){folder=h;if(step==='ready'&&!busy)draw()}});void api('/notifications').then(r=>{news=r.items.filter(i=>i.group==='clients');if(!busy)redrawClients()}).catch(()=>{});void api('/saga/status').then(s=>{sagaReady=s.state==='ready'&&!s.retryAt;if(step==='ready'&&!busy)draw()}).catch(()=>{});
  return ()=>{epoch++};
 }
