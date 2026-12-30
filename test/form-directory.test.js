@@ -3,6 +3,8 @@ import test from 'node:test';
 import {covers} from '../src/fiscal-coverage.js';
 import {formDirectory,coverageHTML} from '../src/form-directory.js';
 import {DECLARATION_FORMS} from '../src/declaration-forms.js';
+import {declarationsFor} from '../src/declaration-desk.js';
+import {releases} from '../src/anaf-releases.js';
 test('year boundary depends on reporting period, independently per operation',()=>{
  assert.equal(covers('payroll','2026-12'),false);
  assert.equal(covers('vat','2027-01'),false);
@@ -38,4 +40,13 @@ test('supplementary references do not infer a filing or enable generation',()=>{
   const found=rows.filter(x=>x.code===code);
   assert.equal(found.length,1);assert.equal(found[0].candidate,false);assert.equal(found[0].submit,false);
  }
+});
+test('every list of forms agrees with the single registry',()=>{
+ const rows=formDirectory('2026-12'),codes=new Set(rows.map(x=>x.code)),by=Object.fromEntries(rows.map(x=>[x.code,x]));
+ const fact=value=>({value,changed:false,seq:1}),vector={vat:'Înregistrare normală',frequency:'Lunar',staff:'Da',eu:'Da',saft:'Aplicabil'};
+ const desk=['Microîntreprindere','Impozit pe profit'].flatMap(regime=>declarationsFor(Object.fromEntries(Object.entries({...vector,regime}).map(([k,v])=>[k,fact(v)])),'2026-12').declarations);
+ assert(desk.length>=6);
+ for(const d of desk){assert(by[d.form]?.track,d.form);assert.equal(d.mode==='auto',d.form==='D300');if(d.mode==='auto')assert(by[d.form].candidate)}
+ for(const r of releases){assert(codes.has(r.code),r.code);assert(r.links.every(l=>l.href.startsWith('https://static.anaf.ro/')));if(r.from<='2026-12'&&r.through>='2026-12')assert.equal(by[r.code].validatorVersion,r.links[1].href.split('/').at(-1))}
+ for(const r of rows){for(const k of ['consult','candidate','validator','pdf','sign','submit','track'])assert.equal(typeof r[k],'boolean',r.code+' '+k);assert.equal(r.channel,'extern')}
 });

@@ -37,13 +37,14 @@ export function formDirectory(month,entity=''){
   return {code,bundle,name:info?.name||release?.title||'Serviciu tehnic',reference:annual?.reference||release?.source_url||info?.url||ANAF_CATALOG,
    note:annual?.note||release?.note||info?.note||'Verifică formularul și instrucțiunile oficiale.',release:release?.release,
    headers:headers.map(x=>x.namespaceVersion),candidate:!!bundle&&release?.coverage==='xml-candidate'&&covers('candidate',month),
-   validator:ANAF_VALIDATOR_CODES.includes(code),pdf:ANAF_PDF_CODES.includes(code),sign:false,submit:false};
+   validator:ANAF_VALIDATOR_CODES.includes(code),pdf:ANAF_PDF_CODES.includes(code),sign:false,submit:false,
+   consult:true,track:DECLARATION_FORMS.some(f=>f[0]===code),validatorVersion:bundle?.links[1].href.split('/').at(-1)||null,channel:'extern'};
  });
 }
 export function coverageHTML(month){
  const range=(key,label)=>'<li><strong>'+label+'</strong> · '+periods[key].join(' – ')+' · '+(!covers(key,month)?'verificare manuală':key==='vat'&&month===reviewedThrough.slice(0,7)?'acoperire parțială':'control limitat')+'</li>';
  const rows=formDirectory(month).map(r=>{
-  const modes=[r.headers.length?'Antet '+r.headers.join(', '):'',r.candidate?'XML candidat':'',r.validator?'Validator REST':'',r.pdf?'Transformare PDF':''].filter(Boolean);
+  const modes=[r.headers.length?'Antet '+r.headers.join(', '):'',r.candidate?'XML candidat':'',r.validator?'Validator REST':'',r.pdf?'Transformare PDF':'',r.track?'Urmărire și recipisă':'','Semnare și depunere în afara Harvest'].filter(Boolean);
   const b=r.bundle;
   const artifacts=b?'<p>'+esc(b.order)+' · '+b.from+' – '+b.through+' · Publicare / actualizare software · '+b.softwareDate+'</p><div class="flex">'+b.links.map(l=>'<a class="btn secondary small" href="'+esc(l.href)+'" rel="noopener noreferrer" target="_blank">'+l.label+'</a>').join('')+'</div><p class="mini">Versiune indexată · '+esc(b.id)+' · '+esc(b.links[1].href.split('/').at(-1))+'. Verifică versiunea curentă pe pagina ANAF înainte de utilizare.</p>':'<p class="mini">Verifică manual pachetul pentru perioada raportată.</p>';
   return '<details class="workflow-inner-disclosure"><summary>'+esc(r.code+' · '+r.name)+'</summary><p>'+esc(modes.join(' · ')||'Consultare și verificare manuală')+'</p><p>'+esc(r.note)+'</p>'+artifacts+'<a class="linktext" target="_blank" rel="noopener noreferrer" href="'+esc(r.reference)+'">'+esc(b?'Pagina oficială ANAF':r.release||'Consultă sursa oficială')+'</a></details>';
