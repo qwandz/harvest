@@ -49,7 +49,7 @@ const notice='<p class="mini briefing-boundary">Verifică sursa și aplicabilita
 const links=()=>'<section class="briefing-quick-links" aria-label="Resurse oficiale la îndemână"><h2>'+glyph('resources')+'<span>Resurse oficiale</span></h2><div class="briefing-link-grid">'+FISCAL_REFERENCE_SOURCES.map(s=>'<article class="briefing-link-card">'+safeLink(s.url,s.title,'linktext')+'</article>').join('')+'</div></section>';
 const sourcePanel=(sources,now)=>'<details class="panel workflow-inner-disclosure briefing-sources"><summary>Starea și proveniența surselor · '+sources.length+'</summary><div class="section briefing-source-grid">'+sources.map(s=>'<article class="briefing-source-card"><h3>'+esc(s.title||'Sursă')+'</h3><span class="pill '+(s.status==='ok'?'green':s.status==='cached'?'amber':'gray')+'">'+esc(label(statuses,s.status,'Stare neconfirmată'))+'</span>'+'<p class="mini">'+esc(freshness(s,now))+'</p>'+(s.checkedAt?'<p class="mini">Ultima verificare tehnică: '+esc(date(s.checkedAt))+'</p>':'')+(s.successAt?'<p class="mini">Ultima preluare reușită: '+esc(date(s.successAt))+'</p>':'')+(s.attribution?'<p class="mini">Atribuire: '+esc(s.attribution)+'</p>':'')+(s.licenseNote?'<p class="mini">'+esc(s.licenseNote)+'</p>':'')+(s.note?'<p class="mini">'+esc(s.note)+'</p>':'')+(Number.isSafeInteger(s.relevantCount)&&s.relevantCount>=0?'<p class="mini">Publicații relevante în răspunsul sursei: '+esc(s.relevantCount)+'</p>':'')+safeLink(s.url,'Deschide sursa oficială','linktext')+'</article>').join('')+'</div><p class="section mini">Acoperirea depinde de sursele și listele disponibile. O preluare reușită nu atestă exhaustivitatea știrilor; data publicării este distinctă de data preluării.</p></details>';
 function itemHTML(i,read){
- const review=i.topic==='funding'?'':'<details class="briefing-reason"><summary>Ce se schimbă? · Necesită lectură</summary><p>'+esc(reviewLabel(i))+'</p><p>Din titlu nu putem confirma articolul, intrarea în vigoare, perioada sau contribuabilii vizați. Verifică publicarea și forma consolidată înainte de a modifica sarcini.</p>'+FISCAL_REFERENCE_SOURCES.filter(s=>/legislativ|Monitorul Oficial/.test(s.title)).map(s=>safeLink(s.url,s.title,'linktext')).join(' · ')+'</details>';
+ const review=i.topic==='funding'?'':'<details class="briefing-reason"><summary>Ce se schimbă? · Necesită lectură</summary><p>'+esc(reviewLabel(i))+'</p><p>Din titlu nu putem confirma articolul, intrarea în vigoare, perioada sau contribuabilii vizați. Verifică publicarea și forma consolidată înainte de a modifica sarcini.</p>'+FISCAL_REFERENCE_SOURCES.filter(s=>/legislativ|Monitorul Oficial/.test(s.title)).map(s=>safeLink(s.url,s.title,'linktext')).join(' · ')+'</details><button type="button" class="btn secondary small" data-briefing="affected" data-news-item="'+esc(i.id)+'">Verifică firmele afectate</button>';
  const other=i.related||[];
  const same=Array.isArray(i.channels)?i.channels.filter(c=>c.id!==i.sourceId):[];
  const related=other.length||same.length?'<details class="briefing-reason"><summary>Mai multe surse pentru acest titlu</summary>'+
@@ -74,7 +74,7 @@ export function briefingHTML(data,read=new Set(),{tab='fiscal',focusKey='',page=
  }
  return '<div class="briefing-work">'+header+notice+body+'<details class="briefing-reference-disclosure"><summary>Resurse oficiale rapide · '+FISCAL_REFERENCE_SOURCES.length+'</summary>'+links()+'</details></div>';
 }
-export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=null}){
+export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},onAffected=()=>{},initial=null}){
  let disposed=false,epoch=0,data=initial,tab='fiscal',focusKey='',page=0,read=getBriefingRead(owner),loading=false,error='',expiryTimer=null,visibleIds=new Set();
  const live=()=>!disposed&&el.isConnected;
  const focus=(act,value='')=>{const controls=[...el.querySelectorAll('[data-briefing]')];controls.find(b=>b.dataset.briefing===act&&(act==='focus'?b.dataset.focus===value:act==='tab'?b.dataset.tab===value:act==='read'?b.dataset.briefId===value:true)&&!b.disabled)?.focus()};
@@ -103,6 +103,7 @@ export function mountBriefing(el,{api,owner,notify=()=>{},onData=()=>{},initial=
   if(act==='next'||act==='prev'){page+=act==='next'?1:-1;render();focus('tab',tab);return}
   // Re-evaluate the window at action time and bind by ID, never array index.
   const selected=currentBriefingItems(data,new Date()).filter(i=>tabFor(i)===tab&&visibleIds.has(i.id));
+  if(act==='affected'){const item=selected.find(i=>i.id===b.dataset.newsItem);if(item)onAffected(item);return}
   if(act==='all-read')selected.forEach(i=>read.add(i.id));
   else if(act==='read'){
    const item=groupHeadlines(selected).find(i=>i.id===b.dataset.briefId);

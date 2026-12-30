@@ -287,6 +287,7 @@ export const AUDIT_CATALOG=Object.freeze({
  "fiscal_rule.registered":{label:"Versiune de regulă fiscală înregistrată",category:"access"},
  "fiscal_rule.withdrawn":{label:"Regulă fiscală retrasă",category:"access"},
  "fiscal_rule.analysis":{label:"Analiză cerută după retragerea unei reguli",category:"work"},
+ "news.tasks_created":{label:"Sarcini create dintr-o noutate fiscală",category:"work"},
  "document.replaced":{label:"Document corectat primit",category:"documents"},
  "platform.job_changed":{label:"Rulare programată modificată",category:"security"},
  "platform.form_reviewed":{label:"Fișier oficial ANAF revizuit",category:"documents"},

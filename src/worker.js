@@ -1,6 +1,7 @@
 import {handleOriginalsCheck,reportMissingOriginal} from './originals-check.js';
 import {handlePersonalData} from './personal-data.js';
 import {handleAnafAuto,runAnafAuto,AUTO_DAYS} from './anaf-auto-sync.js';
+import {handleNewsTasks} from './news-tasks.js';
 import {handleFiscalRules} from './fiscal-rules.js';
 import {correctionArea,correctionOf,replacedDocument,linkReplacement} from './document-corrections.js';
 import {runPlatformJobs,formStatus} from './platform-jobs.js';
@@ -614,6 +615,7 @@ async function route(req,env){
   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
   return json({state:'verified',...output});
  }
+ const newsTasks=await handleNewsTasks(req,env,u,{...helpers,audit});if(newsTasks)return newsTasks;
  const fiscalRules=await handleFiscalRules(req,env,u,{...helpers,audit});if(fiscalRules)return fiscalRules;
  if(p==='/api/form-status'&&m==='GET'){accountant(u);return json(await formStatus(env,helpers));}
  if(p==='/api/fiscal-news'&&m==='GET'){accountant(u);return json(await getFiscalNews(env.DB));}
