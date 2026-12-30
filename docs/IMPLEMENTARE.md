@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- B12 · test/institution-profile.test.js. Opt instituții au decizii separate pe firmă și CUI. Fiecare pornește în verificare. Confirmarea activează ghidul în lista de lucru, fără acces automat la portal.
+- C02–C04, D01 · test/declaration-dates.test.js, test/anaf-releases.test.js. [Art. 155 alin. (2)](https://static.anaf.ro/static/10/Anaf/legislatie/Cod_Procedura_Fiscala_2023.htm) se aplică numai la alegerea explicită a contabilului. Calendarul zilelor suplimentare și derogările sunt verificate manual. Nu se modifică XML-ul. Versiuni software indexate din paginile ANAF [D100](https://static.anaf.ro/static/10/Anaf/Declaratii_R/100.html), [D112](https://static.anaf.ro/static/10/Anaf/Declaratii_R/112.html), [D300](https://static.anaf.ro/static/10/Anaf/Declaratii_R/300.html) și [D394](https://static.anaf.ro/static/10/Anaf/Declaratii_R/394.html). Pachetele nu au fost executate. Nu există aprobare juridică implicită.
+
+- [#134](https://github.com/qwandz/harvest/pull/134) · [CI](https://github.com/qwandz/harvest/actions/runs/52724850837) · B12 · test/institution-profile.test.js. Opt instituții au decizii separate pe firmă și CUI. Fiecare pornește în verificare. Confirmarea activează ghidul în lista de lucru, fără acces automat la portal.
 
 - [#133](https://github.com/qwandz/harvest/pull/133) · [CI](https://github.com/qwandz/harvest/actions/runs/52724353969) · B07–B11 · test/fiscal-case.test.js, test/etva-review.test.js, test/anaf-transport-read-native.test.js, test/registry-observation.test.js. Notificările SPV sunt înregistrate manual cu responsabil și referințe. Compararea e-TVA și urmărirea plăților folosesc valori introduse de contabil. Fără transmitere, modificări de jurnale sau confirmări automate. Istoricul pe data operațiunii se aplică registrului ANAF, nu validează VIES sau ONRC.
 
@@ -57,7 +59,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - [x] **C01 P0** Publică matricea perioadelor acoperite. TVA limitat la august 2025–decembrie 2026, exemplul salarial la ianuarie–noiembrie 2026, XML candidat D100/D300 la 2026. Testează separat salarii decembrie, TVA ianuarie 2027 și D300 decembrie pregătit în ianuarie.
 - [ ] **C02 P0** Pentru fiecare actualizare înregistrează act, articol, versiune, data publicării, intrarea în vigoare, prima perioadă și aprobator. Nu extinde intervalele prin simpla schimbare a anului. Perioada necunoscută oferă verificare manuală și sursa oficială.
-- [ ] **C03 P0** Separă data nominală din XML de termenul legal efectiv, termenul de plată și ținta internă. Testează regula specială din decembrie pentru obligațiile vizate de art. 155 alin. (2), zilele nelucrătoare și derogările. Nu rescrie mecanic câmpul XML.
+- [x] **C03 P0** Separă data nominală din XML de termenul legal efectiv, termenul de plată și ținta internă. Testează regula specială din decembrie pentru obligațiile vizate de art. 155 alin. (2), zilele nelucrătoare și derogările. Nu rescrie mecanic câmpul XML.
 - [ ] **C04 P0** Introdu versiuni de reguli care pot fi retrase. La o modificare, afișează firmele, perioadele și proiectele afectate. Dosarele închise păstrează versiunea veche și primesc o cerere de analiză.
 - [ ] **C05 P1** Completează profilul fiscal cu forma juridică, modul de determinare a venitului, regim fiscal, TVA și periodicitate, salariați, operațiuni UE, AMEF, SAF-T și exercițiu. Fiecare are dată de început, sfârșit, document și „De verificat”.
 - [ ] **C06 P1** Propune obligații explicabile din profil plus evenimente. Pentru un PFA taxi fără angajați nu programa D112 doar pentru că există în catalog. O operațiune UE deschide analiza specifică, fără decizie automată.

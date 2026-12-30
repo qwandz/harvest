@@ -1,3 +1,4 @@
+import {releaseFor} from './anaf-releases.js';
 // Schema-constrained XML CANDIDATES. No tax assessment, signature, filing,
 // certificate/authority access, or official ANAF validation. All amounts
 // are accountant-reviewed whole lei, not derived from invoices.
@@ -61,7 +62,7 @@ function dateParts(y,m,d){
 const evidence=(code,year,month,due)=>{const stem='10'+code+'01'+pad(month)+String(year).slice(-2)+pad(due.day)+pad(due.month)+String(due.year).slice(-2)+'0000';return stem+checksum(stem)};
 function identity(input){
  if(input.reviewed!==true)reject('Confirmați explicit valorile și perioada documentului de către contabil.');
- if(!covers('candidate',input.period))reject('Generatorul acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
+ if(!covers('candidate',input.period)||!releaseFor(input.form,input.period))reject('Generatorul acoperă numai perioadele 2026; selectați sursa exactă pentru altă perioadă.');
  const {company,declarant}=input;exact(company,['cui','name','address'],'firma');exact(declarant,['surname','givenName','role'],'declarant');
  const cui=company.cui;if(typeof cui!=='string'||!/^[1-9]\d{1,9}$/.test(cui))reject('CUI-ul firmei trebuie să conțină 2–10 cifre, fără RO.');
  const [y,m]=input.period.split('-');
