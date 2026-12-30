@@ -1,5 +1,5 @@
 /* Scoped to commerce, inventory and asset workflow mounts. */
-.commerce-workflow-guide{display:flex;flex-direction:column;gap:14px;padding:18px 20px;margin:0 0 16px;background:#f0f4eb;border:1px solid #c8d5bf;border-radius:18px;color:#263d2b;min-width:0;font-family:Manrope,system-ui,sans-serif}
+.commerce-workflow-guide{display:flex;flex-direction:column;gap:14px;padding:18px 20px;margin:0 0 16px;background:#f0f4eb;border:1px solid #c8d5bf;border-radius:18px;color:#263d2b;min-width:0;font-family:"Manrope Variable",Manrope,system-ui,sans-serif}
 .commerce-workflow-label p{margin:5px 0 0;font-size:15px;font-weight:730;line-height:1.5;color:#263d2b}
 .commerce-workflow-label .eyebrow{color:#405d44;font-size:11px;font-weight:800;letter-spacing:.09em}
 .commerce-workflow-steps{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:0;margin:0}

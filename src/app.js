@@ -1883,10 +1883,15 @@ async function clientReplace(id){
   const data=new FormData();data.append('file',file);data.append('kind',d.kind);data.append('replaces',id);busy(f,true);
   try{const r=await api('/documents',{method:'POST',body:data});if(r.duplicate&&!r.replaced)throw Error('Ai ales același fișier. Fă o fotografie nouă.');if(!f.isConnected||S.user?.id!==owner)return;close();await refresh();render();toast('Trimis. Contabilul verifică documentul nou.')}catch(x){if(f.isConnected)error.textContent=x.message}finally{if(f.isConnected)busy(f,false)}};
 }
+// The first document to redo sits next to the upload buttons; the rest stay in the list.
+function clientFixCard(){
+ const rows=paperDocs.filter(d=>d.correction_message),d=rows[0];if(!d)return '';
+ return '<section class="client-fix-card" aria-label="Document de refăcut"><b>'+esc(labels[d.kind]||'Document')+' de refăcut'+(rows.length>1?' · încă '+(rows.length-1):'')+'</b><p>'+esc(d.correction_message)+'</p><button type="button" class="btn small" data-act="client-replace:'+esc(d.id)+'">'+ic('camera')+' Trimite o poză nouă</button></section>';
+}
 function clientHome(){
  const count=clientUnreadCount(),attention=clientRequestAttention(clientChecklistState?.request_states);
  return '<section class="client-greeting"><span class="eyebrow">PORTAL CLIENT</span><h1>'+esc(greeting(portalName))+'</h1><p>'+esc(S.clients[0]?.name||'Firma ta')+'</p></section>'+
- '<section class="client-send-card"><div class="client-card-head"><div><h2>Trimite documente</h2><p>Poze, capturi de ecran sau PDF.</p></div>'+ic('doc')+'</div><div class="client-quick-actions"><button type="button" class="client-quick primary" data-act="client-camera">'+ic('camera')+'<span>Fotografiază</span></button><button type="button" class="client-quick" data-act="client-gallery">'+ic('upload')+'<span>Din telefon</span></button></div></section>'+
+ '<section class="client-send-card"><div class="client-card-head"><div><h2>Trimite documente</h2><p>Poze, capturi de ecran sau PDF.</p></div>'+ic('doc')+'</div><div class="client-quick-actions"><button type="button" class="client-quick primary" data-act="client-camera">'+ic('camera')+'<span>Fotografiază</span></button><button type="button" class="client-quick" data-act="client-gallery">'+ic('upload')+'<span>Din telefon</span></button></div></section>'+clientFixCard()+
  (attention>0?'<button class="client-alert-card" data-act="client-screen:requests"><span>'+ic('clock')+'</span><span><b>'+attention+(attention===1?' solicitare de rezolvat':' solicitări de rezolvat')+'</b><small>Vezi ce a cerut contabilul</small></span>'+ic('arrow')+'</button>':'')+
  '<button class="client-message-card" data-act="client-chat"><span class="client-message-icon">'+ic('message')+'</span><span><b>Mesaje cu contabilul</b><small>'+esc(count>0?count+(count===1?' mesaj nou':' mesaje noi'):'Scrie-i direct')+'</small></span>'+ic('arrow')+'</button>'+
  clientUploadNotice+clientStats()+

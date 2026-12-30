@@ -6,6 +6,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - B07 · `test/anaf-notices.test.js`, `test/fiscal-account-evidence.test.js`. Notificările deschise apar în „Astăzi” și în alerte; fără termen verificat rămân la „Fără termen”. Închiderea cere răspuns și recipisă. Introducerea este manuală, din SPV.
 - F07 · `test/browser/access.spec.js`. Tastatură, focus, contrast, text minim 11 px, mișcare redusă, la 320, 390, 683, 768 și 1366 px.
+- G01 · `test/browser/correction.spec.js`. La 390 × 844, încărcarea, corectura și mesajele se văd fără derulare.
 - G04 · `test/document-corrections.test.js`. Zona marcată ajunge la client, fotografia nouă răspunde corecturii, originalul respins rămâne în istoric.
 - H11 · `test/bank-allocation.test.js`. Alocare pe mai multe facturi, rest explicat ca avans, retur, curs sau comision, anulare cu istoric.
 - J06 · `test/cashbook.test.js`. Sold zilnic, documente lipsă, transferuri, POS separat, diferență față de luna vecină.
@@ -184,7 +185,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## G · Portalul clientului și taxi
 
-- [ ] **G01 P1** Păstrează pe primul ecran „Fotografiază”, „Din telefon” și „Mesaje cu contabilul”. Dacă există o corectură, afișeaz-o lângă încărcare. Mută istoricul extins în Documente. Verifică fără derulare pe un telefon de 390 × 844.
+- [x] **G01 P1** Păstrează pe primul ecran „Fotografiază”, „Din telefon” și „Mesaje cu contabilul”. Dacă există o corectură, afișeaz-o lângă încărcare. Mută istoricul extins în Documente. Verifică fără derulare pe un telefon de 390 × 844.
 - [x] **G02 P1** Pentru încărcare multiplă oferă miniaturi, rotire, decupare pentru OCR, eliminare și lună comună cu excepții pe fișier. Păstrează originalul. Din 12 imagini cu 2 eșuate se retrimit numai cele două.
 - [x] **G03 P1** La succes afișează „10 din 12 documente primite pentru decembrie. Reîncearcă 2.” Separă primit de verificat. Atingerea unui număr deschide exact lista aferentă. Datele indisponibile apar cu explicație.
 - [x] **G04 P1** Leagă conversația de solicitare și act. Contabilul marchează zona ilizibilă, clientul răspunde cu fotografia nouă, iar revizia anterioară rămâne în istoric. Notele interne nu apar la client.

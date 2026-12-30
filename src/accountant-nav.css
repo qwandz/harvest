@@ -1,4 +1,4 @@
-.hc-context,.hc-finder,.hc-dock{font-family:Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+.hc-context,.hc-finder,.hc-dock{font-family:"Manrope Variable",Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .hc-context{display:flex;align-items:center;gap:16px;padding:10px 14px;margin:0 0 16px;background:#fcfbf6;border:1px solid #dbe4d9;border-radius:18px;color:#183f33;min-width:0}
 .hc-identity{min-width:0;display:grid;gap:2px}
 .hc-identity>*{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -50,7 +50,7 @@
 .hc-pins{display:flex;flex-wrap:wrap;gap:6px}
 .hc-compact #today-board .task-row,.hc-compact .wf-review-card.wf-review-queue-row,.hc-compact .wf-review-card.wf-review-firm{padding-block:9px;gap:8px}
 .hc-compact #today-board .task-list,.hc-compact .wf-review-cards{gap:6px}
-.hc-grid{container-type:inline-size;margin-block:14px;font:500 14px/1.4 Manrope,system-ui,sans-serif;color:#183f33}
+.hc-grid{container-type:inline-size;margin-block:14px;font:500 14px/1.4 "Manrope Variable",Manrope,system-ui,sans-serif;color:#183f33}
 .hc-line{display:grid;grid-template-columns:minmax(0,2fr) 100px minmax(0,1.35fr) minmax(0,1fr) 150px;align-items:center;gap:10px;padding:13px 8px;border-bottom:1px solid #dbe4d9}
 .hc-line>*{min-width:0;overflow-wrap:anywhere}
 .hc-line [data-preview]{text-align:left;background:transparent;color:#174837;font:inherit;font-weight:800;padding:3px;border:0;cursor:pointer}
