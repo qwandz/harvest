@@ -6,31 +6,32 @@ Inventar din catalogul real, nu dintr-o estimare. 13 domenii, 131 intrări de ca
 - Acasă: noutăți grupate pe firme + firme recente în pozițiile existente; următoarea acțiune sugerată din datele locale (fără pretenția de listă completă) și scurtături directe către instrumente.
 - Categorii: grupuri de sarcini directe, fără o pagină suplimentară de topic; vechile rute topic și toate instrumentele rămân funcționale.
 - Fiecare pagină: breadcrumb, firmă explicită când contextul este verificabil, instrucțiune scurtă și ajutor opțional. Modulul care implementează propriul wizard este autoritativ; bara generică poate fi restrânsă la breadcrumb.
+- Citirea actelor: sugestiile locale pregătite în fundal sunt refolosite; tipul probabil al unui document poate fi corectat explicit doar pentru o scanare eligibilă neaprobată, cu același original și fără valori inventate. Detaliile tehnice se deschid la cerere, iar fotografiile ambigue au acțiune de decupare și recitire.
 - Documente: firma și căutarea înaintea listei; filtrele de stare sunt vizibile, numără documentele din filtrele de context, dovezile aprobării se deschid la cerere sau la selectarea filei Aprobate. Numele automat generat nu mai este titlul afișat; originalul rămâne accesibil. Înregistrările nu sunt modificate.
 - Firmă: o acțiune „Deschide firma” pe rând; apoi un panou dedicat cu totaluri exacte per firmă, sarcini pe lună, mesaje necitite, acțiuni de lucru, SAGA cu firmă explicită și conexiuni confirmate sau configurate numai pentru firma selectată. Datele confidențiale și profilul sunt în detalii opționale. Cheile cabinetului nu sunt prezentate drept acces al firmei.
 - Lunar: portofoliul prioritizat în locul a zeci de carduri repetate; la firmă selectată apare lista reală de sarcini, restul și modelele la cerere.
 - Bancă / conturi / ciorne / rapoarte interne sunt tratate în patchul separat al specialistului financiar; această hartă păstrează legăturile. ANAF și Sorted cer firma explicit și afișează doar pasul de autorizare/import relevant. Bunuri, stocuri, ciorne comerciale și taxi cer selectarea explicită a firmei; afișează pasul activ, acțiunea disponibilă, istoricul sau datele auxiliare în detalii la cerere.
-- Common CSS: Manrope, contrast cărbune–crem–salvie; titluri fără masthead supradimensionat; carduri compacte, stări și focus clar, documente ca rânduri cu etichete pe mobil. Specializările agenților se integrează distinct, fără mutări sau confirmări periculoase.
+- Common CSS: Manrope, contrast cărbune–crem–salvie; titluri fără masthead supradimensionat; carduri compacte, stări și focus clar, documente ca rânduri cu etichete pe mobil. Modulele specializate au fost integrate fără mutări de date sau confirmări automate. Registrele, dialogurile de administrare, inboxul, arhiva și celelalte 20 de rute au fost refăcute în valul final. Nu mai rămâne o intrare de catalog marcată numai cu ghid comun.
 
 ## Inventar ecran cu ecran
-Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.js sau modulul specializat; **Ghid + sistem comun** = instrucțiune și legătură explicită pentru acea rută, sistem comun; formularul de domeniu nu este afirmat ca reproiectat individual de acest patch; **Integrare separată** = SAGA este refăcut în release separat. Rutele de modal primesc ghid în harta de sarcini, fără a altera modalul.
+Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.js sau modulul specializat; **Ghid + sistem comun** = instrucțiune și legătură explicită pentru acea rută, sistem comun; formularul de domeniu este marcat separat atunci când nu este reproiectat individual; **Integrare separată** = SAGA este refăcut în release separat. Dialogurile de lucru au ghid și structură revizuite; funcțiile de siguranță și confirmare rămân aceleași.
 
 ### Documente și lună
 
 | Ecran / rută | Începe aici | Verifică / continuă | Legătură | Acoperire în refit |
 |---|---|---|---|---|
-| Inbox cabinet · email (mail-inbox) | Alege o firmă și deschide mesajul sau fișierul EML. | Selectează atașamentele potrivite și clasează-le pentru verificare. | documents | Ghid + sistem comun |
-| Sugestii documente recurente (supplier-gap-suggestions) | Alege firma și luna; consultă furnizorii observați anterior. | Confirmă manual dacă lipsește un act; nu se creează solicitări automat. | work | Ghid + sistem comun |
+| Inbox cabinet · email (mail-inbox) | Alege o firmă și deschide mesajul sau fișierul EML. | Selectează atașamentele potrivite și clasează-le pentru verificare. | documents | Refit direct · flux final |
+| Sugestii documente recurente (supplier-gap-suggestions) | Alege firma și luna; consultă furnizorii observați anterior. | Confirmă manual dacă lipsește un act; nu se creează solicitări automat. | work | Refit direct · flux final |
 | Activitatea mea (accountant-activity) | Alege ziua și deschide firma sau acțiunea care te interesează. | Consultă documentul exact folosind legătura din istoric. | clients | Refit direct · PR119 |
-| Biroul de lucru zilnic (daily-review) | Consultă prioritatea zilei și deschide elementul care necesită atenție. | Verifică documentul sau solicitarea în ecranul său; revino la listă. | work | Ghid + sistem comun |
-| Recepție acte la cabinet (document-intake) | Alege firma, luna și tipul actelor înainte de a fotografia sau încărca. | Trimite lotul la verificare, apoi deschide documentele primite. | documents | Ghid + sistem comun |
+| Biroul de lucru zilnic (daily-review) | Consultă prioritatea zilei și deschide elementul care necesită atenție. | Verifică documentul sau solicitarea în ecranul său; revino la listă. | work | Refit direct · flux final |
+| Recepție acte la cabinet (document-intake) | Alege firma, luna și tipul actelor înainte de a fotografia sau încărca. | Trimite lotul la verificare, apoi deschide documentele primite. | documents | Refit direct · flux final |
 | Documente (documents) | Alege firma și verifică actele primite; începe cu cele neaprobate. | Compară datele cu originalul, confirmă, apoi pregătește exportul dorit. | exports | Refit direct |
-| Sigiliu de lucru lunar (work-month-seal) | Alege firma și luna ciornelor revizuite. | Verifică lista, amprenta și toate dovezile înainte de sigilare. | annual-close-dossier | Ghid + sistem comun |
-| Dosar anual de pregătire (annual-close-dossier) | Alege firma și anul pentru care pregătești dosarul. | Revizuiește sigiliile și dovezile din cele douăsprezece luni. | annual-audit-pack | Ghid + sistem comun |
-| Pachet anual de dovezi (annual-audit-pack) | Alege firma și anul și verifică sigiliile și originalele selectate. | Descarcă pachetul privat după verificarea referințelor. | archive | Ghid + sistem comun |
-| Prioritățile lunii (monthly-readiness) | Alege luna contabilă și deschide firma cu prioritate. | Urmărește solicitările, documentele și declarațiile pe dosar. | work | Ghid + sistem comun |
+| Sigiliu de lucru lunar (work-month-seal) | Alege firma și luna ciornelor revizuite. | Verifică lista, amprenta și toate dovezile înainte de sigilare. | annual-close-dossier | Refit direct · flux final |
+| Dosar anual de pregătire (annual-close-dossier) | Alege firma și anul pentru care pregătești dosarul. | Revizuiește sigiliile și dovezile din cele douăsprezece luni. | annual-audit-pack | Refit direct · flux final |
+| Pachet anual de dovezi (annual-audit-pack) | Alege firma și anul și verifică sigiliile și originalele selectate. | Descarcă pachetul privat după verificarea referințelor. | archive | Refit direct · flux final |
+| Prioritățile lunii (monthly-readiness) | Alege luna contabilă și deschide firma cu prioritate. | Urmărește solicitările, documentele și declarațiile pe dosar. | work | Refit direct · flux final |
 | Închidere lunară (work) | Alege luna; deschide firma pentru a lucra la sarcinile și solicitările ei. | Confirmă sarcinile numai după verificare; termenele sunt cele salvate. | monthly-readiness | Refit direct |
-| Calendar rapoarte Z (z-evidence) | Alege firma și luna rapoartelor Z. | Deschide zilele cu date observate sau semnalate și verifică originalele. | taxi-desk | Ghid + sistem comun |
+| Calendar rapoarte Z (z-evidence) | Alege firma și luna rapoartelor Z. | Deschide zilele cu date observate sau semnalate și verifică originalele. | taxi-desk | Refit direct · flux final |
 | Comparații ROL și Trezorerie (fiscal-account-comparison) | Alege firma, perioada și valorile independente de referință. | Verifică diferențele dintre valorile declarate și locale. | fiscal-dossier | Refit direct · flux specializat |
 | Notificări și mandate SPV · evidență (spv-authority-register) | Alege firma și consemnează notificarea sau mandatul observat. | Leagă dovezile și verifică datele; mandatul nu este modificat la ANAF. | fiscal-dossier | Refit direct · flux specializat |
 | Centru de raportare · dosar fiscal (fiscal-dossier) | Alege firma și perioada și identifică declarația necesară. | Verifică versiunea, fișierele și constatările din dosar înainte de predare. | declaration-work | Refit direct · flux specializat |
@@ -42,7 +43,7 @@ Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.j
 | Declarații și recipise (declaration-work) | Alege firma și perioada, apoi deschide sau adaugă fișa declarației. | Consemnează depunerea și recipisa observată, fără transmitere automată. | declaration-queue | Refit direct · flux specializat |
 | Revizuire securitate documente · observații (document-security-review) | Alege firma și documentul de analizat. | Consemnează constatarea externă și decizia; nu este scanare de securitate. | documents | Refit direct · flux specializat |
 | Arhivă și căutare (archive) | Caută firma, perioada sau documentul verificat. | Deschide originalul sau descarcă dosarul pentru selecția aleasă. | documents | Refit direct · flux specializat |
-| Calendarul termenelor (!reminders-open) | Alege firma și fereastra calendarului. | Deschide obligația ori sarcina cu termen salvat. | work | Ghid + sistem comun |
+| Calendarul termenelor (!reminders-open) | Alege firma și fereastra calendarului. | Deschide obligația ori sarcina cu termen salvat. | work | Refit direct · flux final |
 
 ### Pregătirea salarizării
 
@@ -66,14 +67,14 @@ Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.j
 | Onorarii și încasări declarate (practice-fees) | Alege firma și luna, apoi notează sumele declarate. | Verifică onorariile separat de facturile clientului. | practice-worklog | Refit direct · flux specializat |
 | Decizii de reînnoire contracte (contract-renewal-decisions) | Alege contractul și data de lucru explicită. | Consemnează decizia de reînnoire fără prelungire automată. | engagement-evidence | Refit direct · flux specializat |
 | Planul cabinetului și jurnalul de timp (practice-worklog) | Alege firma și luna; selectează serviciul sau timpul declarat. | Urmărește planul și estimările interne. | practice-fees | Refit direct · flux specializat |
-| Harvest AI (harvest-ai) | Încarcă lista de firme și verifică sugestiile de mapare. | Confirmă doar rândurile și datele pe care le-ai verificat. | clients | Ghid + sistem comun |
-| Analiză exporturi contabile (harvest-migration) | Selectează exporturile și clasifică tabelele local. | Verifică referințele; confirmă doar importul firmelor potrivite. | historical-staging | Ghid + sistem comun |
+| Harvest AI (harvest-ai) | Încarcă lista de firme și verifică sugestiile de mapare. | Confirmă doar rândurile și datele pe care le-ai verificat. | clients | Refit direct · flux final |
+| Analiză exporturi contabile (harvest-migration) | Selectează exporturile și clasifică tabelele local. | Verifică referințele; confirmă doar importul firmelor potrivite. | historical-staging | Refit direct · flux final |
 | Reconciliere poziții deschise la migrare (opening-items-migration) | Alege firma și lotul cu poziții deschise la migrare. | Compară soldurile pe partener, sens și monedă. | historical-ledger | Refit direct · flux specializat |
 | Control balanțe istorice (historical-ledger) | Alege firma și perioada sursei istorice. | Compară solduri și mișcări declarate fără postare contabilă. | historical-staging | Refit direct · flux specializat |
 | Registru istoric privat (historical-staging) | Alege firma și adaugă referințele istorice verificate. | Păstrează proveniența și revizuiește fiecare înregistrare. | historical-ledger | Refit direct · flux specializat |
 | Digest lunar privat client (private-client-digest) | Alege firma și luna; selectează rapoartele și obligațiile. | Verifică digestul privat; publicarea este separată. | hub | Refit direct · flux specializat |
 | Spațiu client (hub) | Deschide firma și conversația sau materialul vizat. | Scrie și confirmă mesajul, raportul ori obligația pe care o trimiți. | clients | Refit direct · flux specializat |
-| Ghid de pornire (!onboarding-open) | Urmează ghidul de configurare a cabinetului. | Adaugă firmele și verifică conexiunile necesare. | clients | Ghid + sistem comun |
+| Ghid de pornire (!onboarding-open) | Urmează ghidul de configurare a cabinetului. | Adaugă firmele și verifică conexiunile necesare. | clients | Refit direct · flux final |
 
 ### Proiecte, echipă și calitate
 
@@ -203,19 +204,19 @@ Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.j
 | Sorted · gestiune (sorted-cabinet) | Alege firma și conexiunea Sorted autorizată. | Consultă instantaneele verificate de stoc și sursa. | stock-work | Refit direct |
 | Ecosistem software (connectors) | Alege furnizorul software și firma autorizată. | Verifică datele disponibile sau cererea de integrare. | connections | Refit direct · flux specializat |
 | ANAF / SPV (anaf) | Verifică autorizarea certificatului și selectează firma eligibilă. | Preia facturile; confirmă datele după verificare. | documents | Refit direct |
-| Control pachet export SAGA (export-manifest-control) | Alege firma și pachetul XML deja exportat. | Compară originalul și identitățile salvate înainte de rezultat. | export-import-results | Ghid + sistem comun |
-| Rezultat import SAGA declarat (export-import-results) | Alege firma și exportul pentru care ai rezultatul SAGA. | Consemnează manual rezultatul pe identități, fără confirmare automată. | export-manifest-control | Ghid + sistem comun |
+| Control pachet export SAGA (export-manifest-control) | Alege firma și pachetul XML deja exportat. | Compară originalul și identitățile salvate înainte de rezultat. | export-import-results | Refit direct · flux final |
+| Rezultat import SAGA declarat (export-import-results) | Alege firma și exportul pentru care ai rezultatul SAGA. | Consemnează manual rezultatul pe identități, fără confirmare automată. | export-manifest-control | Refit direct · flux final |
 | Export SAGA (exports) | Verifică ediția SAGA, alege firma și perioada exportului. | Pregătește lotul eligibil; verifică pachetul înainte de import. | export-manifest-control | Integrare separată |
-| Inventarul referințelor de stocare (recovery-integrity) | Alege referința sau sursa de stocare de verificat. | Consultă forma și metadatele, fără operațiune de restaurare. | audit | Ghid + sistem comun |
-| Jurnal activitate (audit) | Alege perioada și caută acțiunea cabinetului. | Deschide sursa dacă ai nevoie de contextul exact. | accountant-activity | Ghid + sistem comun |
-| Echipă (!team-manager) | Alege colaboratorul sau invitația și verifică firmele atribuite. | Confirmă explicit acordarea sau revocarea accesului. | !account-security | Ghid + sistem comun |
-| Securitate cont (!account-security) | Consultă parola, configurarea 2FA și sesiunile active. | Confirmă numai schimbarea de securitate pe care o dorești. | !team-manager | Ghid + sistem comun |
+| Inventarul referințelor de stocare (recovery-integrity) | Alege referința sau sursa de stocare de verificat. | Consultă forma și metadatele, fără operațiune de restaurare. | audit | Refit direct · flux final |
+| Jurnal activitate (audit) | Alege perioada și caută acțiunea cabinetului. | Deschide sursa dacă ai nevoie de contextul exact. | accountant-activity | Refit direct · flux final |
+| Echipă (!team-manager) | Alege colaboratorul sau invitația și verifică firmele atribuite. | Confirmă explicit acordarea sau revocarea accesului. | !account-security | Refit direct · flux final |
+| Securitate cont (!account-security) | Consultă parola, configurarea 2FA și sesiunile active. | Confirmă numai schimbarea de securitate pe care o dorești. | !team-manager | Refit direct · flux final |
 
 ### Documente și lună
 
 | Ecran / rută | Începe aici | Verifică / continuă | Legătură | Acoperire în refit |
 |---|---|---|---|---|
-| Centrul de control contabil (accountant-control) | Alege firma ori toate firmele și luna pentru a vedea ce necesită atenție. | Verifică întâi acțiunile restante; deschide dosarul sursă. | daily-review | Ghid + sistem comun |
+| Centrul de control contabil (accountant-control) | Alege firma ori toate firmele și luna pentru a vedea ce necesită atenție. | Verifică întâi acțiunile restante; deschide dosarul sursă. | daily-review | Refit direct · flux final |
 
 ## Rute de structură
 

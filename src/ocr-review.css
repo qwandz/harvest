@@ -10,3 +10,7 @@
 .review-data-form input[data-ocr-filled="1"]{border-color:#558350;background:#e9f4de;box-shadow:inset 3px 0 #558350}
 .review-data-form input[data-derived="1"]{background:#f2f2d9;border-color:#aaa759;box-shadow:inset 3px 0 #aaa759}
 .receipt-line{margin-bottom:12px}
+.ocr-recovery-action{border:1px solid #b6cba8;background:#f1f6e9;border-radius:14px;padding:14px;margin:8px 0;color:#284b2e}
+.ocr-recovery-action strong{display:block;font-size:1rem}.ocr-recovery-action p{margin:6px 0;line-height:1.45}
+.ocr-recovery-controls{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin-top:10px}.ocr-recovery-controls label{display:grid;gap:4px;font-size:.83rem;min-width:130px;flex:1}.ocr-recovery-controls select{min-height:44px;border-radius:8px;border:1px solid #b6cba8;background:white;color:#284b2e;padding:8px}.ocr-recovery-controls .btn{min-height:44px;max-width:100%;white-space:normal}.ocr-recovery-action [role=status]:empty{display:none}
+@media(max-width:600px){.ocr-recovery-controls{align-items:stretch;flex-direction:column}.ocr-recovery-controls label,.ocr-recovery-controls .btn{width:100%}}

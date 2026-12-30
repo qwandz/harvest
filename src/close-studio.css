@@ -33,3 +33,14 @@
 .close-studio .close-confirm{min-width:0;font-weight:500;overflow-wrap:anywhere}
 .close-studio .close-confirm input{width:20px;height:20px;accent-color:#32642e}
 @media(min-width:768px){.close-studio [data-bulk=preview]{grid-template-columns:repeat(2,minmax(0,1fr))}.close-studio [data-bulk=preview]>.close-checklist,.close-studio [data-bulk=preview]>button{grid-column:1/-1}}
+
+/* Workspaces: low-noise progressive disclosure and explicit next action. */
+.work-flow-details{max-width:100%;border:1px solid #d4dfcf;border-radius:12px;padding:10px 13px;margin:8px 0;background:#f5f8f2;min-width:0;overflow-wrap:anywhere}
+.work-flow-details summary{cursor:pointer;color:#37563a;font-weight:700;font-size:.9rem;min-height:30px;line-height:1.5}
+.work-flow-details[open] summary{margin-bottom:8px}
+.work-flow-register>.panel{margin:8px 0 0}
+.work-flow-next{border:1px solid #c8d9be;background:#edf5e6;border-radius:12px;padding:12px 15px;margin:10px 0;color:#2e5032}
+.work-flow-next p{margin:4px 0}.mail-inbox-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}.mail-inbox-tabs .btn{min-height:44px}
+.mail-inbox [hidden],.accountant-intake [hidden]{display:none!important}
+.accountant-intake:has([data-intake-step="1"]) .intake-steps li:first-child,.accountant-intake:has([data-intake-step="2"]) .intake-steps li:nth-child(2),.accountant-intake:has([data-intake-step="3"]) .intake-steps li:nth-child(3){border-color:#7fa96d;background:#e5f0df}
+@media(max-width:600px){.mail-inbox-tabs{display:grid;grid-template-columns:1fr 1fr}.mail-inbox-tabs .btn{white-space:normal}.work-flow-details{padding:9px 11px}.wf-review-actions>.work-flow-details{width:100%}.wf-review-card-groups>.work-flow-details{grid-column:1/-1}}

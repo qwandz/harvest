@@ -16,7 +16,7 @@ export function printedAmount(value){
 }
 function fiscalDate(v){if(/^20\d{2}-\d{2}-\d{2}$/.test(v))return validDueDate(v)?v:'';const m=v.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})$/);if(!m)return '';const d=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return validDueDate(d)?d:''}
 const datesIn=s=>[...s.matchAll(new RegExp('(?:^|[^0-9])('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
-const amountLabels={total:'TOTAL(?: GENERAL| FACTURA| CU TVA| VANZARI| INCASAT| LEI| RON| EUR| USD)?|VALOARE TOTALA(?: CU TVA)?',payable:'TOTAL DE PLATA|TOTAL PLATA|TOTAL DE ACHITAT|VALOARE DE PLATA|SUMA DE PLATA|DE PLATA|TOTAL DE INCASAT',net:'TOTAL FARA TVA|TOTAL NET|VALOARE NETA|BAZA IMPOZABILA|BAZA FARA TVA|VALOARE FARA TVA',vat:'TOTAL TVA|TVA TOTAL|VALOARE TVA|TOTAL TAXA PE VALOAREA ADAUGATA',cash:'NUMERAR|CASH|INCASARI NUMERAR',card:'CARD|CARD BANCAR|POS|PLATA CARD|INCASARI CARD'};
+const amountLabels={total:'TOTAL(?: GENERAL| FACTURA| CU TVA| VANZARI| INCASAT| LEI| RON| EUR| USD)?|VALOARE TOTALA(?: CU TVA)?|TOTAL FACTURA CURENTA|VALOARE FACTURA(?: CURENTA)?|FACTURA CURENTA',payable:'TOTAL DE PLATA|TOTAL PLATA|TOTAL DE ACHITAT|VALOARE DE PLATA|SUMA DE PLATA|DE PLATA|TOTAL DE INCASAT|SUMA DE ACHITAT',net:'TOTAL FARA TVA|TOTAL NET|VALOARE NETA|BAZA IMPOZABILA|BAZA FARA TVA|VALOARE FARA TVA|FACTURA FARA TVA',vat:'TOTAL TVA|TVA TOTAL|VALOARE TVA|TOTAL TAXA PE VALOAREA ADAUGATA|TVA FACTURA CURENTA',cash:'NUMERAR|CASH|INCASARI NUMERAR',card:'CARD|CARD BANCAR|POS|PLATA CARD|INCASARI CARD'};
 const amountFields=Object.keys(amountLabels);
 // OCR often confuses a printed I/L with 1 and V with U. Correct only
 // exact, known fiscal label tokens, never identifiers or monetary digits.
@@ -49,7 +49,7 @@ const empty=()=>({number:'',date:'',due:'',currency:'',seller:{name:'',cui:''},b
 export function extractFiscalText(text,kind){
  const d=empty(),raw=String(text??'').slice(0,100000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),lines=raw.map(v=>normalizeLabel(fold(v)));
  const warnings=[],numbers=[],issued=[],due=[],allDates=[],candidates=Object.fromEntries(amountFields.map(k=>[k,[]])),sellers=[],buyers=[],sellerNames=[],buyerNames=[],looseCuis=[];let role='',roleAge=0;
- let invoices=0,receipts=0;const dueRx=/^\s*(?:DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|ACHITATI PANA LA)\b/,dateRx=/^\s*(?:DATA EMITERII|DATA FACTURII|DATA DOCUMENTULUI|DATA BONULUI|DATA EMITERE|DATA FISCALA|DATA)\b/;
+ let invoices=0,receipts=0;const dueRx=/^\s*(?:DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|DATA LIMITA DE PLATA|A SE ACHITA PANA LA|ACHITATI PANA LA)\b/,dateRx=/^\s*(?:DATA EMITERII(?: FACTURII)?|DATA FACTURII|DATA FACTURA|DATA DOCUMENTULUI|DATA BONULUI|DATA EMITERE|DATA FISCALA|DATA)\b/;
  const numberRx=/^\s*(?:BON(?: FISCAL)?\s+NR\.?|NR\.?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|NUMAR(?:UL)?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|FACTURA\s+NR\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9./_-]{0,30})(?=$|\s)/;
  for(let i=0;i<lines.length;i++){
   const line=lines[i],original=raw[i];
@@ -57,8 +57,17 @@ export function extractFiscalText(text,kind){
   if(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/.test(line))receipts++;
   const nr=line.match(numberRx)?.[1];if(nr&&/\d/.test(nr))numbers.push(nr);
   const serial=line.match(/^\s*(?:FACTURA\s+)?SERIA\s*[:#]?\s*([A-Z0-9_-]{1,14})\s+(?:NR\.?|NUMAR)\s*[:#.]?\s*(\d{1,20})(?=\s|$)/);if(serial)numbers.push(serial[1]+' '+serial[2]);
-  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf)numbers.push(bf[1]);}if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
+  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf)numbers.push(bf[1]);}if(kind==='invoice'){
+   const issueLabel='DATA EMITERII(?: FACTURII)?|DATA FACTURII|DATA FACTURA|DATA DOCUMENTULUI|DATA EMITERE',dueLabel='DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|DATA LIMITA DE PLATA|A SE ACHITA PANA LA|ACHITATI PANA LA';
+   const explicit=(pattern)=>[...line.matchAll(new RegExp('(?:^|[^A-Z])(?:'+pattern+')\\s*[:=]?\\s*('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
+   const issueDates=explicit(issueLabel),dueDates=explicit(dueLabel);
+   const nextDate=()=>lines[i+1]?.match(new RegExp('^\\s*('+DATE+')\\s*$'))?.[1];
+   allDates.push(...dates.filter(v=>!dueDates.includes(v)));
+   if(issueDates.length)issued.push(...issueDates);else if(dateRx.test(line)&&!dueRx.test(line)&&!dueDates.length){issued.push(...dates);if(!dates.length&&nextDate())issued.push(fiscalDate(nextDate()));}
+   if(dueDates.length)due.push(...dueDates);else if(dueRx.test(line)&&!issueDates.length){due.push(...dates);if(!dates.length&&nextDate())due.push(fiscalDate(nextDate()));}
+  }else if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
   for(const [key,pattern] of Object.entries(amountLabels)){
+   if(kind!=='invoice'&&key==='total'&&/^(?:TOTAL FACTURA CURENTA|VALOARE FACTURA(?: CURENTA)?|FACTURA CURENTA)\b/.test(line))continue;
    let v=label(line,pattern);
    // A clearly labelled amount can wrap onto the next line, but never borrow
    // a number from an unrelated item or a VAT percentage column.
@@ -111,6 +120,23 @@ export function encodeOCRPasses(primary,alternate,extra=[]){
  return candidates.map((p,i)=>MARK+(i+1)+' '+conf(p.confidence)+' ---\n'+clip(p.text)).join('\n');
 }
 export function decodeOCRPasses(text){const t=String(text??'').replace(/\r\n/g,'\n'),rx=/(?:^|\n)--- HARVEST OCR PASS ([1-4]) (\d{1,3}) ---\n/g,m=[...t.matchAll(rx)];if(!m.length||m[0].index!==0||m[0][1]!=='1'||m.some((v,i)=>Number(v[1])!==i+1))return [{text:t,confidence:null}];return m.map((v,i)=>({text:t.slice(v.index+v[0].length,m[i+1]?.index??t.length),confidence:Math.min(100,Number(v[2]))}));}
+// The OCR profile can be wrong. Suggest a form only from explicit printed
+// document-type evidence, never from a merchant name or an amount alone.
+export function detectFiscalKind(text){
+ const types=new Set();let mixed=false;
+ for(const p of decodeOCRPasses(text)){
+  if(p.confidence!==null&&p.confidence<50)continue;
+  const lines=fold(p.text).split(/\r?\n/).map(l=>l.trim()),has=rx=>lines.some(l=>rx.test(l));
+  const invoice=has(/^FACTURA(?: FISCALA)?(?:\s+(?:NR\.?|NUMAR|SERIA)\b|\s*$|\s*[:#])/)
+   ||has(/^(?:NR\.?|NUMAR(?:UL)?)\s+FACTURA\b/)
+   ||has(/^(?:FACTURA CURENTA|VALOARE FACTURA CURENTA)\b/)&&has(/^(?:TOTAL DE (?:ACHITAT|PLATA)|DATA SCADENTA|SCADENTA)\b/);
+  const receipt=has(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/)||has(/^BF\s*[:.#-]?\s*\d{1,12}\s+DATA\b/);
+  const z=has(/^RAPORT(?: FISCAL)?\s+Z(?:\b|$)/)||has(/^RAPORT\s+DE INCHIDERE Z\b/);
+  if(invoice)types.add('invoice');if(receipt)types.add('receipt');if(z)types.add('z');
+  if(extractFiscalText(p.text,invoice?'invoice':'receipt').multi)mixed=true;
+ }
+ return {kind:types.size===1&&!mixed?[...types][0]:null,mixed:mixed||types.size>1};
+}
 export function mergeFiscalPasses(passes,parse,kind){
  const results=passes.map(p=>({p,d:parse(p.text)})),valid=results.filter(x=>x.p.confidence===null||x.p.confidence>=50);const best=valid[0]?.d??empty();
  if(!valid.length)return {...best,flags:['Citire cu încredere scăzută; completează din original.']};
