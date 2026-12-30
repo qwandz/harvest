@@ -148,7 +148,10 @@ export async function getFiscalNews(db,{fetcher=fetch,now=Math.floor(Date.now()/
    // The oldest observed publication date wins for duplicate links, avoiding
    // accidental rejuvenation of a headline by a republished feed.
    const previous=byLink.get(id);
-   if(!previous||row.publishedAt<previous.publishedAt)byLink.set(id,row);
+   const primary=!previous||row.publishedAt<previous.publishedAt?row:previous;
+   const channels=previous?.channels||[];
+   if(!channels.some(s=>s.id===source.id))channels.push({id:source.id,title:source.title});
+   byLink.set(id,{...primary,channels});
   }
   sources.push({...source,status:data.status,checkedAt:data.checkedAt,successAt:data.successAt,relevantCount:relevant});
  }

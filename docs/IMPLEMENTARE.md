@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- H12 · test/briefing-review.test.js, test/bnr-history.test.js. Moneda și unitatea, ultima publicație și data cerută, inclusiv în weekend. Arhiva nu înlocuiește data solicitată. Bara citește doar cotații, fără modificări în acte.
+- I01–05 · test/public-intelligence.test.js, test/briefing-review.test.js. Vechimea ultimei preluări RSS pentru fiecare canal, filtre locale după titlu și surse reunite pentru același URL. Grupare conservatoare pentru titluri juridice identice cu număr, an și subiect. Un titlu modificat separat își păstrează propria stare. Fără inferențe de aplicabilitate. Rămân legăturile la articolul precis, revizuirea umană și analiza modificărilor pe același URL.
+
 - H01–03 · test/connection-evidence.test.js. Rezultate distincte pe firmă și serviciu, căutare, filtru de erori, verificări anterioare și pași de remediere. Conturile fără probă de citire rămân neconfirmate. Verificarea anterioară unei erori nu poate fi reconstituită din ultima stare. Teste cu stări simulate, fără acces real la furnizori.
 - H03–08 · Ghidul ecran și versiunea imprimabilă precizează metoda, limitele și oprirea accesului. Abonamentele și tarifele neconfirmate se verifică la furnizor. Compatibilitatea edițiilor rămâne de probat pe exporturi anonimizate.
 
@@ -180,7 +183,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **H09 P2** Sorted — confirmă perechea firmă–depozit, unitățile, documentele de mișcare și anulările. La retrimiterea lotului rămâne o singură mișcare. Revocarea asocierii oprește importurile.
 - [ ] **H10 P1** Bănci — bibliotecă de mostre anonimizate pe instituție și format disponibil, cu CSV, MT940 și CAMT unde sunt suportate. Verifică IBAN, monedă, sold inițial + mișcări = sold final, perioade suprapuse și comisioane.
 - [ ] **H11 P1** Reconciliere — permite o plată pentru mai multe facturi, plăți parțiale, avans, retur și diferență de curs. La sume identice între doi furnizori cere confirmare. Anularea alocării restabilește soldul și istoricul.
-- [ ] **H12 P1** BNR — lângă curs afișează moneda, multiplicatorul, data publicării și data cerută. În weekend sau la indisponibilitate marchează explicit ultima valoare. Nu recalcula documente aprobate când se actualizează bara de curs.
+- [x] **H12 P1** BNR — lângă curs afișează moneda, multiplicatorul, data publicării și data cerută. În weekend sau la indisponibilitate marchează explicit ultima valoare. Nu recalcula documente aprobate când se actualizează bara de curs.
 - [ ] **H13 P1** REGES-ONLINE — separă mandatul angajatorului, consultarea portalului, importul dovezii și accesul API. Verifică un contract modificat, o suspendare și o încetare. O sarcină internă bifată nu dovedește transmiterea.
 - [ ] **H14 P1** Email — unifică EML, redirecționarea și Microsoft 365 într-o singură coadă de triere. Două firme cu același expeditor cer alegere manuală. Atașamentul duplicat păstrează proveniența, iar unul suspect rămâne izolat.
 - [ ] **H15 P2** Pentru o bancă sau un ERP nou compară mai întâi fișierul disponibil cu accesul direct. Evaluează acoperirea, acordul necesar, costul lunar și continuitatea la întrerupere. Activează doar după o probă reconciliată și aprobare de cost.
@@ -191,7 +194,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **I02 P1** Separă „Publicat oficial”, „Proiect”, „Îndrumare”, „Comunicat” și „Opinie profesională”. Leagă modificarea de Monitorul Oficial și de forma consolidată din Portalul Legislativ. Un proiect al Ministerului nu modifică termenele.
 - [ ] **I03 P1** Construiește fișa „Ce se schimbă?” cu sursă, articol, publicare, aplicare, perioadă, categorii de contribuabili și acțiune. Dacă există doar titlu, oferă link și „Necesită lectură”. Orice interpretare are autor și revizor.
 - [ ] **I04 P1** Grupează republicările după act, număr, an și subiect. Păstrează toate sursele. Un ordin anunțat de trei instituții apare o dată, iar o modificare ulterioară redeschide analiza.
-- [ ] **I05 P1** Filtrează pentru cabinet pe PFA, taxi, TVA, salarii, e-Factura și SAF-T. Potrivirea cu profilurile are loc în cabinet. Listele clienților și identificatorii nu se trimit surselor de știri.
+- [x] **I05 P1** Filtrează pentru cabinet pe PFA, taxi, TVA, salarii, e-Factura și SAF-T. Potrivirea cu profilurile are loc în cabinet. Listele clienților și identificatorii nu se trimit surselor de știri.
 - [ ] **I06 P1** Din știre oferă „Verifică firmele afectate”, previzualizare și sarcini aprobate de contabil. După 14 zile știrea iese din flux, dar sarcina și dovada rămân. Testează termen la 60 de zile.
 - [ ] **I07 P2** Pentru sumarul de dimineață adaugă actualizare programată cu buget, deduplicare, jurnal și oprire. În lipsa actualizării afișează „Ultima verificare …”. Un serviciu indisponibil nu înseamnă „Nu există noutăți”.
 - [ ] **I08 P2** Separă finanțările de urgențele fiscale. Pentru fiecare apel afișează autoritatea, ghidul și versiunea, corrigenda, regiunea, CAEN, cofinanțarea și data-limită cu fus orar. O sursă veche produce „De reconfirmat”.
