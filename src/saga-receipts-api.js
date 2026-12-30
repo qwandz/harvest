@@ -14,7 +14,7 @@ const rowRevision=(r,h)=>h.sha(JSON.stringify([r.id,r.status,r.data,r.duplicate_
 const companyGuard='EXISTS(SELECT 1 FROM clients c WHERE c.id=? AND c.workspace_id=? AND c.cui=? AND c.name=?)';
 const guardCount=`(SELECT count(*) FROM documents d JOIN json_each(?) e ON d.id=json_extract(e.value,'$.id') AND d.data=json_extract(e.value,'$.raw') AND d.sha256=json_extract(e.value,'$.sha') AND d.object_key=json_extract(e.value,'$.key') AND d.updated_at=json_extract(e.value,'$.updated') AND d.duplicate_key=json_extract(e.value,'$.identity') WHERE d.workspace_id=? AND d.client_id=? AND d.kind='receipt' AND d.status='approved' AND NOT ${collisions})=?`;
 const expectedRows=rows=>JSON.stringify(rows.map(x=>({id:x.row.id,raw:x.row.data,sha:x.row.sha256,key:x.row.object_key,updated:x.row.updated_at,identity:x.row.duplicate_key,next:JSON.stringify(x.next)})));
-const actionCount=r=>Number(r?.meta?.changes??r?.changes??0);
+const directRows=(r,ids)=>Array.isArray(r?.results)&&r.results.length===ids.length&&new Set(r.results.map(x=>x.id)).size===ids.length&&ids.every(id=>r.results.some(x=>x.id===id));
 const issuesFor=(data,c,period,r)=>{
  const issues=receiptSourceIssues(data,c,period);
  if(typeof r.data!=='string'||r.data.length>20000)issues.push('Date detaliate peste limita acestui lot. Verifică separat.');
@@ -74,10 +74,10 @@ export async function handleSagaReceipts(req,env,u,h){
   }
   const expected=expectedRows(rows),auditId=h.uuid();bounded(expected);
   const results=await env.DB.batch([
-   h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE ${session} AND ${companyGuard} AND ${guardCount}`,auditId,u.workspace_id,u.id,'saga.receipts_classified',c.id,String(rows.length),...sa(),...ca(c),expected,u.workspace_id,c.id,rows.length),
-   h.sql(env,`UPDATE documents SET data=(SELECT json_extract(e.value,'$.next') FROM json_each(?) e WHERE json_extract(e.value,'$.id')=documents.id),updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND kind='receipt' AND status='approved' AND id IN (SELECT json_extract(value,'$.id') FROM json_each(?)) AND EXISTS(SELECT 1 FROM audit WHERE id=?)`,expected,u.workspace_id,c.id,expected,auditId)
+   h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE ${session} AND ${companyGuard} AND ${guardCount} RETURNING id`,auditId,u.workspace_id,u.id,'saga.receipts_classified',c.id,String(rows.length),...sa(),...ca(c),expected,u.workspace_id,c.id,rows.length),
+   h.sql(env,`UPDATE documents SET data=(SELECT json_extract(e.value,'$.next') FROM json_each(?) e WHERE json_extract(e.value,'$.id')=documents.id),updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND kind='receipt' AND status='approved' AND id IN (SELECT json_extract(value,'$.id') FROM json_each(?)) AND EXISTS(SELECT 1 FROM audit WHERE id=?) RETURNING id`,expected,u.workspace_id,c.id,expected,auditId)
   ]);
-  if(actionCount(results[0])!==1||actionCount(results[1])!==rows.length)throw h.err(409,'Sursa, sesiunea sau dublurile s-au schimbat. Reîncarcă înainte de clasificare.');
+  if(!directRows(results[0],[auditId])||!directRows(results[1],rows.map(x=>x.row.id)))throw h.err(409,'Sursa, sesiunea sau dublurile s-au schimbat. Reîncarcă înainte de clasificare.');
   return h.json({saved:rows.length});
  }
  const confirm=p===base+'/confirm';
@@ -99,12 +99,12 @@ export async function handleSagaReceipts(req,env,u,h){
  await env.FILES.put(key,xml,{httpMetadata:{contentType:'application/xml'}});
  let r;
  try{r=await env.DB.batch([
-   h.sql(env,`INSERT INTO exports(id,workspace_id,client_id,user_id,document_ids,object_key) SELECT ?,?,?,?,?,? WHERE ${session} AND ${companyGuard} AND ${guardCount}`,id,u.workspace_id,c.id,u.id,idsJson,key,...sa(),...ca(c),expected,u.workspace_id,c.id,rows.length),
-   h.sql(env,`UPDATE documents SET status='exported',data=(SELECT json_extract(e.value,'$.next') FROM json_each(?) e WHERE json_extract(e.value,'$.id')=documents.id),updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND kind='receipt' AND status='approved' AND id IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM exports WHERE id=?)`,expected,u.workspace_id,c.id,idsJson,id),
+   h.sql(env,`INSERT INTO exports(id,workspace_id,client_id,user_id,document_ids,object_key) SELECT ?,?,?,?,?,? WHERE ${session} AND ${companyGuard} AND ${guardCount} RETURNING id`,id,u.workspace_id,c.id,u.id,idsJson,key,...sa(),...ca(c),expected,u.workspace_id,c.id,rows.length),
+   h.sql(env,`UPDATE documents SET status='exported',data=(SELECT json_extract(e.value,'$.next') FROM json_each(?) e WHERE json_extract(e.value,'$.id')=documents.id),updated_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND kind='receipt' AND status='approved' AND id IN (SELECT value FROM json_each(?)) AND EXISTS(SELECT 1 FROM exports WHERE id=?) RETURNING id`,expected,u.workspace_id,c.id,idsJson,id),
    h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM exports WHERE id=?)`,h.uuid(),u.workspace_id,u.id,'export.created',id,rows.length+' bonuri',id)
   ]);
  }catch(e){await cleanup(env,h,id,key,u);if(/journal_source_export_conflict|constraint failed/i.test(String(e.message)))throw h.err(409,'Bonurile au o legătură contabilă sau s-au modificat. Verifică înainte de export.');throw e}
- if(actionCount(r[0])!==1){await cleanup(env,h,id,key,u);throw h.err(409,'Sursa, sesiunea sau dublurile s-au schimbat. Lotul nu a fost creat.')}
- if(actionCount(r[1])!==rows.length)throw h.err(409,'Starea lotului necesită verificare manuală. Nu repeta exportul.');
+ if(!directRows(r[0],[id])){await cleanup(env,h,id,key,u);throw h.err(409,'Sursa, sesiunea sau dublurile s-au schimbat. Lotul nu a fost creat.')}
+ if(!directRows(r[1],ids))throw h.err(409,'Starea lotului necesită verificare manuală. Nu repeta exportul.');
  return h.json({id,count:rows.length,state:'file_created'},201);
 }
