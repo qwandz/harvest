@@ -4,7 +4,7 @@ const unique=a=>[...new Set(a.filter(v=>v!==null&&v!==''&&v!==undefined))];
 const one=a=>unique(a).length===1?unique(a)[0]:null;
 const MONEY='([−-]?\\d(?:[\\d .,]*\\d)?[,.]\\d{2})(?:[ \\t]*(?:RON|LEI|EUR|USD|GBP))?';
 const DATE='(?:20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}[.\\/-]\\d{1,2}[.\\/-]20\\d{2})';
-const label=(s,pattern)=>s.match(new RegExp('^\\s*(?:'+pattern+')\\s*[:=]?\\s*'+MONEY+'\\s*$'))?.[1];
+const label=(s,pattern)=>s.match(new RegExp('^\\s*(?:'+pattern+')\\s*[:=]?\\s*(?:[._·…]{1,}\\s*)?'+MONEY+'\\s*$'))?.[1];
 export function printedAmount(value){
  let v=String(value??'').trim().replace(/\u00a0|\u202f/g,' ').replace('−','-');if(!/^-?\d[\d .,]*[,.]\d{2}$/.test(v))return null;
  const negative=v.startsWith('-');if(negative)v=v.slice(1);const pos=v.length-3,decimal=v[pos],integer=v.slice(0,pos),frac=v.slice(pos+1);
@@ -30,7 +30,7 @@ export function extractFiscalText(text,kind){
   if(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/.test(line))receipts++;
   const nr=line.match(numberRx)?.[1];if(nr&&/\d/.test(nr))numbers.push(nr);
   const serial=line.match(/^\s*(?:FACTURA\s+)?SERIA\s*[:#]?\s*([A-Z0-9_-]{1,14})\s+(?:NR\.?|NUMAR)\s*[:#.]?\s*(\d{1,20})(?=\s|$)/);if(serial)numbers.push(serial[1]+' '+serial[2]);
-  const dates=datesIn(line);if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
+  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})\s+DATA\b/);if(bf)numbers.push(bf[1]);}if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
   for(const [key,pattern] of Object.entries(amountLabels)){
    let v=label(line,pattern);
    // A clearly labelled amount can wrap onto the next line, but never borrow
@@ -40,12 +40,12 @@ export function extractFiscalText(text,kind){
   }
   const supplier=/^\s*(?:FURNIZOR|VANZATOR|EMITENT)\b/,buyer=/^\s*(?:CUMPARATOR|BENEFICIAR|CLIENT)\b/;
   if(supplier.test(line)&&/\b(?:CUMPARATOR|BENEFICIAR|CLIENT)\b/.test(line.replace(supplier,''))){role='';roleAge=0;continue} // two columns are ambiguous
-  if(supplier.test(line)||buyer.test(line)){role=supplier.test(line)?'seller':'buyer';roleAge=0;const name=original.replace(/^[^:]+:\s*/,'').trim();if(original.includes(':')&&name&&!/^(?:CUI|CIF|COD FISCAL|RO\s*\d|\d+)/i.test(fold(name))&&!/\b(?:CUI|CIF|COD FISCAL)\b/.test(fold(name)))(role==='seller'?sellerNames:buyerNames).push(name.slice(0,120));}
+  if(supplier.test(line)||buyer.test(line)){role=supplier.test(line)?'seller':'buyer';roleAge=0;const name=original.replace(/^[^:]+:\s*/,'').trim();if(original.includes(':')&&name&&!/^(?:CUI|CIF|C\.?F\.?|COD FISCAL|RO\s*\d|\d+)/i.test(fold(name))&&!/\b(?:CUI|CIF|C\.?F\.?|COD FISCAL)\b/.test(fold(name)))(role==='seller'?sellerNames:buyerNames).push(name.slice(0,120));}
   else if(++roleAge>5)role='';
-  const legalName=/[A-Z].*\b(?:S\.?R\.?L\.?|S\.?A\.?|P\.?F\.?A\.?|I\.?I\.?|I\.?F\.?)$/.test(line)&&!/^\s*(?:CUI|CIF|COD FISCAL|BON|FACTURA)\b/.test(line);
+  const legalName=/[A-Z].*\b(?:S\.?R\.?L\.?|S\.?A\.?|P\.?F\.?A\.?|I\.?I\.?|I\.?F\.?)$/.test(line)&&!/^\s*(?:CUI|CIF|C\.?F\.?|COD FISCAL|BON|FACTURA)\b/.test(line);
   if(legalName&&role==='seller')sellerNames.push(original.slice(0,120));else if(legalName&&role==='buyer')buyerNames.push(original.slice(0,120));else if(legalName&&kind==='receipt'&&i<7&&!receipts)sellerNames.push(original.slice(0,120));
-  const ids=[...line.matchAll(/\b(?:CUI|CIF|COD FISCAL)\s*(?:FURNIZOR|CLIENT|CUMPARATOR|BENEFICIAR)?\s*[:.]?\s*(RO\s*\d{2,10}|\d{2,10})(?!\d)/g)];
-  if(ids.length===1){const id=ids[0][1].replace(/\s/g,''),isBuyer=/(?:CUI|CIF|COD FISCAL)\s+(?:CLIENT|CUMPARATOR|BENEFICIAR)\b/.test(line)||buyer.test(line),isSeller=/(?:CUI|CIF|COD FISCAL)\s+FURNIZOR\b/.test(line)||supplier.test(line);if(isBuyer||(!isSeller&&role==='buyer'))buyers.push(id);else if(isSeller||role==='seller')sellers.push(id);else looseCuis.push(id)}
+  const ids=[...line.matchAll(/\b(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s*(?:FURNIZOR|CLIENT|CUMPARATOR|BENEFICIAR)?\s*[:.]?\s*(RO\s*\d{2,10}|\d{2,10})(?!\d)/g)];
+  if(ids.length===1){const id=ids[0][1].replace(/\s/g,''),isBuyer=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+(?:CLIENT|CUMPARATOR|BENEFICIAR)\b/.test(line)||buyer.test(line),isSeller=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+FURNIZOR\b/.test(line)||supplier.test(line);if(isBuyer||(!isSeller&&role==='buyer'))buyers.push(id);else if(isSeller||role==='seller')sellers.push(id);else looseCuis.push(id)}
  }
  const ids=unique(numbers),invoiceIssue=unique(issued),dates=unique(allDates);d.multi=ids.length>1||((invoices>1||receipts>1)&&ids.length!==1)||(invoices>0&&receipts>0);d.typeMismatch=(kind==='receipt'&&invoices>0&&receipts===0)||(kind==='invoice'&&receipts>0&&invoices===0);
  const currency=unique(lines.flatMap(l=>{if(!/\b(?:TOTAL|DE PLATA|MONEDA|VALUTA|TVA|NET)\b/.test(l))return [];return [...l.matchAll(/\b(LEI|RON|EUR|USD|GBP)\b/g)].map(m=>m[1]==='LEI'?'RON':m[1])}));
@@ -67,12 +67,14 @@ export function extractFiscalText(text,kind){
 // Delimited, bounded independent OCR passes. The original photograph stays
 // untouched; the server can check disagreements even after the upload.
 const MARK='--- HARVEST OCR PASS ';
-export function encodeOCRPasses(primary,alternate){
- const clip=s=>{const t=String(s??'').trim();if(t.length<=45000)return t;const bounded=t.slice(0,45000),last=bounded.lastIndexOf('\n');return last>=0?bounded.slice(0,last):'';};const p=clip(primary?.text),a=clip(alternate?.text);if(!p&&!a)return '';
+export function encodeOCRPasses(primary,alternate,extra=[]){
+ const candidates=[primary,alternate,...extra].filter(p=>p?.text?.trim()).filter((p,i,all)=>all.findIndex(x=>x.text.trim()===p.text.trim())===i).slice(0,4);
+ const limit=Math.min(45000,Math.floor(99000/Math.max(1,candidates.length)));
+ const clip=s=>{const t=String(s??'').trim();if(t.length<=limit)return t;const bounded=t.slice(0,limit),last=bounded.lastIndexOf('\n');return last>=0?bounded.slice(0,last):'';};
  const conf=x=>Math.round(Math.max(0,Math.min(100,Number(x)||0)));
- return MARK+'1 '+conf(primary?.confidence)+' ---\n'+p+(a&&a!==p?'\n'+MARK+'2 '+conf(alternate?.confidence)+' ---\n'+a:'');
+ return candidates.map((p,i)=>MARK+(i+1)+' '+conf(p.confidence)+' ---\n'+clip(p.text)).join('\n');
 }
-export function decodeOCRPasses(text){const t=String(text??'').replace(/\r\n/g,'\n');const first=t.match(/^--- HARVEST OCR PASS 1 (\d{1,3}) ---\n/);if(!first)return [{text:t,confidence:null}];const rest=t.slice(first[0].length),marker=/\n--- HARVEST OCR PASS 2 (\d{1,3}) ---\n/,m=rest.match(marker);return [{text:m?rest.slice(0,m.index):rest,confidence:Math.min(100,Number(first[1]))},...(m?[{text:rest.slice(m.index+m[0].length),confidence:Math.min(100,Number(m[1]))}]:[])];}
+export function decodeOCRPasses(text){const t=String(text??'').replace(/\r\n/g,'\n'),rx=/(?:^|\n)--- HARVEST OCR PASS ([1-4]) (\d{1,3}) ---\n/g,m=[...t.matchAll(rx)];if(!m.length||m[0].index!==0||m[0][1]!=='1'||m.some((v,i)=>Number(v[1])!==i+1))return [{text:t,confidence:null}];return m.map((v,i)=>({text:t.slice(v.index+v[0].length,m[i+1]?.index??t.length),confidence:Math.min(100,Number(v[2]))}));}
 export function mergeFiscalPasses(passes,parse,kind){
  const results=passes.map(p=>({p,d:parse(p.text)})),valid=results.filter(x=>x.p.confidence===null||x.p.confidence>=50);const best=valid[0]?.d??empty();
  if(!valid.length)return {...best,flags:['Citire cu încredere scăzută; completează din original.']};
@@ -85,5 +87,5 @@ export function mergeFiscalPasses(passes,parse,kind){
  if(valid.some(x=>x.d.multi||x.d.typeMismatch||x.d.zWarning)){for(const key of amountFields)out[key]=null;out.number=out.date='';out.seller={name:'',cui:''};out.buyer={name:'',cui:''};out.zWarning=valid.find(x=>x.d.zWarning)?.d.zWarning||out.zWarning;out.flags.push(...valid.flatMap(x=>x.d.flags));}
  if([out.total,out.net,out.vat].every(x=>typeof x==='number')&&Math.abs(Math.round(out.total*100)-Math.round(out.net*100)-Math.round(out.vat*100))>2){out.total=out.net=out.vat=null;out.flags.push('Valorile din citiri nu se reconciliază; verifică originalul.');}
  if(kind==='z'&&valid.some(x=>x.d.zMode==='taxi'))out.zMode='taxi';
- return {...out,flags:unique(out.flags)};
+ return {...out,flags:unique(out.flags).filter(flag=>out.total===null||flag!=='Totalul nu a fost identificat fără ambiguitate.')};
 }

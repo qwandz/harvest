@@ -1,6 +1,6 @@
 // Local OCR: images/PDF are processed on the user's device. One Romanian +
 // English Tesseract worker per batch, with bounded adaptive recognition passes.
-import {imageCanvas,skewCorrected,enhancedCanvas,newCanvas,OCR_IMAGE_LIMIT,OCR_MAX_EDGE} from './ocr-image.js';
+import {imageCanvas,skewCorrected,enhancedCanvas,thermalPrintCanvas,newCanvas,OCR_IMAGE_LIMIT,OCR_MAX_EDGE} from './ocr-image.js';
 import {extractFiscalText,encodeOCRPasses} from './ocr-fiscal.js';
 import {extractZFields} from './paperwork.js';
 const fiscalKind=kind=>['invoice','receipt','z'].includes(kind);
@@ -31,7 +31,22 @@ export function createDocumentReader(){
     const combined=key=>({text:pages.map(p=>(p[key]||p.primary).text).join('\n'),confidence:Math.min(...pages.map(p=>(p[key]||p.primary).confidence))});return encodeOCRPasses(combined('primary'),pages.some(p=>p.alternate)?combined('alternate'):null);
    }finally{await pdf.destroy()}
   }
-  if(file.type.startsWith('image/')||/\.(jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)){const canvas=await imageCanvas(file,{crop,rotation});try{const result=await readCanvas(canvas,{kind,enhanced},0,100);return encodeOCRPasses(result.primary,result.alternate)}finally{canvas.width=canvas.height=1}}
+  if(file.type.startsWith('image/')||/\.(jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)){const canvas=await imageCanvas(file,{crop,rotation});try{
+   const result=await readCanvas(canvas,{kind,enhanced},0,kind==='receipt'?60:100),passes=[result.primary,result.alternate].filter(Boolean),extra=[];
+   if(kind==='receipt'&&!passes.some(p=>p.confidence>=50&&extractFiscalText(p.text,kind).total!==null)&&!passes.some(p=>p.confidence>=50&&(extractFiscalText(p.text,kind).multi||extractFiscalText(p.text,kind).typeMismatch))){
+    const native=await imageCanvas(file,{crop,rotation,upscale:false});
+    try{
+     // Preserve the complete frame first. For a narrow thermal document on a
+     // busy background, a second left or right focus retains independent text.
+     // No original image changes; the user still must confirm every field.
+     const regions=[null,...(!crop&&native.height>native.width*1.2?[{x:.04,y:0,width:.8,height:1},{x:.16,y:0,width:.8,height:1}]:[])];
+     for(let i=0;i<regions.length&&extra.length<2;i++){
+      const focus=thermalPrintCanvas(native,regions[i]);try{const p=await recognize(focus,6,60+i*13,Math.min(99,73+i*13));if(p.text.trim())extra.push(p);if(p.confidence>=50&&extractFiscalText(p.text,kind).total!==null)break;}finally{focus.width=focus.height=1;}
+     }
+    }finally{native.width=native.height=1;}
+   }
+   notify(100);return encodeOCRPasses(result.primary,result.alternate,extra);
+  }finally{canvas.width=canvas.height=1}}
   return '';
  },async close(){if(worker){await worker.terminate();worker=null;}}};
 }
