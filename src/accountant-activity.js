@@ -58,9 +58,9 @@ async function seal(key,page){const iv=crypto.getRandomValues(new Uint8Array(12)
 async function open(key,value){const b=unb64(value);if(b.length<29)throw Error('invalid');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:aad},key,b.subarray(12))))}
 const typedId=col=>`length(${col})=36 AND substr(${col},9,1)='-' AND substr(${col},14,1)='-' AND substr(${col},19,1)='-' AND substr(${col},24,1)='-' AND ${col} NOT GLOB '*[^a-fA-F0-9-]*'`;
 const cte=`WITH document_sources AS (
- SELECT id,workspace_id,client_id,name,'active' AS source_state FROM documents
- UNION ALL SELECT id,workspace_id,client_id,name,lifecycle_state FROM archived_documents
- UNION ALL SELECT id,workspace_id,client_id,'Document eliminat definitiv','purged' FROM document_purge_tombstones
+ SELECT id,workspace_id,client_id,name,kind AS document_kind,'active' AS source_state FROM documents
+ UNION ALL SELECT id,workspace_id,client_id,name,kind,lifecycle_state FROM archived_documents
+ UNION ALL SELECT id,workspace_id,client_id,'Document eliminat definitiv',NULL,'purged' FROM document_purge_tombstones
 ), day_events AS (
  SELECT a.rowid AS seq,a.id AS event_id,a.workspace_id,a.created_at,a.action,a.target,
  CASE WHEN a.action='task.updated' THEN CASE a.detail WHEN 'done' THEN 'task.completed' WHEN 'open' THEN 'task.reopened' WHEN 'cancelled' THEN 'task.cancelled' WHEN 'termen' THEN 'task.deadline_changed' ELSE 'task.updated' END ELSE a.action END AS event_code,
@@ -75,7 +75,7 @@ const cte=`WITH document_sources AS (
  CASE WHEN d.id IS NOT NULL THEN substr(d.name,1,160) WHEN t.id IS NOT NULL THEN substr(t.title,1,160)
  WHEN decl.id IS NOT NULL THEN substr(decl.title,1,160) WHEN b.id IS NOT NULL THEN substr(b.name,1,160)
  WHEN r.id IS NOT NULL THEN substr(r.title,1,160) WHEN o.id IS NOT NULL THEN substr(o.title,1,160) ELSE '' END AS source_name,
- COALESCE(t.period,decl.work_month,r.period,o.period,a.template_month) AS period,d.source_state
+ COALESCE(t.period,decl.work_month,r.period,o.period,a.template_month) AS period,d.source_state,d.document_kind
  FROM day_events a
  LEFT JOIN document_sources d ON a.action IN ('document.approved','document.edited','document.received','document.rejected','document.archived','document.restored','document.purged') AND d.id=a.target AND d.workspace_id=a.workspace_id
  LEFT JOIN client_messages m ON a.action='hub.message_sent' AND m.id=a.target AND m.workspace_id=a.workspace_id AND m.author_id=? AND m.author_role='accountant'
@@ -87,7 +87,7 @@ const cte=`WITH document_sources AS (
  LEFT JOIN hub_obligations o ON a.action IN ('obligation.created','obligation.state') AND o.id=a.target AND o.workspace_id=a.workspace_id
  LEFT JOIN clients direct ON a.action IN ('client.created','client_profile.saved','invite.generated','task.template') AND direct.id=a.target AND direct.workspace_id=a.workspace_id
 ), visible AS (
- SELECT m.seq,m.event_id,m.created_at,m.event_code,m.client_id,m.source_id,m.source_name,m.period,m.source_state,substr(c.name,1,200) AS client_name
+ SELECT m.seq,m.event_id,m.created_at,m.event_code,m.client_id,m.source_id,m.source_name,m.period,m.source_state,m.document_kind,substr(c.name,1,200) AS client_name
  FROM mapped m JOIN clients c ON c.id=m.client_id AND c.workspace_id=m.workspace_id
  WHERE ${typedId('m.client_id')} AND ${typedId('m.source_id')} AND ${typedId('m.event_id')}
  AND (m.event_code<>'task.template' OR m.period IS NOT NULL)
@@ -96,10 +96,24 @@ const cte=`WITH document_sources AS (
  COALESCE(SUM(event_code='document.approved'),0) AS approved,COALESCE(SUM(event_code='hub.message_sent'),0) AS messages,
  COALESCE(SUM(event_code='task.completed'),0) AS tasks_done FROM visible
 )`;
+async function recentFirms(req,env,u,h){
+ const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');
+ const session=await h.sha(token),until=new Date(Date.now()+1000).toISOString().slice(0,19).replace('T',' ');
+ // Actual recorded cabinet work only; onboarding/imports and invites do not
+ // displace companies the accountant has operated on. One row per firm.
+ const rows=await h.all(env,cte+` SELECT client_id,client_name,event_code,created_at FROM (
+ SELECT client_id,client_name,event_code,created_at,seq,ROW_NUMBER() OVER(PARTITION BY client_id ORDER BY created_at DESC,seq DESC) AS position
+ FROM visible WHERE event_code NOT IN ('client.created','invite.generated','task.template')
+ ) WHERE position=1 ORDER BY created_at DESC,seq DESC LIMIT 5`,u.workspace_id,u.id,Number.MAX_SAFE_INTEGER,'2000-01-01 00:00:00',until,session,h.now(),u.id);
+ const firms=rows.map(r=>({id:r.client_id,name:r.client_name,last_action:labels[r.event_code]?.[0],last_at:r.created_at}));
+ if(firms.some(r=>!id(r.id)||typeof r.name!=='string'||!r.last_action||!timestamp(r.last_at)))throw h.err(409,'Nu am putut verifica firmele recente.');
+ return h.json({firms});
+}
 export async function handleAccountantActivity(req,env,u,h){
- const url=new URL(req.url);if(url.pathname!=='/api/accountant/activity')return null;
+ const url=new URL(req.url);if(!['/api/accountant/activity','/api/accountant/recent-firms'].includes(url.pathname))return null;
  if(!u)throw h.err(401,'Autentificare necesară.');h.accountant(u);
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
+ if(url.pathname==='/api/accountant/recent-firms'){h.ok(!url.search,'Filtre nepermise.');return recentFirms(req,env,u,h);}
  const q=url.searchParams,today=activityLocalDay(),day=q.get('day')??today;
  h.ok([...q.keys()].every(k=>['day','cursor'].includes(k)&&q.getAll(k).length===1)&&validDueDate(day)&&day<=today,'Alege o zi calendaristică validă (ora României).');
  const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');
@@ -119,7 +133,7 @@ export async function handleAccountantActivity(req,env,u,h){
  for(const r of selected){
   const d=labels[r.event_code];if(!d||!id(r.event_id)||!id(r.client_id)||!id(r.source_id)||!timestamp(r.created_at))throw h.err(409,'O referință din istoric nu a putut fi verificată.');
   const period=typeof r.period==='string'&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(r.period)?r.period:null;
-  events.push({id:r.event_id,created_at:r.created_at,action:r.event_code,label:d[0],kind:d[1],icon:d[2],client_id:r.client_id,client_name:r.client_name,source:{id:r.source_id,name:r.source_name,period,...(r.source_state&&r.source_state!=='active'?{state:r.source_state}:{})}});
+  events.push({id:r.event_id,created_at:r.created_at,action:r.event_code,label:d[0],kind:d[1],icon:d[2],client_id:r.client_id,client_name:r.client_name,source:{id:r.source_id,name:r.source_name,period,...(r.document_kind?{document_kind:r.document_kind}:{}),...(r.source_state&&r.source_state!=='active'?{state:r.source_state}:{})}});
  }
  const last=selected.at(-1),next=rows.filter(r=>r.event_id!==null).length>ACTIVITY_PAGE?await seal(key,{...page,before:last.created_at,row:last.seq}):null;
  return h.json({day,today,timezone:TZ,events,next,summary:{total:stat?.total??0,firms:stat?.firms??0,approved:stat?.approved??0,messages:stat?.messages??0,tasks_done:stat?.tasks_done??0,not_shown:Math.max(0,(stat?.recorded??0)-(stat?.total??0))}});

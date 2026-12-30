@@ -43,5 +43,5 @@ test('client workspace flattens every former intermediate topic and preserves di
  }
  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
  assert.match(app,/presetMobileNav=\(\)=>\[\['home','home','Acasă'\],\['clients','users','Clienți'\]/);
- assert.match(app,/async function nav\(p\)\{p=canonicalEverydayRoute\(p\)/);
+ assert.match(app,/async function nav\(p,\{client=''\}=\{\}\)\{p=canonicalEverydayRoute\(p\)/);
 });
