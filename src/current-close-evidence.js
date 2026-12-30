@@ -66,11 +66,11 @@ export function closeRollSnapshot(report,accounts,input){
 // Same bounded current active-draft SQLite JSON shape checks as the existing
 // draft report. The shared projectDraftLedger function is the only calculator.
 // Raw JSON strings from a single SQL snapshot are also the mutation guard.
-const draftsSQL=`(SELECT json_group_array(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
+const draftsSQL=`(SELECT json_group_array(json_patch(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
  CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(
  SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END
- ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END))
- FROM (SELECT id,entry_date,description,lines,revision,archived_at FROM journal_drafts WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d)`;
+ ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state) END))
+ FROM (SELECT id,entry_date,description,lines,revision,archived_at,source_state FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d)`;
 const accountsSQL=`(SELECT json_group_array(json_object('id',a.id,'code',a.code,'name',a.name,'revision',a.revision,'archived_at',a.archived_at)) FROM
  (SELECT id,code,name,revision,archived_at FROM work_accounts WHERE workspace_id=? AND client_id=? ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.accounts+1}) a)`;
 async function scopeSource(env,h,s,period){
