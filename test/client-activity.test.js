@@ -1,5 +1,5 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {DatabaseSync} from 'node:sqlite';import {readFileSync,readdirSync} from 'node:fs';
-import worker from '../src/worker.js';import {validClientActivity,clientActivityHTML} from '../src/client-activity-ui.js';
+import worker from '../src/worker.js';import {validClientActivity,clientActivityHTML,groupClientActivity} from '../src/client-activity-ui.js';
 function adapter(db){return{prepare(s){return{bind(...args){return{first:async()=>db.prepare(s).get(...args)??null,run:async()=>db.prepare(s).run(...args),all:async()=>({results:db.prepare(s).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{const result=[];for(const s of statements)result.push(await s.run());db.exec('COMMIT');return result}catch(e){db.exec('ROLLBACK');throw e}}}}
 test('owner home activity uses actual portal messages and uploads; tenant, role, receipts, duplicate, ordering, and bounds',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));
@@ -18,7 +18,7 @@ test('owner home activity uses actual portal messages and uploads; tenant, role,
  const m=await send(portal,c,'Bună, <script>alert(1)</script> '+ 'a'.repeat(190));await send(a,c,'Not an incoming message');await send(outside,other,'Not this cabinet');
  const d=await call('/documents','POST',pdf('portal-file.pdf','portal contents'),portal.cookie,201);const otherDoc=await call('/documents','POST',pdf('accountant-file.pdf','manual',c),a.cookie,201);const foreignDoc=await call('/documents','POST',pdf('foreign-file.pdf','foreign'),outside.cookie,201);
  const dup=await call('/documents','POST',pdf('portal-file.pdf','portal contents'),portal.cookie,201);assert.equal(dup.id,d.id);assert(dup.duplicate);
- const r=await init();assert(validClientActivity(r));assert.equal(r.total,2);assert.equal(r.unread_messages,1);assert.equal(r.unread_documents,1);assert.deepEqual(new Set(r.items.map(x=>x.id)),new Set([m.id,d.id]));assert(r.items.every(x=>x.client_id===c.id&&x.author_name==='client-activity'));assert.equal(r.items.find(x=>x.id===m.id).preview.length,160);
+ const r=await init();assert(validClientActivity(r));assert.equal(r.total,2);assert.equal(r.unread_messages,1);assert.equal(r.unread_documents,1);assert.deepEqual(new Set(r.items.map(x=>x.id)),new Set([m.id,d.id]));assert(r.items.every(x=>x.client_id===c.id&&x.author_name==='client-activity'));assert.equal(r.items.find(x=>x.id===m.id).preview.length,160);assert.equal(r.items.find(x=>x.id===d.id).document_kind,'other');assert(r.items.every(x=>x.company_total===2&&x.company_unread_messages===1&&x.company_unread_documents===1));
  assert(!JSON.stringify(r).includes('portal contents'));assert(!JSON.stringify(r).includes('sha256'));
  const html=clientActivityHTML(r,{icon:()=>'<svg></svg>'});assert(html.includes('client-activity ți-a scris'));assert(html.includes('portal-file.pdf'));assert(html.includes('&lt;script&gt;'));assert(!html.includes('<script>'));assert(html.includes('#hub?client='+c.id));assert(html.includes('document='+d.id));
  for(const user of [portal,staff]){await call('/hub/client-activity','GET',null,user.cookie,403);await call('/hub/client-activity/document-seen','POST',{document_id:d.id},user.cookie,403)}await call('/hub/client-activity','GET',null,'',401);
@@ -28,7 +28,16 @@ test('owner home activity uses actual portal messages and uploads; tenant, role,
  await call('/hub/messages/read','POST',{client_id:c.id,message_id:m.id},a.cookie);assert.equal((await init()).unread_messages,0);
  const later=await send(portal,c,'New after previous acknowledgement');assert.equal((await init()).items[0].id,later.id);
  db.prepare("UPDATE client_messages SET created_at=datetime('now','-8 days') WHERE id=?").run(m.id);assert(!(await init()).items.some(x=>x.id===m.id));
- for(let i=0;i<22;i++)await send(portal,c,'More '+i);const bounded=await init();assert.equal(bounded.items.length,20);assert.equal(bounded.unread_messages,23);assert.equal(bounded.total,24);assert(validClientActivity(bounded));
+ for(let i=0;i<22;i++)await send(portal,c,'More '+i);const bounded=await init();assert.equal(bounded.items.length,20);assert.equal(bounded.unread_messages,23);assert.equal(bounded.total,24);assert(validClientActivity(bounded));assert(bounded.items.every(x=>x.company_total===24&&x.company_unread_messages===23));assert.equal(groupClientActivity(bounded.items)[0].messages,23);
  assert.equal((await call('/hub/client-activity','GET',null,f.cookie)).total,2);
  }finally{db.close()}
+});
+
+test('one collapsed firm submission for five documents and one message, with exact scoped links and no generated filenames',()=>{
+ const c=crypto.randomUUID(),other=crypto.randomUUID(),stamp='2026-12-30 02:00:00',items=Array.from({length:5},()=>({kind:'document',id:crypto.randomUUID(),client_id:c,client_name:'Firm <Digital Edge>',author_name:'Adrian',preview:crypto.randomUUID()+'.jpeg',document_kind:'receipt',created_at:stamp,unread:1,company_total:6,company_unread_messages:1,company_unread_documents:5}));
+ items.push({kind:'message',id:crypto.randomUUID(),client_id:c,client_name:'Firm <Digital Edge>',author_name:'Adrian',preview:'Salut',created_at:stamp,unread:1,company_total:6,company_unread_messages:1,company_unread_documents:5});
+ items.push({kind:'message',id:crypto.randomUUID(),client_id:other,client_name:'Firm B',author_name:'Other',preview:'Hello',created_at:stamp,unread:1,company_total:1,company_unread_messages:1,company_unread_documents:0});
+ const data={items,total:7,unread_messages:2,unread_documents:5};assert(validClientActivity(data));const groups=groupClientActivity(items);assert.equal(groups.length,2);assert.equal(groups[0].documents,5);assert.equal(groups[0].messages,1);
+ const html=clientActivityHTML(data,{icon:()=>''});assert.equal((html.match(/<details class="activity-company/g)||[]).length,2);assert.match(html,/Firm &lt;Digital Edge&gt;/);assert.match(html,/5 documente noi/);assert.match(html,/1 mesaj necitit/);assert(!html.includes('.jpeg'));assert(!html.includes(' open>'));assert(html.includes('Bon fiscal · fără denumire'));assert.equal((html.match(/data-activity-doc=/g)||[]).length,5);assert(html.includes('view=documents&amp;firm='+c));assert(html.includes('#hub?client='+c));
+ const opened=clientActivityHTML(data,{icon:()=>'',openFirms:new Set([c])});assert.match(opened,/<details class="activity-company[^>]+ open>/);
 });

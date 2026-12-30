@@ -4,3 +4,21 @@
 .activity-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.activity-card{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;min-width:0;background:#fffefa;border:1px solid #dce5d6;border-radius:13px;padding:12px;align-items:start;overflow-wrap:anywhere}.activity-card.activity-unread{border-color:#89aa77;background:#edf3e2;box-shadow:inset 3px 0 #57834a}.activity-type{display:grid;place-items:center;width:40px;height:40px;color:#365d30;background:#e1ead6;border-radius:11px}.activity-type svg{width:22px;height:22px}.activity-copy{min-width:0}.activity-card-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap}.activity-card-top strong{font-size:15px;color:#243a2a}.activity-new{padding:3px 7px;border-radius:7px;font-size:10px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:#fff;background:#3c6a39}.activity-copy small{display:block;font-size:12px;color:#5d6e60;margin:4px 0}.activity-copy p{margin:7px 0;color:#2b3c30;font-size:14px;white-space:pre-wrap;line-height:1.45}.activity-open,.activity-footer-link{display:inline-flex;align-items:center;gap:6px;padding:7px 0;font:inherit;font-size:13px;font-weight:800;color:#315d2d;text-align:left;background:transparent;border:0;text-decoration:underline;text-underline-offset:3px;cursor:pointer}.activity-open svg,.activity-footer-link svg{width:15px;height:15px}.activity-empty{display:flex;align-items:center;gap:9px;padding:16px;background:#f5f8ef;border-radius:12px;color:#52634d;font-size:14px}.activity-error{font-size:13px;color:#8a4c23}.activity-footer{display:flex;flex-wrap:wrap;gap:9px 16px;align-items:center;margin-top:12px}.activity-footer .mini{width:100%;margin:0}.activity-footer-link{min-height:40px}
 @media(max-width:680px){.client-activity-home{padding:15px;margin-top:12px}.activity-list{grid-template-columns:minmax(0,1fr)}.activity-heading{align-items:flex-start;flex-wrap:wrap}.activity-heading .btn{min-height:42px}.activity-open{min-height:44px}.activity-counts span{padding:8px;font-size:12px}.activity-card-top strong{font-size:14px}.activity-card{grid-template-columns:36px minmax(0,1fr);padding:11px;gap:9px}.activity-type{width:36px;height:36px}}
 @media(prefers-reduced-motion:reduce){.client-activity-home{animation:none}}
+/* One compact submission group per company; individual records appear on demand. */
+.activity-companies{display:grid;gap:9px}
+.activity-company{border:1px solid #dce5d6;border-radius:14px;background:#fffefa;overflow:hidden;min-width:0}
+.activity-company-unread{border-color:#9ab887;background:#f2f6eb}
+.activity-company>summary{list-style:none;display:grid;grid-template-columns:42px minmax(0,1fr) 24px;align-items:center;gap:12px;padding:13px 15px;cursor:pointer}
+.activity-company>summary::-webkit-details-marker{display:none}
+.activity-company>summary:hover,.activity-company[open]>summary{background:#eaf2e1}
+.activity-company>summary:focus-visible{outline:2px solid #426c39;outline-offset:-3px}
+.activity-company-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:11px;background:#dbe9d0;color:#365d30}
+.activity-company-icon svg{width:22px;height:22px}
+.activity-company-main{min-width:0;display:grid;gap:5px}.activity-company-main strong{color:#203b28;font-size:15px;overflow-wrap:anywhere}
+.activity-company-counts{display:flex;gap:6px 15px;flex-wrap:wrap;color:#365335;font-size:13px}
+.activity-company-counts span{display:inline-flex;gap:5px;align-items:center}.activity-company-counts svg{width:15px;height:15px}
+.activity-company-expand{color:#376137}.activity-company-expand svg{width:20px;height:20px;transition:transform .15s}.activity-company[open] .activity-company-expand svg{transform:rotate(90deg)}
+.activity-company-body{border-top:1px solid #dbe6d5;padding:12px 15px;display:grid;gap:12px;background:#fffefa}
+.activity-company-body h3{font-size:13px;color:#34523a;margin:0 0 7px}
+.activity-company-links{display:flex;flex-wrap:wrap;gap:6px 18px}
+@media(max-width:680px){.activity-company>summary{grid-template-columns:36px minmax(0,1fr) 20px;gap:9px;padding:11px}.activity-company-icon{width:36px;height:36px}.activity-company-body{padding:10px}.activity-company-counts{gap:5px 10px;font-size:12px}}
