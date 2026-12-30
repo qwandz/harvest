@@ -75,3 +75,31 @@ test('actual Worker lifecycle: scoping, exact archive/restore, duplicate re-uplo
  const archivedNormal=(await archived()).find(d=>d.id===duplicate);assert.equal(archivedNormal.can_purge,false);await purge(duplicate,archivedNormal.revision,409);
  }finally{db.close()}
 });
+test('native local D1 and R2: exact archive move, populated fixture and reupload/restore',{timeout:90000},async()=>{
+ const {Miniflare,convertV4MiniflareOptions}=await import('miniflare'),{unstable_splitSqlQuery}=await import('wrangler');
+ const mf=new Miniflare(await convertV4MiniflareOptions({modules:true,script:'export default {fetch(){return new Response("OK")}}',d1Databases:{DB:'lifecycle-native-synthetic'},r2Buckets:['FILES'],host:'127.0.0.1',port:0}));
+ try{
+ const db=await mf.getD1Database('DB'),FILES=await mf.getR2Bucket('FILES'),env={DB:db,FILES},origin='https://example.invalid';
+ for(const name of migrationFiles)await db.batch(unstable_splitSqlQuery(migration(name)).map(s=>db.prepare(s)));
+ const firm=crypto.randomUUID(),owner=crypto.randomUUID(),workspace='synthetic-workspace',cookie='harvest_session='+'a'.repeat(64);
+ const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('a'.repeat(64)))).toString('hex');
+ await db.batch([db.prepare('INSERT INTO workspaces(id,name) VALUES(?,?)').bind(workspace,'Synthetic cabinet'),db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').bind(firm,workspace,'Synthetic firm','12345678'),db.prepare('INSERT INTO users(id,workspace_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?)').bind(owner,workspace,'native@example.invalid','Owner','accountant','unused'),db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').bind(hash,owner,Math.floor(Date.now()/1000)+3600)]);
+ // Representative active population, not a production performance/SLA claim.
+ for(let offset=0;offset<300;offset+=50)await db.batch(Array.from({length:50},(_,i)=>{const d=crypto.randomUUID(),h=(offset+i+1).toString(16).padStart(64,'0');return db.prepare("INSERT INTO documents(id,workspace_id,client_id,uploader,source,kind,name,mime,object_key,sha256,intake_period) VALUES(?,?,?,?,'upload','receipt','Synthetic population','application/pdf',?,?,'2026-12')").bind(d,workspace,firm,owner,workspace+'/'+firm+'/'+d,h)}));
+ let seq=1;const call=async(path,method='GET',data=null,expected=200)=>{const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,Cookie:cookie,'CF-Connecting-IP':'192.0.2.'+(seq++),...(data instanceof FormData?{}:{'Content-Type':'application/json'})},body:data instanceof FormData?data:data?JSON.stringify(data):undefined}),env);assert.equal(r.status,expected,path+' '+(r.status===expected?'':await r.clone().text()));return r.json()};
+ const upload=async()=>{const f=new FormData();f.append('file',new File(['%PDF-1.4\nsynthetic native lifecycle'],'native.pdf',{type:'application/pdf'}));f.append('kind','receipt');f.append('period','2026-12');f.append('client_id',firm);return (await call('/documents','POST',f,201)).id};
+ const id=await upload(),rev=(await call('/document-lifecycle/'+id+'/preview')).revision;
+ const begin=performance.now();await call('/document-lifecycle/'+id+'/archive','POST',{revision:rev,reason:'test',confirm:true});
+ console.log('Synthetic native D1, 301 active documents, archive end-to-end ms:',Math.round(performance.now()-begin));
+ assert.equal((await db.prepare('SELECT count(*) n FROM documents').first()).n,300);
+ const archived=(await call('/document-lifecycle')).documents.find(d=>d.id===id);assert(archived);
+ assert(await FILES.get(workspace+'/'+firm+'/'+id));
+ const replacement=await upload();assert.notEqual(replacement,id);
+ await call('/document-lifecycle/'+id+'/restore','POST',{revision:archived.revision,confirm:true},409);
+ assert(await FILES.get(workspace+'/'+firm+'/'+id));
+ const replacementRev=(await call('/document-lifecycle/'+replacement+'/preview')).revision;await call('/document-lifecycle/'+replacement+'/archive','POST',{revision:replacementRev,reason:'test',confirm:true});
+ await call('/document-lifecycle/'+id+'/restore','POST',{revision:archived.revision,confirm:true});
+ assert(await db.prepare('SELECT id FROM documents WHERE id=?').bind(id).first());
+ const pending=(await call('/document-lifecycle')).documents.find(d=>d.id===replacement);await call('/document-lifecycle/'+replacement+'/purge','POST',{revision:pending.revision,confirm:true,typed:'STERGE DEFINITIV'});assert.equal(await FILES.get(workspace+'/'+firm+'/'+replacement),null);
+ }finally{await mf.dispose()}
+});

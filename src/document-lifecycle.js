@@ -7,7 +7,6 @@ const cols=DOCUMENT_LIFECYCLE_COLUMNS.join(',');
 const idOk=s=>typeof s==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(s);
 const hashOk=s=>typeof s==='string'&&/^[a-f0-9]{64}$/.test(s);
 const exact=(b,keys)=>b&&typeof b==='object'&&!Array.isArray(b)&&Object.keys(b).length===keys.length&&keys.every(k=>Object.hasOwn(b,k));
-const changed=r=>Number(r?.meta?.changes??r?.changes??0);
 const reasons=new Set(['test','mistake','inactive']);
 const actorGuard="EXISTS(SELECT 1 FROM sessions s JOIN users a ON a.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND a.workspace_id=? AND a.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=a.id))";
 const directAllow=r=>r&&r.source==='upload'&&r.anaf_id===null&&['invoice','receipt','z','other'].includes(r.kind)&&['image/jpeg','image/png','image/heic','image/webp','application/pdf'].includes(r.mime)&&['review','rejected','approved'].includes(r.status)&&(r.status!=='approved'||r.kind==='receipt')&&!!r.data&&canonicalRecoveryObjectKey('document',r)===r.object_key&&hashOk(r.sha256);
@@ -55,13 +54,13 @@ export async function handleDocumentLifecycle(req,env,u,h){
   const d=await h.first(env,select('documents')+' AND '+actorGuard,id,u.workspace_id,...actorArgs());if(!d)throw h.err(404,'Document inexistent.');
   if(!directAllow(d)||await contentStamp(h,d)!==b.revision)throw h.err(409,blockError);
   await original(env,h,d);operationTime=h.now();
-  const revision=h.uuid(),snapshot=DOCUMENT_LIFECYCLE_COLUMNS.map(k=>d[k]);let out;
-  try{out=await env.DB.batch([
+  const revision=h.uuid(),auditId=h.uuid(),snapshot=DOCUMENT_LIFECYCLE_COLUMNS.map(k=>d[k]);
+  try{await env.DB.batch([
     h.sql(env,'INSERT INTO archived_documents('+cols+',archive_actor,archive_reason,archive_revision,seen_json) SELECT '+DOCUMENT_LIFECYCLE_COLUMNS.map(k=>'d.'+k).join(',')+",?,?,?,COALESCE((SELECT json_group_array(json_object('workspace_id',r.workspace_id,'user_id',r.user_id,'seen_at',r.seen_at)) FROM client_activity_document_reads r WHERE r.document_id=d.id),'[]') FROM documents d WHERE "+DOCUMENT_LIFECYCLE_COLUMNS.map(k=>'d.'+k+' IS ?').join(' AND ')+' AND '+actorGuard,u.id,b.reason,revision,...snapshot,...actorArgs()),
     h.sql(env,"DELETE FROM documents WHERE id=? AND workspace_id=? AND EXISTS(SELECT 1 FROM archived_documents a WHERE a.id=documents.id AND a.workspace_id=documents.workspace_id AND a.archive_revision=?) AND "+actorGuard,id,u.workspace_id,revision,...actorArgs()),
-    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE changes()=1",h.uuid(),u.workspace_id,u.id,'document.archived',id,b.reason)
+    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM archived_documents a WHERE a.id=? AND a.workspace_id=? AND a.archive_revision=?) AND NOT EXISTS(SELECT 1 FROM documents d WHERE d.id=? AND d.workspace_id=?)",auditId,u.workspace_id,u.id,'document.archived',id,b.reason,id,u.workspace_id,revision,id,u.workspace_id)
   ]);}catch{throw h.err(409,blockError);}
-  if(changed(out[0])!==1||changed(out[1])!==1)throw h.err(409,blockError);
+  if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND target=?',auditId,u.workspace_id,id))throw h.err(409,blockError);
   return h.json({ok:true,state:'archived'});
  }
  const d=await h.first(env,select('archived_documents')+' AND '+actorGuard,id,u.workspace_id,...actorArgs());if(!d)throw h.err(404,'Document inexistent în arhivă.');
@@ -77,14 +76,14 @@ export async function handleDocumentLifecycle(req,env,u,h){
   h.ok(exact(b,['revision','confirm'])&&idOk(b.revision)&&b.confirm===true,'Confirmă restaurarea.');
   if(d.lifecycle_state!=='archived'||d.archive_revision!==b.revision)throw h.err(409,'Documentul s-a modificat.');
   await original(env,h,d);operationTime=h.now();
-  const exactArchive="a.id=? AND a.workspace_id=? AND a.archive_revision=? AND a.lifecycle_state='archived'",args=[id,u.workspace_id,b.revision],auditId=h.uuid();let result;
-  try{result=await env.DB.batch([
+  const exactArchive="a.id=? AND a.workspace_id=? AND a.archive_revision=? AND a.lifecycle_state='archived'",args=[id,u.workspace_id,b.revision],auditId=h.uuid();
+  try{await env.DB.batch([
    h.sql(env,'INSERT INTO documents('+cols+') SELECT '+DOCUMENT_LIFECYCLE_COLUMNS.map(k=>'a.'+k).join(',')+' FROM archived_documents a WHERE '+exactArchive+' AND '+actorGuard+" AND NOT EXISTS(SELECT 1 FROM documents d WHERE d.id=a.id OR (d.client_id=a.client_id AND (d.sha256=a.sha256 OR (a.duplicate_key IS NOT NULL AND d.duplicate_key=a.duplicate_key AND d.kind=a.kind AND d.status IN ('approved','exported') AND a.status='approved'))))",...args,...actorArgs()),
    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",auditId,u.workspace_id,u.id,'document.restored',id),
    h.sql(env,"INSERT INTO client_activity_document_reads(workspace_id,user_id,document_id,seen_at) SELECT a.workspace_id,json_extract(j.value,'$.user_id'),a.id,json_extract(j.value,'$.seen_at') FROM archived_documents a JOIN documents d ON d.id=a.id AND d.workspace_id=a.workspace_id JOIN json_each(a.seen_json) j JOIN users v ON v.id=json_extract(j.value,'$.user_id') AND v.workspace_id=a.workspace_id WHERE "+exactArchive+" AND EXISTS(SELECT 1 FROM audit WHERE id=? AND workspace_id=a.workspace_id AND target=a.id) AND json_extract(j.value,'$.workspace_id')=a.workspace_id",...args,auditId),
    h.sql(env,"DELETE FROM archived_documents WHERE id=? AND workspace_id=? AND archive_revision=? AND lifecycle_state='archived' AND EXISTS(SELECT 1 FROM audit WHERE id=? AND workspace_id=archived_documents.workspace_id AND target=archived_documents.id) AND "+actorGuard,...args,auditId,...actorArgs())
   ]);}catch{throw h.err(409,'Restaurarea nu este posibilă: originalul sau referințele se suprapun cu un act existent. Arhiva este păstrată.');}
-  if(changed(result[0])!==1||changed(result[3])!==1)throw h.err(409,'Un document identic există deja sau actul s-a modificat. Arhiva este păstrată.');
+  if(!await h.first(env,"SELECT id FROM audit WHERE id=? AND workspace_id=? AND target=? AND NOT EXISTS(SELECT 1 FROM archived_documents a WHERE a.id=? AND a.workspace_id=? AND a.archive_revision=?)",auditId,u.workspace_id,id,id,u.workspace_id,b.revision))throw h.err(409,'Un document identic există deja sau actul s-a modificat. Arhiva este păstrată.');
   return h.json({ok:true,state:'active'});
  }
  if(op==='purge'){
@@ -100,11 +99,11 @@ export async function handleDocumentLifecycle(req,env,u,h){
   // retryable and restore/download cannot race with irreversible deletion.
   try{if(item)await env.FILES.delete(key);if(await env.FILES.get(key))throw Error('still present');}
   catch{throw h.err(503,'Ștergerea originalului nu a putut fi confirmată. Actul este marcat „Ștergere în curs”; reîncearcă explicit din arhivă.');}
-  try{operationTime=h.now();const result=await env.DB.batch([
+  try{operationTime=h.now();const auditId=h.uuid();await env.DB.batch([
     h.sql(env,"INSERT INTO document_purge_tombstones(id,workspace_id,client_id,actor) SELECT id,workspace_id,client_id,? FROM archived_documents WHERE id=? AND workspace_id=? AND archive_revision=? AND lifecycle_state='deleting' AND "+actorGuard+' ON CONFLICT(id) DO NOTHING',u.id,id,u.workspace_id,b.revision,...actorArgs()),
     h.sql(env,"DELETE FROM archived_documents WHERE id=? AND workspace_id=? AND archive_revision=? AND lifecycle_state='deleting' AND EXISTS(SELECT 1 FROM document_purge_tombstones t WHERE t.id=archived_documents.id AND t.workspace_id=archived_documents.workspace_id) AND "+actorGuard,id,u.workspace_id,b.revision,...actorArgs()),
-    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,'document.purged',id)
-   ]);if(changed(result[1])!==1)throw Error('staged');}
+    h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",auditId,u.workspace_id,u.id,'document.purged',id)
+   ]);if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND target=?',auditId,u.workspace_id,id))throw Error('staged');}
   catch{throw h.err(503,'Originalul nu mai este disponibil, dar finalizarea registrului nu a fost confirmată. Reîncearcă explicit din arhivă.');}
   return h.json({ok:true,state:'purged'});
  }
