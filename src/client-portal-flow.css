@@ -102,3 +102,16 @@
 .client-chat-screen #hub-message-form>.btn{justify-self:end;min-width:110px}
 @media(min-width:700px){.client-portal-nav{max-width:650px;left:50%;right:auto;width:calc(100% - 28px);transform:translateX(-50%);bottom:14px;border-radius:18px;border:1px solid #c5d5b5;padding:7px;box-shadow:0 5px 20px #233c2e13}}
 @media(max-width:390px){.client-portal-flow{padding-inline:12px;gap:12px}.client-compact-card,.client-send-card{padding:13px}.client-stat{padding:10px 3px}.client-stat strong{font-size:22px}.client-stat span{font-size:10px}.client-card-head{gap:6px}.client-month-picker input{width:123px}}
+.client-stat-grid button.client-stat{border:1px solid transparent;font:inherit;color:inherit;cursor:pointer;font-variant-numeric:tabular-nums}
+.client-stat-grid button.client-stat:hover{border-color:#50754c}
+.client-stat-grid .client-stat span,.client-doc-label small,.client-doc-label .pill,.client-portal-nav button,.client-nav-badge,.client-greeting .eyebrow{font-size:12px}
+.client-greeting h1,.client-doc-label,.client-portal-flow .client-firm-link{overflow-wrap:anywhere}
+.client-portal-flow .client-small-link{min-height:44px}
+.client-portal-flow{padding-bottom:calc(106px + env(safe-area-inset-bottom))}
+.client-portal-nav{padding-bottom:max(8px,env(safe-area-inset-bottom))}
+@media(max-width:365px){.client-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.client-portal-flow .client-card-head{flex-wrap:wrap}}
+@media(prefers-reduced-motion:reduce){.client-portal-flow *,.client-portal-nav *{transition:none!important;animation:none!important}}
+.capture-options summary{font-size:13px;cursor:pointer;padding:10px 0}
+.capture-options input,.capture-options canvas,.capture-options button{max-width:100%;white-space:normal}
+.client-send-form .capture-row:has(.capture-options[open]){display:grid;grid-template-columns:1fr auto}
+.client-send-form .capture-row:has(.capture-options[open]) .capture-info{grid-column:1/-1;grid-row:2}

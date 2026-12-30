@@ -25,6 +25,7 @@ import {handleControlCentre,controlDocumentPeriod} from './control-centre.js';
 import {handleCommercialServicePlans} from './commercial-service-plans.js';
 import {handlePracticeFeesRenewals} from './practice-fees-renewals.js';
 import {handleSagaReceipts} from './saga-receipts-api.js';
+import {preferredName} from './client-portal-flow.js';
 import {syncInvoices,reportView} from './anaf-sync.js';
 import {invoicePreview,invoiceQuery,selectionMap} from './invoice-batch.js';
 import {documentIndex,reviewCountsSQL} from './document-index.js';
@@ -327,6 +328,18 @@ async function route(req,env){
  if(isPilot(u)){
   if(pilotRestrictedPath(p,m))throw err(403,'Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.');
   if(!['GET','HEAD'].includes(m)&&p!=='/api/paperwork/archive'&&p!=='/api/tasks/bulk-preview'&&p!=='/api/declaration-profiles/preview'&&p!=='/api/sorted-cabinet/revoke'&&!(m==='POST'&&/^\/api\/owner-task-timer\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/stop$/.test(p)))await reservePilot(env,u,{actions:1});
+ }
+ if(p==='/api/client/preference'){
+  if(u.role!=='client'||!u.client_id)throw err(403,'Preferința aparține clientului.');
+  if(m==='GET'){
+   const row=await first(env,'SELECT preferred_name FROM portal_preferences WHERE user_id=?',u.id);
+   return json({name:row?.preferred_name||''});
+  }
+  if(m!=='POST')throw err(405,'Metodă nepermisă.');
+  const b=await body(),name=preferredName(b?.name);
+  ok(name!==null&&Object.keys(b).length===1,'Introdu prenumele preferat sau lasă câmpul gol.');
+  await run(env,'INSERT INTO portal_preferences(user_id,preferred_name) VALUES(?,?) ON CONFLICT(user_id) DO UPDATE SET preferred_name=excluded.preferred_name',u.id,name);
+  return json({name});
  }
  const fgoReport=await handleFgoReport(req,env,u,helpers);if(fgoReport)return fgoReport;
  const assetCloseWork=await handleAssetCloseWork(req,env,u,helpers);if(assetCloseWork)return assetCloseWork;
