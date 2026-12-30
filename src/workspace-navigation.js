@@ -4,6 +4,7 @@ export const WORKSPACE_SECTIONS=[
  {id:'space-documents',title:'Documente și lună',icon:'doc',tone:'sage',description:'Colectare, verificare, solicitări și închidere lunară.',items:[
  ['mail-inbox','message','Inbox cabinet · email','Atașamente din EML local sau Microsoft Graph de lucru configurat, citire manuală și clasare explicită spre verificare.'],
  ['supplier-gap-suggestions','search','Sugestii documente recurente','Observă furnizori eligibili în lunile precedente și semnalează dovezi de verificat; fără solicitări automate.'],
+ ['accountant-activity','clock','Activitatea mea','Istoric al acțiunilor proprii consemnate, grupat pe firme și zi; legături către sursele verificate.'],
  ['daily-review','check','Biroul de lucru zilnic','Priorități operative între firme: documente, solicitări și conversații necitite.'],
  ['document-intake','camera','Recepție acte la cabinet','Fotografiază sau încarcă bonuri, facturi și alte acte pentru firma și luna selectate, fără portalul client.'],
  ['documents','doc','Documente','Primește, verifică și corectează facturi, bonuri și alte acte.'],
