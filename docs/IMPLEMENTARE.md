@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- F01–07 · test/accountant-nav.test.js. Cinci destinații pentru contabil, acces la Conexiuni și căutare în 132 de instrumente. Verificare Chromium a componentelor la 320, 390, 768, 1366 și 683 px cu date sintetice. Testul nu acoperă toate ecranele sau zoomul real.
+
 - E09 · test/fee-work.test.js. Asociere explicită la contract și intervenție finalizată, cu timpul propriu confirmat, aprobarea separată și protecție tranzacțională împotriva dublării în modul asociat. Înregistrările manuale independente nu se deduplică după contract. Nu se emite factură.
 
 - E08 · test/task-cover.test.js. Predarea temporară se confirmă în calendar și acoperă sarcinile deschise create de titular fără responsabil de sarcină sau firmă, pentru firmele accesibile la predare. Fără acordare de acces, fără modificarea termenelor. Istoric și expirare automată în ora României. Nu se transferă drepturi de depunere sau decizii fiscale.
