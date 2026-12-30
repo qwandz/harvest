@@ -17,7 +17,7 @@ const object=x=>x&&typeof x==='object'&&!Array.isArray(x);
 const keys=(obj,wanted)=>Object.keys(obj).filter(k=>!(k==='#text'&&typeof obj[k]==='string'&&!obj[k].trim())).every(k=>wanted.includes(k));
 const scalar=(v,required=true)=>typeof v==='string'&&v.length<=EXPORT_EVIDENCE_LIMITS.field&&(!required||v.length>0)&&!/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(v)?v:null;
 const identityKeys=['FurnizorCIF','ClientCIF','FacturaNumar','FacturaData','FacturaMoneda'];
-const headerKeys=['FurnizorNume','FurnizorCIF','FurnizorAdresa','FurnizorLocalitate','FurnizorJudet','FurnizorTara','ClientNume','ClientCIF','ClientAdresa','ClientLocalitate','ClientJudet','ClientTara','FacturaNumar','FacturaData','FacturaScadenta','FacturaMoneda','FacturaTaxareInversa','FacturaTVAIncasare','FacturaIndexSPV','FacturaIndexDescarcareSPV'];
+const headerKeys=['FurnizorNume','FurnizorCIF','FurnizorAdresa','FurnizorLocalitate','FurnizorJudet','FurnizorTara','ClientNume','ClientCIF','ClientAdresa','ClientLocalitate','ClientJudet','ClientTara','FacturaNumar','FacturaData','FacturaScadenta','FacturaMoneda','FacturaTaxareInversa','FacturaTVAIncasare','FacturaTip','FacturaIndexSPV','FacturaIndexDescarcareSPV'];
 const lineKeys=['LinieNrCrt','Descriere','UM','Cantitate','Pret','Valoare','ProcTVA','TVA','Cont','TipDeducere'];
 const list=x=>Array.isArray(x)?x:x===undefined?[]:[x];
 export function parseExportEvidence(xml){
@@ -29,10 +29,10 @@ export function parseExportEvidence(xml){
  if(invoices.length<1||invoices.length>EXPORT_EVIDENCE_LIMITS.documents)throw Error('Limită de facturi depășită.');
  return invoices.map(f=>{
   if(!object(f)||!keys(f,['Antet','Detalii','GUID_factura'])||!object(f.Antet)||!keys(f.Antet,headerKeys)||!object(f.Detalii)||!keys(f.Detalii,['Continut'])||!object(f.Detalii.Continut)||!keys(f.Detalii.Continut,['Linie']))throw Error('Structură de factură ambiguă.');
-  const id=f.GUID_factura,h=f.Antet,lines=list(f.Detalii.Continut.Linie);
+  const id=f.GUID_factura,h=f.Antet,lines=list(f.Detalii.Continut.Linie);if(h.FacturaTip!==undefined&&!['B','C'].includes(h.FacturaTip))throw Error('Tip document XML nesuportat.');
   if(!segment(id)||ids.has(id)||identityKeys.some(k=>scalar(h[k])===null)||!lines.length||lines.length>200||lines.some(l=>!object(l)||!keys(l,lineKeys)||Object.entries(l).some(([k,v])=>k!=='#text'&&typeof v!=='string'))||Object.entries(h).some(([k,v])=>k!=='#text'&&typeof v!=='string'))throw Error('Identitate sau câmp de factură ambiguu.');
   ids.add(id);
-  return {document_id:id,number:h.FacturaNumar,date:h.FacturaData,seller_cui:h.FurnizorCIF,buyer_cui:h.ClientCIF,currency:h.FacturaMoneda,line_count:lines.length};
+  return {document_id:id,number:h.FacturaNumar,date:h.FacturaData,seller_cui:h.FurnizorCIF,buyer_cui:h.ClientCIF,currency:h.FacturaMoneda,line_count:lines.length,...(h.FacturaTip?{receipt_type:h.FacturaTip}:{})};
  });
 }
 const intendedIds=raw=>{try{const x=JSON.parse(raw);return Array.isArray(x)&&x.length>=1&&x.length<=EXPORT_EVIDENCE_LIMITS.documents&&x.every(segment)&&new Set(x).size===x.length?x:null}catch{return null}};
@@ -40,11 +40,11 @@ const sameSet=(ids,invoices)=>ids.length===invoices.length&&ids.every(id=>invoic
 // Bounds use N+1 to detect rather than silently truncate current metadata.
 const field=(column,path)=>`CASE WHEN json_valid(${column}) THEN CASE WHEN json_type(${column},'${path}')='text' THEN CASE WHEN instr(json_extract(${column},'${path}'),char(0))=0 THEN substr(json_extract(${column},'${path}'),1,${EXPORT_EVIDENCE_LIMITS.field+1}) END END END`;
 const goodData="CASE WHEN json_valid(d.data) THEN json_type(d.data)='object' ELSE 0 END";
-const metadataSQL=`SELECT json_group_array(json_object('document_id',document_id,'found',found,'kind',kind,'status',status,'updated_at',updated_at,'valid_data',valid_data,'number',number,'date',date,'seller_cui',seller_cui,'buyer_cui',buyer_cui,'currency',currency)) AS snapshot FROM (
- SELECT j.value AS document_id,d.id IS NOT NULL AS found,d.kind,d.status,substr(d.updated_at,1,81) AS updated_at,${goodData} AS valid_data,${field('d.data','$.number')} AS number,${field('d.data','$.date')} AS date,${field('d.data','$.seller.cui')} AS seller_cui,${field('d.data','$.buyer.cui')} AS buyer_cui,${field('d.data','$.currency')} AS currency FROM json_each(?) j LEFT JOIN documents d ON d.id=j.value AND d.workspace_id=? AND d.client_id=? ORDER BY j.key)`;
+const metadataSQL=`SELECT json_group_array(json(CASE WHEN kind='receipt' THEN json_patch(json_object('document_id',document_id,'found',found,'kind',kind,'status',status,'updated_at',updated_at,'valid_data',valid_data,'number',number,'date',date,'seller_cui',seller_cui,'buyer_cui',buyer_cui,'currency',currency),json_object('receipt_type',receipt_type)) ELSE json_object('document_id',document_id,'found',found,'kind',kind,'status',status,'updated_at',updated_at,'valid_data',valid_data,'number',number,'date',date,'seller_cui',seller_cui,'buyer_cui',buyer_cui,'currency',currency) END)) AS snapshot FROM (
+ SELECT j.value AS document_id,d.id IS NOT NULL AS found,d.kind,d.status,substr(d.updated_at,1,81) AS updated_at,${goodData} AS valid_data,${field('d.data','$.number')} AS number,${field('d.data','$.date')} AS date,${field('d.data','$.seller.cui')} AS seller_cui,CASE WHEN d.kind='receipt' THEN ${field('d.data','$.sagaReceipt.buyer_cui')} ELSE ${field('d.data','$.buyer.cui')} END AS buyer_cui,${field('d.data','$.currency')} AS currency,${field('d.data','$.sagaReceipt.classification.type')} AS receipt_type FROM json_each(?) j LEFT JOIN documents d ON d.id=j.value AND d.workspace_id=? AND d.client_id=? ORDER BY j.key)`;
 const currentState=(v,m)=>{
  if(!m?.found)return 'missing_current';
- if(m.kind!=='invoice'||!m.valid_data||['number','date','seller_cui','buyer_cui','currency'].some(k=>scalar(m[k])===null))return 'unavailable_current';
+ if((v.receipt_type?m.kind!=='receipt'||m.receipt_type!==v.receipt_type:m.kind!=='invoice')||!m.valid_data||['number','date','seller_cui','buyer_cui','currency'].some(k=>scalar(m[k])===null))return 'unavailable_current';
  const date=m.date.split('-').reverse().join('.');
  if(v.number!==m.number||v.date!==date||v.seller_cui!==m.seller_cui||v.buyer_cui!==m.buyer_cui||v.currency!==m.currency||m.status!=='exported')return 'differs_current';
  return 'selected_fields_match';

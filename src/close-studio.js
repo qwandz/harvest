@@ -16,11 +16,12 @@ const countBytes=v=>new TextEncoder().encode(v).length;
 const owner="EXISTS(SELECT 1 FROM sessions s JOIN users o ON o.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>unixepoch() AND o.workspace_id=? AND o.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=o.id))";
 const argsOwner=async(req,u,h)=>[await h.sha(h.tokenFrom(req)),u.id,u.workspace_id];
 async function live(req,env,u,h){h.accountant(u);if(!await h.first(env,'SELECT 1 AS ok WHERE '+owner,...await argsOwner(req,u,h)))throw h.err(403,'Sesiunea proprietarului nu mai este activă.');}
-const draftSet=`(SELECT json_group_array(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
- CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END))
- FROM (SELECT id,entry_date,description,lines,revision,archived_at FROM journal_drafts WHERE workspace_id=? AND client_id=? AND substr(entry_date,1,7)=? ORDER BY id LIMIT 51) d)`;
+const draftSet=`(SELECT json_group_array(json_patch(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
+ CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state) END))
+ FROM (SELECT id,entry_date,description,lines,revision,archived_at,source_state FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND substr(entry_date,1,7)=? ORDER BY id LIMIT 51) d)`;
 const noInvalidDates="NOT EXISTS(SELECT 1 FROM journal_drafts WHERE workspace_id=? AND client_id=? AND archived_at IS NULL AND (date(entry_date,'+0 days') IS NOT entry_date OR entry_date NOT GLOB '20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]'))";
 const sealLatest=`(SELECT coalesce(max(version),0) FROM work_month_seals WHERE workspace_id=? AND client_id=? AND period=?)`;
+const annualSourcesOK="NOT EXISTS(SELECT 1 FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND substr(entry_date,1,4)=? AND archived_at IS NULL AND source_state IN ('stale','legacy_unverified'))";
 const annualLatest=`(SELECT coalesce(max(version),0) FROM work_annual_dossiers WHERE workspace_id=? AND client_id=? AND year=?)`;
 const monthsSet=`(SELECT json_group_array(json_object('id',e.id,'period',e.period,'version',e.version,'state',e.state,'source_hash',e.source_hash,'report',e.report)) FROM
  (SELECT s.id,s.period,s.version,s.state,s.source_hash,s.report FROM work_month_seals s WHERE s.workspace_id=? AND s.client_id=? AND substr(s.period,1,4)=?
@@ -63,15 +64,15 @@ export function annualChecks(input){
 }
 async function annualSource(env,h,s,y,checks){
  const ids=[...new Set(checks.map(x=>x.document).filter(Boolean))].sort(),idsJSON=JSON.stringify(ids);
- const r=await h.first(env,'SELECT '+monthsSet+' AS month_raw,'+docsSet+' AS document_raw',...s,y,...s,idsJSON);
+ const r=await h.first(env,'SELECT '+monthsSet+' AS month_raw,'+docsSet+' AS document_raw,'+annualSourcesOK+' AS sources_ok',...s,y,...s,idsJSON,...s,y);
  if(!r||typeof r.month_raw!=='string'||typeof r.document_raw!=='string'||countBytes(r.month_raw)>25000||countBytes(r.document_raw)>100000)throw h.err(409,'Sursele anuale nu sunt disponibile în limitele de lucru.');
  const seals=JSON.parse(r.month_raw),rawDocs=JSON.parse(r.document_raw);
  if(!Array.isArray(seals)||seals.length>12||!Array.isArray(rawDocs)||rawDocs.length!==ids.length||rawDocs.some(d=>!ids.includes(d.id)||d.object_key!==s.join('/')+'/'+d.id||!HASH(d.sha256)))throw h.err(409,'Un original selectat nu mai este eligibil în această firmă.');
  const months=Array.from({length:12},(_,i)=>{const period=y+'-'+String(i+1).padStart(2,'0'),m=seals.find(x=>x.period===period);return m?{...m,report:JSON.parse(m.report)}:{period,state:'missing'}});
  const documents=rawDocs.map(({data,object_key,...d})=>d);
  const snapshot={year:y,checks,months,documents,basis:'private_calendar_year_preparation_only'};
- const ready=y<accountingDay().slice(0,4)&&months.every(m=>m.state==='sealed')&&checks.every(x=>x.state==='reviewed'||x.state==='not_applicable')&&checks.some(x=>x.state==='reviewed');
- const hash=await h.sha(JSON.stringify([y,checks,r.month_raw,r.document_raw]));
+ const ready=!!r.sources_ok&&y<accountingDay().slice(0,4)&&months.every(m=>m.state==='sealed')&&checks.every(x=>x.state==='reviewed'||x.state==='not_applicable')&&checks.some(x=>x.state==='reviewed');
+ const hash=await h.sha(JSON.stringify([y,checks,r.month_raw,r.document_raw,...(r.sources_ok?[]:['stale_document_journal'])]));
  return {...r,idsJSON,snapshot,hash,ready};
 }
 async function annualResult(env,h,s,y){
@@ -79,6 +80,7 @@ async function annualResult(env,h,s,y){
  const docs=await h.all(env,`SELECT d.id,d.name,d.sha256,d.created_at FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.status IN ('approved','exported') AND ${documentDataValid('d')} ORDER BY d.created_at DESC,d.id LIMIT 101`,...s);
  let source=null,problem=null;
  try{source=await annualSource(env,h,s,y,saved?.snapshot.checks||ANNUAL_CATEGORIES.map(([category])=>({category,state:'pending',document:'',note:''})));}catch(e){if(e.status!==409)throw e;problem=e.message;}
+ if(source&&!source.sources_ok)problem='O ciornă legată de document are sursa modificată sau neverificată. Redeschide luna și corectează ciorna înainte de pregătire.';
  if(!source&&saved)source=await annualSource(env,h,s,y,ANNUAL_CATEGORIES.map(([category])=>({category,state:'pending',document:'',note:''})));
  return {year:y,saved,history,documents:docs.slice(0,100),documents_truncated:docs.length>100,months:source?.snapshot.months||[],stale:!!saved&&(!!problem||source?.hash!==saved.source_hash),problem};
 }
@@ -112,8 +114,8 @@ async function pack(req,env,u,h,s,b){
  // exact active session, selected annual revision and underlying source rows.
  const auditId=h.uuid(),sessionArgs=await argsOwner(req,u,h);
  await h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail)
- SELECT ?,?,?,?,?,? WHERE ${owner} AND ${annualLatest}=? AND ${monthsSet}=? AND ${docsSet}=?`,
- auditId,u.workspace_id,u.id,'close_studio.pack_download',saved.id,b.year+' · '+originals.length+' originale verificate',...sessionArgs,...s,b.year,saved.version,...s,b.year,recheck.month_raw,...s,recheck.idsJSON,recheck.document_raw).run();
+ SELECT ?,?,?,?,?,? WHERE ${owner} AND ${annualLatest}=? AND ${monthsSet}=? AND ${docsSet}=? AND ${annualSourcesOK}=?`,
+ auditId,u.workspace_id,u.id,'close_studio.pack_download',saved.id,b.year+' · '+originals.length+' originale verificate',...sessionArgs,...s,b.year,saved.version,...s,b.year,recheck.month_raw,...s,recheck.idsJSON,recheck.document_raw,...s,b.year,recheck.sources_ok).run();
  if(!await h.first(env,'SELECT id FROM audit WHERE id=? AND workspace_id=? AND user_id=?',auditId,u.workspace_id,u.id))throw h.err(409,'Sesiunea sau sursa s-a modificat înainte de descărcare. Pachetul nu a fost eliberat.');
  return new Response(result,{headers:{'Content-Type':'application/zip','Content-Disposition':'attachment; filename="Pregatire-anuala-'+b.year+'.zip"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff','Content-Security-Policy':'sandbox','Content-Length':String(result.length)}});
 }
@@ -153,12 +155,13 @@ export async function handleCloseStudio(req,env,u,h){
  let checks;try{checks=annualChecks(b.checks)}catch(e){throw h.err(400,e.message);}
  const prev=await annualCurrent(env,h,s,b.year);if((prev?.version||0)!==b.version)throw h.err(409,'Dosarul anual s-a modificat.');
  const source=await annualSource(env,h,s,b.year,checks);
+ if(b.state==='prepared'&&!source.sources_ok)throw h.err(409,'Există ciorne legate de documente cu sursa modificată sau neverificată. Corectează înainte de pregătire.');
  if(b.state==='prepared'&&!source.ready)throw h.err(409,'Pregătirea cere an calendaristic încheiat, 12 sigilii active și toate categoriile rezolvate, cu cel puțin un original revizuit.');
  if(b.action==='preview-annual')return h.json({hash:source.hash,snapshot:source.snapshot,ready:source.ready,state:b.state});
  h.ok(b.confirm===true&&HASH(b.source_hash)&&b.source_hash===source.hash&&b.version<20&&clean(b.reason,250),'Confirmă fotografia exactă și motivul.');
  const id=h.uuid();
  try{await env.DB.batch([h.sql(env,`INSERT INTO work_annual_dossiers(id,workspace_id,client_id,year,version,state,source_hash,snapshot,reason,actor)
- SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${owner} AND ${annualLatest}=? AND ${monthsSet}=? AND ${docsSet}=?`,id,...s,b.year,b.version+1,b.state,source.hash,JSON.stringify(source.snapshot),clean(b.reason,250),u.id,...auth,...s,b.year,b.version,...s,b.year,source.month_raw,...s,source.idsJSON,source.document_raw),audit(env,h,u,'close_studio.annual_saved',id)])}catch(e){if(changed(e))throw h.err(409,'Dosarul sau limita istoricului s-a modificat.');throw e;}
+ SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${owner} AND ${annualLatest}=? AND ${monthsSet}=? AND ${docsSet}=? AND ${annualSourcesOK}=?`,id,...s,b.year,b.version+1,b.state,source.hash,JSON.stringify(source.snapshot),clean(b.reason,250),u.id,...auth,...s,b.year,b.version,...s,b.year,source.month_raw,...s,source.idsJSON,source.document_raw,...s,b.year,source.sources_ok),audit(env,h,u,'close_studio.annual_saved',id)])}catch(e){if(changed(e))throw h.err(409,'Dosarul sau limita istoricului s-a modificat.');throw e;}
  if(!await h.first(env,'SELECT id FROM work_annual_dossiers WHERE id=? AND workspace_id=? AND client_id=?',id,...s))throw h.err(409,'Sursele sau sesiunea s-au modificat.');
  return h.json(await annualResult(env,h,s,b.year),201);
 }

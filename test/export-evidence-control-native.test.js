@@ -126,3 +126,19 @@ test('R2 object replacement or deletion fails closed, including equal bytes and 
   assert.equal(db.prepare('SELECT count(*) n FROM export_evidence_reviews').get().n,1);
  }finally{db.close()}
 });
+
+test('receipt B/C export manifest and manual result use actual saved routing CIF, not generic blank receipt buyer',async()=>{
+ const {sagaReceiptXML}=await import('../src/saga-receipt.js');
+ const {db,call,files}=fixture();try{
+  const c={id:'c',name:'Synthetic Client',cui:'23456789'},d={kind:'receipt',number:'BON-01',date:'2026-12-05',currency:'RON',seller:{name:'Synthetic Seller',cui:'RO12345678'},receiptBuyerCui:'',net:100,vat:19,total:119,receiptVatRate:19};
+  const classification={type:'B',description:'Synthetic cost',account:'628',deduction:'normal',vat_rate:19,confirm_single_rate:true,confirm_normal:true,confirm_purchase:true};
+  const generated=sagaReceiptXML([{id:'doc-a',data:d,classification}],c,'2026-12');
+  const rows=parseExportEvidence(generated);assert.equal(rows[0].receipt_type,'B');assert.equal(rows[0].buyer_cui,c.cui);
+  db.prepare("UPDATE exports SET document_ids='[\"doc-a\"]' WHERE id='e'").run();
+  db.prepare("UPDATE documents SET kind='receipt',data=? WHERE id='doc-a'").run(JSON.stringify({...d,sagaReceipt:{version:1,buyer_cui:c.cui,classification}}));
+  files.set('w/exports/e',generated);
+  const r=await call('/e');assert.equal(r.source_state,'observed');assert.equal(r.can_review,true);assert.equal(r.manifest.invoices[0].current_state,'selected_fields_match');
+  const saved=await call('/e',resultBody(r,{results:[{document_id:'doc-a',state:'matched',reference:'Synthetic external result',note:''}]}),undefined,201);assert.equal(saved.version_no,1);
+  const after=await call('/e');assert.equal(after.review_state,'current');
+ }finally{db.close()}
+});
