@@ -8,13 +8,13 @@ const btn=(text,type='button')=>{const e=make('button',text,'btn secondary');e.t
 const opt=(value,text)=>{const e=make('option',text);e.value=value;return e};
 const field=(title,control)=>{const l=make('label',undefined,'export-evidence-field');l.append(make('span',title),control);return l};
 const hashLine=(label,value)=>{const p=make('p',undefined,'mini export-evidence-hash');p.append(make('b',label+' '),make('code',value||'Indisponibil'));return p};
-const description=(row)=>[row.number,row.date,row.currency,'Furnizor CIF '+row.seller_cui,'Client CIF '+row.buyer_cui].join(' · ');
+const description=(row)=>[row.receipt_type?'Bon '+row.receipt_type:'Factură',row.number,row.date,row.currency,'Furnizor CIF '+row.seller_cui,'Client CIF '+row.buyer_cui].join(' · ');
 function reviewItem(v){
  const card=make('article',undefined,'panel export-evidence-card');card.append(make('h3','Versiunea '+v.version_no+' · '+v.created_at),hashLine('Amprentă observată:',v.source_sha256),hashLine('Amprentă manifest:',v.manifest_sha256));
  for(const r of v.results){const item=make('p',r.document_id+' · '+(states[r.state]||'Necunoscut')+(r.reference?' · Referință: '+r.reference:'')+(r.note?' · Notă: '+r.note:''),'mini');card.append(item)}
  return card;
 }
-export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifest',initialClient='',notify}){
+export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifest',initialClient='',initialExport='',notify}){
  const resultsMode=mode==='results';let disposed=false,epoch=0,busy=false,client=initialClient||'',cursor='',next=null,stack=[],detail=null,history=null;
  const live=()=>!disposed&&el.isConnected;
  const wrapper=make('section',undefined,'export-evidence-wrap'),intro=make('div',undefined,'intel-header');
@@ -35,7 +35,7 @@ export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifes
   card.append(make('h3','Lot '+d.export.created_at),make('p',d.export.client_name+' · '+d.export.id,'mini'),make('p',sagaLabels[d.export.saga_state]||'Starea trimiterii indisponibilă','mini'),make('strong',sourceLabels[d.source_state]||'Stare indisponibilă'),hashLine('SHA-256 al octeților citiți:',d.source_sha256),hashLine('SHA-256 al manifestului observat:',d.manifest_sha256),make('p','Nu există o amprentă istorică de export pentru a confirma neschimbarea. Comparăm numai identitățile și câmpurile specificate, nu întreaga contabilitate.','notice'));
   if(d.size_bytes!=null)card.append(make('p','Dimensiunea originalului: '+d.size_bytes+' octeți','mini'));
   const refresh=btn('Reinspectează originalul');refresh.addEventListener('click',()=>{if(!busy)inspect(d.export.id)});card.append(refresh);
-  if(d.manifest){const m=d.manifest;card.append(make('p','Documente intenționate: '+m.intended_ids.length+' · facturi identificate XML: '+m.invoice_count,'mini'));
+  if(d.manifest){const m=d.manifest;card.append(make('p','Documente intenționate: '+m.intended_ids.length+' · documente identificate XML: '+m.invoice_count,'mini'));
    if(m.missing_intended_ids.length)card.append(make('p','ID-uri intenționate neidentificate: '+m.missing_intended_ids.join(', '),'notice'));
    if(m.unexpected_ids.length)card.append(make('p','ID-uri XML neprevăzute: '+m.unexpected_ids.join(', '),'notice'))}
   content.append(card);
@@ -95,5 +95,5 @@ export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifes
   catch(e){if(!live()||n!==epoch)return;exportList.replaceChildren();errors.textContent=e.message||'Exporturi indisponibile.';setBusy(false)}
  }
  filters.addEventListener('submit',e=>{e.preventDefault();if(!busy){client=select.value;cursor='';stack=[];load()}});prev.addEventListener('click',()=>{if(!busy&&stack.length){cursor=stack.pop();load()}});more.addEventListener('click',()=>{if(!busy&&next){stack.push(cursor);cursor=next;load()}});
- load();return ()=>{disposed=true;epoch++};
+ load().then(()=>{if(live()&&initialExport&&client===initialClient&&!busy)inspect(initialExport)});return ()=>{disposed=true;epoch++};
 }
