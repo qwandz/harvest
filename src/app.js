@@ -1,5 +1,4 @@
 import {clientPortalMetrics,clientRequestAttention,updateClientBatchKind} from './client-portal-flow.js';
-import './client-portal-flow.css';
 import {mountAccountantActivity} from './accountant-activity-ui.js';
 import './accountant-activity.css';
 import {renderApprovedDocumentEvidence,documentAmountLabel,prepareDocumentJournal} from './approved-doc-evidence.js';
@@ -178,6 +177,7 @@ import {moduleDesignFor,moduleMountSlot} from './dashboard-module-design.js';
 import './dashboard-module-design.css';
 import './bulk-monthly.css';
 import './ocr-review.css';
+import './client-portal-flow.css';
 import {accountingDay,summarizeTasks,taskStates,validPeriod,validDueDate} from './workflow.js';
 const root=document.querySelector('#app'),toastEl=document.querySelector('#toast');
 import homeIcon from 'lucide-static/icons/house.svg?raw';
