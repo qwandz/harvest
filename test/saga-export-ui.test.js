@@ -40,3 +40,12 @@ test('receipt stages route only one category and names conceal generated identif
 });
 
 test('company workspace links can prefill an authorized SAGA firm without selecting another client',()=>{const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');assert.match(app,/requested==='exports'&&S.clients.some\(c=>c.id===params.get\('firm'\)\)/);assert.match(app,/sagaReceiptState=\{owner:m.user.id,client:params.get\('firm'\)/);});
+
+test('SAGA shows actor and Romanian time without offering a new submission on uncertain outcomes or cooldown',()=>{
+ const entries=['unknown','queued','rejected','sending','not_sent'].map((saga_state,n)=>({id:String(n),saga_state,started_at:'2026-12-30 09:55:00',started_by:'A & B'}));
+ const view=retryAt=>renderSagaExportWorkspace({hero:()=>'',button:id=>id,icon:()=>'',formErr:()=>'',date:x=>x,saga:{state:'ready',retryAt},exports:entries});
+ const html=view(null);
+ assert.match(html,/11:55.*București/);assert.match(html,/A &amp; B/);
+ assert.deepEqual(html.match(/saga-send:\d/g),['saga-send:4']);
+ assert.doesNotMatch(view(1900000000),/saga-send:/);
+});

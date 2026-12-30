@@ -6,3 +6,9 @@ test('SAGA respects Retry-After and never automatically resubmits the file',asyn
  const result=await submitSagaBatch({key:'demo-key-not-real',company:'12345678',filename:'x.xml',xml:'<Facturi/>',fetcher:async()=>{attempts++;return new Response('',{status:429,headers:{'Retry-After':'75'}})}});
  assert.equal(attempts,1);assert.equal(result.retryAfter,75);assert.equal(result.state,'rejected');
 });
+test('SAGA honors an HTTP-date cooldown and refuses expired keys',async()=>{
+ const call=(status,headers)=>submitSagaBatch({key:'demo-key-not-real',company:'12345678',filename:'x.xml',xml:'<Facturi/>',fetcher:async()=>new Response('',{status,headers})});
+ const limited=await call(429,{'Retry-After':new Date(Date.now()+120000).toUTCString()});
+ assert(limited.retryAfter>110&&limited.retryAfter<=120);
+ for(const code of [401,403])assert.equal((await call(code)).reauthorize,true);
+});
