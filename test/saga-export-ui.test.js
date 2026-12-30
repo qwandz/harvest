@@ -20,7 +20,7 @@ test('SAGA workspace puts connection first with one company scope and explicit i
  assert.match(html,/data-saga-panel="receipts" hidden/);
  assert.match(html,/data-saga-panel="invoices">/);
  assert.match(html,/type="hidden" name="client_id" id="client_id" value="firm-a"/);
- assert.match(html,/Luna de mai sus se aplică bonurilor, nu filtrează lotul de facturi/);
+ assert.match(html,/Se aplică luna dosarului/);
  assert(html.includes('data-act="saga-send:one"'));
  assert(html.includes('href="/api/exports/one"'));
  assert(html.includes('data-act="z-summary"'));

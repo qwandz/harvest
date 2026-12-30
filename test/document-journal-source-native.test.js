@@ -79,7 +79,9 @@ test('native D1 document-linked drafts: duplicate/stale guard, source race, arch
  await create(rs,{},409);env.DB=DB;
  assert.equal((await getDrafts()).filter(x=>x.source_document_id===raceDoc).length,0);
  const inv=(await source(invoice)).source,invDraft=(await create(inv,{entry_date:inv.date,lines:lines('121.00')})).draft;
- await post('/exports',{client_id:firm.id,confirm:true},owner,409);
+ const batch=async()=>({client_id:firm.id,period,items:(await get('/exports/preview?client='+firm.id+'&period='+period,owner)).items.map(({id,version})=>({id,version})),confirm:true});
+ assert.match((await get('/exports/preview?client='+firm.id+'&period='+period,owner)).items[0].issue,/Ciornă/);
+ await post('/exports',await batch(),owner,409);
  assert.equal((await get('/documents/'+invoice,owner)).document.status,'approved');
  assert.equal((await DB.prepare('SELECT count(*) n FROM exports').first()).n,0);
  await archive(invDraft);
@@ -88,10 +90,10 @@ test('native D1 document-linked drafts: duplicate/stale guard, source race, arch
  const ivSource=(await source(invoice)).source,raceExportId=id(),invLines=lines('121.00').map((l,i)=>({...l,amount:12100,code:[a.code,b.code][i],name:[a.name,b.name][i]})),beforeObjects=(await FILES.list()).objects.length;
  let exportRaced=false;
  env.DB={prepare:DB.prepare.bind(DB),batch:async stmts=>{if(!exportRaced){exportRaced=true;await DB.prepare('INSERT INTO journal_drafts(id,workspace_id,client_id,created_by,entry_date,description,lines,revision,source_document_id,source_document_revision,source_document_hash,source_document_minor) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)').bind(raceExportId,me.workspace_id,firm.id,me.id,ivSource.date,'Synthetic race',JSON.stringify(invLines),id(),invoice,ivSource.revision,ivSource.digest,12100).run()}return oldBatch(stmts)}};
- await post('/exports',{client_id:firm.id,confirm:true},owner,409);env.DB=DB;
+ await post('/exports',await batch(),owner,409);env.DB=DB;
  assert.equal((await FILES.list()).objects.length,beforeObjects);assert.equal((await DB.prepare('SELECT count(*) n FROM exports').first()).n,0);
  await archive((await getDrafts()).find(x=>x.id===raceExportId));
- const out=await post('/exports',{client_id:firm.id,confirm:true},owner);assert.equal(out.count,1);
+ const out=await post('/exports',await batch(),owner);assert.equal(out.count,1);
  await source(invoice,owner,firm,409);
  // Real combined lifecycle archive/restore and both directions of the receipt-vs-draft guard.
  const unlinkedPreview=await get('/document-lifecycle/'+sagaDoc+'/preview',owner);assert(unlinkedPreview.eligible);

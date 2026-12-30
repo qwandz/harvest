@@ -26,8 +26,10 @@ await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:client,bod
 await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true},expected:400});
 d.lines[0].account='628';d.reverse='no';d.cashVAT='no';
 await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true}});
-const exportRes=await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true}});assert.equal(exportRes.body.count,1);const out=await call('/exports/'+exportRes.body.id,{cookie:session});assert.ok(out.body.includes('<Cont>628</Cont>'));
-await call('/exports/'+exportRes.body.id,{cookie:client,expected:403});await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true},expected:400});
+const period=d.date.slice(0,7);
+const items=(await call('/exports/preview?client='+c.id+'&period='+period,{cookie:session})).body.items.map(({id,version})=>({id,version}));
+const exportRes=await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true,items,period}});assert.equal(exportRes.body.count,1);const out=await call('/exports/'+exportRes.body.id,{cookie:session});assert.ok(out.body.includes('<Cont>628</Cont>'));
+await call('/exports/'+exportRes.body.id,{cookie:client,expected:403});await call('/exports',{method:'POST',cookie:session,body:{client_id:c.id,confirm:true,items,period},expected:409});
 await call('/documents/'+uploaded.id+'/approve',{method:'POST',cookie:session,body:{data:d,confirm:true},expected:409});
 // Synthetic PNG signature plus user-provided OCR text. Real photo OCR is a separate browser test.
 const zfd=new FormData();zfd.set('file',new File([new Uint8Array([137,80,78,71,13,10,26,10,1,2,3])],'synthetic-z.png',{type:'image/png'}));zfd.set('kind','z');zfd.set('client_id',c.id);zfd.set('raw_text','RAPORT Z NR. 42\n26.12.2026\nTOTAL GENERAL: 121,00\nTOTAL FARA TVA: 100,00\nTOTAL TVA: 21,00\nNUMERAR: 20,00\nCARD: 101,00');

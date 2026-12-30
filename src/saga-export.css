@@ -11,3 +11,7 @@
 /* Native controls remain accessible, with comfortable touch targets. */
 #saga-workspace .saga-receipt-field select,#saga-workspace .saga-receipt-field input[type=month]{min-height:44px;width:100%;border:1px solid #b7cab0;border-radius:10px;padding:9px 12px;background:#fffefa;color:#25392b;font:inherit;font-size:14px}
 #saga-workspace .saga-receipt-field select:focus-visible,#saga-workspace .saga-receipt-field input:focus-visible{outline:2px solid #547d46;outline-offset:2px}
+.invoice-preview{max-height:45vh;overflow:auto;margin-block:12px}
+.invoice-preview label{display:flex;align-items:flex-start;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.invoice-preview input{width:20px;flex:0 0 20px}
+.invoice-preview label:has(input:disabled){color:#833a1b}
