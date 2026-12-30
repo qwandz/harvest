@@ -23,6 +23,9 @@ const labels=Object.freeze({
  'document.edited':['Document actualizat','document','edit'],
  'document.received':['Document încărcat','document','upload'],
  'document.rejected':['Corectură solicitată','document','alert'],
+ 'document.archived':['Document arhivat','document','doc'],
+ 'document.restored':['Document restaurat','document','refresh'],
+ 'document.purged':['Document de test șters','document','alert'],
  'hub.message_sent':['Mesaj trimis','message','message'],
  'task.created':['Sarcină creată','task','calendar'],
  'task.documents_received':['Acte asociate solicitării','task','doc'],
@@ -54,7 +57,11 @@ async function cursorKey(token){return crypto.subtle.importKey('raw',await crypt
 async function seal(key,page){const iv=crypto.getRandomValues(new Uint8Array(12)),cipher=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:aad},key,enc.encode(JSON.stringify(page)))),buf=new Uint8Array(12+cipher.length);buf.set(iv);buf.set(cipher,12);return b64(buf)}
 async function open(key,value){const b=unb64(value);if(b.length<29)throw Error('invalid');return JSON.parse(dec.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b.subarray(0,12),additionalData:aad},key,b.subarray(12))))}
 const typedId=col=>`length(${col})=36 AND substr(${col},9,1)='-' AND substr(${col},14,1)='-' AND substr(${col},19,1)='-' AND substr(${col},24,1)='-' AND ${col} NOT GLOB '*[^a-fA-F0-9-]*'`;
-const cte=`WITH day_events AS (
+const cte=`WITH document_sources AS (
+ SELECT id,workspace_id,client_id,name,'active' AS source_state FROM documents
+ UNION ALL SELECT id,workspace_id,client_id,name,lifecycle_state FROM archived_documents
+ UNION ALL SELECT id,workspace_id,client_id,'Document eliminat definitiv','purged' FROM document_purge_tombstones
+), day_events AS (
  SELECT a.rowid AS seq,a.id AS event_id,a.workspace_id,a.created_at,a.action,a.target,
  CASE WHEN a.action='task.updated' THEN CASE a.detail WHEN 'done' THEN 'task.completed' WHEN 'open' THEN 'task.reopened' WHEN 'cancelled' THEN 'task.cancelled' WHEN 'termen' THEN 'task.deadline_changed' ELSE 'task.updated' END ELSE a.action END AS event_code,
  CASE WHEN a.action='task.template' AND length(a.detail)=7 AND a.detail GLOB '20[0-9][0-9]-[01][0-9]' AND substr(a.detail,6,2) BETWEEN '01' AND '12' THEN a.detail END AS template_month
@@ -68,9 +75,9 @@ const cte=`WITH day_events AS (
  CASE WHEN d.id IS NOT NULL THEN substr(d.name,1,160) WHEN t.id IS NOT NULL THEN substr(t.title,1,160)
  WHEN decl.id IS NOT NULL THEN substr(decl.title,1,160) WHEN b.id IS NOT NULL THEN substr(b.name,1,160)
  WHEN r.id IS NOT NULL THEN substr(r.title,1,160) WHEN o.id IS NOT NULL THEN substr(o.title,1,160) ELSE '' END AS source_name,
- COALESCE(t.period,decl.work_month,r.period,o.period,a.template_month) AS period
+ COALESCE(t.period,decl.work_month,r.period,o.period,a.template_month) AS period,d.source_state
  FROM day_events a
- LEFT JOIN documents d ON a.action IN ('document.approved','document.edited','document.received','document.rejected') AND d.id=a.target AND d.workspace_id=a.workspace_id
+ LEFT JOIN document_sources d ON a.action IN ('document.approved','document.edited','document.received','document.rejected','document.archived','document.restored','document.purged') AND d.id=a.target AND d.workspace_id=a.workspace_id
  LEFT JOIN client_messages m ON a.action='hub.message_sent' AND m.id=a.target AND m.workspace_id=a.workspace_id AND m.author_id=? AND m.author_role='accountant'
  LEFT JOIN workflow_tasks t ON a.action IN ('task.created','task.updated','task.documents_received') AND t.id=a.target AND t.workspace_id=a.workspace_id
  LEFT JOIN declaration_work decl ON a.action IN ('declaration.created','declaration.updated') AND decl.id=a.target AND decl.workspace_id=a.workspace_id
@@ -80,7 +87,7 @@ const cte=`WITH day_events AS (
  LEFT JOIN hub_obligations o ON a.action IN ('obligation.created','obligation.state') AND o.id=a.target AND o.workspace_id=a.workspace_id
  LEFT JOIN clients direct ON a.action IN ('client.created','client_profile.saved','invite.generated','task.template') AND direct.id=a.target AND direct.workspace_id=a.workspace_id
 ), visible AS (
- SELECT m.seq,m.event_id,m.created_at,m.event_code,m.client_id,m.source_id,m.source_name,m.period,substr(c.name,1,200) AS client_name
+ SELECT m.seq,m.event_id,m.created_at,m.event_code,m.client_id,m.source_id,m.source_name,m.period,m.source_state,substr(c.name,1,200) AS client_name
  FROM mapped m JOIN clients c ON c.id=m.client_id AND c.workspace_id=m.workspace_id
  WHERE ${typedId('m.client_id')} AND ${typedId('m.source_id')} AND ${typedId('m.event_id')}
  AND (m.event_code<>'task.template' OR m.period IS NOT NULL)
@@ -112,7 +119,7 @@ export async function handleAccountantActivity(req,env,u,h){
  for(const r of selected){
   const d=labels[r.event_code];if(!d||!id(r.event_id)||!id(r.client_id)||!id(r.source_id)||!timestamp(r.created_at))throw h.err(409,'O referință din istoric nu a putut fi verificată.');
   const period=typeof r.period==='string'&&/^20\d{2}-(0[1-9]|1[0-2])$/.test(r.period)?r.period:null;
-  events.push({id:r.event_id,created_at:r.created_at,action:r.event_code,label:d[0],kind:d[1],icon:d[2],client_id:r.client_id,client_name:r.client_name,source:{id:r.source_id,name:r.source_name,period}});
+  events.push({id:r.event_id,created_at:r.created_at,action:r.event_code,label:d[0],kind:d[1],icon:d[2],client_id:r.client_id,client_name:r.client_name,source:{id:r.source_id,name:r.source_name,period,...(r.source_state&&r.source_state!=='active'?{state:r.source_state}:{})}});
  }
  const last=selected.at(-1),next=rows.filter(r=>r.event_id!==null).length>ACTIVITY_PAGE?await seal(key,{...page,before:last.created_at,row:last.seq}):null;
  return h.json({day,today,timezone:TZ,events,next,summary:{total:stat?.total??0,firms:stat?.firms??0,approved:stat?.approved??0,messages:stat?.messages??0,tasks_done:stat?.tasks_done??0,not_shown:Math.max(0,(stat?.recorded??0)-(stat?.total??0))}});
