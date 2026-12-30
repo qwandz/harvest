@@ -1,3 +1,4 @@
+import {controlDocumentPeriod} from './control-centre.js';
 import {validPeriod,accountingDay} from './workflow.js';
 import {documentDataValid} from './document-integrity.js';
 const path='/api/accountant/company-summary';
@@ -14,7 +15,7 @@ export async function handleCompanyWorkspace(req,env,u,h){
  const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');const session=await h.sha(token);
  // A single read gives exact active-document and work-period totals for this
  // firm, independently of the browser's bounded list. It never marks read.
- const r=await h.first(env,`WITH firm_docs AS (SELECT status,intake_period,${documentDataValid('d')} AS valid FROM documents d WHERE d.workspace_id=? AND d.client_id=?), docs AS (
+ const r=await h.first(env,`WITH firm_docs AS (SELECT status,${controlDocumentPeriod('d')} AS intake_period,${documentDataValid('d')} AS valid FROM documents d WHERE d.workspace_id=? AND d.client_id=?), docs AS (
   SELECT COUNT(*) AS d_total,${docStatuses.map(x=>`COALESCE(SUM(valid AND status='${x}'),0) AS d_${x}`).join(',')},COALESCE(SUM(NOT valid),0) AS d_invalid,
    COALESCE(SUM(intake_period=?),0) AS m_total,
    ${docStatuses.map(x=>`COALESCE(SUM(intake_period=? AND valid AND status='${x}'),0) AS m_${x}`).join(',')},COALESCE(SUM(intake_period=? AND NOT valid),0) AS m_invalid
