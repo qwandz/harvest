@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- E09 · test/fee-work.test.js. Asociere explicită la contract și intervenție finalizată, cu timpul propriu confirmat, aprobarea separată și protecție tranzacțională împotriva dublării în modul asociat. Înregistrările manuale independente nu se deduplică după contract. Nu se emite factură.
+
 - E08 · test/task-cover.test.js. Predarea temporară se confirmă în calendar și acoperă sarcinile deschise create de titular fără responsabil de sarcină sau firmă, pentru firmele accesibile la predare. Fără acordare de acces, fără modificarea termenelor. Istoric și expirare automată în ora României. Nu se transferă drepturi de depunere sau decizii fiscale.
 
 - E06–07 · test/task-assignment-batch.test.js și test/close-inventory.test.js. Atribuire internă a maximum zece sarcini neatribuite pe pagină, cu confirmare și reluare doar pentru erori. Sigiliile noi includ inventarul documentelor pe luna de lucru, aprobatorul și verificarea diferențelor ulterioare. Primele 25 de diferențe sunt vizibile. Nu se anulează exporturi și nu se relaxează protecțiile de mutare.
@@ -123,7 +125,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **E06 P1** Oferă acțiuni în lot pentru documente lipsă, atribuiri și verificări. Arată lista destinatarilor și mesajul înainte de trimitere. Dacă două firme eșuează din zece, reluarea privește doar acele două.
 - [x] **E07 P1** Închiderea salvează un rezumat cu aprobator, solduri, excepții motivate și documente asociate. Un act sosit ulterior creează „De analizat după închidere”. Redeschiderea cere motiv și arată efectul asupra exporturilor.
 - [ ] **E08 P1** La plecarea în concediu, managerul transferă lucrările deschise și termenele, cu istoric și revenire programată. Contabilul delegat vede doar firmele atribuite și drepturile acordate.
-- [ ] **E09 P2** Leagă timpul, contractele și onorariile de lucrările efective. Marchează lucrările în afara contractului pentru aprobare. Verifică un abonament fix și o intervenție separată fără facturare dublă.
+- [x] **E09 P2** Leagă timpul, contractele și onorariile de lucrările efective. Marchează lucrările în afara contractului pentru aprobare. Verifică un abonament fix și o intervenție separată fără facturare dublă.
 
 ## F · Design, navigare și limbaj
 
