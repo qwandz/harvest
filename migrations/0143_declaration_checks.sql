@@ -21,3 +21,7 @@ CREATE TRIGGER declaration_checks_no_delete BEFORE DELETE ON declaration_checks 
 CREATE TRIGGER declaration_checks_block BEFORE UPDATE OF state ON declaration_work
 WHEN NEW.state='submitted' AND (SELECT outcome FROM declaration_checks WHERE record_id=OLD.id AND doc_id=OLD.declaration_doc ORDER BY rowid DESC LIMIT 1)='errors'
 BEGIN SELECT RAISE(ABORT,'declaration_check_errors'); END;
+CREATE INDEX declaration_checks_document ON declaration_checks(doc_id);
+CREATE TRIGGER documents_lifecycle_declaration_check_guard BEFORE DELETE ON documents
+WHEN EXISTS(SELECT 1 FROM "declaration_checks" a WHERE a."doc_id"=OLD.id)
+BEGIN SELECT RAISE(ABORT,'document_lifecycle_linked_or_protected'); END;

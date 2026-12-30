@@ -135,6 +135,7 @@ import {allocationConflict} from './bank-allocation.js';
 import {handleBankAllocations,readBankAllocations,allocationsByRow} from './bank-allocation-api.js';
 import {handlePartnerAging} from './partner-aging-api.js';
 import {handleCounterparty} from './counterparty-api.js';
+import {handlePaperRequests} from './paper-requests.js';
 import {handleBulkWorkflow} from './workflow-bulk-api.js';
 import {handleClientImport} from './client-import-api.js';
 import {allowedStaffRoute,handleTeam,redeemTeam} from './team.js';
@@ -630,6 +631,7 @@ async function route(req,env){
  }
  const declarationDesk=await handleDeclarationDesk(req,env,u,{...helpers,audit});if(declarationDesk)return declarationDesk;
  const notifications=await handleNotifications(req,env,u,helpers);if(notifications)return notifications;
+ const paperRequests=await handlePaperRequests(req,env,u,helpers);if(paperRequests)return paperRequests;
  const monthFlow=await handleMonthFlow(req,env,u,{...helpers,audit,createExport:async(env,u,c,period,items)=>{
   const versions=selectionMap(items);if(!versions)throw err(400,'Reîncarcă lista.');return createExport(env,u,c,period,period,versions);
  },exportPreview:async(env,u,c,period,ids)=>invoicePreview(await all(env,...invoiceQuery(u.workspace_id,c.id,period,ids)),c,[period,period],{sha,validateInvoice,cui})});if(monthFlow)return monthFlow;

@@ -244,6 +244,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'close_studio.sealed':{label:'Lună de ciorne sigilată',category:'documents'},
  'close_studio.reopened':{label:'Lună de ciorne redeschisă',category:'documents'},
  'supplier_rule.saved':{label:'Regulă de furnizor salvată',category:'work'},
+ 'papers.requested':{label:'Acte lipsă cerute clientului',category:'workflow'},
  'declaration.checked':{label:'Rezultat DUKIntegrator consemnat',category:'workflow'},
  'declaration_identity.saved':{label:'Date de antet pentru declarații salvate',category:'workflow'},
  'year_opening.saved':{label:'Solduri reportate în anul nou',category:'documents'},

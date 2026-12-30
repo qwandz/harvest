@@ -8,7 +8,7 @@ test('schema move preserves all source columns and guards each durable direct FK
  const db=migrations();try{
  assert.deepEqual(db.prepare('PRAGMA table_info(documents)').all().map(x=>x.name),DOCUMENT_LIFECYCLE_COLUMNS);
  assert.deepEqual(db.prepare('PRAGMA table_info(archived_documents)').all().map(x=>x.name).slice(0,DOCUMENT_LIFECYCLE_COLUMNS.length),DOCUMENT_LIFECYCLE_COLUMNS);
- const guard=db.prepare("SELECT sql FROM sqlite_master WHERE name IN ('documents_lifecycle_delete_guard','documents_lifecycle_journal_source_guard','documents_lifecycle_anaf_origin_guard','documents_lifecycle_validation_guard')").all().map(r=>r.sql).join('\n');
+ const guard=db.prepare("SELECT sql FROM sqlite_master WHERE name IN ('documents_lifecycle_delete_guard','documents_lifecycle_journal_source_guard','documents_lifecycle_anaf_origin_guard','documents_lifecycle_validation_guard','documents_lifecycle_declaration_check_guard')").all().map(r=>r.sql).join('\n');
  for(const {name} of db.prepare("SELECT name FROM sqlite_master WHERE type='table'").all())if(name!=='client_activity_document_reads')for(const f of db.prepare('PRAGMA foreign_key_list("'+name.replaceAll('"','""')+'")').all())if(f.table==='documents'){if(name==='document_ocr_previews'){assert.equal(f.on_delete,'CASCADE');assert.equal(f.from,'document_id');}else assert(guard.includes('"'+name+'"')&&guard.includes('"'+f.from+'"'),name+'.'+f.from);}
  assert.match(guard,/journal_drafts j.*instr\(j.description,OLD.id\)/);assert.match(guard,/journal_draft_versions v.*instr\(v.description,OLD.id\)/);
  }finally{db.close()}

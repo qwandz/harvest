@@ -83,3 +83,8 @@
 .mf label.flex input[type=checkbox]{flex:0 0 22px;width:22px!important;height:22px!important;min-width:0!important;min-height:0!important;margin:0;accent-color:#194b3b}
 .mf-table th[scope=col]:not(:first-child){text-align:right;padding-right:10px}
 .mf-actions label.flex{align-items:center}
+.mf-chip{display:inline-flex;gap:8px;align-items:center;min-height:44px;padding:4px 12px;border:1px solid #cfdccb;border-radius:11px;background:#fff;font-size:14px;font-weight:600}
+.mf-chip input[type=checkbox]{flex:0 0 20px;width:20px!important;height:20px!important;min-width:0!important;min-height:0!important;margin:0;accent-color:#194b3b}
+.mf-papers form{display:grid;gap:12px;margin-top:16px;max-width:640px}.mf-papers form>label:not(.flex){display:grid;gap:4px;font-size:13px;font-weight:700}.mf-papers form>.btn{justify-self:start}
+.mf-papers .mf-left{padding:12px 14px;border-radius:12px;background:#eef4ea}.mf-papers .mf-left p{margin:4px 0 0;white-space:pre-line}
+@media(max-width:760px){.mf-papers .mf-row{grid-template-columns:minmax(0,1fr)}}
