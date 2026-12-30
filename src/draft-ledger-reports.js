@@ -4,6 +4,8 @@ import {WORK_ACCOUNT_LIMIT} from './work-accounts.js';
 
 export const DRAFT_LEDGER_LIMITS=Object.freeze({drafts:JOURNAL_LIMITS.drafts,lines_per_draft:JOURNAL_LIMITS.lines,accounts:WORK_ACCOUNT_LIMIT});
 export const DRAFT_LEDGER_REASONS=Object.freeze({
+ stale_source:'Documentul sursă s-a modificat, nu mai este aprobat sau a fost exportat. Arhivează ciorna și refă-o după verificare.',
+ legacy_source:'Ciornă preexistentă bazată pe document, fără revizie sursă verificată. Arhivează și pregătește din nou.',
  invalid_date:'Data ciornei este nevalidă; nu poate fi atribuită unei luni.',
  invalid_identity:'Identificatorul sau revizia sursă nu este utilizabilă.',
  invalid_description:'Descrierea salvată nu este utilizabilă.',
@@ -25,6 +27,9 @@ const empty=(active_count,selected_count,valid_count,exceptions,over_limit=false
 // JSON.parse alone would accept 1.0 or an exponent as an integer and discard
 // duplicate object keys, so an unverified source row is not eligible.
 function readDraft(r,scopedAccounts){
+ if(r.source_state==='stale')throw Error('stale_source');
+ if(r.source_state==='legacy_unverified')throw Error('legacy_source');
+ if(r.source_state!==undefined&&!['manual','current'].includes(r.source_state))throw Error('stale_source');
  if(!uuid(r.id)||!uuid(r.revision))throw Error('invalid_identity');
  if(!clean(r.description,180))throw Error('invalid_description');
  if(r.shape_ok!==1||typeof r.lines!=='string')throw Error('invalid_lines');
@@ -87,11 +92,11 @@ export async function handleDraftLedgerReports(req,env,u,h){
  // staging data or mutable account names. Invalid date records must be seen
  // even when their month cannot be inferred. One bounded SQL read snapshot.
  const r=await h.first(env,`SELECT
- (SELECT json_group_array(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
+ (SELECT json_group_array(json_patch(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
  CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(
  SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END
- ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END))
- FROM (SELECT id,entry_date,description,lines,revision,archived_at FROM journal_drafts WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d) AS drafts_json,
+ ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state) END))
+ FROM (SELECT id,entry_date,description,lines,revision,archived_at,source_state FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d) AS drafts_json,
  (SELECT json_group_array(a.id) FROM (SELECT id FROM work_accounts WHERE workspace_id=? AND client_id=? ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.accounts+1}) a) AS account_ids_json`,u.workspace_id,client,u.workspace_id,client);
  const report=projectDraftLedger(JSON.parse(r.drafts_json),JSON.parse(r.account_ids_json),period,account);
  if(account&&!report.withheld&&!report.selected_account)throw h.err(404,'Instantaneul contului nu mai este prezent în luna selectată. Reîncarcă lista.');
