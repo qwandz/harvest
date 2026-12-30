@@ -63,7 +63,7 @@ test('D406 manual validator evidence is private, exact-versioned, immutable, and
   const second={...input,declaration_revision:view.record.revision,validator_doc:v2.id,validator_sha256:v2.hash,reported_status:'warnings_reported'};
   const next=(await(await post(base,second)).json()).evidence;assert.equal(next.stale,false);
   await sql("UPDATE documents SET status='rejected' WHERE id=?",v2.id).run();view=await get(query);assert.equal(view.evidence.find(x=>x.id===next.id).stale,true);
-  await update('accepted',{receipt_doc:receipt.id});
+  await update('accepted',{receipt_doc:receipt.id,receipt_cui:'12345678',receipt_period:month,receipt_code:'D406',receipt_index:'External synthetic index'});
   view=await get(query);assert.equal(view.record.receipt_doc,receipt.id);assert.equal(view.record.receipt_sha256,receipt.hash);assert.equal(view.record.state,'accepted');assert(view.evidence.every(x=>x.stale));
   await post(base,{...input,declaration_revision:view.record.revision,validator_doc:receipt.id,validator_sha256:receipt.hash},'a',400);
   assert(!view.documents.some(x=>x.id===receipt.id));
