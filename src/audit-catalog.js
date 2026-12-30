@@ -344,6 +344,7 @@ export const AUDIT_CATALOG=Object.freeze({
   "label": "Conector verificat",
   "category": "integrations"
  },
+ "document.month_changed": {"label":"Luna dosarului modificată","category":"documents"},
  "document.archived": {"label":"Document arhivat","category":"documents"},
  "document.restored": {"label":"Document restaurat","category":"documents"},
  "document.purged": {"label":"Document de test eliminat","category":"documents"},

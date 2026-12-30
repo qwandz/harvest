@@ -1,5 +1,7 @@
 // Owner-only lifecycle for independent manual uploads. Archived originals
 // stay at the canonical R2 key. Permanent removal is staged and retryable.
+import {controlDocumentPeriod} from './control-centre.js';
+import {validPeriod} from './workflow.js';
 import {canonicalRecoveryObjectKey} from './recovery-integrity-model.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 export const DOCUMENT_LIFECYCLE_COLUMNS=['id','workspace_id','client_id','uploader','source','kind','name','mime','object_key','sha256','status','data','raw_text','note','duplicate_key','anaf_id','created_at','updated_at','intake_period','bank_revision','client_correction'];
@@ -20,6 +22,7 @@ const purgeAllow=r=>{if(!r||!['test','mistake'].includes(r.archive_reason)||!['r
 const publicArchive=r=>({id:r.id,client_id:r.client_id,client_name:r.client_name,name:r.name,kind:r.kind,status:r.status,created_at:r.created_at,intake_period:r.intake_period,archived_at:r.archived_at,reason:r.archive_reason,revision:r.archive_revision,state:r.lifecycle_state,can_purge:purgeAllow(r)});
 const contentStamp=(h,r)=>h.sha(JSON.stringify(DOCUMENT_LIFECYCLE_COLUMNS.map(k=>r[k])));
 const select=table=>'SELECT d.*,c.name AS client_name FROM '+table+' d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id WHERE d.id=? AND d.workspace_id=?';
+const monthQuery="SELECT d.*,c.name AS client_name,"+controlDocumentPeriod('d')+" AS work_period FROM documents d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id WHERE d.id=? AND d.workspace_id=?";
 const blockError='Documentul nu poate fi mutat: este protejat, asociat unui flux, unui dosar depus sau unei dovezi, ori s-a modificat. Nu s-a efectuat nicio schimbare.';
 
 async function original(env,h,row,{allowMissing=false}={}){
@@ -33,7 +36,7 @@ async function original(env,h,row,{allowMissing=false}={}){
 }
 export async function handleDocumentLifecycle(req,env,u,h){
  const url=new URL(req.url),p=url.pathname;if(!p.startsWith('/api/document-lifecycle'))return null;
- const route=p.match(/^\/api\/document-lifecycle(?:\/([a-f0-9-]+)(?:\/(preview|archive|restore|purge|file))?)?$/);
+ const route=p.match(/^\/api\/document-lifecycle(?:\/([a-f0-9-]+)(?:\/(preview|archive|restore|purge|file|month))?)?$/);
  if(!route||(route[1]&&!idOk(route[1])))throw h.err(404,'Rută indisponibilă.');
  h.accountant(u);const token=h.tokenFrom(req);if(!token)throw h.err(401,'Sesiune invalidă.');
  const session=await h.sha(token);let operationTime=h.now();const actorArgs=()=>[session,u.id,operationTime,u.workspace_id];
@@ -52,6 +55,32 @@ export async function handleDocumentLifecycle(req,env,u,h){
   if(m!=='GET')throw h.err(405,'Metodă nepermisă.');
   const d=await h.first(env,select('documents')+' AND '+actorGuard,id,u.workspace_id,...actorArgs());if(!d)throw h.err(404,'Document inexistent.');
   return h.json({id:d.id,name:d.name,client_id:d.client_id,client_name:d.client_name,kind:d.kind,status:d.status,eligible:directAllow(d)&&!await journalReferenced(env,h,d),revision:await contentStamp(h,d)});
+ }
+ if(op==='month'&&m==='GET'){
+  const d=await h.first(env,monthQuery+' AND '+actorGuard,id,u.workspace_id,...actorArgs());
+  if(!d)throw h.err(404,'Document inexistent.');
+  if(!directAllow(d)||d.status!=='review'||await journalReferenced(env,h,d))throw h.err(409,blockError);
+  return h.json({name:d.name,client_id:d.client_id,client_name:d.client_name,work_period:d.work_period,revision:await contentStamp(h,d)});
+ }
+ if(op==='month'){
+  if(m!=='POST')throw h.err(405,'Metodă nepermisă.');
+  const b=await readBoundedJSON(req,h.err,REQUEST_LIMITS.json);
+  h.ok(exact(b,['revision','period','reason','confirm'])&&hashOk(b.revision)&&validPeriod(b.period)&&b.confirm===true&&
+   ['wrong_month','late_delivery','missing_month'].includes(b.reason),'Confirmă luna, motivul și versiunea actului.');
+  const d=await h.first(env,monthQuery+' AND '+actorGuard,id,u.workspace_id,...actorArgs());
+  if(!d)throw h.err(404,'Document inexistent.');
+  if(!directAllow(d)||d.status!=='review'||b.period===d.work_period||b.revision!==await contentStamp(h,d))throw h.err(409,blockError);
+  await original(env,h,d);operationTime=h.now();
+  const guard=DOCUMENT_LIFECYCLE_COLUMNS.map(k=>k+' IS ?').join(' AND ');
+  try{
+   const result=await env.DB.batch([
+    h.sql(env,"UPDATE documents SET intake_period=?,updated_at=CURRENT_TIMESTAMP WHERE "+guard+' AND '+actorGuard,b.period,...DOCUMENT_LIFECYCLE_COLUMNS.map(k=>d[k]),...actorArgs()),
+    h.sql(env,`INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,'document.month_changed',?,? WHERE changes()=1`,
+     h.uuid(),u.workspace_id,u.id,id,JSON.stringify({from:d.work_period,to:b.period,reason:b.reason}))
+   ]);
+   if(!result[0].meta.changes)throw h.err(409,blockError);
+  }catch(error){if(/document_month_protected|constraint failed/i.test(error.message))throw h.err(409,blockError);throw error}
+  return h.json({id,period:b.period});
  }
  if(op==='archive'){
   if(m!=='POST')throw h.err(405,'Metodă nepermisă.');

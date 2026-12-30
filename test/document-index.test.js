@@ -47,3 +47,21 @@ test('101 approved invoices, scope, version drift, explicit selection and duplic
  db.exec("INSERT INTO journal_drafts_source_view VALUES('w','a',NULL,'001',NULL)");
  assert.match((await preview())[0].issue,/Ciornă/);
 });
+
+test('archived search shares active filters and a stable, scoped cursor',()=>{
+ const db=fixture();
+ db.exec("CREATE TABLE archived_documents AS SELECT *, 'r' archive_revision,'archived' lifecycle_state,'2027-02-01' archived_at FROM documents; DELETE FROM documents");
+ const read=q=>query(db,documentIndex(new URLSearchParams(q),'w').rows);
+ assert.equal(read('q=needle').length,0);
+ for(const q of ['needle','F0','123','scan.pdf']){
+  assert.equal(read('archive=archived&client=a&status=review&q='+q)[0].id,'000');
+ }
+ const ids=[];let cursor={};
+ for(;;){
+  const page=read({archive:'archived',...cursor}).slice(0,40);
+  if(!page.length)break;
+  ids.push(...page.map(r=>r.id));cursor={before:page.at(-1).created_at,before_id:page.at(-1).id};
+ }
+ assert.equal(ids.length,302);assert.equal(new Set(ids).size,302);
+ assert(!ids.includes('outside'));assert.throws(()=>read('archive=everything'));db.close();
+});
