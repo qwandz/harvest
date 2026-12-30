@@ -1,3 +1,4 @@
+import {accessFacts} from './service-access.js';
 import {SERVICE_CATALOG,SERVICE_CATEGORIES} from './connection-service-catalog.js';
 import {activeConnector} from './connectors.js';
 const E=(tag,text,cls)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;if(cls)x.className=cls;return x};
@@ -8,7 +9,7 @@ const input=(name,type)=>{const e=E('input');e.name=name;e.type=type;return e};
 const block=(title,info)=>{const pane=E('section',undefined,'panel connection-service-panel'),h=E('header',undefined,'panelhead'),d=E('div');d.append(E('h2',title),E('p',info,'muted'));h.append(d);const body=E('div',undefined,'section connection-flow');pane.append(h,body);return {pane,body}};
 export function printableServiceGuides(){
  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- return '<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Harvest · ghid conexiuni</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:920px;margin:2rem auto;padding:0 1rem;color:#253b2b}article{border:1px solid #b9c8b1;border-radius:10px;padding:1rem;margin:1rem 0;break-inside:avoid}a{overflow-wrap:anywhere;color:#36593d}li{margin:.5rem 0}</style><h1>Harvest Conta · Ghid de conectare</h1><p>Servicii, metode de acces și pașii autorizați. Nu trimite chei, parole sau PIN prin chat/email. Instrucțiunile nu reprezintă o confirmare a conexiunii.</p>'+SERVICE_CATEGORIES.map(([id,title])=>'<h2>'+esc(title)+'</h2>'+SERVICE_CATALOG.filter(x=>x.category===id).map(x=>'<article><h3>'+esc(x.name)+'</h3><p>'+esc(x.mode)+'</p><p><b>Ce îți trebuie:</b> '+esc(x.credential)+'</p><ol>'+x.steps.map(([h,p])=>'<li><b>'+esc(h)+'</b> '+esc(p)+'</li>').join('')+'</ol>'+x.links.map(([label,url])=>'<p><a href="'+esc(url)+'">'+esc(label)+'</a> · '+esc(url)+'</p>').join('')+'</article>').join('')).join('')+'</html>';
+ return '<!doctype html><html lang="ro"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Harvest · ghid conexiuni</title><style>body{font:16px/1.5 system-ui,sans-serif;max-width:920px;margin:2rem auto;padding:0 1rem;color:#253b2b}article{border:1px solid #b9c8b1;border-radius:10px;padding:1rem;margin:1rem 0;break-inside:avoid}a{overflow-wrap:anywhere;color:#36593d}li{margin:.5rem 0}</style><h1>Harvest Conta · Ghid de conectare</h1><p>Servicii, metode de acces și pașii autorizați. Nu trimite chei, parole sau PIN prin chat/email. Instrucțiunile nu reprezintă o confirmare a conexiunii.</p>'+SERVICE_CATEGORIES.map(([id,title])=>'<h2>'+esc(title)+'</h2>'+SERVICE_CATALOG.filter(x=>x.category===id).map(x=>'<article><h3>'+esc(x.name)+'</h3><p>'+esc(x.mode)+'</p><p><b>Ce îți trebuie:</b> '+esc(x.credential)+'</p>'+accessFacts(x).map(([key,value])=>'<p><b>'+esc(key)+'</b> '+esc(value)+'</p>').join('')+'<ol>'+x.steps.map(([h,p])=>'<li><b>'+esc(h)+'</b> '+esc(p)+'</li>').join('')+'</ol>'+x.links.map(([label,url])=>'<p><a href="'+esc(url)+'">'+esc(label)+'</a> · '+esc(url)+'</p>').join('')+'</article>').join('')).join('')+'</html>';
 }
 function downloadAllGuides(){const u=URL.createObjectURL(new Blob([printableServiceGuides()],{type:'text/html;charset=utf-8'})),a=E('a');a.href=u;a.download='Harvest-ghid-conexiuni.html';a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 export function mountServiceChooser(root,{category='',onSelect}){
@@ -32,6 +33,10 @@ export function mountServiceGuide(root,service,{onBack,onAction,actionLabel}={})
  const hasTool=toolActions.has(service.action);
  const {pane,body}=block(hasTool?'Pregătește accesul':'Cum lucrezi cu acest serviciu','Accesul real depinde de drepturi, configurare și verificarea furnizorului.');
  const top=E('div',undefined,'connection-service-credential');top.append(E('span',service.mode,'eyebrow'),E('h3','Ce îți trebuie'),E('p',service.credential));body.append(top);
+ const facts=E('details',undefined,'connection-service-extra');
+ facts.append(E('summary','Date, costuri și oprirea accesului'));
+ for(const [key,value] of accessFacts(service))facts.append(E('strong',key),E('p',value));
+ body.append(facts);
  if(onAction)body.append(B(actionLabel||'Deschide instrumentul',onAction,hasTool?'btn secondary':'btn'));
  const guide=E('details',undefined,'connection-service-extra');guide.open=!hasTool&&!onAction;guide.append(E('summary','Pașii oficiali și sursele'));
  const steps=E('div',undefined,'connection-service-steps');for(const [i,[title,desc]] of service.steps.entries()){const card=E('article',undefined,'connection-service-step');card.append(E('span',String(i+1).padStart(2,'0'),'connection-step-number'),E('h3',title),E('p',desc));steps.append(card)}guide.append(steps);

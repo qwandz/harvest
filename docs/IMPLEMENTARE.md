@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- H01–03 · test/connection-evidence.test.js. Rezultate distincte pe firmă și serviciu, căutare, filtru de erori, verificări anterioare și pași de remediere. Conturile fără probă de citire rămân neconfirmate. Verificarea anterioară unei erori nu poate fi reconstituită din ultima stare. Teste cu stări simulate, fără acces real la furnizori.
+- H03–08 · Ghidul ecran și versiunea imprimabilă precizează metoda, limitele și oprirea accesului. Abonamentele și tarifele neconfirmate se verifică la furnizor. Compatibilitatea edițiilor rămâne de probat pe exporturi anonimizate.
+
 - G10 · La 30.12.2026 am verificat [A4202](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4202.html), [schema 1.02](https://static.anaf.ro/static/10/Anaf/Declaratii_R/AplicatiiDec/a4202_20190114.xsd), [A4200](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4200.html), [F4105](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4105.html), [F4109](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4109.html) și [F4110](https://static.anaf.ro/static/10/Anaf/Declaratii_R/4110.html). test/amef-check.test.js acoperă verificarea parțială a antetului. Validarea completă se face extern. Contabilul confirmă manual seria, corespondența și rezultatul, apoi descarcă fișa cu amprentele SHA-256. Fără depunere sau stocare pe server.
 - G11 · test/driver-report.test.js. Previzualizare și TXT local pe șofer, aparat și interval activ. Documentele cerute și obligațiile se completează manual. Se exclud notele interne, zilele viitoare și încasările neclare.
 
