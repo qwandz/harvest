@@ -32,10 +32,15 @@ export function mountPlatformPanel(root,{api,post,notify}){
    const state={unset:['Fără prag','neutral'],ok:['În limită','good'],near:['Aproape de prag','pending'],over:['Peste prag','failed']}[x.state];
    return [x.label,usageText(x.amount,x.unit),x.limit?usageText(x.limit,x.unit):'—',pill(...state),x.fallback,edit];
   }),'Consumul platformei'));
+  const when=x=>x?new Date(x*1000).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest',dateStyle:'short',timeStyle:'short'}):'niciodată';
+  const jobs=panel(root,'Rulări programate','O dată pe zi, numai surse publice. Nu se trimit date despre cabinete sau clienți.');
+  const outcomes={never:['Nu a rulat','neutral'],running:['În curs','pending'],ok:['Reușit','good'],partial:['Parțial','pending'],failed:['Nereușit','failed']};
+  jobs.append(table(['Rulare','Rezultat','Ultima încercare','Ultima reușită','Detalii','Acțiune'],d.jobs.map(j=>[{news:'Noutăți fiscale',forms:'Versiuni formulare ANAF'}[j.name],pill(...outcomes[j.outcome]),when(j.started_at),when(j.success_at),j.detail||'—',button(j.enabled?'Oprește':'Pornește',()=>void act(()=>post('/platform/jobs',{name:j.name,enabled:!j.enabled,confirm:true})))]),'Rulări programate'));
+  if(d.changed.length)jobs.append(make('h3','Fișiere ANAF modificate'),make('p','Compară fișierul nou cu regulile din Harvest înainte de confirmare. Confirmarea repornește XML-ul candidat pentru formular.'),table(['Formular','Fișier','Observat','Acțiune'],d.changed.map(x=>{const a=make('a',x.label);a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';return [x.code,a,x.changed_at,button('Am revizuit',()=>{if(window.confirm('Confirmi că ai comparat '+x.label+' cu regulile actuale?'))void act(()=>post('/platform/form-reviewed',{url:x.url,observed:x.observed,confirm:true}))})]}),'Fișiere modificate'));
   const errors=panel(root,'Erori recente','Codul apare și pe ecranul utilizatorului. Nu păstrăm mesajul, datele sau persoana.');
   errors.append(d.errors.length?table(['Cod','Moment (UTC)','Operațiune','Tip'],d.errors.map(e=>[e.code,e.created_at,e.method+' '+e.route,e.kind]),'Erori recente'):make('p','Nicio eroare neașteptată înregistrată.'));
  }
- async function load(){const d=await api('/platform');if(live())paint(d)}
+ async function load(){const [d,j]=await Promise.all([api('/platform'),api('/platform/jobs')]);if(live())paint({...d,...j})}
  root.replaceChildren(make('p','Se încarcă…'));void load().catch(e=>{if(live()){const p=make('p',e.message,'error');p.setAttribute('role','alert');root.replaceChildren(p)}});
  return ()=>{alive=false;root.replaceChildren()};
 }

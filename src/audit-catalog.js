@@ -284,6 +284,8 @@ export const AUDIT_CATALOG=Object.freeze({
  "anaf.auto_enabled":{label:"Import e-Factura automat pornit",category:"integrations"},
  "anaf.auto_disabled":{label:"Import e-Factura automat oprit",category:"integrations"},
  "anaf.auto_synced":{label:"Import e-Factura automat rulat",category:"integrations"},
+ "platform.job_changed":{label:"Rulare programată modificată",category:"security"},
+ "platform.form_reviewed":{label:"Fișier oficial ANAF revizuit",category:"documents"},
  "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
  "originals.restored":{label:"Original restaurat, identic",category:"documents"},
  "personal_data.exported":{label:"Copie a datelor personale exportată",category:"security"},

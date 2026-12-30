@@ -6,6 +6,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - B03 · `test/anaf-auto-sync.test.js`, `test/browser/anaf-auto.spec.js`. Acoperire pe firme, interval neacoperit, reluare manuală. Importul de noapte este oprit implicit, cu frecvență, buget, jurnal, oprire și alertă la autorizare expirată. Probe cu ANAF simulat.
 - B04 · `test/anaf-access.test.js`, `test/anaf-auto-sync.test.js`. Verificarea aparține firmei și CUI-ului; un mandat refuzat oprește rulările următoare.
+- D02 · `test/platform-jobs.test.js`. Verificare zilnică a paginilor și fișierelor ANAF indexate. O diferență oprește numai XML-ul candidat al formularului, până la revizuirea administratorului. Prima observare este referința; se compară dimensiunea și data fișierului, nu regulile din interior.
+- I07 · `test/platform-jobs.test.js`. Preluare zilnică a noutăților, o rulare pe zi, rezultat și oprire în Starea platformei.
 - K02 · `test/rights-matrix.test.js`. Toate rutele API: anonim, coleg, client, alt cabinet și cont dezactivat. Titularul are rolul de manager; nu există un rol separat.
 - K03 · `test/data-care.test.js`, `test/mfa.test.js`, `docs/SECURITATE-SI-RESTAURARE.md`. Resetarea 2FA de către titular, avertizare vizibilă pentru titularul fără 2FA, cheie anterioară la rotație. 2FA nu este impus.
 - K04 (parțial) · `test/data-care.test.js`. Inventar, copie a datelor și închiderea contului de portal. Temeiul și termenele cer validare juridică.
@@ -128,7 +130,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## D · Declarații și formulare oficiale
 
 - [ ] **D01 P0** Creează un registru unic cu cod, variantă, perioade, instrucțiuni, PDF, XSD, anexă, versiune de validator și canal. Păstrează separat capabilitățile de consultare, verificare antet, generare, validare, transformare PDF, semnare, transmitere și urmărire. Test automat pentru listele divergente.
-- [ ] **D02 P0** Detectează modificările paginilor oficiale și ale fișierelor asociate. Dacă XSD și anexa diferă, blochează doar operațiunea afectată și arată motivul. Un fișier nou cu același nume declanșează revizuire.
+- [x] **D02 P0** Detectează modificările paginilor oficiale și ale fișierelor asociate. Dacă XSD și anexa diferă, blochează doar operațiunea afectată și arată motivul. Un fișier nou cu același nume declanșează revizuire.
 - [ ] **D03 P0** Nu afișa „validat ANAF” după simpla citire a antetului. Salvează instrumentul folosit, versiunea, raportul, ora și identitatea fișierului. Un XML cu antet bun și totaluri greșite nu trece la „gata”.
 - [ ] **D04 P0** Autorizează explicit trimiterea unui document la un serviciu de validare. Arată ce pleacă, destinația și scopul. O transformare în PDF nu confirmă semnătura sau depunerea. Testează refuzul și indisponibilitatea serviciului.
 - [x] **D05 P0** În [dosarul de depunere](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-filing-evidence.js) separă declarația contabilului despre transmitere de confirmarea oficială. Verifică firmă, perioadă, cod și index înainte de asociere. O recipisă a altei firme rămâne neasociată.
@@ -212,7 +214,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **I04 P1** Grupează republicările după act, număr, an și subiect. Păstrează toate sursele. Un ordin anunțat de trei instituții apare o dată, iar o modificare ulterioară redeschide analiza.
 - [x] **I05 P1** Filtrează pentru cabinet pe PFA, taxi, TVA, salarii, e-Factura și SAF-T. Potrivirea cu profilurile are loc în cabinet. Listele clienților și identificatorii nu se trimit surselor de știri.
 - [ ] **I06 P1** Din știre oferă „Verifică firmele afectate”, previzualizare și sarcini aprobate de contabil. După 14 zile știrea iese din flux, dar sarcina și dovada rămân. Testează termen la 60 de zile.
-- [ ] **I07 P2** Pentru sumarul de dimineață adaugă actualizare programată cu buget, deduplicare, jurnal și oprire. În lipsa actualizării afișează „Ultima verificare …”. Un serviciu indisponibil nu înseamnă „Nu există noutăți”.
+- [x] **I07 P2** Pentru sumarul de dimineață adaugă actualizare programată cu buget, deduplicare, jurnal și oprire. În lipsa actualizării afișează „Ultima verificare …”. Un serviciu indisponibil nu înseamnă „Nu există noutăți”.
 - [ ] **I08 P2** Separă finanțările de urgențele fiscale. Pentru fiecare apel afișează autoritatea, ghidul și versiunea, corrigenda, regiunea, CAEN, cofinanțarea și data-limită cu fus orar. O sursă veche produce „De reconfirmat”.
 - [ ] **I09 P2** În studioul de proiecte explică potrivirile și criteriile necunoscute. Recalculează bugetul și contribuția proprie la modificarea costurilor. La ghid nou invalidează doar răspunsurile afectate. Dosarul pregătit rămâne separat de confirmarea depunerii.
 

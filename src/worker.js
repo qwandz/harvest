@@ -1,6 +1,7 @@
 import {handleOriginalsCheck,reportMissingOriginal} from './originals-check.js';
 import {handlePersonalData} from './personal-data.js';
 import {handleAnafAuto,runAnafAuto,AUTO_DAYS} from './anaf-auto-sync.js';
+import {runPlatformJobs,formStatus} from './platform-jobs.js';
 import {handleMfaReset} from './mfa-reset.js';
 import {handleAnafLinkOwner,handleAnafLinkPublic,handleAnafLinkCallback} from './anaf-delegation.js';
 import {handlePlatform,recordFailure,recordUsage} from './platform-admin.js';
@@ -611,6 +612,7 @@ async function route(req,env){
   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
   return json({state:'verified',...output});
  }
+ if(p==='/api/form-status'&&m==='GET'){accountant(u);return json(await formStatus(env,helpers));}
  if(p==='/api/fiscal-news'&&m==='GET'){accountant(u);return json(await getFiscalNews(env.DB));}
  if(p==='/api/grant-catalog'&&m==='GET'){accountant(u);const category=url.searchParams.get('category')||'all',page=Number(url.searchParams.get('page')||1);ok(GRANT_CATEGORIES.some(c=>c.id===category)&&Number.isInteger(page)&&page>=1&&page<=100,'Filtru sau pagină invalidă.');return json(await getGrantCatalog(env.DB,{category,page}));}
  if(p==='/api/grants'&&m==='GET'){accountant(u);const category=url.searchParams.get('category')||'all',page=Number(url.searchParams.get('page')||1);ok(GRANT_CATEGORIES.some(c=>c.id===category)&&Number.isInteger(page)&&page>=1&&page<=100,'Filtru sau pagină invalidă.');return json(await getGrantPage(env.DB,{category,page}));}
@@ -977,6 +979,9 @@ async function route(req,env){
 }
 export default {
  async scheduled(event,env){
+  // Public sources first: they are shared by all cabinets and take one tick each.
+  try{if(await runPlatformJobs(env,{all,first,sql,run,now}))return}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/platform/jobs',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
   try{await runAnafAuto(env,{all,first,sql,run,now,uuid,audit},async(u,c)=>{const cfg=await anafConfig(env,u);if(!cfg)throw err(409,'Configurează accesul ANAF.');return importInvoices(env,u,c,AUTO_DAYS,cfg)})}
   catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/anaf/auto',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
  },
