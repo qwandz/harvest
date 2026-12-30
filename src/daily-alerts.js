@@ -8,19 +8,23 @@ export function alertWindow(now,lead){
  until.setUTCDate(until.getUTCDate()+lead);
  return {today,through:until.toISOString().slice(0,10)};
 }
-export const alertSQL=`WITH items AS (
- SELECT client_id,workspace_id,'task' AS kind,title,due_date AS due FROM workflow_tasks WHERE workspace_id=? AND status IN ('open','submitted')
- UNION ALL SELECT client_id,workspace_id,'obligation',title,due_date FROM hub_obligations WHERE workspace_id=? AND state='open'
- UNION ALL SELECT client_id,workspace_id,'filing',form_code||' · '||report_period,due_date FROM declaration_work WHERE workspace_id=? AND state IN ('planned','prepared','rejected')
- UNION ALL SELECT client_id,workspace_id,kind,title,due FROM (${openNoticesSQL}) WHERE workspace_id=?
+const pendingSQL=`WITH items AS (
+ SELECT client_id,workspace_id,'task' AS kind,title,due_date AS due,id,period FROM workflow_tasks WHERE workspace_id=? AND status IN ('open','submitted')
+ UNION ALL SELECT client_id,workspace_id,'obligation',title,due_date,id,period FROM hub_obligations WHERE workspace_id=? AND state='open'
+ UNION ALL SELECT client_id,workspace_id,'filing',form_code||' · '||report_period,due_date,id,work_month FROM declaration_work WHERE workspace_id=? AND state IN ('planned','prepared','rejected')
+ UNION ALL SELECT client_id,workspace_id,kind,title,due,id,period FROM (${openNoticesSQL}) WHERE workspace_id=?
 ), pending AS (
- SELECT i.kind,i.title,i.due,c.name,EXISTS(SELECT 1 FROM team_grants g JOIN team_members m ON m.user_id=g.user_id AND m.workspace_id=g.workspace_id
+ SELECT i.kind,i.title,i.due,i.id,i.period,i.client_id,c.name,EXISTS(SELECT 1 FROM team_grants g JOIN team_members m ON m.user_id=g.user_id AND m.workspace_id=g.workspace_id
   WHERE m.active=1 AND g.client_id=i.client_id AND g.workspace_id=i.workspace_id AND g.user_id=?) AS covered
  FROM items i JOIN clients c ON c.id=i.client_id AND c.workspace_id=i.workspace_id
  WHERE i.due<=? AND date(i.due,'+0 days')=i.due AND i.due GLOB '20??-??-??'
-)
+)`;
+export const alertSQL=pendingSQL+`
 SELECT *,count(*) OVER() AS total,sum(due<?) OVER() AS overdue,sum(due=?) OVER() AS today_count,
  sum(covered) OVER() AS delegated FROM pending ORDER BY due,name,kind,title LIMIT 12`;
+
+/** Same work, counted per firm: feeds the badges on the menu and on each firm. */
+export const trailSQL=pendingSQL+' SELECT kind,client_id,name,count(*) AS n,sum(due<=?) AS urgent,min(period) AS month FROM pending GROUP BY kind,client_id ORDER BY min(due),name LIMIT 1000';
 
 export async function handleDailyAlerts(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/daily-alerts')return null;
