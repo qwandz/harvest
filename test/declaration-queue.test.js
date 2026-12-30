@@ -53,6 +53,12 @@ test('declaration queue uses selected scope, only saved deadlines, live receipt 
   assert.deepEqual(ids(await call({filter:'awaiting_receipt'})),new Set([sub]));assert.deepEqual(ids(await call({filter:'correction'})),new Set([corr]));
   assert.deepEqual(ids(await call({filter:'evidence_issue'})),new Set([acc]));assert.deepEqual(ids(await call({filter:'due_today'})),new Set([due]));
   assert.deepEqual(ids(await call({client:'c2'})),new Set([future,sub,acc,not]));
+  const older=make('w','c2',monthShift(month,-13),yesterday);
+  state(older,'prepared',doc2);state(older,'submitted',doc2,null,'older index');
+  const olderReceipt=await call({scope:'unresolved',filter:'awaiting_receipt'});
+  assert.equal(olderReceipt.counts.awaiting_receipt,2);
+  assert.equal(olderReceipt.rows.find(x=>x.id===older).is_overdue,0);
+  assert.match(declarationQueueHTML(olderReceipt),/zile de la consemnare/);
   assert(ids(await call({scope:'unresolved'})).has(historic));
   assert(!ids(await call({scope:'unresolved'})).has(not));
   await assert.rejects(()=>call({page:'-1'}),e=>e.status===400);
@@ -67,6 +73,12 @@ test('declaration queue uses selected scope, only saved deadlines, live receipt 
   const capped=await call({filter:'overdue'});assert.equal(capped.rows.length,DECLARATION_QUEUE_CAP);assert.equal(capped.summary.total,DECLARATION_QUEUE_CAP);assert.equal(capped.truncated,true);assert.ok(declarationQueueHTML(capped).includes('Listă parțială'));assert.ok(declarationQueueCSV(capped).includes('Da — rezultate parțiale'));
   const rest=await call({filter:'overdue',page:1});
   assert.equal(rest.rows.length+capped.rows.length,capped.matches);
+  assert.equal(capped.counts.overdue,capped.matches);
+  assert.equal(capped.counts.all,277);
+  assert.deepEqual(rest.counts,capped.counts);
+  assert.match(declarationQueueHTML(rest),/data-queue-metric="overdue"/);
+  const none=await call({client:'cap0',filter:'correction'});
+  assert.equal(none.rows.length,0);assert.equal(none.counts.all,45);assert.equal(none.matches,0);
   assert.equal(rest.next,false);assert.equal(rest.truncated,true);
   assert(rest.rows.every(x=>!ids(capped).has(x.id)));
  }finally{db.close()}
@@ -90,4 +102,11 @@ test('queue worker endpoint rejects unauthenticated, collaborator, client and cr
   assert.equal((await call(who,extra)).status,status);
  }
  }finally{db.close()}
+});
+
+test('receipt age counts Romanian calendar days from saved submission, not its filing deadline',async()=>{
+ const {receiptWaitingDays}=await import('../src/declaration-queue.js');
+ assert.equal(receiptWaitingDays('2025-11-30 22:00:00','2026-12-30'),394);
+ assert.equal(receiptWaitingDays('2026-03-28 22:30:00','2026-03-30'),1);
+ assert.equal(receiptWaitingDays(null,'2026-12-30'),null);
 });

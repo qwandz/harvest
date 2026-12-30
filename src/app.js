@@ -509,7 +509,7 @@ async function openControlCentreAction(action,el,owner){
  if(kind==='bank'){if(!firm)throw Error('Alege firma.');await loadBank(client);if(live())route('bank');return}
  if(kind==='daily'){dailyReviewFilters={client,type:'',priority:''};route('daily-review');return}
  if(kind==='monthly'){if(validMonth)S.period=period;controlMonthlyPrefill=client;route('monthly-readiness');return}
- if(kind==='queue'){controlQueuePrefill={month,scope:'backlog',filter:'all',client};route('declaration-queue');return}
+ if(kind==='queue'){controlQueuePrefill={month,scope:'unresolved',filter:'all',client};route('declaration-queue');return}
  if(kind==='mail-inbox'){route('mail-inbox');return}
  if(kind==='practice-fees'){practiceFeePrefill={client,period:month};route('practice-fees');return}
  if(kind==='efactura-local-audit'||kind==='fiscal-artifact-package'){fiscalEvidencePrefill={client,period:month};route(kind);return}
@@ -1072,7 +1072,7 @@ async function openDeclarationFromMonth(client,month,id,el,owner){
 }
 function mountQueueScreen(){
  const el=document.querySelector('#declaration-queue-screen'),owner=S.user?.id;if(!el)return ()=>{};
- let state={month:accountingDay().slice(0,7),scope:'backlog',filter:'all',client:'',...(controlQueuePrefill||{})},data=null,epoch=0,disposed=false;controlQueuePrefill=null;
+ let state={month:accountingDay().slice(0,7),scope:'unresolved',filter:'all',client:'',...(controlQueuePrefill||{})},data=null,epoch=0,disposed=false;controlQueuePrefill=null;
  const live=()=>!disposed&&el.isConnected&&S.user?.id===owner&&S.page==='declaration-queue';
  const show=()=>{if(!live())return;el.innerHTML=hero('PRIORITĂȚI CABINET','Coada declarațiilor','Termene salvate, recipise așteptate și corecturi din toate firmele.')+declarationQueueHTML(data,{...state,clients:S.clients});bindDeclarationQueue({root:el,data,onChange:load,onOpen:(client,month,id)=>openDeclarationFromMonth(client,month,id,el,owner),onError:toast})};
  async function load(next){const sequence=++epoch;try{const result=await api('/declaration-queue?'+new URLSearchParams({...next}));if(sequence!==epoch||!live())return;state={...next};data=result;show()}catch(e){if(live()&&sequence===epoch)throw e}}
@@ -1178,9 +1178,16 @@ function declarationEditor(id,parentId){
  if(!r){
   const info=document.createElement('div');info.className='notice';info.setAttribute('aria-live','polite');
   f.elements.report_period.closest('.field').after(info);
-  const describe=()=>{
+  const scope=document.createElement('label');
+  scope.className='field';
+  scope.innerHTML='<span>Încadrarea entității pentru situațiile financiare</span><select><option value="">Alege după verificarea entității</option><option value="calendar-reviewed">Exercițiu calendaristic 2025 · pct. 1.1, anexa 1, OMF 2036/2025 verificat</option><option value="other">Altă încadrare, exercițiu modificat sau neconfirmat</option></select>';
+  info.before(scope);
+  const scopeChoice=scope.querySelector('select');
+  const describe=event=>{
+   if(event&&event.target!==scopeChoice)scopeChoice.value='';
    const period=f.elements.report_period.value,code=f.elements.choice.value;
-   const row=formDirectory(period).find(x=>x.code===code);
+   scope.hidden=!/^S100[2345]$/.test(code);
+   const row=formDirectory(period,scopeChoice.value).find(x=>x.code===code);
    info.replaceChildren();
    if(!row){info.textContent='Verifică manual sursa și perioada.';return}
    info.textContent=(row.candidate?'XML candidat disponibil pentru scenarii limitate. ':'Verifică manual formularul pentru perioada raportată. ')+row.note+' ';
@@ -1193,7 +1200,7 @@ function declarationEditor(id,parentId){
     }
    }
   };
-  f.elements.choice.addEventListener('change',describe);f.elements.report_period.addEventListener('input',describe);describe();
+  scopeChoice.addEventListener('change',describe);f.elements.choice.addEventListener('change',describe);f.elements.report_period.addEventListener('input',describe);describe();
  }
  const scopeField=(name,visible)=>{const el=f.elements[name];if(el)el.closest('.field').hidden=!visible};
  if(!r){const update=()=>{const custom=f.elements.choice.value==='custom';scopeField('custom_code',custom);scopeField('title',custom);f.elements.custom_code.required=custom;f.elements.title.required=custom};f.elements.choice.addEventListener('change',update);update();}
