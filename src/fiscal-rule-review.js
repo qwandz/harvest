@@ -4,7 +4,7 @@ const COD_FISCAL='https://static.anaf.ro/static/10/Anaf/legislatie/Cod_fiscal_no
 const D300_GUIDE='https://static.anaf.ro/static/10/Anaf/formulare/D300_OPANAF_174_2026.pdf';
 const VAT_RULE='RO-VAT-2025-08-01-2026-12-29-v1';
 const PAYROLL_RULE='RO-PAYROLL-SECONDARY-2026-v1';
-const LAST_REVIEWED='2026-12-29';
+import {covers,reviewedThrough as LAST_REVIEWED} from './fiscal-coverage.js';
 const MAX_BANI=1_000_000_000_000; // conservative per invoice/period bound, not statutory limit
 const MAX_INVOICES=500;
 const MAX_GROSS_LEI=1_000_000;
@@ -73,7 +73,7 @@ export function reviewVatInvoice(b){
 // A period review covers only the explicitly selected population, not every fiscal operation.
 export function reviewVatPeriod(b){
  must(exact(b,['rule_version','client','period','confirmed_selection','invoices'])&&b.rule_version===VAT_RULE&&ref(b.client)&&month(b.period)&&b.confirmed_selection===true,'Alege firma/luna și confirmă selecția de facturi.');
- must(b.period>='2025-08'&&b.period<='2026-12','Luna nu are regulă verificată.');
+ must(covers('vat',b.period),'Luna nu are regulă verificată.');
  must(Array.isArray(b.invoices)&&b.invoices.length>0&&b.invoices.length<=MAX_INVOICES,'Alege 1–500 facturi, fără a presupune lună fără activitate.');
  const seenRefs=new Set(),seenHashes=new Set();
  const invoices=b.invoices.map(input=>{
@@ -101,7 +101,7 @@ export function reviewVatPeriod(b){
 export function reviewPayrollCase(b){
  must(exact(b,['rule_version','client','period','employee_ref','source_sha256','currency','scenario','gross_lei','confirmed'])&&b.rule_version===PAYROLL_RULE,'Completează toate câmpurile cazului salarial și versiunea.');
  must(ref(b.client)&&ref(b.employee_ref)&&/^[A-Za-z]/.test(b.employee_ref)&&sha(b.source_sha256),'Referințe pseudonime și amprenta sursei sunt necesare.');
- must(month(b.period)&&b.period>='2026-01'&&b.period<='2026-11','Perioada salarială trebuie să fie o lună completă din 2026, deja încheiată la data sursei.');
+ must(covers('payroll',b.period),'Perioada salarială trebuie să fie o lună completă din 2026, deja încheiată la data sursei.');
  must(b.currency==='RON'&&b.scenario==='secondary-normal-full-taxable'&&b.confirmed===true,'Caz salarial neacoperit. Confirmă contractul secundar, luna completă, fără funcție de bază, condiții normale și brut integral impozabil, fără excepții.');
  must(Number.isSafeInteger(b.gross_lei)&&b.gross_lei>=8000&&b.gross_lei<=MAX_GROSS_LEI&&b.gross_lei%400===0,'Pentru exemplul fără rotunjiri, brutul trebuie să fie un multiplu de 400 lei, între 8.000 și 1.000.000 lei; limită pilot, nu plafon legal.');
  const gross=BigInt(b.gross_lei);

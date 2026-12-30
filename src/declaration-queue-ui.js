@@ -23,8 +23,9 @@ export function declarationQueueHTML(data,{month=data?.month||'',scope=data?.sco
  const context=data?'<div class="wf-review-context"><span>Interval: '+esc(data.from)+' – '+esc(data.month)+'</span><span>Astăzi (România): '+esc(data.today)+'</span></div>':'<p class="wf-review-empty" role="status">Datele nu au fost încă încărcate.</p>';
  const notice='<p class="wf-review-note">Termenele și stările sunt cele confirmate de contabil. Un termen salvat depășit nu dovedește o întârziere legală. Fișele cu depunere declarată, dar fără recipisă confirmată, se afișează separat. Lipsa unei fișe nu înseamnă lipsa obligației. Fișierele asociate nu sunt validate fiscal.</p>';
  const official='<div class="wf-review-links"><a class="btn secondary small" href="https://www.anaf.ro/declaratii/" target="_blank" rel="noopener noreferrer">Formulare oficiale ANAF ↗</a><a class="btn secondary small" href="https://stare.anaf.ro/StareD112" target="_blank" rel="noopener noreferrer">Verifică recipisa la ANAF ↗</a></div>';
+ const pager=data?.truncated?'<nav class="flex" aria-label="Paginile declarațiilor">'+(data.page?'<button class="btn secondary small" data-queue-page="'+(data.page-1)+'">Înapoi</button>':'')+'<span>Pagina '+(data.page+1)+(data.matches!=null?' · '+data.matches+' fișe în total':'')+'</span>'+(data.next?'<button class="btn secondary small" data-queue-page="'+(data.page+1)+'">Înainte</button>':'')+'</nav>':'';
  const results=data?'<section class="wf-review-list"><header class="wf-review-list-head"><div><h2>Fișe de lucru din cabinet</h2><p class="mini">'+esc(list.length)+' fișe în selecția curentă</p></div>'+(list.length?'<button class="btn secondary small" type="button" data-declaration-queue-csv>Descarcă CSV '+(data.truncated?'parțial':'al listei')+'</button>':'')+'</header><div class="wf-review-cards">'+(cards||'<p class="wf-review-empty">Nicio fișă salvată nu corespunde filtrelor. Nu înseamnă că firma nu are obligații fiscale.</p>')+'</div></section>':'';
- return '<section class="wf-review" aria-label="Coada declarațiilor">'+prepFlow({steps:['Alege intervalul','Verifică fișele','Deschide sau descarcă'],current:data?1:0,hint:data?(list.length?'Începe cu fișele urgente și recipisele de verificat.':'Nu există fișe în selecția curentă; verifică filtrele.'):'Alege luna și, dacă este necesar, firma.',context:prepContext(clients,client,month)})+form+context+(data?.truncated?'<p class="notice warn" role="status">Listă parțială: primele '+esc(data.cap)+' fișe prioritizate. Restrânge selecția după firmă, lună sau stare. Indicatorii și CSV-ul sunt parțiali.</p>':'')+(metrics?prepDisclosure('Indicatori ai selecției',metrics,{open:!!s?.overdue||!!s?.awaiting_receipt}):'')+results+prepDisclosure('Surse oficiale și limitele evidenței',notice+official)+'</section>';
+ return '<section class="wf-review" aria-label="Coada declarațiilor">'+prepFlow({steps:['Alege intervalul','Verifică fișele','Deschide sau descarcă'],current:data?1:0,hint:data?(list.length?'Începe cu fișele urgente și recipisele de verificat.':'Nu există fișe în selecția curentă; verifică filtrele.'):'Alege luna și, dacă este necesar, firma.',context:prepContext(clients,client,month)})+form+context+(data?.truncated?'<p class="notice warn" role="status">Listă parțială. Indicatorii și CSV-ul se referă la pagina curentă.</p>':'')+(metrics?prepDisclosure('Indicatori ai selecției',metrics,{open:!!s?.overdue||!!s?.awaiting_receipt}):'')+pager+results+prepDisclosure('Surse oficiale și limitele evidenței',notice+official)+'</section>';
 }
 export function bindDeclarationQueue({root=document,data,onChange,onOpen,onError=()=>{}}){
  const form=root.querySelector('#declaration-queue-filter');
@@ -33,12 +34,20 @@ export function bindDeclarationQueue({root=document,data,onChange,onOpen,onError
   const err=form.querySelector('[data-declaration-queue-error]');err.textContent='';
   try{await onChange(values)}catch(x){if(form.isConnected)err.textContent=x.message;else onError(x.message)}finally{if(form.isConnected)controls.forEach(x=>x.disabled=false)}
  };
+ for(const b of root.querySelectorAll('[data-queue-page]'))b.onclick=async()=>{
+  b.disabled=true;
+  try{
+   const {month,scope,filter,client}=data;
+   await onChange({month,scope,filter,client,page:b.dataset.queuePage});
+   root.querySelector('#declaration-queue-filter')?.scrollIntoView?.({block:'start'});
+  }catch(e){onError(e.message)}finally{if(b.isConnected)b.disabled=false}
+ };
  for(const b of root.querySelectorAll('[data-declaration-queue-open]'))b.onclick=async()=>{
   const row=data?.rows?.find(r=>r.id===b.dataset.declarationQueueOpen);if(!row)return;b.disabled=true;
   try{await onOpen(row.client_id,row.work_month,row.id)}catch(e){onError(e.message)}finally{if(b.isConnected)b.disabled=false}
  };
  const download=root.querySelector('[data-declaration-queue-csv]');
  if(download&&data?.rows?.length)download.onclick=()=>{
-  const url=URL.createObjectURL(new Blob([declarationQueueCSV(data)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='harvest-declaratii-'+data.month+(data.truncated?'-partial':'')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  const url=URL.createObjectURL(new Blob([declarationQueueCSV(data)],{type:'text/csv;charset=utf-8'})),a=document.createElement('a');a.href=url;a.download='harvest-declaratii-'+data.month+'-p'+((data.page||0)+1)+(data.truncated?'-partial':'')+'.csv';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
  };
 }

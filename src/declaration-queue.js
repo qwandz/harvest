@@ -1,9 +1,10 @@
 import {validPeriod,accountingDay} from './workflow.js';
 
 export const DECLARATION_QUEUE_CAP=250;
-export const DECLARATION_QUEUE_SCOPES={month:'Luna selectată',backlog:'Ultimele 12 luni (inclusiv luna selectată)'};
+export const DECLARATION_QUEUE_SCOPES={month:'Luna selectată',unresolved:'Toate nerezolvate până la luna selectată',backlog:'Ultimele 12 luni (inclusiv luna selectată)'};
 export const DECLARATION_QUEUE_FILTERS={all:'Toate fișele salvate',open:'De urmărit',overdue:'Termen salvat depășit · nepregătite/netransmise',due_today:'Termen salvat astăzi · nepregătite/netransmise',awaiting_receipt:'Recipisă de verificat',correction:'Necesită corectură',evidence_issue:'Fișier asociat indisponibil',completed:'Recipisă confirmată / neaplicabilă'};
 export const declarationQueueStart=(month,scope)=>{
+ if(scope==='unresolved')return '2000-01';
  if(scope==='month')return month;
  const y=Number(month.slice(0,4)),m=Number(month.slice(5,7)),n=Math.max(2000*12,y*12+m-1-11);
  return String(Math.floor(n/12))+'-'+String(n%12+1).padStart(2,'0');
@@ -21,8 +22,11 @@ const conditions={
 export async function handleDeclarationQueue(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/declaration-queue')return null;h.accountant(u);
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
+ const pageValue=url.searchParams.get('page')??'0';
+ h.ok(/^(0|[1-9]\d{0,4})$/.test(pageValue),'Pagină invalidă.');
+ const page=Number(pageValue);
  const keys=[...url.searchParams.keys()],month=url.searchParams.get('month'),scope=url.searchParams.get('scope')??'month',filter=url.searchParams.get('filter')??'all',client=url.searchParams.get('client')||'';
- h.ok(keys.every(k=>['month','scope','filter','client'].includes(k))&&new Set(keys).size===keys.length&&validPeriod(month)&&Object.hasOwn(DECLARATION_QUEUE_SCOPES,scope)&&Object.hasOwn(DECLARATION_QUEUE_FILTERS,filter),'Filtrează după o lună și o stare validă.');
+ h.ok(keys.every(k=>['month','scope','filter','client','page'].includes(k))&&new Set(keys).size===keys.length&&validPeriod(month)&&Object.hasOwn(DECLARATION_QUEUE_SCOPES,scope)&&Object.hasOwn(DECLARATION_QUEUE_FILTERS,filter),'Filtrează după o lună și o stare validă.');
  if(client)await h.checkClient(env,u,client);
  const today=accountingDay(),from=declarationQueueStart(month,scope);
  const rows=await h.all(env,`WITH scoped AS (
@@ -42,9 +46,9 @@ export async function handleDeclarationQueue(req,env,u,h){
       OR (state IN ('accepted','rejected') AND receipt_available=0) THEN 1 ELSE 0 END AS evidence_issue
    FROM scoped
   )
-  SELECT * FROM flagged WHERE ${conditions[filter]}
+  SELECT *,count(*) OVER() AS matches FROM flagged WHERE ${conditions[filter]} ${scope==='unresolved'?'AND (is_open=1 OR evidence_issue=1)':''}
   ORDER BY CASE WHEN evidence_issue=1 THEN 0 WHEN state='rejected' THEN 1 WHEN is_overdue=1 THEN 2 WHEN is_due_today=1 THEN 3 WHEN state='submitted' THEN 4 WHEN is_open=1 THEN 5 ELSE 6 END,
-   due_date,work_month,client_name COLLATE NOCASE,form_code,id LIMIT ${DECLARATION_QUEUE_CAP+1}`,u.workspace_id,from,month,...(client?[client]:[]),today,today);
- const truncated=rows.length>DECLARATION_QUEUE_CAP,shown=rows.slice(0,DECLARATION_QUEUE_CAP);
- return h.json({month,scope,filter,client,from,today,cap:DECLARATION_QUEUE_CAP,truncated,rows:shown,summary:declarationQueueSummary(shown)});
+   due_date,work_month,client_name COLLATE NOCASE,form_code,id LIMIT ${DECLARATION_QUEUE_CAP+1} OFFSET ?`,u.workspace_id,from,month,...(client?[client]:[]),today,today,page*DECLARATION_QUEUE_CAP);
+ const next=rows.length>DECLARATION_QUEUE_CAP,truncated=page>0||next,shown=rows.slice(0,DECLARATION_QUEUE_CAP).map(({matches,...r})=>r);
+ return h.json({month,scope,filter,client,from,today,cap:DECLARATION_QUEUE_CAP,page,next,matches:rows[0]?.matches??(page?null:0),truncated,rows:shown,summary:declarationQueueSummary(shown)});
 }

@@ -1,9 +1,8 @@
 // Official ANAF XML validator contract; caller must enforce atomic consent.
 import {inspectInvoiceXML} from './safe-invoice-xml.js';
 export const ANAF_VALIDATOR_BASE = 'https://webservicesp.anaf.ro/decl/validare/rest/v1/';
-export const ANAF_VALIDATOR_CODES = Object.freeze([
-  'C168','D177','D181','D182','D183','D184','D212','D213','D214','D230','D390','D708','N015','N016','S1079'
-]);
+import {ANAF_VALIDATOR_CODES} from './fiscal-coverage.js';
+export {ANAF_VALIDATOR_CODES};
 export const MAX_XML_BYTES = 2 * 1024 * 1024;
 const MAX_RESPONSE_BYTES = 128 * 1024;
 const MAX_CONSENT_MS = 5 * 60 * 1000;
