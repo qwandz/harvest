@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- E01–05 · test/today-board.test.js. Astăzi sortează toate lunile, cu 16 lucrări pe pagină și filtre după blocaj. Pregătirea lunii încarcă loturi de maximum 500 și afișează 25 de firme pe pagină. Verificare SQLite cu 501 firme și 251 de declarații. Revenirea la rând necesită încă test vizual.
+
 - D19–20 · test/form-directory.test.js. Pachetul anual 2025 apare în selector numai pentru entitatea verificată, exercițiul exact și variantele indicate de [ANAF](https://static.anaf.ro/static/10/Anaf/Declaratii_R/1002_5_2025.html). Cele opt trimiteri suplimentare sunt pentru consultare, fără activare fiscală automată.
 - E02–03 · test/declaration-queue.test.js. Totaluri filtrabile pentru toate paginile declarațiilor, inclusiv filtre goale și dosare mai vechi de 12 luni. Vechimea începe la consemnarea depunerii în Harvest.
 
@@ -109,8 +111,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## E · Ziua contabilului și închiderea lunii
 
-- [ ] **E01 P1** Deschide „Astăzi” cu o listă ordonată după risc și dată. Coloane pentru firmă, lucrare, termen, blocaj, responsabil și acțiune. O recipisă respinsă rămâne vizibilă chiar dacă luna selectată s-a schimbat.
-- [ ] **E02 P1** Păstrează sumarul pe toate firmele și paginează detaliile. Testează 501 firme, 251 declarații și 16 termene. Din fiecare număr se ajunge la toate rândurile care îl compun, în aceeași ordine.
+- [x] **E01 P1** Deschide „Astăzi” cu o listă ordonată după risc și dată. Coloane pentru firmă, lucrare, termen, blocaj, responsabil și acțiune. O recipisă respinsă rămâne vizibilă chiar dacă luna selectată s-a schimbat.
+- [x] **E02 P1** Păstrează sumarul pe toate firmele și paginează detaliile. Testează 501 firme, 251 declarații și 16 termene. Din fiecare număr se ajunge la toate rândurile care îl compun, în aceeași ordine.
 - [x] **E03 P1** Adaugă „Toate nerezolvate” independent de ultimele 12 luni. Testează o recipisă așteptată de 13 luni. Separă vechimea așteptării de întârzierea unei declarații încă netransmise.
 - [ ] **E04 P1** Unifică rezultatele din [pregătirea lunii](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/monthly-readiness.js), centrul de control și dosarul fiscal. Pentru o firmă fără declarații aplicabile, diferențiază „verificat, fără obligații” de „profil necompletat”. Afișează toate blocajele, chiar dacă există o prioritate principală.
 - [ ] **E05 P1** Creează un singur traseu „Acte → Verificare → Reconciliere → Declarații → Predare”. Din fiecare etapă deschide direct excepția. Revenirea păstrează rândul, firma, luna și poziția.
