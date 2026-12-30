@@ -4,6 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- J02 · test/client-import.test.js. În CSV, forma juridică explicită creează profilul în același lot cu firma. Valoarea din fișier este vizibilă lângă CUI normalizat. Fără deducerea regimului fiscal din denumire sau din prefixul RO. Importul asistat are în continuare trei coloane.
+- K01, K13 · [Acces și planuri](ACCES-SI-PLANURI.md), test/launch-pricing.test.js și test/client-import.test.js. Cazurile limită de dată și poziție sunt verificate în funcția de eligibilitate. Cererea de interes păstrează gratuitatea. Nu activează o subscripție.
+
 - H12 · test/briefing-review.test.js, test/bnr-history.test.js. Moneda și unitatea, ultima publicație și data cerută, inclusiv în weekend. Arhiva nu înlocuiește data solicitată. Bara citește doar cotații, fără modificări în acte.
 - I01–05 · test/public-intelligence.test.js, test/briefing-review.test.js. Vechimea ultimei preluări RSS pentru fiecare canal, filtre locale după titlu și surse reunite pentru același URL. Grupare conservatoare pentru titluri juridice identice cu număr, an și subiect. Un titlu modificat separat își păstrează propria stare. Fără inferențe de aplicabilitate. Rămân legăturile la articolul precis, revizuirea umană și analiza modificărilor pe același URL.
 
@@ -203,7 +206,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## J · Contabilitate, rapoarte și migrare
 
 - [ ] **J01 P1** Decide pe firmă ce sistem ține registrul contabil de referință. Etichetează ciornele Harvest și importurile din SAGA cu sursă și dată. O ciornă și documentul ei nu dublează cheltuiala în raport.
-- [ ] **J02 P1** La onboarding importă întâi o previzualizare. Recunoaște CUI cu sau fără RO, zerouri relevante, forme juridice, diacritice și duplicate. Fiecare rând respins are explicație. Reimportul aceluiași fișier nu creează clienți noi.
+- [x] **J02 P1** La onboarding importă întâi o previzualizare. Recunoaște CUI cu sau fără RO, zerouri relevante, forme juridice, diacritice și duplicate. Fiecare rând respins are explicație. Reimportul aceluiași fișier nu creează clienți noi.
 - [ ] **J03 P1** La preluarea unui cabinet salvează balanța inițială, soldurile pe partener, operațiunile deschise, activele și ultima perioadă închisă. Compară totalurile cu sistemul precedent și păstrează lotul reversibil până la aprobare.
 - [ ] **J04 P1** Pentru note contabile verifică egalitatea debit–credit, conturile active, documentul suport și perioada deschisă. Corecția unei operațiuni confirmate păstrează traseul anterior. Testează diferența de un ban.
 - [ ] **J05 P1** Pentru PFA/II oferă registre și categorii doar după confirmarea regimului aplicabil. Compară încasările și plățile cu documentele și banca. Retragerile titularului nu devin automat cheltuieli deductibile.
@@ -216,7 +219,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## K · Protecția datelor, performanță și lansare
 
-- [ ] **K01 P0** Documentează diferența dintre pilotul public, cabinetul privat și planurile comerciale. [Planurile](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/plans.js) descriu interes comercial, iar [înregistrarea](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/worker.js#L293) creează pilot. Verifică accesul existent și condițiile din [planul de pilot](https://github.com/qwandz/harvest/blob/main/PILOT_READINESS.md) înainte de extinderea utilizării cu date reale.
+- [x] **K01 P0** Documentează diferența dintre pilotul public, cabinetul privat și planurile comerciale. [Planurile](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/plans.js) descriu interes comercial, iar [înregistrarea](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/worker.js#L293) creează pilot. Verifică accesul existent și condițiile din [planul de pilot](https://github.com/qwandz/harvest/blob/main/PILOT_READINESS.md) înainte de extinderea utilizării cu date reale.
 - [ ] **K02 P0** Matrice de drepturi pentru proprietar, manager, contabil, colaborator și client. Testează cu două cabinete sintetice documente, mesaje, descărcări, rapoarte, salarii, exporturi și schimbarea responsabilului. Revocarea oprește și sesiunile relevante.
 - [ ] **K03 P0** Verifică autentificarea în doi pași pentru rolurile privilegiate, recuperarea, invitațiile expirate, istoricul accesului și rotația secretelor. Exersează pierderea telefonului și plecarea unui angajat fără a trimite parole prin email.
 - [ ] **K04 P0** Inventariază datele personale, scopul, furnizorii, accesul, retenția pe categorie și temeiul validat. Maschează CNP, salarii și conturi în jurnale și capturi. Testează cererea de acces, export și ștergere cu excepții de arhivare revizuite juridic.
@@ -228,5 +231,5 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **K10 P1** Adaugă în CI teste de browser pentru client și contabil, capturi de regresie și o bază sintetică populată înainte de migrări. Măsoară timpii pe telefon și laptop modest. Țintă propusă pentru prima acțiune utilă sub 3 secunde pe profilul de test convenit.
 - [ ] **K11 P1** Publică în panoul administratorului revizia activă, ultima migrare, starea serviciilor și erorile cu identificator de suport. Compară versiunea instalată cu cea testată. O verificare verde pe GitHub nu confirmă publicarea.
 - [ ] **K12 P1** Monitorizează costurile pentru stocare, citiri, OCR și sincronizări. Stabilește alerte înaintea pragurilor convenite. Dacă se oprește o automatizare, rămân accesibile originalele și procedura manuală.
-- [ ] **K13 P1** Verifică pagina de prețuri, înscrierea și mesajele pentru oferta de lansare. Testează 31 ianuarie și 1 februarie 2027, al zecelea și al unsprezecelea beneficiar. Solicitarea de interes nu produce factură sau abonament.
+- [x] **K13 P1** Verifică pagina de prețuri, înscrierea și mesajele pentru oferta de lansare. Testează 31 ianuarie și 1 februarie 2027, al zecelea și al unsprezecelea beneficiar. Solicitarea de interes nu produce factură sau abonament.
 - [ ] **K14 P2** Pe pagina publică prezintă un flux real cu date fictive marcate, apoi limitele și compatibilitatea. Testează traseul vizitator → cont gratuit → prima firmă → prima solicitare. Promisiunile despre ANAF și programe trebuie să coincidă cu matricea verificată.

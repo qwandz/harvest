@@ -24,7 +24,13 @@ test('atomic CSV bulk import revalidates quota, normalized duplicates, roles and
  const ownerMe=(await call('/me','GET',null,owner.cookie)).user,pilotMe=(await call('/me','GET',null,pilot.cookie)).user;
  const count=w=>db.prepare('SELECT count(*) n FROM clients WHERE workspace_id=?').get(w).n;
  const bulk=(rows,session,status=201,confirm=true)=>call('/clients/import','POST',{rows,confirm},session,status);
- const base=[{name:'Taxi Demo Unu',cui:'RO 00123456',email:'test@example.invalid'},{name:'Taxi Demo Doi',cui:'234567'}];
+ const interest=await call('/plan-interest','POST',{requested_plan:'pro',confirm:true},pilot.cookie);
+ assert.equal(interest.billing_active,false);
+ assert.equal(interest.active_plan,'free');
+ assert.equal(interest.requested_plan,'pro');
+ await call('/plan-interest','POST',{requested_plan:'pro',confirm:true},owner.cookie,409);
+ await bulk([{name:'Bad form',cui:'123456',legal_form:'__proto__'}],owner.cookie,400);
+ const base=[{name:'Taxi Demo Unu',legal_form:'pfa',cui:'RO 00123456',email:'test@example.invalid'},{name:'Taxi Demo Doi',cui:'234567'}];
  await bulk(base,owner.cookie,400,false);assert.equal(count(ownerMe.workspace_id),0);
  await call('/clients/import','POST',{rows:base,confirm:true},owner.cookie,403,'https://wrong.invalid');
  await bulk([{name:'Invalid',cui:'ABCDE'}],owner.cookie,400);await bulk([{name:'Invalid',cui:'345678',email:'not-email'}],owner.cookie,400);
@@ -34,6 +40,10 @@ test('atomic CSV bulk import revalidates quota, normalized duplicates, roles and
  assert.equal(count(ownerMe.workspace_id),0);
  assert.equal((await bulk(base,owner.cookie)).imported,2);assert.equal(count(ownerMe.workspace_id),2);
  const c1=db.prepare('SELECT id,cui,email FROM clients WHERE workspace_id=? AND cui=?').get(ownerMe.workspace_id,'123456');assert.equal(c1.email,'test@example.invalid');
+ const profile=()=>db.prepare('SELECT legal_form,source FROM client_profiles WHERE workspace_id=? AND client_id=?').get(ownerMe.workspace_id,c1.id);
+ assert.equal(profile().legal_form,'pfa');assert.equal(profile().source,'import');
+ await bulk([{...base[0],legal_form:'srl'}],owner.cookie,409);
+ assert.equal(profile().legal_form,'pfa');
  const c2=db.prepare('SELECT email FROM clients WHERE workspace_id=? AND cui=?').get(ownerMe.workspace_id,'234567');assert.equal(c2.email,'');
  // Existing padded CUI and mixed new rows: all rejected, never partial.
  await call('/clients','POST',{cui:'00034567',name:'Legacy padded'},owner.cookie,201);
@@ -102,4 +112,13 @@ test('Harvest AI learns only explicitly confirmed successful batches, cabinet is
   assert.equal((await call('/clients/import-hints','GET',null,owner.cookie)).hints.length,2);
 
  }finally{db.close()}
+});
+
+test('CSV displays original identifiers and imports only explicit legal forms',()=>{
+ const data=parseClientCSV('Denumire;CUI;Forma juridică\nȘofer;RO001203;Întreprindere individuală\nTest PFA;10003;\nABC;10004;altceva');
+ assert.equal(data.rows[0].originalCui,'RO001203');
+ assert.equal(data.rows[0].cui,'1203');
+ assert.equal(data.rows[0].legal_form,'ii');
+ assert.equal(data.rows[1].legal_form,undefined);
+ assert.match(data.rows[2].errors.join(' '),/juridică/);
 });
