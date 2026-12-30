@@ -8,3 +8,5 @@
 .review-ocr-result{padding:12px 14px;border:1px solid #c9d8be;border-radius:14px;background:#f0f5e9;margin-bottom:12px}
 .review-ocr-result>p{margin:0;color:#28492d;font-weight:650}
 .review-data-form input[data-ocr-filled="1"]{border-color:#558350;background:#e9f4de;box-shadow:inset 3px 0 #558350}
+.review-data-form input[data-derived="1"]{background:#f2f2d9;border-color:#aaa759;box-shadow:inset 3px 0 #aaa759}
+.receipt-line{margin-bottom:12px}
