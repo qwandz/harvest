@@ -1,3 +1,4 @@
+import {todayBoard} from './today-board.js';
 import {accountingDay,validDueDate} from './workflow.js';
 import {readBoundedJSON} from './request-limits.js';
 
@@ -40,6 +41,7 @@ export async function handleDailyAlerts(req,env,u,h){
   return h.json({saved:true});
  }
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
+ if(url.searchParams.get('mode')==='board')return todayBoard(env,u,h,url);
  const prefs=await h.first(env,'SELECT enabled,lead_days,substitute,starts,ends,revision FROM daily_alert_preferences WHERE workspace_id=? AND owner=?',w,u.id)||
   {enabled:1,lead_days:3,substitute:null,starts:null,ends:null,revision:null};
  const dates=alertWindow(new Date(),prefs.lead_days);
