@@ -59,15 +59,15 @@ async function inflateExact(data,size){
  catch{fail()}finally{reader.releaseLock()}
  if(written!==size)fail();return output;
 }
-export async function readBoundedZipMembers(bytes,policy){
+export async function readBoundedZipMembers(bytes,policy,includeBytes=false){
  const entries=inspectBoundedZip(bytes,policy),result=[];
  for(const e of entries){
   const compressed=bytes.subarray(e.dataStart,e.dataEnd),data=e.method===0?compressed:await inflateExact(compressed,e.size);
   if(data.length!==e.size||zipCRC32(data)!==e.crc)fail();
   let text;try{text=utf8.decode(data)}catch{fail()}
-  result.push({name:e.name,text});
+  result.push({name:e.name,text,...(includeBytes?{bytes:data}:{})});
  }
  return result;
 }
 
-export async function readInvoiceMembers(bytes){return readBoundedZipMembers(bytes);}
+export async function readInvoiceMembers(bytes,includeBytes=false){return readBoundedZipMembers(bytes,undefined,includeBytes);}

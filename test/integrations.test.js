@@ -4,6 +4,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync,readdirSync} from 'node:fs';
 import {ANAF_AUTH,ANAF_TOKEN,ANAF_HELLO,ANAF_BASE,SAGA_BALANCE,callbackUrl,authorizeUrl,readAnafMessages,checkSagaRead} from '../src/integrations.js';
 import {ANAF_REGISTRY} from '../src/anaf-registry.js';
+import {storedInvoice} from './fixture-ubl.js';
 import worker from '../src/worker.js';
 const migration=name=>readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8');
 function adapter(db){return {prepare(sql){return {bind(...args){return {first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args),all:async()=>({results:db.prepare(sql).all(...args)})}}}},async batch(statements){db.exec('BEGIN');try{const results=[];for(const statement of statements)results.push({meta:await statement.run()});db.exec('COMMIT');return results}catch(e){db.exec('ROLLBACK');throw e}}};}
@@ -29,13 +30,16 @@ test('accountant connection wizard: encrypted credentials, OAuth state, per-clie
  db.prepare('INSERT INTO clients(id,workspace_id,name,cui) VALUES(?,?,?,?)').run('c2','other','Other','87654321');
  for(const [id,w,clientId,role,char] of users){db.prepare('INSERT INTO users(id,workspace_id,client_id,email,name,role,password_hash) VALUES(?,?,?,?,?,?,?)').run(id,w,clientId,id+'@example.invalid',id,role,'not-used');const hash=Buffer.from(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(char.repeat(64)))).toString('hex');db.prepare('INSERT INTO sessions(hash,user_id,expires) VALUES(?,?,?)').run(hash,id,Math.floor(Date.now()/1000)+3600)}
  const call=async(path,who='a',method='GET',body,expected=200)=>{const r=await worker.fetch(new Request(origin+'/api'+path,{method,headers:{Origin:origin,Cookie:'harvest_session='+who.repeat(64),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}),env);assert.equal(r.status,expected,path+' '+(r.status!==expected?await r.text():''));return expected===303?r:await r.json()};
- let denied=false,tokenCount=0,sagaAttempts=0,requests=[];
+ const files=new Map(),xml=readFileSync(new URL('sample-invoice.xml',import.meta.url));
+ env.FILES={put:async(k,b)=>files.set(k,b),delete:async k=>files.delete(k),get:async k=>files.has(k)?new Response(files.get(k)):null};
+ let messages=[],denied=false,tokenCount=0,sagaAttempts=0,requests=[];
  const realFetch=globalThis.fetch;
  globalThis.fetch=async(raw,opts)=>{const url=new URL(raw),endpoint=url.origin+url.pathname;requests.push(endpoint);
   assert.equal(opts.redirect,'error');
   if(endpoint===ANAF_TOKEN){assert.equal(opts.method,'POST');assert.equal(opts.headers.Authorization,'Basic '+btoa('synthetic-client-id:synthetic-client-secret'));tokenCount++;assert.equal(opts.body.get('grant_type'),tokenCount===1?'authorization_code':'refresh_token');if(tokenCount===1)assert.equal(opts.body.get('redirect_uri'),origin+'/api/anaf/callback');return Response.json({access_token:'synthetic-access-'+tokenCount,refresh_token:'synthetic-refresh-'+tokenCount})}
   if(endpoint===ANAF_HELLO){if(opts.headers.Authorization==='Bearer synthetic-access-1')return new Response('',{status:401});assert.equal(opts.headers.Authorization,'Bearer synthetic-access-2');return new Response('Hello, Harvest\nheaders=Authorization: Bearer DO-NOT-RETURN')}
-  if(endpoint===ANAF_BASE+'listaMesajeFactura'){assert.equal(opts.method,'GET');assert.equal(url.searchParams.get('cif'),'12345678');assert.equal(url.searchParams.get('zile'),'1');return Response.json(denied?{eroare:'Nu aveti drept in SPV pentru CIF=12345678'}:{eroare:'Nu exista mesaje in intervalul selectat'})}
+  if(endpoint===ANAF_BASE+'descarcare')return new Response(storedInvoice(xml));
+  if(endpoint===ANAF_BASE+'listaMesajeFactura'){assert.equal(opts.method,'GET');assert.equal(url.searchParams.get('cif'),'12345678');assert.equal(url.searchParams.get('zile'),'1');if(!denied&&messages.length)return Response.json({mesaje:messages});return Response.json(denied?{eroare:'Nu aveti drept in SPV pentru CIF=12345678'}:{eroare:'Nu exista mesaje in intervalul selectat'})}
   if(endpoint===ANAF_REGISTRY){assert.equal(opts.method,'POST');return Response.json({found:[{date_generale:{cui:12345678,denumire:'DEMO',adresa:'TEST'}}],notFound:[]})}
   if(endpoint===SAGA_BALANCE){assert.equal(opts.method,'GET');assert.equal(opts.headers.Authorization,'Bearer '+(sagaAttempts++===0?'synthetic-saga-first':'synthetic-saga-rotated'));return Response.json({success:true,data:'987654.32'},{headers:{'X-Saga-Refresh-Token':'synthetic-saga-rotated'}})}
   throw Error('Unapproved upstream call');
@@ -51,7 +55,23 @@ test('accountant connection wizard: encrypted credentials, OAuth state, per-clie
   assert.equal((await call('/anaf/callback?state='+state+'&code=test-code','a','GET',null,303)).headers.get('Location'),origin+'/#connections-error');assert.equal(tokenCount,1);
   assert.equal((await call('/anaf/status')).connected,true);
   const a=await call('/anaf/check','a','POST',{client_id:'c1'});assert.equal(a.state,'verified');assert.equal(tokenCount,2);assert.doesNotMatch(JSON.stringify(a),/DO-NOT-RETURN|synthetic-access/);
-  denied=true;assert.equal((await call('/anaf/check','a','POST',{client_id:'c1'})).state,'failed');denied=false;
+  const report=await call('/anaf/sync','a','POST',{client_id:'c1',days:1});
+  assert.equal(report.complete,true);assert.equal(report.cui,'12345678');assert.equal(report.days,1);
+  assert.deepEqual((await call('/anaf/sync-report?client_id=c1&days=1')).report,report);
+  messages=[{tip:'FACTURA TRIMISA',id:'41',id_solicitare:'55'}];
+  const imported=await call('/anaf/sync','a','POST',{client_id:'c1',days:1});
+  assert.equal(imported.breakdown.sent.imported,1);
+  const source=db.prepare('SELECT * FROM anaf_invoice_origins').get();
+  assert.equal(source.upload_id,'55');assert.equal(source.direction,'sent');
+  const path='/invoice-origins/'+source.document_id;
+  await call(path,'b','GET',null,403);await call(path,'c','GET',null,404);
+  assert.equal((await call(path)).origin.download_id,'41');
+  const download=await worker.fetch(new Request(origin+'/api'+path+'/xml',{headers:{Cookie:'harvest_session='+'a'.repeat(64)}}),env);
+  assert.equal(download.status,200);assert.deepEqual(Buffer.from(await download.arrayBuffer()),xml);
+  assert.equal((await call('/anaf/sync','a','POST',{client_id:'c1',days:1})).skipped,1);
+  denied=true;await call('/anaf/sync','a','POST',{client_id:'c1',days:1},502);
+  assert.equal((await call('/integrations/status')).checks.find(x=>x.provider==='anaf').state,'failed');
+  assert.equal((await call('/anaf/check','a','POST',{client_id:'c1'})).state,'failed');denied=false;
   await call('/anaf/check','a','POST',{client_id:'c2'},404);
   assert.equal((await call('/registry/check','a','POST',{client_id:'c1'})).state,'verified');
   await call('/saga/connect','a','POST',{key:'synthetic-saga-first'});

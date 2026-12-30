@@ -31,3 +31,26 @@ test('fresh authorization and invalid identifiers fail closed',async()=>{
  const r=await syncInvoices({messages:[{tip:'FACTURA PRIMITA',id:'invalid'}],existing:new Set()});
  assert.equal(r.invalid,1);assert.equal(r.complete,false);
 });
+
+test('incoming and outgoing reconcile separately including selected failures and duplicates',async()=>{
+ const r=await syncInvoices({messages,existing:new Set(['1']),download:async(id,x,direction)=>{
+  assert.equal(direction,Number(id)%2?'sent':'received');
+  if(id==='3')throw Error('ZIP');
+  return {duplicate:id==='2'};
+ }});
+ assert.deepEqual(r.breakdown.sent,{total:23,skipped:1,errors:1,imported:9,remaining:12});
+ assert.deepEqual(r.breakdown.received,{total:22,skipped:1,errors:0,imported:9,remaining:12});
+});
+test('a changed connection or rejected refresh stops subsequent downloads',async()=>{
+ for(const reason of [{accessChanged:true},{anafAuthReason:'token_http',httpStatus:400}]){
+  let attempts=0;
+  await assert.rejects(syncInvoices({messages,existing:new Set(),download:async()=>{attempts++;throw Object.assign(Error('stop'),reason)}}));
+  assert.equal(attempts,1);
+ }
+});
+test('a gap starts at the previous complete list and ends at the new window',async()=>{
+ const {windowReview}=await import('../src/anaf-sync.js');
+ assert.equal(windowReview({},7,'2027-01-10'),null);
+ assert.equal(windowReview({lastComplete:'2027-01-04'},7,'2027-01-10'),null);
+ assert.deepEqual(windowReview({lastComplete:'2026-12-31'},7,'2027-01-10'),{from:'2026-12-31T00:00:00.000Z',to:'2027-01-03T00:00:00.000Z'});
+});

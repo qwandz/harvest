@@ -4,7 +4,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
-- A09–A10 · test/saga-transfer.test.js, test/saga.test.js și test/saga-export-ui.test.js. Simulare cu stare incertă, răspuns întârziat, alt lot în curs, acces refuzat și limitare temporară. Nu se retrimite un lot încercat. Verificarea din SAGA rămâne manuală.
+- B01, B03–B05 · test/anaf-access.test.js, test/anaf-sync.test.js, test/integrations.test.js, test/invoice-origins.test.js. Citirea e-Factura este verificată separat pe CUI. Refuzul observat invalidează rezultatul. Nu există monitorizare continuă a mandatelor. Reluarea este manuală. XML-ul original se extrage la cerere din ZIP. Legătura cu e-mailul folosește identitatea octeților pentru importuri noi, fără consolidarea automată a dosarelor istorice.
+
+- [#131](https://github.com/qwandz/harvest/pull/131) · [CI](https://github.com/qwandz/harvest/actions/runs/52722620069) · A09–A10 · test/saga-transfer.test.js, test/saga.test.js și test/saga-export-ui.test.js. Simulare cu stare incertă, răspuns întârziat, alt lot în curs, acces refuzat și limitare temporară. Nu se retrimite un lot încercat. Verificarea din SAGA rămâne manuală.
 
 - [#130](https://github.com/qwandz/harvest/pull/130) · [CI](https://github.com/qwandz/harvest/actions/runs/52721592487) · A05, A07 · test/invoice-range-ui.test.js și test/document-journal-source-native.test.js. Se verifică două luni, selecția schimbată, cererile repetate, storno, bonul exportat și blocajele. Confirmarea importului într-o copie SAGA rămâne separată.
 
@@ -34,7 +36,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## B · ANAF, SPV și servicii publice
 
-- [ ] **B01 P0** Înlocuiește mesajul temporar de sincronizare cu un raport persistent pe CUI, interval și sens. Arată găsite, deja existente, importate, erori și rămase. Cu 45 de mesaje noi valide, trei loturi de 20, 20 și 5 ajung la zero rămase.
+- [x] **B01 P0** Înlocuiește mesajul temporar de sincronizare cu un raport persistent pe CUI, interval și sens. Arată găsite, deja existente, importate, erori și rămase. Cu 45 de mesaje noi valide, trei loturi de 20, 20 și 5 ajung la zero rămase.
 - [x] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
 - [ ] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
 - [ ] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
