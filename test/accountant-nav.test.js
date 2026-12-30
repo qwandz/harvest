@@ -50,11 +50,11 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
  }
  const trigger=document.querySelector('[data-hc-search]');trigger.focus();trigger.click();
  check(document.querySelectorAll('.hc-results button').length===${allToolsCount},'directory');
- const input=document.querySelector('dialog input');
+ const input=document.querySelector('.hc-finder input');
  input.value='declaratii';input.dispatchEvent(new Event('input'));
  input.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown'}));
  check(document.activeElement===document.querySelector('.hc-results button'),'keyboard');
- document.querySelector('dialog header button').click();
+ document.querySelector('.hc-finder header button').click();
  setTimeout(()=>parent.postMessage({width,result:document.activeElement===trigger?'pass':'focus'},location.origin),50);
  }catch(e){parent.postMessage({width,result:e.message},location.origin)}
  </script></html>`;
@@ -62,7 +62,23 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
  const server=createServer((req,res)=>{
   if(req.url==='/'){
    res.setHeader('Content-Type','text/html');
-   return res.end('<!doctype html><body><pre id="results"></pre><script>onmessage=e=>{if(e.origin===location.origin)document.querySelector("pre").textContent+=e.data.width+"="+e.data.result+";"}</script>'+widths.map(w=>'<iframe style="border:0;width:'+w+'px;height:740px" src="/frame"></iframe>').join(''));
+   // Only one frame can own keyboard focus. Finish its assertions before loading the next width.
+   return res.end(`<!doctype html><body><pre id="results"></pre><script>
+    const widths=${JSON.stringify(widths)};
+    function next(){
+     if(!widths.length)return;
+     const frame=document.createElement('iframe');
+     frame.style.cssText='border:0;height:740px;width:'+widths.shift()+'px';
+     frame.src='/frame';
+     onmessage=e=>{
+      if(e.origin!==location.origin||e.source!==frame.contentWindow)return;
+      document.querySelector("pre").textContent+=e.data.width+"="+e.data.result+";";
+      frame.remove();next();
+     };
+     document.body.append(frame);
+    }
+    next();
+   </script>`);
   }
   if(req.url==='/frame'){res.setHeader('Content-Type','text/html');return res.end(page)}
   if(modules.some(m=>req.url==='/'+m+'.js')){res.setHeader('Content-Type','text/javascript');return res.end(read(req.url.slice(1)))}
