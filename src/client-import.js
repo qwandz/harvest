@@ -1,7 +1,9 @@
+import {previewIdentity} from './import-identity.js';
 import Papa from 'papaparse';
 export const CLIENT_IMPORT_LIMIT=50,CLIENT_IMPORT_BYTES=128_000;
 const normalizeHeader=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase().replace(/[\s_-]+/g,' ');
 const aliases=new Map([
+ ['forma juridica','form'],['tip entitate','form'],['forma de organizare','form'],
  ['denumire','name'],['denumire firma','name'],['nume','name'],['nume client','name'],['client','name'],['firma','name'],
  ['cui','cui'],['cif','cui'],['cui / cif','cui'],['cui/cif','cui'],['cod fiscal','cui'],['cod unic de inregistrare','cui'],
  ['email','email'],['e mail','email'],['adresa email','email'],['email client','email']
@@ -32,9 +34,9 @@ export function parseClientCSV(raw,existing=[],pilot=false){
  if(parsed.errors.length)throw Error('Fișier CSV invalid: verifică separatorul, ghilimelele și rândurile.');
  if(!parsed.data.length||![';',',','\t'].includes(parsed.meta.delimiter))throw Error('Folosește un CSV cu separator punct și virgulă, virgulă sau tabulator.');
  const header=parsed.data[0].map(v=>aliases.get(normalizeHeader(v))||null);
- if(header.filter(x=>x==='name').length!==1||header.filter(x=>x==='cui').length!==1||header.filter(x=>x==='email').length>1)throw Error('Antet obligatoriu unic: Denumire, CUI; Email este opțional.');
- const rows=parsed.data.slice(1).map(row=>({name:row[header.indexOf('name')],cui:row[header.indexOf('cui')],email:header.includes('email')?row[header.indexOf('email')]:'',badWidth:row.length!==header.length}));
+ if(header.filter(x=>x==='name').length!==1||header.filter(x=>x==='cui').length!==1||header.filter(x=>x==='email').length>1||header.filter(x=>x==='form').length>1)throw Error('Antet obligatoriu unic: Denumire, CUI; Email și Forma juridică sunt opționale și unice.');
+ const rows=parsed.data.slice(1).map(row=>({name:row[header.indexOf('name')],cui:row[header.indexOf('cui')],email:header.includes('email')?row[header.indexOf('email')]:'',form:row[header.indexOf('form')],badWidth:row.length!==header.length}));
  const preview=inspectClientRows(rows,existing,pilot);
- preview.forEach((r,i)=>{if(rows[i].badWidth)r.errors.push('Număr de coloane diferit de antet.');});
+ preview.forEach((r,i)=>{previewIdentity(r,rows[i]);if(rows[i].badWidth)r.errors.push('Număr de coloane diferit de antet.');});
  return {rows:preview,ignored:header.filter(x=>x===null).length};
 }
