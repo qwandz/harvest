@@ -131,7 +131,7 @@ export const FEATURE_MINIMUM_PLAN=Object.freeze({
  "Șabloane pentru spațiul de lucru": "free",
  "Control pachet export SAGA": "cabinet",
  "Rezultat import SAGA declarat": "cabinet",
- "Inventarul referințelor de stocare": "pro",
+ "Originale și date personale": "pro",
  "Securitatea contului și jurnal de activitate": "free",
  "Acte primite direct la cabinet": "free",
  "D394 · verificare pe partener și cotă TVA": "cabinet",

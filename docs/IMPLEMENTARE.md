@@ -4,6 +4,13 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- B03 · `test/anaf-auto-sync.test.js`, `test/browser/anaf-auto.spec.js`. Acoperire pe firme, interval neacoperit, reluare manuală. Importul de noapte este oprit implicit, cu frecvență, buget, jurnal, oprire și alertă la autorizare expirată. Probe cu ANAF simulat.
+- B04 · `test/anaf-access.test.js`, `test/anaf-auto-sync.test.js`. Verificarea aparține firmei și CUI-ului; un mandat refuzat oprește rulările următoare.
+- K02 · `test/rights-matrix.test.js`. Toate rutele API: anonim, coleg, client, alt cabinet și cont dezactivat. Titularul are rolul de manager; nu există un rol separat.
+- K03 · `test/data-care.test.js`, `test/mfa.test.js`, `docs/SECURITATE-SI-RESTAURARE.md`. Resetarea 2FA de către titular, avertizare vizibilă pentru titularul fără 2FA, cheie anterioară la rotație. 2FA nu este impus.
+- K04 (parțial) · `test/data-care.test.js`. Inventar, copie a datelor și închiderea contului de portal. Temeiul și termenele cer validare juridică.
+- K05 (parțial) · `test/restore-drill.test.js`. Două dosare restaurate local. Producția cere o copie separată a R2 și pierderea maximă acceptată de cabinet.
+- K06 · `test/data-care.test.js`, `test/restore-drill.test.js`. Incident la original lipsă, restaurare numai cu fișier identic, sigilarea lunii blocată.
 - ANAF · [Ghid de conectare](ANAF-CONECTARE.md), test/anaf-delegation.test.js, test/browser/anaf.spec.js. Titularul certificatului poate autoriza cabinetul de pe alt calculator, printr-un link de 24 de ore, fără cont Harvest. Cabinetul nou cere accesul real, iar administratorul îl aprobă. Probele folosesc un ANAF simulat; autorizarea cu un certificat real rămâne de confirmat.
 - K07 · Ecranele specializate se încarcă la prima deschidere (src/lazy-mount.js). Codul inițial a scăzut de la 719 KB la 353 KB comprimat. Stilurile rămân împreună, deoarece ordinea lor face parte din design.
 - K08 · test/browser/start.spec.js. Documentele apar înaintea răspunsurilor ANAF și SAGA întârziate artificial cu 6 secunde. O verificare eșuată se anunță fără să blocheze actele.
@@ -95,8 +102,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - [x] **B01 P0** Înlocuiește mesajul temporar de sincronizare cu un raport persistent pe CUI, interval și sens. Arată găsite, deja existente, importate, erori și rămase. Cu 45 de mesaje noi valide, trei loturi de 20, 20 și 5 ajung la zero rămase.
 - [x] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
-- [ ] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
-- [ ] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
+- [x] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
+- [x] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
 - [ ] **B05 P1** În e-Factura păstrează ZIP-ul original, XML-ul extras, identificatorii și sensul. Pentru aceeași factură primită și prin email afișează o singură operațiune cu două surse. Nu elimina automat o rectificare.
 - [ ] **B06 P2** Pentru emitere, etapă separată după validarea API și mandatului. Verifică profilul XML aplicabil, totalurile, referința la factura corectată, confirmarea, indexul și răspunsul. Un timeout rămâne nerezolvat până la verificare.
 - [ ] **B07 P1** Creează în SPV dosare de mesaje cu număr, dată de comunicare verificată, termen, responsabil, răspuns și dovadă. Import manual autorizat acolo unde lipsește accesul API. O notificare fără termen clar intră la verificare.
@@ -226,11 +233,11 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## K · Protecția datelor, performanță și lansare
 
 - [x] **K01 P0** Documentează diferența dintre pilotul public, cabinetul privat și planurile comerciale. [Planurile](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/plans.js) descriu interes comercial, iar [înregistrarea](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/worker.js#L293) creează pilot. Verifică accesul existent și condițiile din [planul de pilot](https://github.com/qwandz/harvest/blob/main/PILOT_READINESS.md) înainte de extinderea utilizării cu date reale.
-- [ ] **K02 P0** Matrice de drepturi pentru proprietar, manager, contabil, colaborator și client. Testează cu două cabinete sintetice documente, mesaje, descărcări, rapoarte, salarii, exporturi și schimbarea responsabilului. Revocarea oprește și sesiunile relevante.
-- [ ] **K03 P0** Verifică autentificarea în doi pași pentru rolurile privilegiate, recuperarea, invitațiile expirate, istoricul accesului și rotația secretelor. Exersează pierderea telefonului și plecarea unui angajat fără a trimite parole prin email.
+- [x] **K02 P0** Matrice de drepturi pentru proprietar, manager, contabil, colaborator și client. Testează cu două cabinete sintetice documente, mesaje, descărcări, rapoarte, salarii, exporturi și schimbarea responsabilului. Revocarea oprește și sesiunile relevante.
+- [x] **K03 P0** Verifică autentificarea în doi pași pentru rolurile privilegiate, recuperarea, invitațiile expirate, istoricul accesului și rotația secretelor. Exersează pierderea telefonului și plecarea unui angajat fără a trimite parole prin email.
 - [ ] **K04 P0** Inventariază datele personale, scopul, furnizorii, accesul, retenția pe categorie și temeiul validat. Maschează CNP, salarii și conturi în jurnale și capturi. Testează cererea de acces, export și ștergere cu excepții de arhivare revizuite juridic.
 - [ ] **K05 P0** Exersează restaurarea împreună a bazei D1, originalelor R2, reviziilor și recipiselor într-un mediu izolat. Verifică număr, integritate, drepturi și două dosare complete. Măsoară timpul și pierderea maximă de date acceptată de cabinet.
-- [ ] **K06 P0** Pentru fișier lipsă, încărcare întreruptă sau eroare între stocare și baza de date, creează incident vizibil și reluare controlată. Nu închide dosarul pe baza unei simple înregistrări fără original.
+- [x] **K06 P0** Pentru fișier lipsă, încărcare întreruptă sau eroare între stocare și baza de date, creează incident vizibil și reluare controlată. Nu închide dosarul pe baza unei simple înregistrări fără original.
 - [x] **K07 P1** [app.js](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js) are 479.607 octeți în Git, 202 importuri statice, inclusiv 66 CSS. Măsoară separat bundle-ul livrat. Încarcă la cerere OCR, finanțări și instrumentele rare. Verifică faptul că intrarea clientului nu descarcă modulele grele ale contabilului.
 - [x] **K08 P1** [refresh](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L276) încarcă succesiv mai multe grupuri de date. Separă actualizarea documentelor de starea conexiunilor. Dacă SAGA răspunde lent, accesul la mesajele și documentele deja disponibile continuă.
 - [ ] **K09 P1** Extrage treptat din app.js și worker.js modulele pentru dosar, export și sincronizare. Înainte de fiecare separare fixează testele pentru rute, permisiuni și răspunsuri. Evită rescrierea simultană a interfeței și a regulilor contabile.

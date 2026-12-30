@@ -25,6 +25,11 @@
       "jurisdiction": "eu"
     }
   ],
+  "triggers": {
+    "crons": [
+      "*/5 0-4 * * *"
+    ]
+  },
   "vars": {
     "APP_MODE": "production"
   },

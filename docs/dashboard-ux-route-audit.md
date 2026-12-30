@@ -207,7 +207,7 @@ Legendă: **Refit direct** = structură/logică a ecranului schimbată în app.j
 | Control pachet export SAGA (export-manifest-control) | Alege firma și pachetul XML deja exportat. | Compară originalul și identitățile salvate înainte de rezultat. | export-import-results | Refit direct · flux final |
 | Rezultat import SAGA declarat (export-import-results) | Alege firma și exportul pentru care ai rezultatul SAGA. | Consemnează manual rezultatul pe identități, fără confirmare automată. | export-manifest-control | Refit direct · flux final |
 | Export SAGA (exports) | Verifică ediția SAGA, alege firma și perioada exportului. | Pregătește lotul eligibil; verifică pachetul înainte de import. | export-manifest-control | Integrare separată |
-| Inventarul referințelor de stocare (recovery-integrity) | Alege referința sau sursa de stocare de verificat. | Consultă forma și metadatele, fără operațiune de restaurare. | audit | Refit direct · flux final |
+| Originale și date personale (recovery-integrity) | Alege referința sau sursa de stocare de verificat. | Consultă forma și metadatele, fără operațiune de restaurare. | audit | Refit direct · flux final |
 | Jurnal activitate (audit) | Alege perioada și caută acțiunea cabinetului. | Deschide sursa dacă ai nevoie de contextul exact. | accountant-activity | Refit direct · flux final |
 | Echipă (!team-manager) | Alege colaboratorul sau invitația și verifică firmele atribuite. | Confirmă explicit acordarea sau revocarea accesului. | !account-security | Refit direct · flux final |
 | Securitate cont (!account-security) | Consultă parola, configurarea 2FA și sesiunile active. | Confirmă numai schimbarea de securitate pe care o dorești. | !team-manager | Refit direct · flux final |
