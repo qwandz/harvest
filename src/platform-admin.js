@@ -1,11 +1,12 @@
 // Operator panel for the original private workspace only. Shows release and
 // service metadata, never documents, clients, keys or other cabinets' contents.
+import {changeFiscalRules} from './fiscal-rules.js';
 import {handlePlatformJobs,changePlatformJobs} from './platform-jobs.js';
 import {isPilot} from './plans.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 export const PLATFORM_WORKSPACE='harvest-owner';
 // Checked against migrations/ by test/platform-admin.test.js.
-export const EXPECTED_MIGRATION='0138_document_corrections.sql';
+export const EXPECTED_MIGRATION='0139_fiscal_rule_versions.sql';
 export const USAGE_METRICS=Object.freeze({
  stored_bytes:{label:'Spațiu nou ocupat de originale',unit:'bytes',fallback:'Încărcările manuale existente rămân descărcabile. Primește actele noi prin import EML sau amână loturile mari.'},
  uploads:{label:'Documente primite',unit:'count',fallback:'Originalele deja primite rămân accesibile; actele noi se pot aduna la client până la revizuirea limitei.'},
@@ -83,6 +84,7 @@ export async function handlePlatform(req,env,u,h){
  if(req.method!=='POST')throw h.err(405,'Metodă nepermisă.');
  const b=await readBoundedJSON(req,h.err,REQUEST_LIMITS.auth);h.ok(b?.confirm===true,'Confirmă operațiunea.');
  const job=await changePlatformJobs(p,b,env,u,h);if(job)return job;
+ const rule=await changeFiscalRules(p,b,env,u,h);if(rule)return rule;
  if(p==='/api/platform/limit'){
   h.ok(Object.hasOwn(USAGE_METRICS,b.metric)&&(b.limit===null||Number.isSafeInteger(b.limit)&&b.limit>0),'Limită invalidă.');
   await (b.limit===null?h.run(env,'DELETE FROM platform_limits WHERE metric=?',b.metric):h.run(env,'INSERT INTO platform_limits(metric,monthly_limit,updated_by) VALUES(?,?,?) ON CONFLICT(metric) DO UPDATE SET monthly_limit=excluded.monthly_limit,updated_by=excluded.updated_by,updated_at=CURRENT_TIMESTAMP',b.metric,b.limit,u.id));

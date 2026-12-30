@@ -12,6 +12,11 @@ export function classifyReadiness(r){
  if(!r.tasks_total||!r.decl_total)return 'unplanned';
  return 'reviewed';
 }
+/** Three different answers: nothing is known, nothing is due, or there is work. */
+export function fiscalAnswer(r){
+ if(!r.decl_total)return r.vector_seen?['unchecked','Aplicabilitate neverificată']:['incomplete','Profil fiscal necompletat'];
+ return r.decl_not_required===r.decl_total?['none','Verificat, fără obligații']:r.decl_open?['open','Declarații în lucru']:['done','Declarații încheiate'];
+}
 const order=Object.keys(READINESS_STATUS);
 export function readinessRows(rows){
  return rows.map(r=>({...r,next_date:[r.task_next,r.decl_next].filter(validDueDate).sort()[0]||null,priority:classifyReadiness(r)})).sort((a,b)=>order.indexOf(a.priority)-order.indexOf(b.priority)||(a.next_date||'9999').localeCompare(b.next_date||'9999')||a.name.localeCompare(b.name,'ro')||a.id.localeCompare(b.id));

@@ -1,3 +1,4 @@
+import {platformRules} from './fiscal-rules.js';
 // Two bounded daily jobs over public sources. No cabinet or client data is sent.
 import {releases} from './anaf-releases.js';
 import {getFiscalNews} from './public-intelligence.js';
@@ -54,7 +55,7 @@ export async function formStatus(env,h){
 }
 export async function handlePlatformJobs(req,env,u,h){
  const p=new URL(req.url).pathname;
- if(p==='/api/platform/jobs'&&req.method==='GET')return h.json({jobs:await h.all(env,'SELECT * FROM platform_jobs ORDER BY name'),changed:await changedForms(env,h)});
+ if(p==='/api/platform/jobs'&&req.method==='GET')return h.json({jobs:await h.all(env,'SELECT * FROM platform_jobs ORDER BY name'),changed:await changedForms(env,h),rules:await platformRules(env,h)});
  return null;
 }
 export async function changePlatformJobs(p,b,env,u,h){

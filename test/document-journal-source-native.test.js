@@ -12,6 +12,8 @@ test('native D1 document-linked drafts: duplicate/stale guard, source race, arch
  const apply=async name=>DB.batch(unstable_splitSqlQuery(readFileSync(new URL('../migrations/'+name,import.meta.url),'utf8')).map(s=>DB.prepare(s)));
  const migration='0110_document_journal_sources.sql';
  for(const n of readdirSync(new URL('../migrations/',import.meta.url)).filter(n=>n.endsWith('.sql')&&n<migration).sort())await apply(n);
+ // The worker reads this table on every document; it does not depend on the migration under test.
+ await apply('0138_document_corrections.sql');
  let i=0;const api=async(path,{method='GET',body,cookie,code=200}={})=>{
   const headers={Origin:origin,'CF-Connecting-IP':'192.0.2.'+(++i%250+1)};if(cookie)headers.Cookie=cookie;
   if(body!==undefined&&!(body instanceof FormData)){headers['Content-Type']='application/json';body=JSON.stringify(body);}

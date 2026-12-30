@@ -1,3 +1,4 @@
+import {rulesPanel} from './fiscal-rules-ui.js';
 // Operator panel and the pilot cabinet's request for real provider access.
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,action,cls='btn secondary small')=>{const n=make('button',text,cls);n.type='button';n.onclick=action;return n};
@@ -37,6 +38,7 @@ export function mountPlatformPanel(root,{api,post,notify}){
   const outcomes={never:['Nu a rulat','neutral'],running:['În curs','pending'],ok:['Reușit','good'],partial:['Parțial','pending'],failed:['Nereușit','failed']};
   jobs.append(table(['Rulare','Rezultat','Ultima încercare','Ultima reușită','Detalii','Acțiune'],d.jobs.map(j=>[{news:'Noutăți fiscale',forms:'Versiuni formulare ANAF'}[j.name],pill(...outcomes[j.outcome]),when(j.started_at),when(j.success_at),j.detail||'—',button(j.enabled?'Oprește':'Pornește',()=>void act(()=>post('/platform/jobs',{name:j.name,enabled:!j.enabled,confirm:true})))]),'Rulări programate'));
   if(d.changed.length)jobs.append(make('h3','Fișiere ANAF modificate'),make('p','Compară fișierul nou cu regulile din Harvest înainte de confirmare. Confirmarea repornește XML-ul candidat pentru formular.'),table(['Formular','Fișier','Observat','Acțiune'],d.changed.map(x=>{const a=make('a',x.label);a.href=x.url;a.target='_blank';a.rel='noopener noreferrer';return [x.code,a,x.changed_at,button('Am revizuit',()=>{if(window.confirm('Confirmi că ai comparat '+x.label+' cu regulile actuale?'))void act(()=>post('/platform/form-reviewed',{url:x.url,observed:x.observed,confirm:true}))})]}),'Fișiere modificate'));
+  rulesPanel(panel(root,'Reguli fiscale','O versiune se retrage, nu se modifică. Cabinetele primesc lista firmelor și perioadelor afectate.'),d.rules,{act,post,table,button});
   const errors=panel(root,'Erori recente','Codul apare și pe ecranul utilizatorului. Nu păstrăm mesajul, datele sau persoana.');
   errors.append(d.errors.length?table(['Cod','Moment (UTC)','Operațiune','Tip'],d.errors.map(e=>[e.code,e.created_at,e.method+' '+e.route,e.kind]),'Erori recente'):make('p','Nicio eroare neașteptată înregistrată.'));
  }
