@@ -48,6 +48,17 @@ test('declaration register links separate external proof, explicit state transit
  st=await call(query);const child=st.records.find(r=>r.id===linked);
  assert.equal(child.difference,correction.note);assert.match(child.original,/Index 43/);
  assert.equal(child.state,'planned');assert.equal(current().receipt_doc,fresh);
+ const annual=(await call(base+'/create','POST',{...input,form_code:'D101',report_period:'2026'},201)).id;
+ const annualRecord=(await call(query)).records.find(r=>r.id===annual);
+ const annualData={client:'c1',record:annual,revision:annualRecord.revision,previous:null,source_ref:'SAGA 2026',entries:{result:'10',add:'0',subtract:'0',loss:'0',sourceResult:'11',tax:'0',paid:'0',sourceBalance:'0',reason:'Synthetic reason'},confirm:true};
+ const a=await call(base+'/compare','POST',annualData,201);
+ assert.equal(a.comparison.matched,false);
+ await call(base+'/compare','POST',annualData,409);
+ await call(base+'/compare','POST',{...annualData,previous:a.id,entries:{...annualData.entries,sourceResult:'10'}},201);
+ const list=base+'/comparisons/'+annual;
+ await call(list,'GET',null,404,'d');
+ assert.deepEqual((await call(list)).rows.map(x=>x.comparison.matched),[true,false]);
+ assert.equal((await call(query)).records.find(r=>r.id===annual).state,'planned');
  const history=await call(base+'/history/'+id);assert.equal(history.history.length,7);assert.equal(history.history[0].state,'accepted');assert.equal(history.history[3].state,'rejected');assert.equal(history.history[3].index_ref,'Index 42');
  await call(base+'/history/'+id,'GET',null,404,'d');await call(query,'GET',null,403,'b');
  assert.throws(()=>db.prepare("UPDATE declaration_history SET note='Changed' WHERE record_id=?").run(id),/declaration_immutable/);

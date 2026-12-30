@@ -1,3 +1,4 @@
+import {compareDeclaration} from './declaration-comparison.js';
 import {releaseFor,releaseReview} from './anaf-releases.js';
 import {declarationSchedule} from './declaration-dates.js';
 import {validDueDate,validPeriod,accountingDay} from './workflow.js';
@@ -35,11 +36,38 @@ export async function handleDeclarationRegister(req,env,u,h){
   const record=await h.first(env,'SELECT id FROM declaration_work WHERE id=? AND workspace_id=?',id,u.workspace_id);if(!record)throw h.err(404,'Declarație inexistentă.');
   return h.json({history:await h.all(env,'SELECT state,due_date,declaration_doc,receipt_doc,index_ref,note,created_at,(SELECT internal_due FROM declaration_followup f WHERE f.revision=declaration_history.id) AS internal_due FROM declaration_history WHERE record_id=? ORDER BY rowid DESC LIMIT 30',id)});
  }
- if(url.search||m!=='POST'||!['create','update'].some(x=>p===base+'/'+x))throw h.err(405,'Metodă nepermisă.');
+ if(m==='GET'&&p.startsWith(base+'/comparisons/')){
+  const record=p.slice((base+'/comparisons/').length);
+  h.ok(uuid(record)&&!url.search,'Fișă nevalidă.');
+  const r=await h.first(env,'SELECT * FROM declaration_work WHERE id=? AND workspace_id=?',record,u.workspace_id);
+  if(!r)throw h.err(404,'Declarație inexistentă.');
+  const rows=await h.all(env,'SELECT id,revision,source_ref,entries,created_at FROM declaration_comparisons WHERE record_id=? ORDER BY rowid DESC LIMIT 10',record);
+  return h.json({record,revision:r.revision,client:r.client_id,rows:rows.map(x=>{
+   const entries=JSON.parse(x.entries);
+   return {...x,entries,comparison:compareDeclaration(r.form_code,r.report_period,entries)};
+  })});
+ }
+ if(url.search||m!=='POST'||!['create','update','compare'].some(x=>p===base+'/'+x))throw h.err(405,'Metodă nepermisă.');
  await h.limit(req,env,'declarations-'+u.workspace_id);
- const b=await readBoundedJSON(req,h.err,4096),id=h.uuid();h.ok(typeof b?.client==='string'&&b.confirm===true,'Confirmă firma și operațiunea.');const firm=await h.checkClient(env,u,b.client);
+ const b=await readBoundedJSON(req,h.err,p===base+'/compare'?12000:4096),id=h.uuid();h.ok(typeof b?.client==='string'&&b.confirm===true,'Confirmă firma și operațiunea.');const firm=await h.checkClient(env,u,b.client);
  const session="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))",sa=[await h.sha(h.tokenFrom(req)),u.id,h.now(),u.workspace_id];
  const audit=(event,target)=>h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,event,target);
+ if(p===base+'/compare'){
+  h.ok(fields(b,['client','record','revision','previous','entries','source_ref','confirm'])&&uuid(b.record)&&uuid(b.revision)&&(b.previous===null||uuid(b.previous))&&clean(b.source_ref,120),'Confirmă sursa și datele fișei.');
+  const r=await h.first(env,'SELECT * FROM declaration_work WHERE id=? AND workspace_id=? AND client_id=?',b.record,u.workspace_id,b.client);
+  if(!r)throw h.err(404,'Declarație inexistentă.');
+  let comparison;
+  try{comparison=compareDeclaration(r.form_code,r.report_period,b.entries)}catch(e){throw h.err(400,e.message)}
+  h.ok(JSON.stringify(b.entries).length<=3000,'Reduce numărul de linii sau lungimea explicației.');
+  const insert=h.sql(env,`INSERT INTO declaration_comparisons(id,record_id,revision,actor,entries,source_ref)
+   SELECT ?,r.id,r.revision,?,?,? FROM declaration_work r
+   WHERE r.id=? AND r.workspace_id=? AND r.client_id=? AND r.revision=?
+   AND (SELECT x.id FROM declaration_comparisons x WHERE x.record_id=r.id ORDER BY x.rowid DESC LIMIT 1) IS ?
+   AND ${session}`,id,u.id,JSON.stringify(b.entries),b.source_ref.trim(),r.id,u.workspace_id,b.client,b.revision,b.previous,...sa);
+  await env.DB.batch([insert,audit('declaration.compared',r.id)]);
+  if(!await h.first(env,'SELECT id FROM declaration_comparisons WHERE id=?',id))throw h.err(409,'Fișa s-a schimbat. Redeschide comparația.');
+  return h.json({id,comparison},201);
+ }
  let stmt,target=id,event,calendar,followup;
  if(Object.hasOwn(b,'calendar')){
   try{calendar=declarationSchedule(b.calendar,b.due_date)}catch(error){throw h.err(400,error.message)}
