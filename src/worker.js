@@ -25,6 +25,7 @@ import {handleAnnualFinanceWork} from './annual-finance-work.js';
 import {handleCloseStudio} from './close-studio.js';
 import {handleYearOpening} from './year-opening.js';
 import {handleMonthFlow} from './month-flow.js';
+import {handleNotifications} from './notifications.js';
 import {handleJournalBulkCorrection} from './journal-bulk-correction.js';
 import {handleAnafValidator} from './anaf-validator-api.js';
 import {handleAnafTransportRead} from './anaf-transport-read-api.js';
@@ -626,6 +627,7 @@ async function route(req,env){
   await run(env,'INSERT INTO audit(id,workspace_id,user_id,action,target,detail) VALUES(?,?,?,?,?,?)',uuid(),u.workspace_id,u.id,p.endsWith('/preview')?'connector.previewed':'connector.verified',c.id,provider);
   return json({state:'verified',...output});
  }
+ const notifications=await handleNotifications(req,env,u,helpers);if(notifications)return notifications;
  const monthFlow=await handleMonthFlow(req,env,u,{...helpers,audit,createExport:async(env,u,c,period,items)=>{
   const versions=selectionMap(items);if(!versions)throw err(400,'Reîncarcă lista.');return createExport(env,u,c,period,period,versions);
  },exportPreview:async(env,u,c,period,ids)=>invoicePreview(await all(env,...invoiceQuery(u.workspace_id,c.id,period,ids)),c,[period,period],{sha,validateInvoice,cui})});if(monthFlow)return monthFlow;

@@ -33,6 +33,7 @@ export function getBriefingRead(owner){
  try{const v=JSON.parse(localStorage.getItem(readKey(owner))||'[]');return new Set(Array.isArray(v)?v.filter(x=>typeof x==='string'&&x.length>0&&x.length<=2048).slice(-MAX_READ):[])}catch{return new Set()}
 }
 function storeRead(owner,read){if(!validOwner(owner))return;try{localStorage.setItem(readKey(owner),JSON.stringify([...read].slice(-MAX_READ)))}catch{}}
+export function markBriefingRead(owner,ids){const read=getBriefingRead(owner);for(const id of ids)read.add(id);storeRead(owner,read)}
 const tabFor=i=>i.topic==='funding'?'funding':'fiscal';
 const PAGE_SIZE=10;
 const pageSlice=(items,page)=>{const max=Math.max(1,Math.ceil(items.length/PAGE_SIZE)),index=Math.max(0,Math.min(max-1,Number.isInteger(page)?page:0));return {rows:items.slice(index*PAGE_SIZE,index*PAGE_SIZE+PAGE_SIZE),index,max}};
