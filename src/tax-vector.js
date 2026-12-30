@@ -64,3 +64,24 @@ export async function handleTaxVector(req,env,u,h){
  if(!saved.meta.changes)throw h.err(409,'Profilul s-a schimbat. Reîncarcă înainte de a continua.');
  return h.json({id},201);
 }
+
+// Preview only. A planned D700 never updates confirmed events.
+export function vectorProposal(events,key,starts,value){
+ if(!validDueDate(starts)||!Object.hasOwn(attributes,key)||!attributes[key][1].includes(value))
+  throw Error('Selectează data și valoarea propusă.');
+ const rows=events.filter(e=>e.attribute===key).sort((a,b)=>b.starts.localeCompare(a.starts)||b.seq-a.seq);
+ const previous=rows.find(x=>x.starts<=starts);
+ const before=previous&&(!previous.ends||previous.ends>=starts)?previous.value:unknown;
+ if(before===value)throw Error('Valoarea propusă coincide cu cea din evidență la această dată.');
+ const next=rows.findLast(x=>x.starts>starts);
+ const month=starts.slice(0,7);
+ const proposed=[...events,{attribute:key,starts,seq:(rows.reduce((max,e)=>Math.max(max,e.seq),0)+1),value}];
+ const reviews=vectorForMonth(proposed,month).reviews.map(([,label])=>label);
+ const impact={staff:'D112 și perioadele de salarizare',vat:'D300, D394 și data schimbării regimului TVA',
+  frequency:'perioadele de raportare TVA și termenele deschise',eu:'D390 și verificările VIES',
+  regime:'D100, D101 și perioada de tranziție',saft:'calendarul D406 și tipul raportării',
+  year:'închiderea exercițiului și raportările anuale',legal:'aplicabilitatea declarațiilor pentru noua formă',
+  amef:'rapoartele Z și aparatele active',income:'perioada și sursele din dosarul titularului'};
+ return {before,value,month,starts,prior:previous?.evidence??null,next:next?.starts??null,
+  impact:impact[key],reviews};
+}

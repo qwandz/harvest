@@ -1,9 +1,9 @@
-import {attributes,unknown} from './tax-vector.js';
+import {attributes,unknown,vectorProposal} from './tax-vector.js';
 import {accountingDay} from './workflow.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const span=x=>esc(x.starts)+' – '+esc(x.ends||'fără sfârșit declarat');
 export function vectorHTML({facts,reviews,events}){
- const detail=Object.entries(facts).map(([key,x])=>'<tr><th scope="row">'+esc(attributes[key][0])+'</th><td><strong>'+esc(x.value)+'</strong>'+(x.changed?'<br>Schimbare în lună':'')+'</td><td>'+(x.source?span(x.source)+'<br>'+esc(x.source.evidence):'—')+'</td><td><button type="button" data-vector="'+key+'" class="btn secondary small">Actualizează</button></td></tr>').join('');
+ const detail=Object.entries(facts).map(([key,x])=>'<tr><th scope="row">'+esc(attributes[key][0])+'</th><td><strong>'+esc(x.value)+'</strong>'+(x.changed?'<br>Schimbare în lună':'')+'</td><td>'+(x.source?span(x.source)+'<br>'+esc(x.source.evidence):'—')+'</td><td><button type="button" data-vector="'+key+'" class="btn secondary small">Actualizează</button> <button type="button" class="btn secondary small" data-propose="'+key+'">Analiză D700</button></td></tr>').join('');
  return '<p class="mini">Situație la sfârșitul lunii. O valoare nouă o înlocuiește pe cea anterioară de la data de început. După expirare se cere reverificare.</p>'+
   '<div class="tablewrap"><table class="table"><thead><tr><th>Element</th><th>Valoare</th><th>Interval declarat și document</th><th></th></tr></thead><tbody>'+detail+'</tbody></table></div>'+
   '<div data-vector-edit></div><h3>De analizat · '+reviews.length+'</h3><p>Aceste indicii nu generează automat obligații sau scadențe.</p>'+
@@ -23,6 +23,30 @@ export function mountTaxVector(root,client,api){
    const result=await api('/tax-vector?'+new URLSearchParams({client:client.id,month:month.value}));
    if(!live(n))return;
    status.textContent=message;box.innerHTML=vectorHTML(result);
+   for(const btn of box.querySelectorAll('[data-propose]'))btn.onclick=()=>{
+    const key=btn.dataset.propose,editor=box.querySelector('[data-vector-edit]');
+    editor.innerHTML='<form class="section"><h3>Analiză D700 · '+esc(attributes[key][0])+'</h3>'+
+     '<p class="notice">Simulare locală. Verifică dacă modificarea se declară prin D700. Închiderea șterge simularea. Vectorul confirmat și calendarul rămân neschimbate.</p>'+
+     '<label>Data propusă<input name="starts" type="date" required></label>'+
+     '<label>Valoare propusă<select name="proposed" required><option value="">Alege</option>'+attributes[key][1].map(v=>'<option>'+esc(v)+'</option>').join('')+'</select></label>'+
+     '<label>Referința actului justificativ, fără date personale<input name="proof" required maxlength="100" autocomplete="off"></label>'+
+     '<button class="btn">Compară înainte și după</button><button type="button" class="btn secondary">Închide analiza</button><div role="status"></div></form>';
+    const f=editor.querySelector('form'),out=f.querySelector('[role=status]');
+    f.elements.starts.focus();f.oninput=()=>out.replaceChildren();
+    f.querySelector('[type=button]').onclick=()=>editor.replaceChildren();
+    f.onsubmit=e=>{
+     e.preventDefault();if(!live(n))return;
+     try{
+      const x=vectorProposal(result.events,key,f.elements.starts.value,f.elements.proposed.value);
+      const ref=f.elements.proof.value.trim();
+      if(!ref||/\d{13}/.test(ref))throw Error('Introdu o referință fără date personale.');
+      out.innerHTML='<h4>'+esc(x.starts+' · '+x.before+' → '+x.value)+'</h4><p>Referința anterioară · '+esc(x.prior||'lipsă')+'<br>Act propus · '+esc(ref)+'</p>'+
+       '<p>În calendarul pentru '+esc(x.month)+' verifică '+esc(x.impact)+'.</p>'+
+       (x.next?'<p class="notice">Există deja o modificare ulterioară din '+esc(x.next)+'.</p>':'')+
+       '<h4>Indicii la sfârșitul lunii simulate</h4><ul>'+x.reviews.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';
+     }catch(error){out.textContent=error.message}
+    };
+   };
    for(const btn of box.querySelectorAll('[data-vector]'))btn.onclick=()=>{
     const key=btn.dataset.vector,fact=result.facts[key],editor=box.querySelector('[data-vector-edit]');
     editor.innerHTML='<form class="section"><h3>'+esc(attributes[key][0])+'</h3><label>Valoare<select name="value">'+[unknown,...attributes[key][1]].map(v=>'<option '+(fact.value===v?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label>'+
