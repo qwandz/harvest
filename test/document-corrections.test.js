@@ -22,6 +22,9 @@ test('a new photo answers one correction, keeps the refused original and frees t
   const before=(await json('/documents/'+old.id,{cookie:s.owner})).document,after=(await json('/documents/'+sent.id,{cookie:s.owner})).document;
   assert.equal(before.status,'rejected');assert.equal(before.correction.replacement.id,sent.id);assert.equal(after.replaces.id,old.id);
   assert.equal((await DB.prepare('SELECT intake_period FROM documents WHERE id=?').bind(sent.id).first()).intake_period,'2026-12');
+  // If the new photo is deleted, the correction opens again and accepts another one.
+  await DB.prepare('DELETE FROM documents WHERE id=?').bind(sent.id).run();assert.equal((await month()).correction,1);
+  const third=await send(s.client,old.kind,'%PDF-1.4 third photo',201);assert.equal(third.replaced,true);assert.equal((await month()).correction,0);
   assert.equal((await request('/documents/'+old.id+'/file',{cookie:s.owner})).status,200);
  }finally{await cab.close()}
 });

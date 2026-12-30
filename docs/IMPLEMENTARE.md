@@ -4,8 +4,18 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- B05 · `test/invoice-origins.test.js`. XML identic din email și ANAF: o pereche, o singură aprobare. O rectificare rămâne separată.
+- B10 · `test/registry-observation.test.js`, `test/vies-read.test.js`. Indisponibil, negăsit și invalid sunt rezultate distincte. ONRC nu are interogare automată.
+- D09, D11, D12, D14 · `test/declaration-comparison.test.js`. Fișe de comparare cu valori introduse de contabil, cu documente și motiv. Nu calculează salarii și nu generează declarația.
+- E08 · `test/task-cover.test.js`. Înlocuire cu istoric și revenire automată, numai la firmele atribuite.
+- G05, J04 · `test/acceptance-ledger-intake.test.js`. Același act la cabinet și prin portal rămâne unul singur. Diferența de un ban, contul arhivat și luna sigilată sunt refuzate.
+- G10 · `test/amef-check.test.js`. Verificare locală a antetului XML A4202; nu este recipisă.
+- H01, H02 · `test/connection-evidence.test.js`, `test/connection-overview-native.test.js`. Firma, operațiunea, ultima reușită și pasul următor. „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat” și „Eroare” au dovezi diferite; „Sincronizat” există numai pentru ANAF.
+- H03 · `test/connection-evidence.test.js`. Ediție, cost de verificat la furnizor, date transferate și oprirea accesului pentru fiecare serviciu.
+- I04 · `test/briefing-review.test.js`. Același act din mai multe surse apare o dată; modificarea ulterioară apare separat.
 - B07 · `test/anaf-notices.test.js`, `test/fiscal-account-evidence.test.js`. Notificările deschise apar în „Astăzi” și în alerte; fără termen verificat rămân la „Fără termen”. Închiderea cere răspuns și recipisă. Introducerea este manuală, din SPV.
 - F07 · `test/browser/access.spec.js`. Tastatură, focus, contrast, text minim 11 px, mișcare redusă, la 320, 390, 683, 768 și 1366 px.
+- G01 · `test/browser/correction.spec.js`. La 390 × 844, încărcarea, corectura și mesajele se văd fără derulare.
 - G04 · `test/document-corrections.test.js`. Zona marcată ajunge la client, fotografia nouă răspunde corecturii, originalul respins rămâne în istoric.
 - H11 · `test/bank-allocation.test.js`. Alocare pe mai multe facturi, rest explicat ca avans, retur, curs sau comision, anulare cu istoric.
 - J06 · `test/cashbook.test.js`. Sold zilnic, documente lipsă, transferuri, POS separat, diferență față de luna vecină.
@@ -15,6 +25,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - C04 · `test/fiscal-rules.test.js`. Retragerea oprește controlul, arată declarațiile afectate și creează cereri de analiză. Dosarul închis nu se modifică.
 - E04 · `test/fiscal-rules.test.js`, `test/monthly-readiness.test.js`. „Verificat, fără obligații”, „Aplicabilitate neverificată” și „Profil fiscal necompletat” sunt răspunsuri distincte; toate blocajele sunt listate.
 - D02 · `test/platform-jobs.test.js`. Verificare zilnică a paginilor și fișierelor ANAF indexate. O diferență oprește numai XML-ul candidat al formularului, până la revizuirea administratorului. Prima observare este referința; se compară dimensiunea și data fișierului, nu regulile din interior.
+- D04 · `test/anaf-validator-native.test.js`, `test/anaf-pdf-native.test.js`. Destinația și consimțământul se confirmă pentru fiecare trimitere; refuzul și indisponibilitatea nu devin validare.
+- I06 · `test/news-tasks.test.js`. Firme propuse după profilul fiscal, confirmare, o sarcină pe firmă și știre. Sarcina rămâne după ieșirea știrii din flux.
 - I07 · `test/platform-jobs.test.js`. Preluare zilnică a noutăților, o rulare pe zi, rezultat și oprire în Starea platformei.
 - K02 · `test/rights-matrix.test.js`. Toate rutele API: anonim, coleg, client, alt cabinet și cont dezactivat. Titularul are rolul de manager; nu există un rol separat.
 - K03 · `test/data-care.test.js`, `test/mfa.test.js`, `docs/SECURITATE-SI-RESTAURARE.md`. Resetarea 2FA de către titular, avertizare vizibilă pentru titularul fără 2FA, cheie anterioară la rotație. 2FA nu este impus.
@@ -114,12 +126,12 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [x] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
 - [x] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
 - [x] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
-- [ ] **B05 P1** În e-Factura păstrează ZIP-ul original, XML-ul extras, identificatorii și sensul. Pentru aceeași factură primită și prin email afișează o singură operațiune cu două surse. Nu elimina automat o rectificare.
+- [x] **B05 P1** În e-Factura păstrează ZIP-ul original, XML-ul extras, identificatorii și sensul. Pentru aceeași factură primită și prin email afișează o singură operațiune cu două surse. Nu elimina automat o rectificare.
 - [ ] **B06 P2** Pentru emitere, etapă separată după validarea API și mandatului. Verifică profilul XML aplicabil, totalurile, referința la factura corectată, confirmarea, indexul și răspunsul. Un timeout rămâne nerezolvat până la verificare.
 - [x] **B07 P1** Creează în SPV dosare de mesaje cu număr, dată de comunicare verificată, termen, responsabil, răspuns și dovadă. Import manual autorizat acolo unde lipsește accesul API. O notificare fără termen clar intră la verificare.
 - [x] **B08 P1** Pentru RO e-TVA compară decontul precompletat, jurnalele și D300 pe rânduri. Permite explicație, sursă și responsabil pe diferență. O diferență justificată nu modifică jurnalul sau declarația.
 - [x] **B09 P1** Pentru e-Transport păstrează citirea separată din [implementarea actuală](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-transport-read-api.js). Afișează mediul și data ultimei liste. Orice creare, modificare sau anulare UIT rămâne indisponibilă până la validarea operațiunii specifice.
-- [ ] **B10 P1** La verificarea partenerului păstrează sursa, data consultată și data operațiunii. Distinge ANAF, VIES și ONRC. Testează serviciu indisponibil, cod invalid și schimbare de statut. Indisponibilitatea nu devine răspuns negativ.
+- [x] **B10 P1** La verificarea partenerului păstrează sursa, data consultată și data operațiunii. Distinge ANAF, VIES și ONRC. Testează serviciu indisponibil, cod invalid și schimbare de statut. Indisponibilitatea nu devine răspuns negativ.
 - [x] **B11 P1** Pentru fișa pe plătitor și Trezorerie compară obligația, plata și alocarea confirmată. O plată parțială păstrează soldul deschis. O declarație acceptată nu marchează automat plata.
 - [x] **B12 P2** Activează contextual ONRC, INS/eSOP, Intrastat, AFM, CNAS, taxe locale, ONPCSB și CECCAR. Pentru fiecare indică instituția, rolul, documentele, canalul și rezultatul așteptat. Testează un profil neaplicabil și unul confirmat.
 
@@ -140,17 +152,17 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **D01 P0** Creează un registru unic cu cod, variantă, perioade, instrucțiuni, PDF, XSD, anexă, versiune de validator și canal. Păstrează separat capabilitățile de consultare, verificare antet, generare, validare, transformare PDF, semnare, transmitere și urmărire. Test automat pentru listele divergente.
 - [x] **D02 P0** Detectează modificările paginilor oficiale și ale fișierelor asociate. Dacă XSD și anexa diferă, blochează doar operațiunea afectată și arată motivul. Un fișier nou cu același nume declanșează revizuire.
 - [ ] **D03 P0** Nu afișa „validat ANAF” după simpla citire a antetului. Salvează instrumentul folosit, versiunea, raportul, ora și identitatea fișierului. Un XML cu antet bun și totaluri greșite nu trece la „gata”.
-- [ ] **D04 P0** Autorizează explicit trimiterea unui document la un serviciu de validare. Arată ce pleacă, destinația și scopul. O transformare în PDF nu confirmă semnătura sau depunerea. Testează refuzul și indisponibilitatea serviciului.
+- [x] **D04 P0** Autorizează explicit trimiterea unui document la un serviciu de validare. Arată ce pleacă, destinația și scopul. O transformare în PDF nu confirmă semnătura sau depunerea. Testează refuzul și indisponibilitatea serviciului.
 - [x] **D05 P0** În [dosarul de depunere](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/anaf-filing-evidence.js) separă declarația contabilului despre transmitere de confirmarea oficială. Verifică firmă, perioadă, cod și index înainte de asociere. O recipisă a altei firme rămâne neasociată.
 - [x] **D06 P0** Pentru respingere redeschide lucrarea cu eroare, responsabil și termen intern. Pentru rectificarea unei declarații acceptate creează versiune legată de original. Păstrează ambele fișiere, recipisele și diferența.
 - [x] **D07 P1 · D100 / D710** Arată limitele actuale pentru 121, 150, 604, 605. Separă corecția de redepunerea după respingere. Verifică obligația, perioada, suma inițială și cea corectată. Codul nesuportat merge în flux manual.
 - [x] **D08 P1 · D101** Pregătește puntea dintre rezultatul contabil și cel fiscal, ajustări, pierderi, plăți precedente și justificări. Testează două exerciții diferite. Calculul rămâne în verificare până la reconciliere cu programul sursă.
-- [ ] **D09 P1 · D112** Leagă pontaje, modificări contractuale, absențe, concedii, stat și centralizator. Compară numărul de persoane, bazele și contribuțiile cu raportul salarial. Exemplul aritmetic din cod nu acoperă salarizarea integrală.
+- [x] **D09 P1 · D112** Leagă pontaje, modificări contractuale, absențe, concedii, stat și centralizator. Compară numărul de persoane, bazele și contribuțiile cu raportul salarial. Exemplul aritmetic din cod nu acoperă salarizarea integrală.
 - [x] **D10 P1 · D205 / D207** Grupează pe beneficiar, rezidență, tip venit și impozit reținut. Semnalează date incomplete, documente de rezidență lipsă și diferențe față de plăți. Restricționează accesul la identificatori.
-- [ ] **D11 P1 · D212** Pentru PFA/II pregătește dosarul titularului pe an, surse de venit, sisteme de impunere, contribuții și documente justificative. Compară cu formularul oficial aplicabil. Mai multe surse ale titularului nu se confundă cu cifra de afaceri a unei singure activități.
-- [ ] **D12 P1 · D300** Fiecare rând conduce la jurnal, documente, cotă, ajustări și rotunjire. Separă TVA din achiziții de TVA deductibilă. Testează factură, storno, cote din perioade diferite și diferență față de e-TVA.
+- [x] **D11 P1 · D212** Pentru PFA/II pregătește dosarul titularului pe an, surse de venit, sisteme de impunere, contribuții și documente justificative. Compară cu formularul oficial aplicabil. Mai multe surse ale titularului nu se confundă cu cifra de afaceri a unei singure activități.
+- [x] **D12 P1 · D300** Fiecare rând conduce la jurnal, documente, cotă, ajustări și rotunjire. Separă TVA din achiziții de TVA deductibilă. Testează factură, storno, cote din perioade diferite și diferență față de e-TVA.
 - [x] **D13 P1 · D301 / D307 / D311** Creează trei fișe de analiză distincte pentru situații speciale. Cere evenimentul, statutul TVA la data relevantă și motivarea contabilului. Lipsa înregistrării normale în scopuri TVA nu activează automat toate trei.
-- [ ] **D14 P1 · D390** Grupează pe partener, stat și tip de operațiune. Leagă dovada VIES și explică diferențele față de D300. Un serviciu UE și o achiziție de bunuri nu se cumulează orbește. Verifică schema înaintea generării.
+- [x] **D14 P1 · D390** Grupează pe partener, stat și tip de operațiune. Leagă dovada VIES și explică diferențele față de D300. Un serviciu UE și o achiziție de bunuri nu se cumulează orbește. Verifică schema înaintea generării.
 - [x] **D15 P1 · D394** Refolosește [dovezile revizuite](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/d394-reviewed-evidence.js). Controlează partenerii, seriile, intervalele, operațiunile cu bon și factură, anulările și totalurile interne. Cere justificare pentru diferențe legitime față de D300.
 - [ ] **D16 P1 · D406** Separă raportarea periodică, activele și stocurile la solicitare. Verifică identificatori, nomenclatoare, solduri inițiale, mișcări, solduri finale și corespondența cu balanța. O secțiune lipsă nu primește bifă verde.
 - [ ] **D17 P2 · D406** Importă raportul validatorului aferent versiunii folosite, leagă erorile de înregistrări și păstrează istoricul între corecții. Testează fișier mare, reluare, părți lipsă și raport aferent altei versiuni.
@@ -167,7 +179,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **E05 P1** Creează un singur traseu „Acte → Verificare → Reconciliere → Declarații → Predare”. Din fiecare etapă deschide direct excepția. Revenirea păstrează rândul, firma, luna și poziția.
 - [ ] **E06 P1** Oferă acțiuni în lot pentru documente lipsă, atribuiri și verificări. Arată lista destinatarilor și mesajul înainte de trimitere. Dacă două firme eșuează din zece, reluarea privește doar acele două.
 - [x] **E07 P1** Închiderea salvează un rezumat cu aprobator, solduri, excepții motivate și documente asociate. Un act sosit ulterior creează „De analizat după închidere”. Redeschiderea cere motiv și arată efectul asupra exporturilor.
-- [ ] **E08 P1** La plecarea în concediu, managerul transferă lucrările deschise și termenele, cu istoric și revenire programată. Contabilul delegat vede doar firmele atribuite și drepturile acordate.
+- [x] **E08 P1** La plecarea în concediu, managerul transferă lucrările deschise și termenele, cu istoric și revenire programată. Contabilul delegat vede doar firmele atribuite și drepturile acordate.
 - [x] **E09 P2** Leagă timpul, contractele și onorariile de lucrările efective. Marchează lucrările în afara contractului pentru aprobare. Verifică un abonament fix și o intervenție separată fără facturare dublă.
 
 ## F · Design, navigare și limbaj
@@ -184,23 +196,23 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## G · Portalul clientului și taxi
 
-- [ ] **G01 P1** Păstrează pe primul ecran „Fotografiază”, „Din telefon” și „Mesaje cu contabilul”. Dacă există o corectură, afișeaz-o lângă încărcare. Mută istoricul extins în Documente. Verifică fără derulare pe un telefon de 390 × 844.
+- [x] **G01 P1** Păstrează pe primul ecran „Fotografiază”, „Din telefon” și „Mesaje cu contabilul”. Dacă există o corectură, afișeaz-o lângă încărcare. Mută istoricul extins în Documente. Verifică fără derulare pe un telefon de 390 × 844.
 - [x] **G02 P1** Pentru încărcare multiplă oferă miniaturi, rotire, decupare pentru OCR, eliminare și lună comună cu excepții pe fișier. Păstrează originalul. Din 12 imagini cu 2 eșuate se retrimit numai cele două.
 - [x] **G03 P1** La succes afișează „10 din 12 documente primite pentru decembrie. Reîncearcă 2.” Separă primit de verificat. Atingerea unui număr deschide exact lista aferentă. Datele indisponibile apar cu explicație.
 - [x] **G04 P1** Leagă conversația de solicitare și act. Contabilul marchează zona ilizibilă, clientul răspunde cu fotografia nouă, iar revizia anterioară rămâne în istoric. Notele interne nu apar la client.
-- [ ] **G05 P1** Pentru clienții fără portal păstrează preluarea la cabinet cu sursa și operatorul. Testează o fotografie primită la cabinet și același document transmis ulterior prin portal.
+- [x] **G05 P1** Pentru clienții fără portal păstrează preluarea la cabinet cu sursa și operatorul. Testează o fotografie primită la cabinet și același document transmis ulterior prin portal.
 - [x] **G06 P1** În dosarul taxi înregistrează șofer, aparat, serie, perioadă activă și schimbări. [Rapoartele Z](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/z-evidence.js) se verifică pe aparat și număr. Două aparate cu același număr Z nu reprezintă automat un duplicat.
 - [x] **G07 P1** Calendar pe aparat cu „verificat”, „neclar”, „de întrebat”, „fără activitate confirmată”. O zi fără fotografie nu înseamnă venit zero. Verifică două ture într-o zi, aparat schimbat la mijloc de lună și pauză justificată.
 - [ ] **G08 P1** La OCR afișează imaginea lângă număr, dată, serie, numerar, card, TVA și total. Evidențiază câmpurile incerte. Testează bon termic decolorat, virgulă zecimală, 0/O, fotografie înclinată și captură lungă.
 - [ ] **G09 P1** Compară încasările Z cu numerar, POS, bancă și decontări de platformă unde există. Separă brutul, comisionul și viramentul. Un virament net nu adaugă încă o dată venitul brut.
-- [ ] **G10 P0** Pentru A4202 solicită XML-ul original al aparatului și documentează validarea. Verifică separat A4200, F4105, F4109 și F4110 după situație. Lipsa fotografiilor nu declanșează F4109. Nu genera fișiere fiscale din OCR.
+- [x] **G10 P0** Pentru A4202 solicită XML-ul original al aparatului și documentează validarea. Verifică separat A4200, F4105, F4109 și F4110 după situație. Lipsa fotografiilor nu declanșează F4109. Nu genera fișiere fiscale din OCR.
 - [x] **G11 P1** În raportul lunar către șofer include încasări verificate, zile de clarificat, documente cerute și obligații comunicate de contabil. Marchează explicit ce perioadă și ce aparate acoperă raportul. Brutul nu devine profit.
 
 ## H · Conexiuni cu programe, bănci și companii
 
-- [ ] **H01 P1** Pe pagina principală păstrează ANAF, conexiunile folosite și cele care cer intervenție. Catalogul complet se deschide prin „Adaugă serviciu”. Fiecare rând arată firma, operațiunea permisă, ultima reușită și următorul pas.
-- [ ] **H02 P0** Unifică stările „Ghid”, „Import fișier”, „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat”, „Eroare”. Un token salvat sau deschiderea unui portal nu înseamnă acces verificat. Testează revocarea și contul fără drepturi.
-- [ ] **H03 P1** Pentru fiecare furnizor arată ediția, abonamentul necesar dacă este confirmat, drepturile minime, costurile cunoscute, datele transferate și cum se revocă accesul. Dacă prețul e necunoscut, indică „Verifică la furnizor”.
+- [x] **H01 P1** Pe pagina principală păstrează ANAF, conexiunile folosite și cele care cer intervenție. Catalogul complet se deschide prin „Adaugă serviciu”. Fiecare rând arată firma, operațiunea permisă, ultima reușită și următorul pas.
+- [x] **H02 P0** Unifică stările „Ghid”, „Import fișier”, „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat”, „Eroare”. Un token salvat sau deschiderea unui portal nu înseamnă acces verificat. Testează revocarea și contul fără drepturi.
+- [x] **H03 P1** Pentru fiecare furnizor arată ediția, abonamentul necesar dacă este confirmat, drepturile minime, costurile cunoscute, datele transferate și cum se revocă accesul. Dacă prețul e necunoscut, indică „Verifică la furnizor”.
 - [ ] **H04 P1** FGO — separă facturile emise de rapoartele de balanță și solduri. Testează o cheie care citește facturile, dar nu rapoartele. Afișează distinct cele două rezultate și verifică perioada.
 - [ ] **H05 P1** SmartBill — separă Facturare/Gestiune de Conta și credențialele fiecărei ediții. O citire a nomenclatorului nu confirmă accesul la balanță. Compară un export autorizat cu raportul de origine.
 - [ ] **H06 P1** Oblio — verifică firma selectată, seriile, anulările și stornările pe un set de probă. Publică doar operațiunile dovedite. O repetare nu multiplică facturile.
@@ -219,9 +231,9 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **I01 P1** Păstrează ANAF Noutăți, Comunicate, Legislație, Calendar și Ghiduri separat. Monitorizează ultima încercare, ultima reușită, formatul și vechimea datelor. Cu un canal căzut celelalte nouă rămân accesibile.
 - [ ] **I02 P1** Separă „Publicat oficial”, „Proiect”, „Îndrumare”, „Comunicat” și „Opinie profesională”. Leagă modificarea de Monitorul Oficial și de forma consolidată din Portalul Legislativ. Un proiect al Ministerului nu modifică termenele.
 - [ ] **I03 P1** Construiește fișa „Ce se schimbă?” cu sursă, articol, publicare, aplicare, perioadă, categorii de contribuabili și acțiune. Dacă există doar titlu, oferă link și „Necesită lectură”. Orice interpretare are autor și revizor.
-- [ ] **I04 P1** Grupează republicările după act, număr, an și subiect. Păstrează toate sursele. Un ordin anunțat de trei instituții apare o dată, iar o modificare ulterioară redeschide analiza.
+- [x] **I04 P1** Grupează republicările după act, număr, an și subiect. Păstrează toate sursele. Un ordin anunțat de trei instituții apare o dată, iar o modificare ulterioară redeschide analiza.
 - [x] **I05 P1** Filtrează pentru cabinet pe PFA, taxi, TVA, salarii, e-Factura și SAF-T. Potrivirea cu profilurile are loc în cabinet. Listele clienților și identificatorii nu se trimit surselor de știri.
-- [ ] **I06 P1** Din știre oferă „Verifică firmele afectate”, previzualizare și sarcini aprobate de contabil. După 14 zile știrea iese din flux, dar sarcina și dovada rămân. Testează termen la 60 de zile.
+- [x] **I06 P1** Din știre oferă „Verifică firmele afectate”, previzualizare și sarcini aprobate de contabil. După 14 zile știrea iese din flux, dar sarcina și dovada rămân. Testează termen la 60 de zile.
 - [x] **I07 P2** Pentru sumarul de dimineață adaugă actualizare programată cu buget, deduplicare, jurnal și oprire. În lipsa actualizării afișează „Ultima verificare …”. Un serviciu indisponibil nu înseamnă „Nu există noutăți”.
 - [ ] **I08 P2** Separă finanțările de urgențele fiscale. Pentru fiecare apel afișează autoritatea, ghidul și versiunea, corrigenda, regiunea, CAEN, cofinanțarea și data-limită cu fus orar. O sursă veche produce „De reconfirmat”.
 - [ ] **I09 P2** În studioul de proiecte explică potrivirile și criteriile necunoscute. Recalculează bugetul și contribuția proprie la modificarea costurilor. La ghid nou invalidează doar răspunsurile afectate. Dosarul pregătit rămâne separat de confirmarea depunerii.
@@ -231,7 +243,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **J01 P1** Decide pe firmă ce sistem ține registrul contabil de referință. Etichetează ciornele Harvest și importurile din SAGA cu sursă și dată. O ciornă și documentul ei nu dublează cheltuiala în raport.
 - [x] **J02 P1** La onboarding importă întâi o previzualizare. Recunoaște CUI cu sau fără RO, zerouri relevante, forme juridice, diacritice și duplicate. Fiecare rând respins are explicație. Reimportul aceluiași fișier nu creează clienți noi.
 - [ ] **J03 P1** La preluarea unui cabinet salvează balanța inițială, soldurile pe partener, operațiunile deschise, activele și ultima perioadă închisă. Compară totalurile cu sistemul precedent și păstrează lotul reversibil până la aprobare.
-- [ ] **J04 P1** Pentru note contabile verifică egalitatea debit–credit, conturile active, documentul suport și perioada deschisă. Corecția unei operațiuni confirmate păstrează traseul anterior. Testează diferența de un ban.
+- [x] **J04 P1** Pentru note contabile verifică egalitatea debit–credit, conturile active, documentul suport și perioada deschisă. Corecția unei operațiuni confirmate păstrează traseul anterior. Testează diferența de un ban.
 - [ ] **J05 P1** Pentru PFA/II oferă registre și categorii doar după confirmarea regimului aplicabil. Compară încasările și plățile cu documentele și banca. Retragerile titularului nu devin automat cheltuieli deductibile.
 - [x] **J06 P1** În registrul de casă urmărește soldul zilnic, documentele lipsă, transferurile și soldul negativ. Diferențiază numerarul de POS. Soldul de închidere trebuie să corespundă deschiderii următoare.
 - [ ] **J07 P1** Din balanță, jurnal, fișă de cont și vechime solduri permite revenirea la fiecare document. Include perioada, sursa și starea datelor la export. Totalurile din ecran, fișier și raport se reconciliază.

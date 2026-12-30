@@ -22,7 +22,7 @@ export async function replacedDocument(env,h,u,client,id){
 export async function linkReplacement(env,h,u,client,old,id){
  if(!old||old.id===id)return false;
  await env.DB.batch([
-  h.sql(env,"INSERT INTO document_corrections(document_id,workspace_id,client_id,replacement_id) SELECT id,workspace_id,client_id,? FROM documents WHERE id=? AND workspace_id=? AND client_id=? AND status='rejected' ON CONFLICT(document_id) DO UPDATE SET replacement_id=excluded.replacement_id WHERE document_corrections.replacement_id IS NULL",id,old.id,u.workspace_id,client),
+  h.sql(env,"INSERT INTO document_corrections(document_id,workspace_id,client_id,replacement_id) SELECT id,workspace_id,client_id,? FROM documents WHERE id=? AND workspace_id=? AND client_id=? AND status='rejected' ON CONFLICT(document_id) DO UPDATE SET replacement_id=excluded.replacement_id WHERE document_corrections.replacement_id IS NULL OR NOT EXISTS(SELECT 1 FROM documents WHERE id=document_corrections.replacement_id)",id,old.id,u.workspace_id,client),
   h.sql(env,"INSERT INTO workflow_task_documents(task_id,document_id) SELECT l.task_id,n.id FROM workflow_task_documents l JOIN workflow_tasks t ON t.id=l.task_id AND t.status IN ('open','submitted') JOIN documents n ON n.id=? AND n.kind=t.kind AND n.intake_period=t.period AND n.client_id=t.client_id WHERE l.document_id=? ON CONFLICT DO NOTHING",id,old.id),
   h.audit(env,u,'document.replaced',old.id)
  ]);return true;

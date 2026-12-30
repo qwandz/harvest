@@ -232,3 +232,6 @@
 @media(max-width:700px){.main :where(form select,form input:not([type]),form input[type=text],form input[type=number],form input[type=search],form input[type=email],form input[type=date],form input[type=month],form input[type=tel],form input[type=url],form textarea){min-height:44px;font-size:16px}}
 
 .ux-core-disclosure>summary{font-size:.92rem!important}.ux-primary-next+.panel{margin-top:12px}
+
+/* One guide per screen: a module with its own numbered steps does not need the general hint above it. */
+.module-page:has(.commerce-workflow-guide,.finance-workflow,.prep-flow,.practice-flow-guide,[data-ux-workflow-guide]) .ux-journey-next{display:none}

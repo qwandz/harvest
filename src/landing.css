@@ -64,7 +64,7 @@
 @supports(font-size:1cqw){.market-hero h1.market-wordplay{font-size:clamp(24px,9.0cqw,60px);letter-spacing:-.045em}}
 .market-wordplay .wordplay-harvest,.market-hero .market-wordplay em{display:inline}
 
-/* Modern display headings: consistent bold Manrope, with readable spacing. */
+/* Modern display headings: consistent bold "Manrope Variable",Manrope, with readable spacing. */
 .market-section-head h2,.market-final h2{line-height:1.13;letter-spacing:-.045em}
 .market-hero h1.market-wordplay{line-height:1.12}
 .signup-intro h1{letter-spacing:-.045em;line-height:1.12}

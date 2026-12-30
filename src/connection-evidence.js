@@ -14,8 +14,9 @@ export function connectionOverviewRows({anaf,saga,checks=[],savedConnections=[],
   const expired=r.state==='expired';
   const failed=blocked||['failed','reauthorize','revoked','denied'].includes(r.state);
   const verified=!failed&&!transport&&!sorted&&r.state==='verified';
-  const tag=expired?'Expirat':failed?'Eroare':verified?'Acces verificat':'Configurat';
-  const history=verified?'Ultima verificare reușită · '+when(r.checked_at):'Ultima reușită indisponibilă';
+  const synced=verified&&provider==='anaf'&&when(r.synced_at)!=='dată indisponibilă';
+  const tag=expired?'Expirat':failed?'Eroare':synced?'Sincronizat':verified?'Acces verificat':'Configurat';
+  const history=synced?'Ultima preluare completă · '+when(r.synced_at).slice(0,16).replace('T',' ')+' UTC':verified?'Ultima verificare reușită · '+when(r.checked_at):'Ultima reușită indisponibilă';
   const extra=sorted&&!r.real_enabled?' · transfer real dezactivat':transport?' · '+(r.environment==='test'?'test':r.environment==='prod'?'producție':'verifică mediul'):'';
   const next=failed||expired?'Verifică autorizarea':sorted?'Verifică asocierea':verified?'Deschide serviciul':'Verifică accesul';
   rows.push({family,clientId:r.client_id,name:names[provider],tag,tone:failed||expired?'failed':verified?'good':'pending',firm,
