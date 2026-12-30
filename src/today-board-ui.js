@@ -8,11 +8,30 @@ export function boardHTML(r){
  const rows=r.rows.map((x,i)=>{
   const owner=x.responsible?(x.assignment==='firm'?'Firmă · ':x.assignment==='cover'?'Înlocuitor · ':'')+x.responsible:x.assignment?'Acces de reverificat':'Neatribuit';
   const action=x.kind==='filing'?(x.state==='submitted'?'Verifică recipisa':x.state==='rejected'?'Corectează':'Deschide fișa'):x.kind==='task'?'Vezi sarcina':'Vezi plata';
-  return '<article class="task-row"><div class="task-main"><span class="pill '+(x.priority<3?'amber':'')+'">'+esc(issue(x))+'</span><h3>'+esc(x.name)+' · '+esc(x.title)+'</h3><p class="mini">'+esc('CUI '+x.cui+' · '+x.period+' · '+owner)+'</p></div><div class="task-controls"><strong>'+esc(x.due||'—')+'</strong><button class="btn secondary small" type="button" data-work="'+i+'">'+action+'</button></div></article>';
+  return '<div role="row" class="hc-line" data-urgency="'+(x.state==='rejected'?'rejected':x.priority<3?'soon':'routine')+'">'+
+   '<div role="cell"><button type="button" data-preview="'+i+'" aria-haspopup="dialog">'+esc(x.name)+'<span>'+esc(x.title)+'</span></button></div>'+
+   '<div role="cell" class="hc-date">'+esc(x.due?x.due.split('-').reverse().join('.'):'Fără termen')+'</div>'+
+   '<div role="cell"><span class="hc-issue">'+esc(issue(x))+'</span></div>'+
+   '<div role="cell" class="hc-owner">'+esc(owner)+'</div>'+
+   '<div role="cell"><button class="btn secondary small" type="button" data-work="'+i+'">'+action+'</button></div></div>';
  }).join('');
- return '<div class="flex">'+chips+'</div><div class="task-list">'+(rows||'<p class="mini">Nicio lucrare pe această pagină.</p>')+'</div><div class="flex"><button class="btn secondary small" data-step="-1" '+(!r.page?'disabled':'')+'>Înapoi</button><span>Pagina '+(r.page+1)+' din '+pages+'</span><button class="btn secondary small" data-step="1" '+(r.page+1>=pages?'disabled':'')+'>Înainte</button></div><p role="alert" class="error"></p>';
+ return '<div class="flex">'+chips+'</div><div class="hc-grid" role="table" aria-label="Lucrări"><div class="hc-line hc-head" role="row"><span role="columnheader">Firmă și lucrare</span><span role="columnheader">Termen</span><span role="columnheader">Stare</span><span role="columnheader">Responsabil</span><span role="columnheader">Acțiune</span></div>'+rows+'</div>'+(rows?'':'<p class="mini">Nicio lucrare pe această pagină.</p>')+'<dialog class="hc-inspect" aria-label="Detaliile lucrării"></dialog><div class="flex"><button class="btn secondary small" data-step="-1" '+(!r.page?'disabled':'')+'>Înapoi</button><span>Pagina '+(r.page+1)+' din '+pages+'</span><button class="btn secondary small" data-step="1" '+(r.page+1>=pages?'disabled':'')+'>Înainte</button></div><p role="alert" class="error"></p>';
 }
-export function mountToday(root,api,open,resume){
+export function bindPreview(box,rows){
+ const panel=box.querySelector('.hc-inspect');
+ for(const trigger of box.querySelectorAll('[data-preview]'))trigger.onclick=()=>{
+  const i=Number(trigger.dataset.preview),x=rows[i],line=trigger.closest('.hc-line');
+  const go=line.querySelector('[data-work]');
+  panel.innerHTML='<button autofocus type="button" class="btn secondary">Închide</button><h2>'+esc(x.name)+'</h2><p>CUI '+esc(x.cui)+'</p><h3>'+esc(x.title)+'</h3><dl>'+
+   [['Perioadă',x.period],['Termen',line.querySelector('.hc-date').textContent],['Stare',issue(x)],['Responsabil',line.querySelector('.hc-owner').textContent]]
+    .map(([k,v])=>'<dt>'+k+'</dt><dd>'+esc(v)+'</dd>').join('')+'</dl><button type="button" class="btn">'+esc(go.textContent)+'</button>';
+  panel.firstElementChild.onclick=()=>panel.close();
+  panel.lastElementChild.onclick=()=>{panel.close();go.click()};
+  panel.onclose=()=>{if(trigger.isConnected&&!panel.open)trigger.focus({preventScroll:true})};
+  panel.showModal();
+ };
+}
+export function mountToday(root,api,open,resume,initial='all'){
  if(!root)return;root.hidden=false;
  const box=root.querySelector('[data-board]'),title=root.querySelector('summary');
  let revision=0;
@@ -24,7 +43,7 @@ export function mountToday(root,api,open,resume){
    if(!root.isConnected||revision!==n)return;
    if(!r.rows.length&&page>0)return load(filter,Math.max(0,Math.ceil(r.counts[filter]/r.size)-1));
    title.textContent='Astăzi · '+r.today+' · '+r.counts.correction+' respinse · '+r.counts.late+' restante · '+r.counts.today+' scadente azi';
-   box.innerHTML=boardHTML(r);
+   box.innerHTML=boardHTML(r);bindPreview(box,r.rows);
    if(resume){
     const last=resume;resume=null;root.open=true;
     const i=r.rows.findIndex(x=>x.id===last.id&&x.kind===last.kind);
@@ -51,5 +70,5 @@ export function mountToday(root,api,open,resume){
    const retry=document.createElement('button');retry.className='btn secondary';retry.textContent='Reîncearcă';retry.onclick=()=>load(filter,page);box.replaceChildren(retry);
   }finally{if(n===revision)box.removeAttribute('aria-busy')}
  }
- void load(resume?.filter,resume?.page);
+ void load(resume?.filter??initial,resume?.page);
 }

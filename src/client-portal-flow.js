@@ -27,3 +27,17 @@ export function uploadSummary({sent,duplicates,total,month}){
  return sent+' din '+total+' documente primite pentru '+month+'.'+(duplicates?' Deja în dosar: '+duplicates+'.':'')+
   (total>sent+duplicates?' Reîncearcă '+(total-sent-duplicates)+'.':'');
 }
+
+// Only metadata for the current form. Never persist file names or previews.
+export function batchReceipt(rows,pending,monthName,esc){
+ const groups=[rows.filter(x=>!x.duplicate),rows.filter(x=>x.duplicate)];
+ const months=new Set([...rows,...pending].map(x=>x.period));
+ const month=months.size===1?monthName([...months][0]):'lunile selectate';
+ const summary=uploadSummary({sent:groups[0].length,duplicates:groups[1].length,total:rows.length+pending.length,month});
+ const list=(items,label)=>items.length?'<details><summary>'+label+' · '+items.length+'</summary><ul>'+
+  items.map(x=>'<li>'+esc(x.name)+' · '+esc(monthName(x.period))+(x.manual?' · Citire manuală':'')+(x.unlinked?' · Asociere la solicitare neconfirmată':'')+(x.error?' · '+esc(x.error):'')+'</li>').join('')+'</ul></details>':'';
+ const html='<section class="client-compact-card" style="overflow-wrap:anywhere"><h3>Rezultatul trimiterii</h3><p role="status">'+esc(summary)+'</p>'+
+ (rows.length?'<p class="mini">Primirea nu confirmă verificarea de către contabil.</p>':'')+
+ list(groups[0],'Primite')+list(groups[1],'Deja în dosar')+list(pending,'Netrimise la ultima încercare')+'</section>';
+ return {summary,html};
+}

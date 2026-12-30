@@ -34,12 +34,13 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
  const css=styles.map(x=>read(x+'.css')).join('\n').replace(/@import[^;]+;/g,'');
  const page=`<!doctype html><html lang="ro"><meta charset="utf-8"><style>${css}</style><body><div id="root"></div><script type="module">
  import {accountantNav,scopeBar,mountToolFinder} from '/accountant-nav.js';
- import {boardHTML} from '/today-board-ui.js';
+ import {boardHTML,bindPreview} from '/today-board-ui.js';
  const width=innerWidth;
  try{
  const ic=()=>'<svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="7"/></svg>';
  const root=document.getElementById('root');
- root.innerHTML='<div class="shell"><aside class="sidebar"><nav class="workspace-sidebar-nav">'+accountantNav('home',ic)+'</nav></aside><main class="main">'+scopeBar({workspace:'Cabinet de test',firm:'Societate sintetică pentru verificarea numelor foarte lungi',period:'2026-12'},ic)+'<details open id="today-board" class="wf-review-card"><summary>Astăzi · lucrări</summary>'+boardHTML({page:0,size:16,counts:{all:8,correction:3,review:4,today:0,late:1,waiting:0,undated:0},filter:'all',rows:[{name:'Companie sintetică',cui:'12345678',title:'D300 · 2026-12',kind:'filing',state:'rejected',period:'2026-12',due:'2026-12-31',priority:0}]})+'</details></main><nav class="mobile-nav hc-dock">'+accountantNav('home',ic,true)+'</nav></div>';
+ const rows=Array.from({length:20},(_,i)=>({name:'Companie sintetică '+i,cui:'12345678',title:'D300 · 2026-12',kind:'filing',state:'rejected',period:'2026-12',due:'2026-12-31',priority:0}));
+ root.innerHTML='<div class="shell"><aside class="sidebar"><nav class="workspace-sidebar-nav">'+accountantNav('home',ic)+'</nav></aside><main class="main">'+scopeBar({workspace:'Cabinet de test',firm:'Societate sintetică pentru verificarea numelor foarte lungi',period:'2026-12'},ic)+'<details open id="today-board" class="wf-review-card"><summary>Astăzi · lucrări</summary>'+boardHTML({page:0,size:20,counts:{all:20,correction:3,review:4,today:0,late:1,waiting:0,undated:0},filter:'all',rows})+'</details></main><nav class="mobile-nav hc-dock">'+accountantNav('home',ic,true)+'</nav></div>';
  mountToolFinder(root);
  const check=(condition,m)=>{if(!condition)throw Error(m)};
  const links=[...document.querySelectorAll(width<=850?'.hc-dock button':'.sidebar button')];
@@ -48,6 +49,15 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
   const rect=el.getBoundingClientRect();
   check(rect.right<=width+1&&rect.left>=-1&&el.scrollWidth<=el.clientWidth+1,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);
  }
+ bindPreview(root,rows);
+ const last=root.querySelector('[data-preview="19"]');
+ last.scrollIntoView({block:'center'});last.focus();
+ const top=last.getBoundingClientRect().top;
+ last.click();
+ const panel=root.querySelector('.hc-inspect');
+ check(panel.open&&panel.textContent.includes('Companie sintetică 19')&&panel.scrollWidth<=panel.clientWidth+1,'panel');
+ panel.querySelector('button').click();
+ check(document.activeElement===last&&Math.abs(last.getBoundingClientRect().top-top)<2,'return row');
  const trigger=document.querySelector('[data-hc-search]');trigger.focus();trigger.click();
  check(document.querySelectorAll('.hc-results button').length===${allToolsCount},'directory');
  const input=document.querySelector('.hc-finder input');

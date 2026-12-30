@@ -4,6 +4,12 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- [#147](https://github.com/qwandz/harvest/pull/147) · Chrome a verificat 320, 390, 683, 768 și 1366 px. Testele rulează succesiv pentru focus independent.
+- G02–03 · test/portal-retry.test.js. 12 originale, două eșecuri, dublu clic, schimbare de lună și o dublură. Rezultatul pe lot se păstrează în memorie, cu liste separate și fără a marca documentele drept verificate.
+- G05 · test/client-portal-audit-native.test.js. Același PNG la cabinet și prin portal, cu operator vizibil doar contabilului, original unic pe firmă.
+- F02 · test/current-read.test.js. Anulare și ignorare la A → B → A pentru sarcini, arhivă, dosar și declarații. Rămâne de verificat fiecare modul specializat și selecțiile de lot.
+- F03–07 · În Astăzi, tabel adaptiv cu termen, responsabil, acțiune și detaliu lateral. Testul Chrome deschide rândul 20 și verifică poziția și focusul la revenire. Verificarea celorlalte pagini rămâne deschisă.
+- F09 · test/desk-preferences.test.js. Densitate, până la patru favorite, filtru inițial și profiluri taxi/retail per cont pe dispozitiv. Fără date despre clienți și fără modificări de acces.
 - F01–07 · test/accountant-nav.test.js. Cinci destinații pentru contabil, acces la Conexiuni și căutare în 132 de instrumente. Verificare Chromium a componentelor la 320, 390, 768, 1366 și 683 px cu date sintetice. Testul nu acoperă toate ecranele sau zoomul real.
 
 - E09 · test/fee-work.test.js. Asociere explicită la contract și intervenție finalizată, cu timpul propriu confirmat, aprobarea separată și protecție tranzacțională împotriva dublării în modul asociat. Înregistrările manuale independente nu se deduplică după contract. Nu se emite factură.
@@ -131,7 +137,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## F · Design, navigare și limbaj
 
-- [ ] **F01 P1** Testează cinci destinații principale pentru contabil — Astăzi, Clienți, Documente, Declarații, Mesaje. Menține Conexiuni accesibil direct în bara cabinetului. Mută instrumentele rare în căutare și „Toate instrumentele”. Fiecare dintre cele 131 de intrări trebuie să rămână accesibilă conform rolului.
+- [x] **F01 P1** Testează cinci destinații principale pentru contabil — Astăzi, Clienți, Documente, Declarații, Mesaje. Menține Conexiuni accesibil direct în bara cabinetului. Mută instrumentele rare în căutare și „Toate instrumentele”. Fiecare dintre cele 131 de intrări trebuie să rămână accesibilă conform rolului.
 - [ ] **F02 P1** Bara superioară păstrează cabinetul, firma sau „Toate firmele”, luna și căutarea. La schimbarea firmei anulează răspunsurile întârziate și selecțiile de lot. Testează trecerea rapidă A → B → A cu rețea lentă.
 - [ ] **F03 P1** Pe desktop folosește tabel compact și panou lateral pentru detalii. Pe telefon afișează întâi firma, termenul și acțiunea. Pentru 20 de clienți, deschiderea și închiderea detaliului nu mută utilizatorul la început.
 - [ ] **F04 P1** Păstrează fundalul cald și verdele Harvest. Folosește verde închis pentru acțiuni, salvie deschisă pentru selecție, chihlimbar pentru atenție și roșu pentru blocaje. Fiecare stare are text și simbol, inclusiv la imprimare monocromă.
@@ -139,13 +145,13 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **F06 P1** Înlocuiește explicațiile repetitive cu un titlu, un verb concret și ajutor contextual. Exemple de acțiuni — „Verifică 3 facturi”, „Cere o poză mai clară”, „Atașează recipisa”. Un ecran are o singură acțiune dominantă.
 - [ ] **F07 P1** Oferă navigare completă cu tastatura, focus vizibil, revenire din dialog și anunțarea erorilor. Verifică la 320, 390, 768 și 1366 px, zoom 200%, contrast și reducerea mișcării. Mărește etichetele de 10 px din portalul compact.
 - [x] **F08 P1** Folosește „Prenume preferat” pentru salut. [Portalul](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/app.js#L1572) alege primul cuvânt. Testează „Popescu Ana Maria”, „Ana Maria Popescu” și nume lipsă. Dacă nu există prenume confirmat, afișează „Bună!”.
-- [ ] **F09 P2** Salvează preferințe de densitate, filtre și favorite per utilizator. Profilul taxi deschide rapid rapoartele Z, iar contabilul de retail vede și stocuri. Schimbarea preferinței nu schimbă permisiunile.
+- [x] **F09 P2** Salvează preferințe de densitate, filtre și favorite per utilizator. Profilul taxi deschide rapid rapoartele Z, iar contabilul de retail vede și stocuri. Schimbarea preferinței nu schimbă permisiunile.
 
 ## G · Portalul clientului și taxi
 
 - [ ] **G01 P1** Păstrează pe primul ecran „Fotografiază”, „Din telefon” și „Mesaje cu contabilul”. Dacă există o corectură, afișeaz-o lângă încărcare. Mută istoricul extins în Documente. Verifică fără derulare pe un telefon de 390 × 844.
-- [ ] **G02 P1** Pentru încărcare multiplă oferă miniaturi, rotire, decupare pentru OCR, eliminare și lună comună cu excepții pe fișier. Păstrează originalul. Din 12 imagini cu 2 eșuate se retrimit numai cele două.
-- [ ] **G03 P1** La succes afișează „10 din 12 documente primite pentru decembrie. Reîncearcă 2.” Separă primit de verificat. Atingerea unui număr deschide exact lista aferentă. Datele indisponibile apar cu explicație.
+- [x] **G02 P1** Pentru încărcare multiplă oferă miniaturi, rotire, decupare pentru OCR, eliminare și lună comună cu excepții pe fișier. Păstrează originalul. Din 12 imagini cu 2 eșuate se retrimit numai cele două.
+- [x] **G03 P1** La succes afișează „10 din 12 documente primite pentru decembrie. Reîncearcă 2.” Separă primit de verificat. Atingerea unui număr deschide exact lista aferentă. Datele indisponibile apar cu explicație.
 - [ ] **G04 P1** Leagă conversația de solicitare și act. Contabilul marchează zona ilizibilă, clientul răspunde cu fotografia nouă, iar revizia anterioară rămâne în istoric. Notele interne nu apar la client.
 - [ ] **G05 P1** Pentru clienții fără portal păstrează preluarea la cabinet cu sursa și operatorul. Testează o fotografie primită la cabinet și același document transmis ulterior prin portal.
 - [x] **G06 P1** În dosarul taxi înregistrează șofer, aparat, serie, perioadă activă și schimbări. [Rapoartele Z](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/z-evidence.js) se verifică pe aparat și număr. Două aparate cu același număr Z nu reprezintă automat un duplicat.
