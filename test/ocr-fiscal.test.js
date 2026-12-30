@@ -12,3 +12,10 @@ test('thermal receipts with dotted leaders, explicit footer date, BF and C.F. fi
  const four=encodeOCRPasses({text:'TOTAL 42,00',confidence:85},{text:'BON FISCAL',confidence:79},[{text:'TOTAL 42,00\nCARD 42,00',confidence:67},{text:'TOTAL 43,00',confidence:74}]);
  assert.equal(decodeOCRPasses(four).length,4);assert.equal(extractText(four,'receipt',firm).total,null);
 });
+test('neural labels and exact item detail populate a receipt without claiming unsupported totals or tax treatment',()=>{
+ const text='EXEMPLU MAGAZIN SRL\nC.F.R012345674\n123.1234 CUTII MEDII\n# 2 BUC X 10.25 20.50 A\n145.1234 BANDA\n1 BUC X 5.50 5.50 A\nTOTA1 26.00\nTOTAL TUA 4.51\nTVA A 21.00% 4.51\nCARD 26.00\nBF.0021 DATA:15 02-2026 ORA:11:14\nBON FISCAL';
+ const d=extractText(text,'receipt',firm);assert.equal(d.number,'0021');assert.equal(d.date,'2026-02-15');assert.equal(d.total,26);assert.equal(d.vat,4.51);assert.equal(d.net,21.49);assert.equal(d.netDerived,true);assert.equal(d.card,26);assert.equal(d.receiptVatRate,21);assert.equal(d.receiptItems.length,2);assert.equal(d.receiptItems[1].gross,5.5);
+ const bad=extractText(text.replace('CARD 26.00','CARD 25.00'),'receipt',firm);assert.equal(bad.card,null);assert.match(bad.flags.join(' '),/Sumele de plată/);
+ const partial=extractText(text.replace('1 BUC X 5.50 5.50 A','1 BUC X 5.50 5.51 A'),'receipt',firm);assert.equal(partial.receiptItems.length,0);
+ const wrong=extractText('Factura curenta 100.00\nTOTAL DE ACHITAT 100.00\nData 15.02.2026','receipt',firm);assert.equal(wrong.total,null);assert.match(wrong.flags.join(' '),/Tipul/);
+});

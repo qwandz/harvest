@@ -8,7 +8,7 @@ function evidence(text,kind){const d=kind==='z'?extractZFields(text):extractFisc
 export function rankOcrResults(results,kind){return results.filter(r=>r?.text?.trim()).slice().sort((a,b)=>(Number(b.confidence)||0)-(Number(a.confidence)||0)+4*(evidence(b.text,kind)-evidence(a.text,kind)));}
 export function needsAlternate(result,kind,enhanced=false){return enhanced||!result?.text?.trim()||result.confidence<83||(fiscalKind(kind)&&evidence(result.text,kind)<3);}
 export function createDocumentReader(){
- let worker,notify=()=>{},start=0,span=100;
+ let worker,neural,notify=()=>{},start=0,span=100;
  const getWorker=async()=>worker??=await (await import('tesseract.js')).createWorker(['ron','eng'],1,{workerPath:'/ocr/worker.min.js',corePath:'/ocr/core',langPath:'/ocr/lang',logger:m=>{if(m.status==='recognizing text')notify(Math.round(start+span*m.progress))}});
  const recognize=async(input,mode,from,to)=>{start=from;span=to-from;const w=await getWorker();await w.setParameters({tessedit_pageseg_mode:String(mode),preserve_interword_spaces:'1',user_defined_dpi:'300'});const {data}=await w.recognize(input);return {text:data.text||'',confidence:Number(data.confidence)||0}};
  const readCanvas=async(source,{kind,enhanced=false},from,to,fast=false)=>{
@@ -31,7 +31,25 @@ export function createDocumentReader(){
     const combined=key=>({text:pages.map(p=>(p[key]||p.primary).text).join('\n'),confidence:Math.min(...pages.map(p=>(p[key]||p.primary).confidence))});return encodeOCRPasses(combined('primary'),pages.some(p=>p.alternate)?combined('alternate'):null);
    }finally{await pdf.destroy()}
   }
-  if(file.type.startsWith('image/')||/\.(jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)){const canvas=await imageCanvas(file,{crop,rotation});try{
+  if(file.type.startsWith('image/')||/\.(jpg|jpeg|png|webp|heic|heif)$/i.test(file.name)){
+   let neuralPasses=[];
+   // Fiscal photos use the faster, Romanian-capable neural text detector and recognizer.
+   // Preserve the old engine when the browser cannot run WASM or the image has no usable figures.
+   if(kind==='receipt'||kind==='invoice'){
+    let native,boost;
+    try{
+     const {createNeuralOcrReader,neuralContrastCanvas}=await import('./ocr-neural.js');neural??=createNeuralOcrReader();
+     native=await imageCanvas(file,{crop,rotation,upscale:false});notify(6);
+     const first=await neural.read(native,'latin');if(first.text.trim())neuralPasses.push(first);notify(32);
+     const d=extractFiscalText(first.text,kind),needs=enhanced||first.confidence<85||!d.date||!d.number||d.total===null||d.vat===null;
+     if(needs&&!d.multi&&!d.typeMismatch){boost=neuralContrastCanvas(native);try{const p=await neural.read(boost,'latin');if(p.text.trim())neuralPasses.push(p)}catch{}notify(60)}
+     const usable=()=>neuralPasses.some(p=>p.confidence>=50&&extractFiscalText(p.text,kind).total!==null);
+     const blocked=()=>neuralPasses.some(p=>p.confidence>=50&&(extractFiscalText(p.text,kind).multi||extractFiscalText(p.text,kind).typeMismatch));
+     if(!usable()&&!blocked()){try{const p=await neural.read(native,'tiny');if(p.text.trim())neuralPasses.push(p)}catch{}notify(75)}
+     if(usable()||blocked()){notify(100);return encodeOCRPasses(neuralPasses[0],neuralPasses[1],neuralPasses.slice(2))}
+    }catch{/* Existing Tesseract OCR remains the no-cost fallback. */}finally{if(boost)boost.width=boost.height=1;if(native)native.width=native.height=1;}
+   }
+   const canvas=await imageCanvas(file,{crop,rotation});try{
    const result=await readCanvas(canvas,{kind,enhanced},0,kind==='receipt'?60:100),passes=[result.primary,result.alternate].filter(Boolean),extra=[];
    if(kind==='receipt'&&!passes.some(p=>p.confidence>=50&&extractFiscalText(p.text,kind).total!==null)&&!passes.some(p=>p.confidence>=50&&(extractFiscalText(p.text,kind).multi||extractFiscalText(p.text,kind).typeMismatch))){
     const native=await imageCanvas(file,{crop,rotation,upscale:false});
@@ -45,9 +63,9 @@ export function createDocumentReader(){
      }
     }finally{native.width=native.height=1;}
    }
-   notify(100);return encodeOCRPasses(result.primary,result.alternate,extra);
+   notify(100);return encodeOCRPasses(result.primary,result.alternate,[...extra,...rankOcrResults(neuralPasses,kind)].slice(0,2));
   }finally{canvas.width=canvas.height=1}}
   return '';
- },async close(){if(worker){await worker.terminate();worker=null;}}};
+ },async close(){neural?.close();neural=null;if(worker){await worker.terminate();worker=null;}}};
 }
 export async function readDocument(file,progress=()=>{},options={}){const reader=createDocumentReader();try{return await reader.read(file,progress,options)}finally{await reader.close()}}

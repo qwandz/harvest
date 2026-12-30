@@ -18,9 +18,36 @@ function fiscalDate(v){if(/^20\d{2}-\d{2}-\d{2}$/.test(v))return validDueDate(v)
 const datesIn=s=>[...s.matchAll(new RegExp('(?:^|[^0-9])('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
 const amountLabels={total:'TOTAL(?: GENERAL| FACTURA| CU TVA| VANZARI| INCASAT| LEI| RON| EUR| USD)?|VALOARE TOTALA(?: CU TVA)?',payable:'TOTAL DE PLATA|TOTAL PLATA|TOTAL DE ACHITAT|VALOARE DE PLATA|SUMA DE PLATA|DE PLATA|TOTAL DE INCASAT',net:'TOTAL FARA TVA|TOTAL NET|VALOARE NETA|BAZA IMPOZABILA|BAZA FARA TVA|VALOARE FARA TVA',vat:'TOTAL TVA|TVA TOTAL|VALOARE TVA|TOTAL TAXA PE VALOAREA ADAUGATA',cash:'NUMERAR|CASH|INCASARI NUMERAR',card:'CARD|CARD BANCAR|POS|PLATA CARD|INCASARI CARD'};
 const amountFields=Object.keys(amountLabels);
+// OCR often confuses a printed I/L with 1 and V with U. Correct only
+// exact, known fiscal label tokens, never identifiers or monetary digits.
+function normalizeLabel(line){return line.replace(/^\s*[O0]\s+(?=TOTA[L1]\b)/,'').replace(/^TOTA1(?=\s|[:=]|$)/,'TOTAL').replace(/^TOTAL TUA(?=\s|[:=]|$)/,'TOTAL TVA');}
+function checkedRoPrefix(value){
+ const v=String(value).replace(/\s/g,'');if(!/^R0\d{2,10}$/.test(v))return v;
+ const n=v.slice(2).padStart(10,'0');let sum=0;for(let i=0;i<9;i++)sum+=Number(n[i])*Number('753217532'[i]);
+ const check=(sum*10)%11;return (check===10?0:check)===Number(n[9])?'RO'+v.slice(2):'';
+}
+function extractReceiptRows(raw,total){
+ // A bounded two-line thermal receipt layout: printed product reference and
+ // description, followed by quantity × unit price and printed gross. Never
+ // claim a complete list when any item is unreadable or totals don't match.
+ if(typeof total!=='number'||total<=0)return [];
+ const rows=[];let item=null;
+ for(const original of raw){
+  const line=fold(original);
+  if(/^TOTAL\b/.test(normalizeLabel(line)))break;
+  const product=original.match(/(?:^|\s)(\d{2,5}\.\d{3,6})\s*-?\s+([^\n]{2,130})$/);
+  if(product&&/[A-Za-zĂÂÎȘȚăâîșț]/.test(product[2])){if(item)return [];item={code:product[1],description:product[2].trim().slice(0,120)};continue;}
+  if(!item)continue;
+  const m=line.match(/(?:^|\s|#)(\d{1,6}(?:[.,]\d{1,3})?)\s*(BUC|KG|L|M|SET)\s*[X×]\s*(\d{1,9}[.,]\d{2})\s+(\d{1,9}[.,]\d{2})\s*([A-Z])?\s*(?:[0-9])?$/);
+  if(!m)continue;const quantity=Number(m[1].replace(',','.')),unitPrice=printedAmount(m[3]),gross=printedAmount(m[4]);
+  if(!(quantity>0)||unitPrice===null||gross===null||Math.round(quantity*Math.round(unitPrice*100))!==Math.round(gross*100))return [];
+  rows.push({...item,quantity,unit:m[2],unitPrice,gross,taxCode:m[5]||''});item=null;if(rows.length>60)return [];
+ }
+ return !item&&rows.length&&rows.reduce((n,r)=>n+Math.round(r.gross*100),0)===Math.round(total*100)?rows:[];
+}
 const empty=()=>({number:'',date:'',due:'',currency:'',seller:{name:'',cui:''},buyer:{name:'',cui:''},total:null,payable:null,net:null,vat:null,cash:null,card:null,flags:[],blocked:[],multi:false,typeMismatch:false});
 export function extractFiscalText(text,kind){
- const d=empty(),raw=String(text??'').slice(0,100000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),lines=raw.map(fold);
+ const d=empty(),raw=String(text??'').slice(0,100000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),lines=raw.map(v=>normalizeLabel(fold(v)));
  const warnings=[],numbers=[],issued=[],due=[],allDates=[],candidates=Object.fromEntries(amountFields.map(k=>[k,[]])),sellers=[],buyers=[],sellerNames=[],buyerNames=[],looseCuis=[];let role='',roleAge=0;
  let invoices=0,receipts=0;const dueRx=/^\s*(?:DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|ACHITATI PANA LA)\b/,dateRx=/^\s*(?:DATA EMITERII|DATA FACTURII|DATA DOCUMENTULUI|DATA BONULUI|DATA EMITERE|DATA FISCALA|DATA)\b/;
  const numberRx=/^\s*(?:BON(?: FISCAL)?\s+NR\.?|NR\.?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|NUMAR(?:UL)?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|FACTURA\s+NR\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9./_-]{0,30})(?=$|\s)/;
@@ -30,7 +57,7 @@ export function extractFiscalText(text,kind){
   if(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/.test(line))receipts++;
   const nr=line.match(numberRx)?.[1];if(nr&&/\d/.test(nr))numbers.push(nr);
   const serial=line.match(/^\s*(?:FACTURA\s+)?SERIA\s*[:#]?\s*([A-Z0-9_-]{1,14})\s+(?:NR\.?|NUMAR)\s*[:#.]?\s*(\d{1,20})(?=\s|$)/);if(serial)numbers.push(serial[1]+' '+serial[2]);
-  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})\s+DATA\b/);if(bf)numbers.push(bf[1]);}if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
+  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf)numbers.push(bf[1]);}if(dueRx.test(line))due.push(...dates);else{allDates.push(...dates);if(dateRx.test(line))issued.push(...dates)}
   for(const [key,pattern] of Object.entries(amountLabels)){
    let v=label(line,pattern);
    // A clearly labelled amount can wrap onto the next line, but never borrow
@@ -44,10 +71,11 @@ export function extractFiscalText(text,kind){
   else if(++roleAge>5)role='';
   const legalName=/[A-Z].*\b(?:S\.?R\.?L\.?|S\.?A\.?|P\.?F\.?A\.?|I\.?I\.?|I\.?F\.?)$/.test(line)&&!/^\s*(?:CUI|CIF|C\.?F\.?|COD FISCAL|BON|FACTURA)\b/.test(line);
   if(legalName&&role==='seller')sellerNames.push(original.slice(0,120));else if(legalName&&role==='buyer')buyerNames.push(original.slice(0,120));else if(legalName&&kind==='receipt'&&i<7&&!receipts)sellerNames.push(original.slice(0,120));
-  const ids=[...line.matchAll(/\b(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s*(?:FURNIZOR|CLIENT|CUMPARATOR|BENEFICIAR)?\s*[:.]?\s*(RO\s*\d{2,10}|\d{2,10})(?!\d)/g)];
-  if(ids.length===1){const id=ids[0][1].replace(/\s/g,''),isBuyer=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+(?:CLIENT|CUMPARATOR|BENEFICIAR)\b/.test(line)||buyer.test(line),isSeller=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+FURNIZOR\b/.test(line)||supplier.test(line);if(isBuyer||(!isSeller&&role==='buyer'))buyers.push(id);else if(isSeller||role==='seller')sellers.push(id);else looseCuis.push(id)}
+  const ids=[...line.matchAll(/\b(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s*(?:FURNIZOR|CLIENT|CUMPARATOR|BENEFICIAR)?\s*[:.]?\s*((?:RO|R0)\s*\d{2,10}|\d{2,10})(?!\d)/g)];
+  if(ids.length===1){const id=checkedRoPrefix(ids[0][1]),isBuyer=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+(?:CLIENT|CUMPARATOR|BENEFICIAR)\b/.test(line)||buyer.test(line),isSeller=/(?:CUI|CIF|C\.?F\.?|COD FISCAL)\s+FURNIZOR\b/.test(line)||supplier.test(line);if(isBuyer||(!isSeller&&role==='buyer'))buyers.push(id);else if(isSeller||role==='seller')sellers.push(id);else looseCuis.push(id)}
  }
- const ids=unique(numbers),invoiceIssue=unique(issued),dates=unique(allDates);d.multi=ids.length>1||((invoices>1||receipts>1)&&ids.length!==1)||(invoices>0&&receipts>0);d.typeMismatch=(kind==='receipt'&&invoices>0&&receipts===0)||(kind==='invoice'&&receipts>0&&invoices===0);
+ const invoiceLayout=lines.some(l=>/^FACTURA CURENTA\b/.test(l))&&lines.some(l=>/^TOTAL DE ACHITAT\b/.test(l));
+ const ids=unique(numbers),invoiceIssue=unique(issued),dates=unique(allDates);d.multi=ids.length>1||((invoices>1||receipts>1)&&ids.length!==1)||(invoices>0&&receipts>0);d.typeMismatch=(kind==='receipt'&&(invoices>0&&receipts===0||invoiceLayout))||(kind==='invoice'&&receipts>0&&invoices===0);
  const currency=unique(lines.flatMap(l=>{if(!/\b(?:TOTAL|DE PLATA|MONEDA|VALUTA|TVA|NET)\b/.test(l))return [];return [...l.matchAll(/\b(LEI|RON|EUR|USD|GBP)\b/g)].map(m=>m[1]==='LEI'?'RON':m[1])}));
  if(currency.length===1)d.currency=currency[0];if(currency.length>1)warnings.push('Mai multe monede detectate; confirmă moneda documentului.');
  d.number=ids.length===1?ids[0]:'';d.date=invoiceIssue.length===1?invoiceIssue[0]:invoiceIssue.length===0&&dates.length===1?dates[0]:'';d.due=one(due)||'';
@@ -59,9 +87,17 @@ export function extractFiscalText(text,kind){
  // present; never let a larger balance due silently override a printed gross.
  if(d.total===null&&!candidates.total.length&&d.payable!==null&&!lines.some(l=>/\b(?:SOLD|RESTANTA|AVANS|PENALITATI)\b/.test(l)))d.total=d.payable;
  if(d.total!==null&&d.net!==null&&d.vat!==null&&Math.abs(Math.round(d.total*100)-Math.round(d.net*100)-Math.round(d.vat*100))>2){warnings.push('Baza, TVA și totalul citite nu se reconciliază. Completează valorile din original.');d.net=d.vat=d.total=null;d.blocked.push('total','net','vat');}
+ if(kind==='receipt'&&typeof d.total==='number'&&d.total>0){
+  const tenders=[d.cash,d.card].filter(x=>typeof x==='number');
+  if(tenders.length&&Math.abs(Math.round(d.total*100)-tenders.reduce((n,v)=>n+Math.round(v*100),0))>2){
+   warnings.push('Sumele de plată citite nu coincid cu totalul; verifică numerar/card în original.');if(d.cash!==null)d.blocked.push('cash');if(d.card!==null)d.blocked.push('card');d.cash=d.card=null;
+  }
+ }
  if(d.multi||d.typeMismatch){warnings.push(d.multi?'Posibil mai multe documente în aceeași imagine. Selectează un singur document și citește din nou.':'Tipul documentului pare diferit de cel ales. Verifică originalul.');for(const k of amountFields)d[k]=null;d.number=d.date=d.due='';d.seller={name:'',cui:''};d.buyer={name:'',cui:''};}
  if(currency.length>1){for(const k of amountFields)d[k]=null;d.blocked.push('currency',...amountFields);}
  if(d.total===null)warnings.push('Totalul nu a fost identificat fără ambiguitate.');
+ if(kind==='receipt'&&!d.multi&&!d.typeMismatch){d.receiptItems=extractReceiptRows(raw,d.total);
+ const taxRates=unique(lines.flatMap(l=>{const m=l.match(/^TVA\s+[A-Z]\s*[:=]?\s*(\d{1,2}(?:[.,]\d{1,2})?)\s*%/);return m?[Number(m[1].replace(',','.'))]:[]})).filter(n=>Number.isFinite(n)&&n>=0&&n<=100);d.receiptVatRate=taxRates.length===1?taxRates[0]:null;if(taxRates.length>1)warnings.push('Mai multe cote TVA tipărite; verifică distribuția TVA.');}
  d.flags=warnings;return d;
 }
 // Delimited, bounded independent OCR passes. The original photograph stays
@@ -86,6 +122,12 @@ export function mergeFiscalPasses(passes,parse,kind){
  // apparently cleaner alternate pass. No totals are combined across such scans.
  if(valid.some(x=>x.d.multi||x.d.typeMismatch||x.d.zWarning)){for(const key of amountFields)out[key]=null;out.number=out.date='';out.seller={name:'',cui:''};out.buyer={name:'',cui:''};out.zWarning=valid.find(x=>x.d.zWarning)?.d.zWarning||out.zWarning;out.flags.push(...valid.flatMap(x=>x.d.flags));}
  if([out.total,out.net,out.vat].every(x=>typeof x==='number')&&Math.abs(Math.round(out.total*100)-Math.round(out.net*100)-Math.round(out.vat*100))>2){out.total=out.net=out.vat=null;out.flags.push('Valorile din citiri nu se reconciliază; verifică originalul.');}
+ if(kind==='receipt'){
+ const detail=valid.filter(x=>x.d.receiptItems?.length&&x.d.total===out.total);
+ const sig=x=>JSON.stringify(x.d.receiptItems.map(r=>[r.quantity,r.unit,r.unitPrice,r.gross]));
+ out.receiptItems=detail.length&&!valid.some(x=>x.d.multi||x.d.typeMismatch)&&unique(detail.map(sig)).length===1?[...detail].sort((a,b)=>(b.p.confidence??50)-(a.p.confidence??50))[0].d.receiptItems:[];
+ const rates=unique(valid.map(x=>x.d.receiptVatRate));out.receiptVatRate=rates.length===1&&!valid.some(x=>x.d.multi||x.d.typeMismatch)?rates[0]:null;
+ }
  if(kind==='z'&&valid.some(x=>x.d.zMode==='taxi'))out.zMode='taxi';
  return {...out,flags:unique(out.flags).filter(flag=>out.total===null||flag!=='Totalul nu a fost identificat fără ambiguitate.')};
 }

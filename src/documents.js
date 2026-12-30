@@ -43,6 +43,8 @@ export function extractText(text,kind,client){
  // OCR readings; conflicting labels stay blank until reviewed by the accountant.
  const result=passes.length===1&&passes[0].confidence===null?parse(passes[0].text):mergeFiscalPasses(passes,parse,kind);
  const {multi,typeMismatch,blocked,flags=[],...fields}=result;
+ if(kind==='receipt')fields.receiptBuyerCui=fields.buyer?.cui||'';
+ if(kind==='receipt'&&fields.net==null&&typeof fields.total==='number'&&typeof fields.vat==='number'&&fields.total>=fields.vat&&fields.vat>=0&&!multi&&!typeMismatch&&!blocked?.includes('net')){fields.net=(Math.round(fields.total*100)-Math.round(fields.vat*100))/100;fields.netDerived=true;flags.push('Baza fără TVA este calculată din total minus TVA, nu citită separat. Confirmă valorile și tratamentul contabil.');}
  return {...d,...fields,currency:blocked?.includes('currency')?'':fields.currency||d.currency,seller:{...d.seller,...(fields.seller||{})},buyer:{...d.buyer,...Object.fromEntries(Object.entries(fields.buyer||{}).filter(([,v])=>v))},flags:['Date extrase automat; comparați fiecare câmp cu originalul.',...flags],extraction:'ocr',kind};
 }
 export function validateInvoice(d,client){
@@ -67,6 +69,11 @@ export function validateReceipt(d){
  if(!numeric(d.total))issues.push('Completează totalul bonului fiscal din original.');
  if(!/^[A-Z]{3}$/.test(d.currency||''))issues.push('Confirmă moneda bonului.');
  for(const v of [d.net,d.vat,d.cash,d.card])if(v!=null&&!numeric(v)){issues.push('Valoare numerică nevalidă.');break;}
+ if(d.receiptVatRate!=null&&(!numeric(d.receiptVatRate)||d.receiptVatRate<0||d.receiptVatRate>100))issues.push('Cota TVA nevalidă.');
+ if(d.receiptItems!=null){
+  if(!Array.isArray(d.receiptItems)||d.receiptItems.length>60)issues.push('Lista produselor este nevalidă.');
+  else if(d.receiptItems.length){let sum=0;for(const l of d.receiptItems){if(!l||typeof l.description!=='string'||!l.description.trim()||l.description.length>120||!numeric(l.quantity)||l.quantity<=0||!numeric(l.unitPrice)||l.unitPrice<0||!numeric(l.gross)||l.gross<0||Math.round(l.quantity*Math.round(l.unitPrice*100))!==Math.round(l.gross*100)){issues.push('Verifică fiecare produs: descriere, cantitate, preț și valoare.');break}sum+=Math.round(l.gross*100);}if(numeric(d.total)&&sum!==Math.round(d.total*100))issues.push('Liniile produselor nu coincid cu totalul bonului. Corectează-le sau elimină lista incompletă.');}
+ }
  if([d.net,d.vat,d.total].every(numeric)&&Math.abs(Math.round(d.total*100)-Math.round(d.net*100)-Math.round(d.vat*100))>2)issues.push('Baza, TVA și totalul nu se reconciliază.');
  return issues;
 }
