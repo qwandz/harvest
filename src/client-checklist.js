@@ -14,7 +14,9 @@ export async function handleClientChecklist(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/client/checklist')return null;
  if(u.role!=='client'||!u.client_id)throw h.err(403,'Doar clientul poate consulta lista proprie.');
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
- const q=url.searchParams,period=q.get('period');h.ok([...q.keys()].every(k=>k==='period'&&q.getAll(k).length===1)&&validPeriod(period),'Alege o lună validă.');
+ const q=url.searchParams,period=q.get('period'),filter=q.get('evidence')||'total',page=q.get('page')||'0';
+ const conditions={total:'1',verified:"evidence='verified'",received:"evidence='received'",attention:"evidence IN ('correction','unavailable')"};
+ h.ok([...q.keys()].every(k=>['period','evidence','page'].includes(k)&&q.getAll(k).length===1)&&Object.hasOwn(conditions,filter)&&/^(0|[1-9][0-9]{0,4})$/.test(page)&&validPeriod(period),'Alege o lună validă.');
  const c=await h.checkClient(env,u,u.client_id),lim=CLIENT_CHECKLIST_LIMITS;
  // One SQL snapshot. No internal tasks, free-text notes, OCR text, amounts,
  // account mappings, credentials, or data from other clients are returned.
@@ -29,7 +31,7 @@ export async function handleClientChecklist(req,env,u,h){
  ), month_docs AS (SELECT * FROM scoped WHERE intake_period=? OR (intake_period IS NULL AND legacy_month=?)),
  explicit AS (SELECT id,kind,period,substr(title,1,160) AS title,status,due_date FROM workflow_tasks WHERE workspace_id=? AND client_id=? AND period=? AND kind IS NOT NULL AND status<>'cancelled'),
  request_page AS (SELECT * FROM explicit ORDER BY CASE status WHEN 'submitted' THEN 0 WHEN 'open' THEN 1 ELSE 2 END,coalesce(due_date,'9999-12-31'),id LIMIT ${lim.requests}),
- docs_page AS (SELECT * FROM month_docs ORDER BY CASE evidence WHEN 'correction' THEN 0 WHEN 'unavailable' THEN 1 WHEN 'received' THEN 2 ELSE 3 END,created_at DESC,id DESC LIMIT ${lim.documents}),
+ docs_page AS (SELECT * FROM month_docs WHERE ${conditions[filter]} ORDER BY CASE evidence WHEN 'correction' THEN 0 WHEN 'unavailable' THEN 1 WHEN 'received' THEN 2 ELSE 3 END,created_at DESC,id DESC LIMIT ${lim.documents} OFFSET ${Number(page)*lim.documents}),
  link_rows AS (SELECT t.id AS task_id,d.id,substr(d.name,1,100) AS name,d.kind,d.status,d.evidence,d.created_at FROM request_page t JOIN workflow_task_documents td ON td.task_id=t.id JOIN month_docs d ON d.id=td.document_id AND d.kind=t.kind),
  link_counts AS (SELECT t.id AS task_id,count(*) AS total,sum(d.evidence='received') AS received,sum(d.evidence='verified') AS verified,sum(d.evidence='correction') AS correction,sum(d.evidence='unavailable') AS unavailable FROM explicit t JOIN workflow_task_documents td ON td.task_id=t.id JOIN month_docs d ON d.id=td.document_id AND d.kind=t.kind GROUP BY t.id),
  all_request_states AS (SELECT CASE WHEN coalesce(l.correction,0)>0 THEN 'correction' WHEN coalesce(l.unavailable,0)>0 THEN 'unavailable' WHEN t.status='done' THEN 'closed' WHEN coalesce(l.total,0)=0 THEN 'waiting' WHEN l.verified=l.total THEN 'verified' ELSE 'received' END AS evidence FROM explicit t LEFT JOIN link_counts l ON l.task_id=t.id),

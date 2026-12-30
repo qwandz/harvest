@@ -14,3 +14,16 @@ export function clientRequestAttention(counts){
 export function updateClientBatchKind(rows,previous,next){
  for(const row of rows)if(!row.kind||row.kind===previous&&!row.kindExplicit)row.kind=next;
 }
+export function preferredName(value){
+ if(typeof value!=='string'||value.length>60||/[\p{C}<>]/u.test(value))return null;
+ const name=value.trim().replace(/ +/g,' ');
+ return !name||/^[\p{L}][\p{L}\p{M} ’'.-]*$/u.test(name)?name:null;
+}
+export function greeting(preference){
+ const name=preferredName(preference);
+ return name?'Bună, '+name+'!':'Bună!';
+}
+export function uploadSummary({sent,duplicates,total,month}){
+ return sent+' din '+total+' documente primite pentru '+month+'.'+(duplicates?' Deja în dosar: '+duplicates+'.':'')+
+  (total>sent+duplicates?' Reîncearcă '+(total-sent-duplicates)+'.':'');
+}

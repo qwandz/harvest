@@ -5,9 +5,11 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## Dovezi și limite
 
 - [#124](https://github.com/qwandz/harvest/pull/124) · [CI](https://github.com/qwandz/harvest/actions/runs/52683482027). A01 și A06. A03 și A07 au acoperire parțială. Testele acoperă interogările pe 301 de documente, paginile de 100 + 1 și controlul versiunii. A02 și A04 rămân deschise pentru unificarea cu arhiva și mutarea motivată între luni. A05 permite doar o lună per lot. Verificarea pe telefon și importul extern sunt în așteptare.
-- [#125](https://github.com/qwandz/harvest/pull/125) · A08–A10, B01–B03. Verificare externă în așteptare. Se verifică separat ediția SAGA și accesul autorizat pe firmă. Migrarea 0113 precedă publicarea.
-- C01, D01, D03, E02, E03 · vezi testele form-directory și declaration-queue. Pragurile de calcul sunt limite tehnice. Nu sunt stabilite obligații pentru 2027.
+- [#125](https://github.com/qwandz/harvest/pull/125) · A08–A10, B01–B03. [CI](https://github.com/qwandz/harvest/actions/runs/52684018077). Verificare externă în așteptare. Se verifică separat ediția SAGA și accesul autorizat pe firmă. Migrarea 0113 precedă publicarea.
+- [#126](https://github.com/qwandz/harvest/pull/126) · [CI](https://github.com/qwandz/harvest/actions/runs/52684501204) · C01, D01, D03, E02, E03 · vezi testele form-directory și declaration-queue. Pragurile de calcul sunt limite tehnice. Nu sunt stabilite obligații pentru 2027.
 
+
+- F07–F08, G01–G03 · preferință individuală pentru salut, paginare pe stare și citire locală. Probe automate cu 203 documente într-o firmă, un document extern și 12 fișiere în sumar. Testarea fizică a camerei rămâne deschisă.
 
 ## A · Documente și predare în SAGA
 
@@ -25,7 +27,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## B · ANAF, SPV și servicii publice
 
 - [ ] **B01 P0** Înlocuiește mesajul temporar de sincronizare cu un raport persistent pe CUI, interval și sens. Arată găsite, deja existente, importate, erori și rămase. Cu 45 de mesaje noi valide, trei loturi de 20, 20 și 5 ajung la zero rămase.
-- [ ] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
+- [x] **B02 P0** Păstrează progresul pe identificator, separat de lista de erori. Dacă primele 20 de ZIP-uri eșuează, următoarele 25 trebuie procesate. Reia doar erorile selectate, fără inserări duble.
 - [ ] **B03 P1** Indică ultima sincronizare completă și perioada neacoperită. Propune reluare manuală implicită. Automatizarea opțională are frecvență, buget, oprire, jurnal și alertă de autorizare expirată.
 - [ ] **B04 P0** Leagă rezultatul verificării OAuth de firma testată, permisiuni, serviciu și mediu. O verificare pentru A nu colorează verde B. Revocarea mandatului oprește lucrările viitoare și invalidează starea salvată.
 - [ ] **B05 P1** În e-Factura păstrează ZIP-ul original, XML-ul extras, identificatorii și sensul. Pentru aceeași factură primită și prin email afișează o singură operațiune cu două surse. Nu elimina automat o rectificare.
@@ -39,7 +41,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## C · Calendar, vector fiscal și trecerea dintre ani
 
-- [ ] **C01 P0** Publică matricea perioadelor acoperite. TVA limitat la august 2025–decembrie 2026, exemplul salarial la ianuarie–noiembrie 2026, XML candidat D100/D300 la 2026. Testează separat salarii decembrie, TVA ianuarie 2027 și D300 decembrie pregătit în ianuarie.
+- [x] **C01 P0** Publică matricea perioadelor acoperite. TVA limitat la august 2025–decembrie 2026, exemplul salarial la ianuarie–noiembrie 2026, XML candidat D100/D300 la 2026. Testează separat salarii decembrie, TVA ianuarie 2027 și D300 decembrie pregătit în ianuarie.
 - [ ] **C02 P0** Pentru fiecare actualizare înregistrează act, articol, versiune, data publicării, intrarea în vigoare, prima perioadă și aprobator. Nu extinde intervalele prin simpla schimbare a anului. Perioada necunoscută oferă verificare manuală și sursa oficială.
 - [ ] **C03 P0** Separă data nominală din XML de termenul legal efectiv, termenul de plată și ținta internă. Testează regula specială din decembrie pentru obligațiile vizate de art. 155 alin. (2), zilele nelucrătoare și derogările. Nu rescrie mecanic câmpul XML.
 - [ ] **C04 P0** Introdu versiuni de reguli care pot fi retrase. La o modificare, afișează firmele, perioadele și proiectele afectate. Dosarele închise păstrează versiunea veche și primesc o cerere de analiză.
