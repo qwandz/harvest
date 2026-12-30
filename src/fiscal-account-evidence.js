@@ -39,15 +39,39 @@ const decimal=cents=>{
  const n=BigInt(cents),a=n<0n?-n:n;
  return (n<0n?'-':'')+String(a/100n)+'.'+String(a%100n).padStart(2,'0');
 };
+function noticeCase(x,today,outcome){
+ if(!exact(x,['owner','communicated','communication_proof','deadline','response','receipt']))throw Error('Date SPV incomplete.');
+ const owner=opaque(x.owner),communication_proof=x.communication_proof===null?null:opaque(x.communication_proof);
+ const {communicated,deadline}=x;
+ if(communicated!==null&&(!validDueDate(communicated)||communicated>today)||!!communicated!==!!communication_proof)throw Error('Data comunicării necesită o dovadă și nu poate fi în viitor.');
+ if(deadline!==null&&(!validDueDate(deadline)||!communicated||deadline<communicated))throw Error('Verifică termenul și data comunicării.');
+ const response=x.response===null?null:opaque(x.response),receipt=x.receipt===null?null:opaque(x.receipt);
+ if(receipt&&!response)throw Error('Identifică răspunsul înainte de a consemna recipisa.');
+ if(!deadline&&!['pending','investigate'].includes(outcome))throw Error('Termen neclar. Păstrează cazul în verificare.');
+ if(outcome==='closed'&&(!response||!receipt))throw Error('Închiderea necesită răspunsul și dovada.');
+ return {owner,communicated,communication_proof,deadline,response,receipt};
+}
+
+function settlement(x){
+ if(!exact(x,['obligation','paid','allocated','allocation_proof']))throw Error('Completează fișa plății.');
+ const [obligation,paid,allocated]=[x.obligation,x.paid,x.allocated].map(fiscalEvidenceMinor);
+ const proof=x.allocation_proof===null?null:opaque(x.allocation_proof);
+ if(obligation===null||[obligation,paid,allocated].some(n=>n!==null&&n<0))throw Error('Introdu obligația și valori pozitive sau zero.');
+ if((allocated!==null)!==!!proof||allocated!==null&&(paid===null||allocated>paid||allocated>obligation))throw Error('Alocarea necesită dovadă și nu poate depăși plata sau obligația.');
+ return {obligation,paid,allocated,allocation_proof:proof,balance:allocated===null?null:obligation-allocated,unallocated:allocated===null?null:paid-allocated};
+}
 const shared=['reference','observed_date','source_document_id','source_hash','note'];
 export function fiscalEvidenceInput(mode,data,today=accountingDay()){
  if(!FISCAL_ACCOUNT_EVIDENCE_MODES.includes(mode))throw Error('Mod nevalid.');
  const comparison=isComparison(mode),fields=comparison?[...shared,'external_reference','local_reference','external_amount','local_amount']:[...shared,'follow_up_date','review_date','expiry_date','outcome'];
+ const extended=Object.hasOwn(data||{},'tracking')&&mode!=='mandate';
+ if(extended)fields.push('tracking');
  if(!exact(data,fields)||!validDueDate(data.observed_date)||data.observed_date>today)throw Error('Completează câmpurile declarate și o dată observată neviitoare.');
  const reference=opaque(data.reference),observed_date=data.observed_date,note=noteText(data.note);
  const source_document_id=data.source_document_id,source_hash=data.source_hash;
  if(!(source_document_id===null&&source_hash===null||uuid(source_document_id)&&hash(source_hash)))throw Error('Selectează o dovadă verificată sau lasă ambele câmpuri explicit nule.');
  const common={reference,observed_date,source_document_id,source_hash,note};
+ if(extended)common.tracking=comparison?settlement(data.tracking):noticeCase(data.tracking,today,data.outcome);
  if(comparison){
   const external_reference=opaque(data.external_reference),local_reference=opaque(data.local_reference);
   if(external_reference.toLowerCase()===local_reference.toLowerCase())throw Error('Referințele externe și locale trebuie să fie distincte și independente.');
@@ -118,6 +142,7 @@ export async function handleFiscalAccountEvidence(req,env,u,h){
  h.ok(FISCAL_ACCOUNT_EVIDENCE_MODES.includes(mode)&&Number.isSafeInteger(revision)&&revision>=0&&revision<L.revisions,'Tip ori revizie nevalidă.');
  if(previous&&previous.revision!==revision)throw h.err(409,'Revizia s-a modificat. Reîncarcă.');
  let data;try{data=fiscalEvidenceInput(mode,b.data)}catch(e){throw h.err(400,e.message);}
+ if(previous?.data?.tracking&&!data.tracking)throw h.err(400,'Păstrează detaliile fișei la revizuire.');
  if(!create&&!data.note)throw h.err(400,'Consemnează motivul reviziei fără date personale.');
  const stamp=await documentStamp(env,h,scope,data.source_document_id,data.source_hash);
  const guard=stamp===null?'':" AND EXISTS(SELECT 1 FROM documents d WHERE d.workspace_id=? AND d.client_id=? AND d.id=? AND d.sha256=? AND "+eligibleDoc+" AND "+docStamp+"=?)";

@@ -74,6 +74,7 @@ test('accountant connection wizard: encrypted credentials, OAuth state, per-clie
   assert.equal((await call('/anaf/check','a','POST',{client_id:'c1'})).state,'failed');denied=false;
   await call('/anaf/check','a','POST',{client_id:'c2'},404);
   assert.equal((await call('/registry/check','a','POST',{client_id:'c1'})).state,'verified');
+  const observations=(await call('/registry/history?client=c1')).items;assert.equal(observations.length,1);assert.equal(observations[0].outcome,'found');assert.ok(observations[0].operation_date);assert.ok(observations[0].checked_at);await call('/registry/history?client=c2','a','GET',null,404);
   await call('/saga/connect','a','POST',{key:'synthetic-saga-first'});
   for(let i=0;i<2;i++){const s=await call('/saga/check','a','POST',{client_id:'c1',account:'5311',date:'2026-12-01',side:'D'});assert.equal(s.state,'verified');assert.doesNotMatch(JSON.stringify(s),/987654|synthetic-saga/)}
   const checks=await call('/integrations/status');assert.equal(checks.checks.length,3);assert.equal((await call('/integrations/status','c')).checks.length,0);
