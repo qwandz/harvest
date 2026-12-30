@@ -115,6 +115,7 @@ import {parseBankMT940} from './bank-mt940.js';
 import {handleOnboarding} from './onboarding.js';
 import {documentData} from './document-integrity.js';
 import {handleManagementReport} from './management-report.js';
+import {handleDailyAlerts} from './daily-alerts.js';
 import {handleReminders} from './reminders.js';
 import {allocationConflict} from './bank-allocation.js';
 import {handleBankAllocations,readBankAllocations,allocationsByRow} from './bank-allocation-api.js';
@@ -420,6 +421,7 @@ async function route(req,env){
  const grantReviewResult=await handleGrantReviews(req,env,u,helpers);if(grantReviewResult)return grantReviewResult;
  const assetRegister=await handleAssetRegister(req,env,u,helpers);if(assetRegister)return assetRegister;
  const sortedCabinet=await handleSortedCabinet(req,env,u,helpers);if(sortedCabinet)return sortedCabinet;
+ const dailyAlerts=await handleDailyAlerts(req,env,u,helpers);if(dailyAlerts)return dailyAlerts;
  const reminders=await handleReminders(req,env,u,helpers);if(reminders)return reminders;
  const onboarding=await handleOnboarding(req,env,u,helpers);if(onboarding)return onboarding;
  const journalDrafts=await handleJournalDrafts(req,env,u,helpers);if(journalDrafts)return journalDrafts;
