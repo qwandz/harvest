@@ -25,13 +25,13 @@ function parseInspectedUBL(xml,inspected){
  if(!result.number||!validDueDate(result.date)||!result.seller.name||!result.seller.cui||!result.buyer.name||!result.buyer.cui||!/^[A-Z]{3}$/.test(result.currency)||[result.total,result.net,result.vat].some(x=>x==null))throw Error('Date esențiale UBL lipsă sau invalide; verificați originalul manual.');
  if(JSON.stringify(result).length>180000)throw Error('Datele facturii sunt prea mari; păstrați originalul pentru verificare manuală.');return result;
 }
-export async function decodeInvoiceZip(bytes){
- const members=await readInvoiceMembers(bytes);let invoice=null,signatures=0;
+export async function decodeInvoiceZip(bytes,includeBytes=false){
+ const members=await readInvoiceMembers(bytes,includeBytes);let invoice=null,signatures=0;
  // Every member has passed ZIP structural and CRC checks. Reject ambiguous
  // or unexpected XML members instead of returning the first parseable invoice.
  for(const member of members){const root=inspectInvoiceXML(member.text);if(root.isInvoice){if(invoice)throw Error('Arhiva conține mai multe facturi.');invoice={...member,root};}else if(root.isSignature){if(++signatures>1)throw Error('Arhiva conține mai multe semnături.');}else throw Error('Arhiva conține un XML nesuportat sau un mesaj de eroare.');}
  if(!invoice)throw Error('Arhiva nu conține o factură UBL acceptată.');
- return {name:invoice.name,text:invoice.text,data:parseInspectedUBL(invoice.text,invoice.root)};
+ return {...(includeBytes?{bytes:invoice.bytes}:{}),name:invoice.name,text:invoice.text,data:parseInspectedUBL(invoice.text,invoice.root)};
 }
 export function blankDocument(kind,client){
  return {number:'',date:'',due:'',currency:'RON',seller:{name:'',cui:''},buyer:{name:client?.name||'',cui:client?.cui||''},net:null,vat:null,total:null,payable:null,lines:[],reverse:null,cashVAT:null,cash:null,card:null,other:null,device:'',zMode:'standard',km:null,passengerKm:null,trips:null,zWarning:'',flags:[],extraction:'manual',kind};
