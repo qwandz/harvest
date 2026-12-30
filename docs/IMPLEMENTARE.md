@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- E06–07 · test/task-assignment-batch.test.js și test/close-inventory.test.js. Atribuire internă a maximum zece sarcini neatribuite pe pagină, cu confirmare și reluare doar pentru erori. Sigiliile noi includ inventarul documentelor pe luna de lucru, aprobatorul și verificarea diferențelor ulterioare. Primele 25 de diferențe sunt vizibile. Nu se anulează exporturi și nu se relaxează protecțiile de mutare.
+
 - E01–05 · test/today-board.test.js. Astăzi sortează toate lunile, cu 16 lucrări pe pagină și filtre după blocaj. Pregătirea lunii încarcă loturi de maximum 500 și afișează 25 de firme pe pagină. Verificare SQLite cu 501 firme și 251 de declarații. Revenirea la rând necesită încă test vizual.
 
 - D19–20 · test/form-directory.test.js. Pachetul anual 2025 apare în selector numai pentru entitatea verificată, exercițiul exact și variantele indicate de [ANAF](https://static.anaf.ro/static/10/Anaf/Declaratii_R/1002_5_2025.html). Cele opt trimiteri suplimentare sunt pentru consultare, fără activare fiscală automată.
@@ -117,7 +119,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [ ] **E04 P1** Unifică rezultatele din [pregătirea lunii](https://github.com/qwandz/harvest/blob/c4ab792173face69927e7bd8e30107d395d81d83/src/monthly-readiness.js), centrul de control și dosarul fiscal. Pentru o firmă fără declarații aplicabile, diferențiază „verificat, fără obligații” de „profil necompletat”. Afișează toate blocajele, chiar dacă există o prioritate principală.
 - [ ] **E05 P1** Creează un singur traseu „Acte → Verificare → Reconciliere → Declarații → Predare”. Din fiecare etapă deschide direct excepția. Revenirea păstrează rândul, firma, luna și poziția.
 - [ ] **E06 P1** Oferă acțiuni în lot pentru documente lipsă, atribuiri și verificări. Arată lista destinatarilor și mesajul înainte de trimitere. Dacă două firme eșuează din zece, reluarea privește doar acele două.
-- [ ] **E07 P1** Închiderea salvează un rezumat cu aprobator, solduri, excepții motivate și documente asociate. Un act sosit ulterior creează „De analizat după închidere”. Redeschiderea cere motiv și arată efectul asupra exporturilor.
+- [x] **E07 P1** Închiderea salvează un rezumat cu aprobator, solduri, excepții motivate și documente asociate. Un act sosit ulterior creează „De analizat după închidere”. Redeschiderea cere motiv și arată efectul asupra exporturilor.
 - [ ] **E08 P1** La plecarea în concediu, managerul transferă lucrările deschise și termenele, cu istoric și revenire programată. Contabilul delegat vede doar firmele atribuite și drepturile acordate.
 - [ ] **E09 P2** Leagă timpul, contractele și onorariile de lucrările efective. Marchează lucrările în afara contractului pentru aprobare. Verifică un abonament fix și o intervenție separată fără facturare dublă.
 
