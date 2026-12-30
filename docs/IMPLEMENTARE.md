@@ -10,6 +10,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - E08 · `test/task-cover.test.js`. Înlocuire cu istoric și revenire automată, numai la firmele atribuite.
 - G05, J04 · `test/acceptance-ledger-intake.test.js`. Același act la cabinet și prin portal rămâne unul singur. Diferența de un ban, contul arhivat și luna sigilată sunt refuzate.
 - G10 · `test/amef-check.test.js`. Verificare locală a antetului XML A4202; nu este recipisă.
+- H01, H02 · `test/connection-evidence.test.js`, `test/connection-overview-native.test.js`. Firma, operațiunea, ultima reușită și pasul următor. „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat” și „Eroare” au dovezi diferite; „Sincronizat” există numai pentru ANAF.
 - H03 · `test/connection-evidence.test.js`. Ediție, cost de verificat la furnizor, date transferate și oprirea accesului pentru fiecare serviciu.
 - I04 · `test/briefing-review.test.js`. Același act din mai multe surse apare o dată; modificarea ulterioară apare separat.
 - B07 · `test/anaf-notices.test.js`, `test/fiscal-account-evidence.test.js`. Notificările deschise apar în „Astăzi” și în alerte; fără termen verificat rămân la „Fără termen”. Închiderea cere răspuns și recipisă. Introducerea este manuală, din SPV.
@@ -207,8 +208,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## H · Conexiuni cu programe, bănci și companii
 
-- [ ] **H01 P1** Pe pagina principală păstrează ANAF, conexiunile folosite și cele care cer intervenție. Catalogul complet se deschide prin „Adaugă serviciu”. Fiecare rând arată firma, operațiunea permisă, ultima reușită și următorul pas.
-- [ ] **H02 P0** Unifică stările „Ghid”, „Import fișier”, „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat”, „Eroare”. Un token salvat sau deschiderea unui portal nu înseamnă acces verificat. Testează revocarea și contul fără drepturi.
+- [x] **H01 P1** Pe pagina principală păstrează ANAF, conexiunile folosite și cele care cer intervenție. Catalogul complet se deschide prin „Adaugă serviciu”. Fiecare rând arată firma, operațiunea permisă, ultima reușită și următorul pas.
+- [x] **H02 P0** Unifică stările „Ghid”, „Import fișier”, „Configurat”, „Acces verificat”, „Sincronizat”, „Expirat”, „Eroare”. Un token salvat sau deschiderea unui portal nu înseamnă acces verificat. Testează revocarea și contul fără drepturi.
 - [x] **H03 P1** Pentru fiecare furnizor arată ediția, abonamentul necesar dacă este confirmat, drepturile minime, costurile cunoscute, datele transferate și cum se revocă accesul. Dacă prețul e necunoscut, indică „Verifică la furnizor”.
 - [ ] **H04 P1** FGO — separă facturile emise de rapoartele de balanță și solduri. Testează o cheie care citește facturile, dar nu rapoartele. Afișează distinct cele două rezultate și verifică perioada.
 - [ ] **H05 P1** SmartBill — separă Facturare/Gestiune de Conta și credențialele fiecărei ediții. O citire a nomenclatorului nu confirmă accesul la balanță. Compară un export autorizat cu raportul de origine.
