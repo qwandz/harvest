@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 // Owner-only private worksheets. No stock, tax or valuation write.
 import {EVIDENCE_CURRENCIES,allocateLandedCost,normalizeStockEvidence} from './stock-evidence-work.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -41,7 +42,7 @@ export function mountStockEvidenceWork(root,{api,clients,notify,mode}){
    }
    if(history)html+=panel('Istoric fișă',btn('close-history','Închide')+history.map(v=>'<div class="task-row"><div class="task-main"><span class="pill">Versiune '+v.version_no+(v.snapshot.archived_at?' · Anulată':'')+'</span><p class="mini">'+esc(v.changed_at)+' · '+esc(v.reason)+'</p>'+description(mode,v.snapshot.data,data,true)+'</div></div>').join(''));
   }
-  root.innerHTML=html;
+  root.innerHTML=html;presentCommerceWorkflow(root,lot?'stock-lots':'stock-landed-cost',{phase:!data?1:history||editor?.archive?3:2,context:'[data-se-filter]',focus:editor?['[data-se-editor]']:history?['[data-se=close-history]']:[],fold:['[data-se=new]'],primary:!data?'[data-se-filter] button':editor?'[data-se-editor] button.btn:not([data-se])':'[data-se=new]'});
  }
  async function load(){const key=++epoch;loading=true;err='';data=null;editor=null;history=null;render();try{if(client){const out=await api(endpoint+'?'+new URLSearchParams({client,mode}));if(alive()&&key===epoch)data=out}}catch(e){if(alive()&&key===epoch)err=e.message||'Registru indisponibil.'}finally{if(alive()&&key===epoch){loading=false;render()}}}
  function read(){const f=root.querySelector('[data-se-editor]');if(!f||!editor)return;const values=new FormData(f);editor.reason=values.get('reason')||'';if(editor.archive)return;

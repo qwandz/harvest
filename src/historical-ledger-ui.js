@@ -1,3 +1,4 @@
+import {financeFold} from './finance-flow-ui.js';
 // Private historical ledger evidence only. No accounting/fiscal writes.
 import {projectLedgerMigration,LEDGER_MIGRATION_HEADERS} from './ledger-migration-model.js';
 import {normalizeClientCui} from './client-import.js';
@@ -48,7 +49,7 @@ function listHTML(d){
  return '<p class="mini">'+esc(d.matched)+' dosare în selecție · limită 200 dosare / spațiu, 25 / pagină, 50 versiuni / dosar · pagina '+(d.page+1)+'</p><div class="task-list">'+(d.rows.length?d.rows.map(x=>'<article class="task-row"><div class="task-main">'+statusPill(x)+'<h3>'+esc(x.client_name)+' · '+esc(x.namespace)+'</h3><p class="mini">'+esc(x.from)+' – '+esc(x.to)+' · '+esc(x.currency)+' · sursă '+esc(x.source)+'</p></div><div class="task-controls">'+btn('detail:'+x.id,'Deschide dosarul')+'</div></article>').join(''):'<p class="empty">Niciun dosar pentru această selecție.</p>')+'</div><div class="hl-actions">'+btn('prev','Înapoi',d.page===0)+btn('next','Înainte',d.next==null)+'</div>';
 }
 function detailHTML(x){
- return '<article class="hl-card"><h3 tabindex="-1" data-hl-focus>Dosar · '+esc(x.client_name)+' · '+esc(x.namespace)+'</h3><p>'+statusPill(x)+' · revizia '+esc(x.revision)+'</p><p>'+esc(x.from)+' – '+esc(x.to)+' · '+esc(x.currency)+'</p>'+sourcesHTML(x)+historicalLedgerProjectionHTML(x.projection||{})+'<div class="hl-actions">'+allowed(x.state,x.projection_status).map(k=>btn('review:'+k,reviewLabels[k])).join('')+btn('history','Istoric verificări')+btn('close','Închide dosarul')+'</div><div data-hl-editor></div></article>';
+ return '<article class="hl-card"><h3 tabindex="-1" data-hl-focus>Dosar · '+esc(x.client_name)+' · '+esc(x.namespace)+'</h3><p>'+statusPill(x)+' · revizia '+esc(x.revision)+'</p><p>'+esc(x.from)+' – '+esc(x.to)+' · '+esc(x.currency)+'</p>'+financeFold('Surse și proveniență exactă',sourcesHTML(x))+historicalLedgerProjectionHTML(x.projection||{})+'<div class="hl-actions">'+allowed(x.state,x.projection_status).map(k=>btn('review:'+k,reviewLabels[k])).join('')+btn('history','Istoric verificări')+btn('close','Închide dosarul')+'</div><div data-hl-editor></div></article>';
 }
 function editorHTML(x,state){
  return '<form data-hl-form="review"><h3>'+esc(reviewLabels[state])+'</h3><p>Starea va fi „'+esc(states[state])+'”, numai în dosarul privat. Sursele și calculele rămân neschimbate.</p>'+input('reason','Motiv / observație privată','text','required maxlength="180"')+'<label class="hl-confirm"><input type="checkbox" name="confirm" required> Confirm schimbarea stării pentru revizia '+esc(x.revision)+', fără efect contabil sau fiscal.</label><button class="btn">Salvează verificarea</button> '+btn('clear-editor','Renunță')+'<p role="alert" class="error" data-hl-review-error></p></form>';
@@ -66,17 +67,18 @@ export function mountHistoricalLedger(el,{api,post,clients,initialClient='',noti
  el.innerHTML=historicalLedgerHTML(clients,initialClient);
  const form=at('[data-hl-form="intake"]'),target=at('[data-hl-preview]'),listEl=at('[data-hl-list]'),detailEl=at('[data-hl-detail]'),intakeErr=at('[data-hl-intake-error]');
  const toggle=at('[data-hl-intake-toggle]'),intakeBody=at('#hl-intake-body');
- toggle.onclick=()=>{const open=intakeBody.hidden;intakeBody.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Ascunde formularul de dosar nou':'Începe un dosar nou';if(open)at('#hl-client_id')?.focus()};
+ const step=n=>{[...el.querySelectorAll('.migration-workflow-steps li')].forEach((li,i)=>{if(i===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current')})};
+ toggle.onclick=()=>{const open=intakeBody.hidden;intakeBody.hidden=!open;toggle.setAttribute('aria-expanded',String(open));toggle.textContent=open?'Ascunde formularul de dosar nou':'Începe un dosar nou';if(open){step(0);at('#hl-client_id')?.focus()}};
  const lock=(f,on)=>{for(const ctrl of f.elements)ctrl.disabled=on};
- function invalidate(){inputEpoch++;preview=null;target.innerHTML='';intakeErr.textContent='';}
+ function invalidate(){inputEpoch++;preview=null;target.innerHTML='';intakeErr.textContent='';step(detail?2:0);}
  async function load(next=filter){
-  const epoch=++listEpoch;detailEpoch++;detail=null;reviewState=null;list=null;filter=next;detailEl.innerHTML='';listEl.innerHTML='<p role="status">Se încarcă dosarele…</p>';
+  const epoch=++listEpoch;detailEpoch++;detail=null;reviewState=null;list=null;filter=next;detailEl.innerHTML='';listEl.hidden=false;step(0);listEl.innerHTML='<p role="status">Se încarcă dosarele…</p>';
   try{const r=await api(BASE+'?'+new URLSearchParams(filter));if(!live()||epoch!==listEpoch)return;list=r;listEl.innerHTML=listHTML(r)}
   catch(e){if(live()&&epoch===listEpoch)listEl.innerHTML='<p class="error" role="alert">'+esc(e.message)+'</p>'}
  }
  async function open(id){
   const epoch=++detailEpoch;detail=null;reviewState=null;detailEl.innerHTML='<p role="status">Se încarcă dosarul…</p>';
-  try{const r=await api(BASE+'/'+encodeURIComponent(id));if(!live()||epoch!==detailEpoch)return;detail=r.row;detailEl.innerHTML=detailHTML(detail);at('[data-hl-focus]')?.focus()}
+  try{const r=await api(BASE+'/'+encodeURIComponent(id));if(!live()||epoch!==detailEpoch)return;detail=r.row;detailEl.innerHTML=detailHTML(detail);listEl.hidden=true;step(2);at('[data-hl-focus]')?.focus()}
   catch(e){if(live()&&epoch===detailEpoch)detailEl.innerHTML='<p class="error" role="alert">'+esc(e.message)+'</p>'}
  }
  async function calculate(){
@@ -96,7 +98,7 @@ export function mountHistoricalLedger(el,{api,post,clients,initialClient='',noti
    if(hashes[1]===hashes[0]||hashes[1]===hashes[2]||hashes[0]===hashes[2]&&!sameDayNoMoves)throw Error('Fișierele de solduri trebuie să aibă amprente distincte. Numai pentru o singură zi fără mișcări se admit solduri identice, din fișiere cu nume distincte și balanță finală independentă.');
    const valid=!p.withheld&&['matched','mismatch'].includes(p.status);
    preview=valid?{payload,epoch}:null;
-   target.innerHTML=panel('Previzualizare · '+client.name+' · CUI '+client.cui,payload.from+' – '+payload.to,notice+sourcesHTML(payload)+historicalLedgerProjectionHTML(p)+(valid?'<form data-hl-form="save"><label class="hl-confirm"><input type="checkbox" name="confirm" required> Confirm firma destinatară, identificatorii, fișierele exacte și'+(p.status==='mismatch'?' diferențele afișate; depun numai un dosar de verificat.':' depunerea numai pentru verificare.')+'</label><button class="btn">Depune pentru verificare</button><p class="error" role="alert" data-hl-save-error></p></form>':''));
+   step(1);target.innerHTML=panel('Previzualizare · '+client.name+' · CUI '+client.cui,payload.from+' – '+payload.to,notice+financeFold('Surse și proveniență exactă',sourcesHTML(payload))+historicalLedgerProjectionHTML(p)+(valid?'<form data-hl-form="save"><label class="hl-confirm"><input type="checkbox" name="confirm" required> Confirm firma destinatară, identificatorii, fișierele exacte și'+(p.status==='mismatch'?' diferențele afișate; depun numai un dosar de verificat.':' depunerea numai pentru verificare.')+'</label><button class="btn">Depune pentru verificare</button><p class="error" role="alert" data-hl-save-error></p></form>':''));
   }catch(e){if(live()&&epoch===inputEpoch){target.innerHTML='';intakeErr.textContent=e.message}}
   finally{busy=false;if(live())lock(form,false)}
  }
@@ -125,7 +127,7 @@ export function mountHistoricalLedger(el,{api,post,clients,initialClient='',noti
   if(action==='prev'&&list&&list.page>0){void load({...filter,page:list.page-1});return}
   if(action==='next'&&list?.next!=null){void load({...filter,page:list.next});return}
   if(action==='detail'){void open(value);return}
-  if(action==='close'){detailEpoch++;detail=null;reviewState=null;detailEl.innerHTML='';return}
+  if(action==='close'){detailEpoch++;detail=null;reviewState=null;detailEl.innerHTML='';listEl.hidden=false;step(preview?1:0);listEl.querySelector('button')?.focus();return}
   if(action==='clear-editor'){reviewState=null;at('[data-hl-editor]').innerHTML='';return}
   if(action==='review'&&detail&&allowed(detail.state,detail.projection_status).includes(value)){reviewState=value;at('[data-hl-editor]').innerHTML=editorHTML(detail,value);at('[data-hl-form="review"] input')?.focus();return}
   if(action==='history'&&detail){

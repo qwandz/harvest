@@ -1,3 +1,4 @@
+import {prepFlow} from './fiscal-prep-flow-ui.js';
 // Private preparation of XML from the accountant's own confirmed amounts.
 // No samples, inferred fiscal regimes, server persistence, network or signing.
 import {ANAF_GENERATION_CATALOG,D100_CANDIDATE_CODES,D300_GENERATION_FIELDS,generateAnafDeclaration} from './anaf-declaration-generation.js';
@@ -29,16 +30,16 @@ function makeD300Field(f){
 function download(xml,name){const u=URL.createObjectURL(new Blob([xml],{type:'application/xml'}));const a=E('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
 export function mountOperationalDeclarationEditor(root,{client,month}){
  let active=true;const wrap=E('section',undefined,'operational-declaration-editor'),heading=E('h3','Pregătire declarații XML'),note=E('p','Datele sunt cele introduse de contabil pentru firma selectată. Fișierul se creează local și necesită validarea oficială înainte de semnare.','muted');
- wrap.append(heading,note,E('p',client.name+' · CUI '+client.cui+' · '+month,'pill'));
+ const flow=E('div'),showFlow=(n,h)=>{flow.innerHTML=prepFlow({steps:['Alege formularul','Completează valorile','Verifică și descarcă XML'],current:n,hint:h,context:client.name+' · '+month})};showFlow(0,'Alege formularul disponibil pentru perioada de lucru.');wrap.append(heading,flow,note,E('p',client.name+' · CUI '+client.cui+' · '+month,'pill'));
  const pick=S([['D100','D100 · Obligații bugetare'],['D300','D300 · Decont TVA']]),body=E('div',undefined,'connection-flow');wrap.append(L('Declarație',pick),body);root.replaceChildren(wrap);
- const paint=()=>{body.replaceChildren();if(!pick.value)return;
+ const paint=()=>{body.replaceChildren();if(!pick.value){showFlow(0,'Alege formularul disponibil pentru perioada de lucru.');return;}showFlow(1,'Transcrie identitatea și valorile confirmate din evidențele firmei.');
  const form=pick.value,cat=ANAF_GENERATION_CATALOG.find(c=>c.form===form),link=E('a','Formularul și validatorul oficial ANAF','btn secondary');link.href=cat.source_url;link.target='_blank';link.rel='noopener noreferrer';
  body.append(E('p',cat.release,'mini'),E('p',cat.note,'notice'),link);if(!/^2026-(0[1-9]|1[0-2])$/.test(month)){body.append(E('p','Alege formularul oficial corespunzător perioadei. Schema disponibilă aici este cea din 2026.','muted'));return;}
  const identity=E('div',undefined,'operational-declaration-grid'),address=I(),surname=I(),given=I(),role=I();
  for(const [label,input] of [['Adresa firmei',address],['Nume declarant',surname],['Prenume declarant',given],['Funcție declarant',role]]){input.required=true;identity.append(L(label,input))}body.append(identity);
  let values,controls=new Map();const section=E('div',undefined,'connection-flow'),out=E('div',undefined,'operational-declaration-result'),status=E('p','');status.setAttribute('role','status');let result=null;
  const approve=E('input');approve.type='checkbox';const checkbox=L('Confirm identitatea, perioada, aplicabilitatea formularului și toate valorile introduse. Voi valida fișierul în instrumentul ANAF.',approve);
- const invalidate=()=>{result=null;approve.checked=false;out.replaceChildren();status.textContent=''};
+ const invalidate=()=>{result=null;approve.checked=false;out.replaceChildren();status.textContent='';showFlow(1,'Valorile s-au modificat. Verifică și confirmă din nou.');};
  if(form==='D100'){
   section.append(E('h4','Obligații confirmate de contabil'),E('p','Completează numai obligațiile aplicabile; câmp gol = nu este inclus. Zero se introduce explicit. Sumele sunt lei întregi.','mini'));
   const grid=E('div',undefined,'operational-declaration-grid');for(const r of D100_CANDIDATE_CODES){const x=I('numeric');controls.set(r.code,x);grid.append(L(r.code+' · '+r.title,x))}section.append(grid);values=()=>({obligations:[...controls].filter(([,x])=>x.value!=='').map(([code,x])=>({code,amount:x.value}))});
@@ -53,7 +54,7 @@ export function mountOperationalDeclarationEditor(root,{client,month}){
   try{if(!approve.checked)throw Error('Confirmă toate datele înainte de generare.');
    const input={form,period:month,reviewed:true,company:{cui:client.cui,name:client.name,address:address.value},declarant:{surname:surname.value,givenName:given.value,role:role.value},...values()};
    result=generateAnafDeclaration(input);const snapshot=result;
-   out.append(E('h4',result.filename),E('p','XML pregătit local din datele confirmate. Nu reprezintă o declarație validată, semnată sau depusă.','notice'),...result.warnings.map(w=>E('p',w,'mini')),B('Descarcă XML',()=>{if(active&&approve.checked&&result===snapshot)download(snapshot.xml,client.cui+'_'+snapshot.filename)},'btn'),link.cloneNode(true));status.textContent='Fișierul este pregătit pentru verificare.';
+   out.append(E('h4',result.filename),E('p','XML pregătit local din datele confirmate. Nu reprezintă o declarație validată, semnată sau depusă.','notice'),...result.warnings.map(w=>E('p',w,'mini')),B('Descarcă XML',()=>{if(active&&approve.checked&&result===snapshot)download(snapshot.xml,client.cui+'_'+snapshot.filename)},'btn'),link.cloneNode(true));status.textContent='Fișierul este pregătit pentru verificare.';showFlow(2,'Descarcă XML și validează în aplicația oficială înainte de semnare.');
   }catch(e){status.textContent=e.message||'Date nevalide.'}
  },'btn'),status,out);
  approve.onchange=()=>{if(!approve.checked){result=null;out.replaceChildren();}};

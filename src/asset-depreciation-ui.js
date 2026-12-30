@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 import {ASSET_PLAN_CURRENCIES,parseDepreciationPlan,depreciationSchedule,depreciationMoney as money,depreciationCSV} from './asset-depreciation.js';
 const e=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,v)=>items.map(([id,label])=>'<option value="'+e(id)+'" '+(id===v?'selected':'')+'>'+e(label)+'</option>').join('');
@@ -12,7 +13,7 @@ export function assetDepreciationHTML(clients,client,asset,data,busy,error,selec
 }
 export function mountAssetDepreciation(root,{api,post,clients,notify}){
  let client='',asset='',data=null,busy=false,error='',selected='',epoch=0,disposed=false;
- const live=()=>!disposed&&root.isConnected,draw=()=>{if(live())root.innerHTML=assetDepreciationHTML(clients,client,asset,data,busy,error,selected)};
+ const live=()=>!disposed&&root.isConnected,draw=()=>{if(live()){root.innerHTML=assetDepreciationHTML(clients,client,asset,data,busy,error,selected);presentCommerceWorkflow(root,'asset-depreciation',{phase:!asset||!data?1:selected?3:2,context:'#dep-client',focus:asset&&data?[selected?'#dep-history':'#dep-form']:[],fold:[selected?'#dep-form':'#dep-history'],primary:!asset||!data?'[data-dep=refresh]':selected?'[data-dep=csv]':'[data-dep=preview]'})}};
  async function load(){const n=++epoch;data=null;busy=!!client;error='';draw();if(!client)return;try{const result=await api('/asset-depreciation?'+new URLSearchParams({client,asset}));if(live()&&n===epoch){data=result;busy=false;draw()}}catch(err){if(live()&&n===epoch){busy=false;error=err.message;draw()}}}
  const formData=f=>{const b=Object.fromEntries(new FormData(f));return {...b,remaining_months:Number(b.remaining_months),confirm:b.confirm==='on'}};
  const change=ev=>{if(ev.target.id==='dep-client'){client=ev.target.value;asset='';selected='';void load()}else if(ev.target.id==='dep-asset'){asset=ev.target.value;selected='';void load()}else if(ev.target.id==='dep-history'){selected=ev.target.value;draw()}};

@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 // Private production recipe planning. No action here creates stock movements.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 import {quantityMilli} from './stock-work.js';
@@ -49,8 +50,8 @@ export function stockRecipesHTML(clients,st){
  return intro+panel('Rețete reutilizabile','Cantități pentru un singur lot, confirmate manual.',body)+editorHTML(st)+simulationHTML(st)+simulationResult(st.result)+historyHTML(st);
 }
 export function mountStockRecipes(root,{api,clients,notify=()=>{}}){
- let disposed=false,epoch=0,serial=0,st={client:clients[0]?.id||'',data:null,editor:null,simulation:null,result:null,history:null,loading:false,error:''},saving=false;
- const live=()=>!disposed&&root.isConnected,draw=()=>{if(live())root.innerHTML=stockRecipesHTML(clients,st)},scroll=id=>root.querySelector('#'+id)?.scrollIntoView({block:'start'});
+ let disposed=false,epoch=0,serial=0,st={client:'',data:null,editor:null,simulation:null,result:null,history:null,loading:false,error:''},saving=false;
+ const live=()=>!disposed&&root.isConnected,draw=()=>{if(live()){root.innerHTML=stockRecipesHTML(clients,st);presentCommerceWorkflow(root,'stock-recipes',{phase:!st.data?1:st.history||st.result?3:2,context:'#recipe-filter-form',focus:st.editor?['#recipe-edit-form']:st.simulation||st.result?['#recipe-simulate-form','#recipe-result']:st.history?['#recipe-history']:[],fold:['[data-stock-recipes=new]'],primary:!st.data?'#recipe-filter-form button':st.editor?'#recipe-edit-form button.btn:not([data-stock-recipes])':st.simulation?'#recipe-simulate-form button.btn:not([data-stock-recipes])':'[data-stock-recipes=new]'})}},scroll=id=>root.querySelector('#'+id)?.scrollIntoView({block:'start'});
  async function load(client){
   const n=++epoch;++serial;st={client,data:null,editor:null,simulation:null,result:null,history:null,loading:!!client,error:''};draw();if(!client)return;
   try{const data=await api('/stock-recipes?'+new URLSearchParams({client}));if(!live()||n!==epoch)return;st.data=data;st.loading=false;draw();}catch(e){if(live()&&n===epoch){st.loading=false;st.error=e.message||'Registrul nu este disponibil.';draw()}}

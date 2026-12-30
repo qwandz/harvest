@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 const E=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))if(v!=null)n.setAttribute(k,String(v));return n};
 const B=(label,type='button')=>E('button',label,{type,class:'btn'});
 const F=(name,label,type,value='',attrs={})=>{const l=E('label',label),i=E('input',null,{name,type,...attrs});i.value=value??'';l.append(i);return l};
@@ -21,10 +22,10 @@ export function mountCommercialServicePlans(root,{api,post,clients=[],notify=()=
   f.append(B('Actualizează','submit'));f.onsubmit=e=>{e.preventDefault();if(busy)return;const v=Object.fromEntries(new FormData(f));if(client!==v.client)contract='';else if(!meter)contract=v.contract||'';client=v.client;if(!meter)dates={from:v.from,to:v.to};back=[];void load('')};
   f.elements.client.onchange=()=>{if(!busy){client=f.elements.client.value;contract='';if(!meter)dates={from:f.elements.from.value,to:f.elements.to.value};back=[];void load('')}};
   if(f.elements.contract)f.elements.contract.onchange=()=>{if(!busy){contract=f.elements.contract.value;dates={from:f.elements.from.value,to:f.elements.to.value};void load('')}};
-  if(loading)panel.append(E('p','Se citesc datele private…',{role:'status'}));if(error)panel.append(E('p',error,{role:'alert',class:'error'}));if(!data)return;
+  if(loading)panel.append(E('p','Se citesc datele private…',{role:'status'}));if(error)panel.append(E('p',error,{role:'alert',class:'error'}));if(!data){presentCommerceWorkflow(root,meter?'commercial-meter-worksheets':'commercial-occurrence-reviews',{phase:1,context:'form',primary:'form button[type=submit]'});return;}
   if(meter){
-   const rows=P(wrap,'Fișe declarate'),add=B('Adaugă fișă de consum');rows.append(add,E('p','Maximum '+data.limits.worksheets+' fișe; '+data.limits.page+' pe pagină. Suprapunerile sunt blocate. Pentru date comune indecșii trebuie să fie identici; pentru goluri nu deducem consumul.',{class:'mini'}));add.onclick=()=>{if(!busy){editor={};draw()}};
-   for(const r of data.rows){const card=E('article',null,{class:'commercial-service-record'});card.append(E('h3',r.meter_reference+' · '+r.unit),E('p',r.from_date+' – '+r.to_date),E('p','Indecși '+fixed(r.from_milli,3)+' → '+fixed(r.to_milli,3)+' · Consum declarat '+fixed(r.usage_milli,3)+' '+r.unit),E('p','Tarif unitar '+fixed(r.rate_minor,2)+' '+r.currency+' · Total orientativ '+fixed(r.total_minor,2)+' '+r.currency),E('p','Referințe: '+r.from_reference+' / '+r.to_reference,{class:'mini'}));const edit=B('Corectează fișa');card.append(edit);edit.onclick=()=>{if(!busy){editor=r;draw()}};rows.append(card)}
+   const rows=P(wrap,'Fișe declarate'),add=B('Adaugă fișă de consum');add.dataset.cwAction='new-meter';rows.append(add,E('p','Maximum '+data.limits.worksheets+' fișe; '+data.limits.page+' pe pagină. Suprapunerile sunt blocate. Pentru date comune indecșii trebuie să fie identici; pentru goluri nu deducem consumul.',{class:'mini'}));add.onclick=()=>{if(!busy){editor={};draw()}};
+   for(const r of data.rows){const card=E('article',null,{class:'commercial-service-record'});card.append(E('h3',r.meter_reference+' · '+r.unit),E('p',r.from_date+' – '+r.to_date),E('p','Indecși '+fixed(r.from_milli,3)+' → '+fixed(r.to_milli,3)+' · Consum declarat '+fixed(r.usage_milli,3)+' '+r.unit),E('p','Tarif unitar '+fixed(r.rate_minor,2)+' '+r.currency+' · Total orientativ '+fixed(r.total_minor,2)+' '+r.currency),E('p','Referințe: '+r.from_reference+' / '+r.to_reference,{class:'mini'}));const edit=B('Corectează fișa');edit.dataset.cwAction='edit-meter';card.append(edit);edit.onclick=()=>{if(!busy){editor=r;draw()}};rows.append(card)}
    if(!data.rows.length)rows.append(E('p','Nu sunt fișe declarate.'));
    const paging=E('div',null,{class:'commercial-service-actions'});
    if(back.length){const prev=B('Pagina precedentă');prev.onclick=()=>{if(!busy)void load(back.pop())};paging.append(prev)}
@@ -41,7 +42,7 @@ export function mountCommercialServicePlans(root,{api,post,clients=[],notify=()=
    if(!data.rows.length)p.append(E('p','Nicio apariție proiectată sau observație în perioada selectată. Contractele manuale, arhivate, cu interval nespecificat sau fără ancoră nu se proiectează.'));
    for(const r of data.rows){
     const row=E('article',null,{class:'commercial-service-record'}),status=r.temporal==='past'?'Dată trecută':r.temporal==='today'?'Astăzi':'Viitoare';row.append(E('h3',r.date+' · '+status),E('p',r.projected_now?'Apariție orientativă din fișa curentă.':'Observație păstrată, nu mai este proiectată din fișa curentă.'),E('p',r.review?dispositions[r.review.disposition]+' · '+r.review.reason:'Fără dispoziție manuală.',{class:'mini'}));if(r.stale)row.append(E('p','Observație neactuală după schimbarea contractului.',{class:'notice'}));
-    if(r.projected_now){const edit=B(r.review?'Corectează / reconfirmă':'Declară dispoziție');edit.onclick=()=>{if(!busy){editor=r;draw()}};row.append(edit)}p.append(row);
+    if(r.projected_now){const edit=B(r.review?'Corectează / reconfirmă':'Declară dispoziție');edit.dataset.cwAction='occurrence';edit.onclick=()=>{if(!busy){editor=r;draw()}};row.append(edit)}p.append(row);
    }
    if(editor){
     const r=editor,p=P(wrap,'Dispoziție manuală pentru '+r.date),form=E('form',null,{class:'commercial-service-fields'});p.append(form);
@@ -49,6 +50,7 @@ export function mountCommercialServicePlans(root,{api,post,clients=[],notify=()=
     bindSave(form,v=>{const payload={client,contract_id:c.id,contract_revision:c.revision,confirm:true,data:{occurrence_date:r.date,disposition:v.disposition,reason:v.reason}};if(r.review){payload.id=r.review.id;payload.version=r.review.version}return payload});
    }
   }else if(!meter)wrap.append(E('p','Selectează un contract din registrul existent pentru a proiecta și revizui aparițiile.'));
+  presentCommerceWorkflow(root,meter?'commercial-meter-worksheets':'commercial-occurrence-reviews',{phase:!meter&&!data.contract?1:editor?2:meter&&!data.rows?.length?2:3,context:'form',focus:editor?['form [name=confirm]']:[],fold:['.commercial-service-record','[data-cw-action]'],primary:editor?'form [name=confirm] ~ .commercial-service-actions button[type=submit]':meter?'[data-cw-action=new-meter]':data.contract?'[data-cw-action=occurrence]':'form button[type=submit]'});
  }
  function bindSave(form,make){
   const label=E('label','Confirm evidența privată; nu emit facturi, nu transmit și nu modific documente comerciale.',{class:'commercial-service-check'});label.prepend(E('input',null,{type:'checkbox',name:'confirm',required:'required'}));form.append(label);const status=E('p','',{class:'error',role:'alert'}),controls=E('div',null,{class:'commercial-service-actions'}),save=B('Salvează','submit'),cancel=B('Renunță');form.append(status,controls);controls.append(save,cancel);cancel.onclick=()=>{if(!busy){editor=null;draw()}};

@@ -1,3 +1,4 @@
+import {financeFlow,financeScope,financeEmpty,financeFold} from './finance-flow-ui.js';
 import {privateCsvCell as csvCell} from './reviewed-invoice-csv.js';
 // Read-only, current draft reports. No posting, no balance carry-forward.
 import {accountingDay} from './workflow.js';
@@ -42,8 +43,9 @@ function activity(data,page,account){
 }
 export function draftLedgerHTML(clients,st,mode){
  const title=mode==='activity'?'Activitate pe cont — ciorne':'Balanță de lucru — ciorne',sub=mode==='activity'?'Poziții curente, pe instantaneul contului, fără postări.':'Control matematic al rulajelor Debit și Credit, fără solduri.';
+ const stage=st.data&&!st.data.withheld&&(mode==='balance'||st.data.selected_account)?2:st.data?1:0,flow=financeFlow({steps:['Firma și luna',mode==='activity'?'Alege contul':'Calculează rulajele','Verifică și exportă'],stage,heading:stage===0?'Alege firma și luna de lucru':stage===1?(st.data?.withheld?'Verifică excepțiile sursă':'Selectează instantaneul contului'):'Consultă mișcările calculate',copy:stage===0?'Cifrele sunt calculate exclusiv din ciornele active ale firmei.':stage===1?(st.data?.withheld?'Totalurile rămân indisponibile până la remedierea sursei.':'Alege codul și denumirea salvată în ciornă.'):'Verifică rezultatele și descarcă CSV-ul de control, fără postare contabilă.'});
  const filter='<form id="draft-ledger-filter-form" class="section"><div class="work-toolbar">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+input('period','Lună',st.period,'month','min="2000-01" max="2099-12" required')+'</div><button class="btn" '+(!clients.length||st.loading?'disabled':'')+'>Calculează situația</button></form>';
- const intro=panel(title,sub,filter+'<div class="section"><p class="notice">Doar ultima stare salvată a ciornelor active din firma și luna alese. Nu includem ciorne arhivate, versiuni vechi sau operațiuni din alte module. Redenumirea contului produce un grup separat dacă instantaneul salvat diferă. Situație privată, nepostată, fără efect fiscal.</p><div class="flex"><button type="button" class="btn secondary small" data-act="nav:journal-drafts">Deschide ciornele notelor</button>'+(mode==='activity'?'<button type="button" class="btn secondary small" data-act="nav:draft-trial-balance">Balanță de control</button>':'<button type="button" class="btn secondary small" data-act="nav:draft-account-activity">Fișă de activitate</button>')+'</div></div>');
+ const intro=flow+panel(title,sub,filter+'<div class="section">'+financeScope('Ce includ rulajele','Doar ultima stare salvată a ciornelor active din firma și luna alese. Nu includem ciorne arhivate, versiuni vechi sau operațiuni din alte module. Redenumirea contului produce un grup separat dacă instantaneul salvat diferă. Situație privată, nepostată, fără efect fiscal.')+'<div class="flex"><button type="button" class="btn secondary small" data-act="nav:journal-drafts">Deschide ciornele notelor</button>'+(mode==='activity'?'<button type="button" class="btn secondary small" data-act="nav:draft-trial-balance">Balanță de control</button>':'<button type="button" class="btn secondary small" data-act="nav:draft-account-activity">Fișă de activitate</button>')+'</div></div>');
  if(st.loading)return intro+panel('Se calculează…','','<p class="section mini" role="status">Se verifică sursele din luna selectată.</p>');
  if(st.error)return intro+panel('Situație indisponibilă','','<p class="section error" role="alert">'+esc(st.error)+'</p>');
  if(!st.data)return intro;
@@ -53,7 +55,7 @@ export function draftLedgerHTML(clients,st,mode){
 export function mountDraftLedgerReports(root,{api,post,clients,notify=()=>{},mode}){
  if(!['activity','balance'].includes(mode))throw Error('Tip de situație invalid.');
  // post is intentionally unused: both screens are read-only.
- let disposed=false,epoch=0,st={client:clients[0]?.id||'',period:accountingDay().slice(0,7),account:'',page:0,data:null,loading:false,error:''};
+ let disposed=false,epoch=0,st={client:'',period:accountingDay().slice(0,7),account:'',page:0,data:null,loading:false,error:''};
  const live=()=>!disposed&&root.isConnected,draw=()=>{if(live())root.innerHTML=draftLedgerHTML(clients,st,mode)};
  const scroll=()=>root.querySelector('#draft-ledger-'+(mode==='activity'?'activity':'balance'))?.scrollIntoView({block:'start'});
  async function load(client,period,account='',jump=false){

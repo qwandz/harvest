@@ -1,3 +1,4 @@
+import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const retailTenderMoney=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'';
 const money=n=>Number.isSafeInteger(n)?retailTenderMoney(n)+' RON':'Nespecificat';
@@ -35,7 +36,7 @@ export function mountRetailTenderReview(root,{api,post,clients=[],notify=()=>{}}
    }
   }
   if(history)h+=panel('Istoric de versiuni · control privat',(history.versions||[]).map(rowHTML).join('')||'<p class="empty">Nicio versiune.</p>')+btn('history-close','Închide istoricul');
-  root.innerHTML='<div class="retail-tender-review">'+h+'</div>';
+  root.innerHTML='<div class="retail-tender-review">'+h+'</div>';presentCommerceWorkflow(root,'retail-tender-review',{phase:!data?1:detail?.control&&!editor||history?3:2,context:'[data-rtr-form=filter]',focus:editor?['[data-rtr=close]','[data-rtr-form=save]']:detail?['[data-rtr=close]','[data-rtr-form=review]']:history?['[data-rtr=history-close]']:[],fold:['[data-rtr^="source:"]','[data-rtr^="row:"]'],primary:editor?'[data-rtr-form=save] button.btn:not([data-rtr])':detail?.control?'[data-rtr-form=review] button.btn:not([data-rtr])':detail?'[data-rtr=edit]':data?'[data-rtr^="source:"]':'[data-rtr-form=filter] button'});
   if(busy)root.querySelectorAll('button,input,textarea,select').forEach(e=>e.disabled=true)
  }
  async function act(fn,apply){if(busy)return;const n=++epoch;busy=true;error='';render();try{const r=await fn();if(alive()&&epoch===n)apply(r)}catch(e){if(alive()&&epoch===n)error=e.message||'Operațiunea a eșuat.'}finally{if(alive()&&epoch===n){busy=false;render()}}}

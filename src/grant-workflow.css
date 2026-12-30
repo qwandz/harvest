@@ -182,3 +182,8 @@
 @media(max-width:767px){.grant-workflow-header .grant-workflow-nav .grant-mode-card{min-height:54px;padding:9px 5px}.grant-workflow-header .grant-mode-card .everyday-card-copy strong{line-height:1.2;font-size:.8rem}}
 
 .grant-review-intro{display:grid;align-items:start;gap:5px}
+
+/* Company first, then compact opportunity cards and a single next step. */
+.grant-context-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);align-items:end;gap:12px;padding:12px;border:1px solid #c5d3bf;border-radius:12px;background:#f2f6ed;margin:9px 0}.grant-context-line p{margin:0;line-height:1.4}.grant-review-next{border:1px solid #b9ceaf;border-radius:12px;padding:12px;background:#f3f7ee}.grant-review-next p{margin:6px 0 10px}.grant-review-next .grant-portfolio-actions{margin:0}
+.grant-review-checklist,.grant-review-archive,.gm-saved-reasons{margin-top:9px}.grant-review-archive{border-color:#d3d7cc}.grant-review-intro .btn{margin-top:8px}
+@media(max-width:650px){.grant-context-line{grid-template-columns:minmax(0,1fr);gap:6px}.grant-review-next .grant-portfolio-actions>.btn{width:100%;white-space:normal}}
