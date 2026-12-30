@@ -28,6 +28,7 @@ test('Fiscal channels independently cached with honest fallback and duplicate li
   return url.endsWith('comunicate')||url.endsWith('noutati')?new Response(rss(newsItem())):new Response('unavailable',{status:503});
  };
  const first=await getFiscalNews(DB,{fetcher,now});
+ assert.deepEqual(first.items[0].channels.map(x=>x.id).sort(),['comunicate','noutati']);
  assert.equal(calls,10);assert.equal(first.items.length,1);assert.equal(first.sources.filter(x=>x.status==='ok').length,2);
  assert.equal(first.sources.filter(x=>x.status==='unavailable').length,8);
  await getFiscalNews(DB,{fetcher,now:now+10});assert.equal(calls,10);
