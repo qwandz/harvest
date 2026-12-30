@@ -4,6 +4,8 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## Dovezi și limite
 
+- A02–A04 · test/document-index.test.js, test/document-month.test.js și test/document-index-ui.test.js. Mutarea este permisă numai pentru un original manual independent, în verificare, între luni deschise. Testul verifică data din act, data primirii și luna efectivă din jurnal.
+
 - [#124](https://github.com/qwandz/harvest/pull/124) · [CI](https://github.com/qwandz/harvest/actions/runs/52683482027). A01 și A06. A03 și A07 au acoperire parțială. Testele acoperă interogările pe 301 de documente, paginile de 100 + 1 și controlul versiunii. A02 și A04 rămân deschise pentru unificarea cu arhiva și mutarea motivată între luni. A05 permite doar o lună per lot. Verificarea pe telefon și importul extern sunt în așteptare.
 - [#125](https://github.com/qwandz/harvest/pull/125) · A08–A10, B01–B03. [CI](https://github.com/qwandz/harvest/actions/runs/52684018077). Verificare externă în așteptare. Se verifică separat ediția SAGA și accesul autorizat pe firmă. Migrarea 0113 precedă publicarea.
 - [#126](https://github.com/qwandz/harvest/pull/126) · [CI](https://github.com/qwandz/harvest/actions/runs/52684501204) · C01, D01, D03, E02, E03 · vezi testele form-directory și declaration-queue. Pragurile de calcul sunt limite tehnice. Nu sunt stabilite obligații pentru 2027.
@@ -11,14 +13,14 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 - [#127](https://github.com/qwandz/harvest/pull/127) · [CI](https://github.com/qwandz/harvest/actions/runs/52684922305) · F07–F08, G01–G03 · preferință individuală pentru salut, paginare pe stare și citire locală. Probe automate cu 203 documente într-o firmă, un document extern și 12 fișiere în sumar. Testarea fizică a camerei rămâne deschisă.
 
-- G06–G07 · test/z-devices.test.js acoperă două ture, schimbarea șoferului și a intervalului, seriile distincte, suprapunerea, confirmările concurente și izolarea între firme. G10 rămâne deschis pentru validarea XML original.
+- [#128](https://github.com/qwandz/harvest/pull/128) · [CI](https://github.com/qwandz/harvest/actions/runs/52720265987) · G06–G07 · test/z-devices.test.js acoperă două ture, schimbarea șoferului și a intervalului, seriile distincte, suprapunerea, confirmările concurente și izolarea între firme. G10 rămâne deschis pentru validarea XML original.
 
 ## A · Documente și predare în SAGA
 
 - [x] **A01 P0** Calculează pe server numărul actelor de verificat pe firmă, lună și stare. Cu 301 acte, cel mai vechi fiind singurul neverificat, fișa și lista deschisă din ea arată același 1.
-- [ ] **A02 P1** Folosește o căutare comună pentru listă și arhivă, cu paginare stabilă după dată și ID. Căutarea după furnizor, număr, CUI sau fișier găsește și documentul 301. Arhivatele apar numai la cerere.
-- [ ] **A03 P1** Diferențiază „Nu ai acte”, „Niciun rezultat”, „Lista este incompletă” și „Nu am putut încărca”. La eroare rămân filtrele și butonul „Reîncearcă”. Niciun total incomplet nu devine zero.
-- [ ] **A04 P0** Afișează implicit „Luna dosarului” în fluxul de închidere. Păstrează „Data documentului” și „Primit la” separat. Pentru data lipsă oferă „De încadrat”. Testează 31 decembrie, încărcare pe 2 ianuarie și mutare motivată între luni.
+- [x] **A02 P1** Folosește o căutare comună pentru listă și arhivă, cu paginare stabilă după dată și ID. Căutarea după furnizor, număr, CUI sau fișier găsește și documentul 301. Arhivatele apar numai la cerere.
+- [x] **A03 P1** Diferențiază „Nu ai acte”, „Niciun rezultat”, „Lista este incompletă” și „Nu am putut încărca”. La eroare rămân filtrele și butonul „Reîncearcă”. Niciun total incomplet nu devine zero.
+- [x] **A04 P0** Afișează implicit „Luna dosarului” în fluxul de închidere. Păstrează „Data documentului” și „Primit la” separat. Pentru data lipsă oferă „De încadrat”. Testează 31 decembrie, încărcare pe 2 ianuarie și mutare motivată între luni.
 - [ ] **A05 P0** Aplică firma și perioada și facturilor, și bonurilor, inclusiv pe server. Pentru export pe mai multe luni cere alegere explicită și defalcare. Cu 2 facturi din decembrie și 3 din ianuarie, exportul din decembrie conține exact 2.
 - [x] **A06 P0** Înainte de XML arată documentele bifate, partenerul, seria, numărul, moneda, baza, TVA, totalul și excluderile motivate. Verifică ID-urile și versiunile la confirmare. Dacă un coleg modifică o factură, cere revizuirea diferenței.
 - [ ] **A07 P0** Pentru 101 facturi eligibile generează două loturi reproductibile, 100 și 1. Testează date identice, dublu clic, factură în valută, storno, bon asociat și ciornă activă. Elementele neacceptate au motiv și acțiune.

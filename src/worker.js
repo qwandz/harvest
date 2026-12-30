@@ -638,7 +638,7 @@ async function route(req,env){
   const [summary,page]=await env.DB.batch([sql(env,...plan.counts),sql(env,...plan.rows)]);
   const stats={total:0};
   for(const row of summary.results){stats[row.bucket]=row.n;stats.total+=row.n}
-  const documents=page.results.slice(0,40).map(d=>({...displayDoc(d,u),work_period:d.work_period}));
+  const documents=page.results.slice(0,40).map(d=>plan.archived?{id:d.id,created_at:d.created_at,name:d.name,client_id:d.client_id,client_name:d.client_name,kind:d.kind,archived_at:d.archived_at,work_period:d.work_period,revision:d.archive_revision,state:d.lifecycle_state}:{...displayDoc(d,u),work_period:d.work_period});
   const last=documents.at(-1);
   return json({stats,documents,next:page.results.length>40?{before:last.created_at,before_id:last.id}:null});
  }
