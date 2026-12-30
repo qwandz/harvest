@@ -22,8 +22,8 @@ export const DECLARATION_FORMS=[
  ['A4202','XML AMEF taximetrie','Aplicație de validare pentru XML produs de aparatul fiscal; nu reconstrui XML din fotografii. Verifică regimul de transmitere.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4202.html'],
  ['A4200','Validare registru AMEF','Aplicație de validare pentru XML fiscal, după tipul aparatului și situație.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4200.html'],
  ['F4109','AMEF neutilizate','Verifică dacă aparatul nu a fost utilizat în perioada de raportare; lipsa unui raport Z nu dovedește neutilizarea.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4109.html'],
- ['F4105','Notificare situație AMEF','În situațiile prevăzute de procedura ANAF.',AMEF_GUIDE],
- ['F4110','AMEF în zone fără comunicații','Numai dacă este cazul conform documentației.',downloads],
+ ['F4105','Notificare situație AMEF','Verifică situația aparatului și evenimentul notificat în procedura ANAF.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4105.html'],
+ ['F4110','AMEF în zone fără comunicații','Verifică dacă zona de instalare nu este deservită de rețele de comunicații electronice.','https://static.anaf.ro/static/10/Anaf/Declaratii_R/4110.html'],
  ...['S1002','S1003','S1004','S1005'].map(code=>[code,'Situații financiare','Verifică versiunea, disponibilitatea, entitatea și exercițiul.',downloads])
 ];
 export const DECLARATION_STATES={planned:'De pregătit',prepared:'Pregătită manual',submitted:'Depunere declarată',accepted:'Recipisă acceptată manual',rejected:'Necesită corectură',not_required:'Neaplicabilă confirmat'};
