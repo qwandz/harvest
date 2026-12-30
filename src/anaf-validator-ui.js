@@ -24,6 +24,16 @@ export function mountAnafValidator(root,{client,pilot,api,post}){
  mode.onchange=()=>void chooseMode();code.onchange=doc.onchange=()=>{reset();if(!working)go.disabled=mode.value==='production'&&!doc.value;};
  void api('/anaf-validator/status').then(r=>{if(!live())return;available=r.enabled===true;if(!pilot&&mode.value==='mock')state.textContent=available?'Activarea oficială este disponibilă doar pentru originalul autorizat.':'Transmiterea oficială este dezactivată; exemplele nu contactează ANAF.';}).catch(()=>{});
  function draw(r,rev){showFlow(r.canRun?2:1,r.canRun?'Revizuiește originalul și confirmă explicit singura validare cerută.':'Inspecția locală este gata; serviciul oficial rămâne dezactivat.');result.replaceChildren();result.append(el('h3',r.mode==='mock'?'EXEMPLU FICTIV · fără rețea':'Original inspectat local'),el('p','Firmă: '+client.name+' · '+client.cui),el('p','Document: '+r.name+' · '+r.code+' · '+r.bytes+' octeți'),el('p','SHA-256: '+r.sha256,'mini'),el('p','Inspecție structurală de siguranță, nu verificare a schemei fiscale, CUI-ului din XML sau aplicabilității codului.','notice'));
+  if(r.history?.length){
+   const history=el('details');
+   history.append(el('summary','Ultimele verificări pentru acest cod și fișier ('+r.history.length+')'));
+   for(const v of r.history){
+    history.append(el('p',new Date(v.checked_ms).toLocaleString('ro-RO',{timeZone:'Europe/Bucharest'})+' (București) · '+v.provider_status+' · mesaje '+v.message_count),
+     el('p',v.endpoint+' · ID '+v.trace_id,'mini'));
+   }
+   history.append(el('p','Rezumat tehnic. Versiunea internă a validatorului este necunoscută. Verifică separat totalurile, semnătura și recipisa.','notice'));
+   result.append(history);
+  }
   if(!r.canRun){result.append(el('p','Transmiterea oficială este dezactivată. Nu a fost trimis niciun octet la ANAF. Poți folosi validatorul din portalul oficial cu autorizarea proprie.','notice'));return;}
   if(r.mode==='production')result.append(el('p','Destinație externă: '+r.destination+'. XML-ul original integral, inclusiv eventuale date personale sau fiscale, părăsește Harvest. ANAF oferă acest serviciu fără token; nu este depunere. Confirmă doar dacă ai mandat și permisiunea legală necesare.','notice'));
   else result.append(el('p','Acest exemplu este generat local și răspunsul este simulat. Nu este un formular oficial și nu pleacă datele firmei.','notice'));
