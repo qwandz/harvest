@@ -323,7 +323,7 @@ const presetMobileNav=()=>[['home','home','Acasă'],['clients','users','Clienți
 const activeEverydaySection=()=>canonicalEverydayRoute(everydayParent(currentPreset(),S.page)?.section?.id||'');
 const isEverydayActive=p=>S.page===p||S.page!=='connections'&&activeEverydaySection()===p;
 const knownOwnerView=p=>p==='home'||p==='all-tools'||p==='accountant-control'||p==='platform'&&isAccountant()&&S.user.workspace_id==='harvest-owner'||!!everydayDestination(currentPreset(),p)||DASHBOARD_NAV.some(x=>x[0]===p);
-const taskRead=currentRead(),archiveRead=currentRead(),packetRead=currentRead(),filingRead=currentRead();
+const taskRead=currentRead(),archiveRead=currentRead(),packetRead=currentRead(),filingRead=currentRead(),trackerRead=currentRead();
 async function refreshTasks(){
  if(!isAccountant())return;
  const owner=S.user?.id,month=S.period;
@@ -981,7 +981,8 @@ const trackMoney=(cents,currency)=>Number.isSafeInteger(cents)&&currency?new Int
 const trackCents=value=>{const m=String(value??'').trim().match(/^(\d{1,10})(?:[,.](\d{1,2}))?$/);if(!m)return null;const n=Number(m[1])*100+Number((m[2]||'').padEnd(2,'0'));return Number.isSafeInteger(n)&&n>0?n:null};
 async function loadTracker(client=tracking.client,view=tracking.view,after='',history=[]){
  const params=new URLSearchParams({view});if(client)params.set('client',client);if(after)params.set('after',after);
- const r=await api('/invoice-tracker?'+params);tracking={...tracking,client,view,after,history,...r};return r;
+ // Only the newest choice may fill the screen; an older answer returns false.
+ return trackerRead.run(signal=>api('/invoice-tracker?'+params,{signal}),r=>{tracking={...tracking,client,view,after,history,...r}});
 }
 const trackRow=id=>tracking.invoices.find(r=>r.document_id===id);
 function trackerView(){
@@ -2235,8 +2236,8 @@ function bindForms(){bindPersonalActivity();if(isAccountant()&&S.page==='clients
  const cpRange=document.querySelector('#counterparty-range-form');if(cpRange)cpRange.onsubmit=async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(cpRange)),err=cpRange.querySelector('[data-form-error]');err.textContent='';busy(cpRange,true);try{await loadCounterparties(v);render()}catch(x){err.textContent=x.message}finally{busy(cpRange,false)}};
  const cpFilter=document.querySelector('#counterparty-filter-form');if(cpFilter)cpFilter.onsubmit=e=>{e.preventDefault();const v=Object.fromEntries(new FormData(cpFilter));counterpartyState.role=v.role;counterpartyState.query=v.query;counterpartyState.page=0;render()};
  const cpPrev=document.querySelector('[data-act="counterparty-prev"]');if(cpPrev)cpPrev.disabled=counterpartyState.page===0;const cpNext=document.querySelector('[data-act="counterparty-next"]');if(cpNext)cpNext.disabled=(counterpartyState.page+1)*counterpartyPageSize>=filteredCounterparties().length;
- const trackerClient=document.querySelector('#tracker-client');if(trackerClient)trackerClient.onchange=async()=>{try{const owner=S.user?.id;await loadTracker(trackerClient.value);if(owner===S.user?.id&&trackerClient.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
- const trackerMode=document.querySelector('#tracker-view');if(trackerMode)trackerMode.onchange=async e=>{if(!e.target.checked||!['tracked','untracked'].includes(e.target.value))return;try{const owner=S.user?.id;await loadTracker(tracking.client,e.target.value);if(owner===S.user?.id&&trackerMode.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
+ const trackerClient=document.querySelector('#tracker-client');if(trackerClient)trackerClient.onchange=async()=>{try{const owner=S.user?.id;const fresh=await loadTracker(trackerClient.value);if(fresh&&owner===S.user?.id&&trackerClient.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
+ const trackerMode=document.querySelector('#tracker-view');if(trackerMode)trackerMode.onchange=async e=>{if(!e.target.checked||!['tracked','untracked'].includes(e.target.value))return;try{const owner=S.user?.id;const fresh=await loadTracker(trackerClient?.value??tracking.client,e.target.value);if(fresh&&owner===S.user?.id&&trackerMode.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
  const trackerPrev=document.querySelector('[data-act="tracker-prev"]');if(trackerPrev)trackerPrev.disabled=!tracking.history.length;const trackerNext=document.querySelector('[data-act="tracker-next"]');if(trackerNext)trackerNext.disabled=!tracking.next;
  const bankClient=document.querySelector('#bank-client');if(bankClient)bankClient.onchange=async e=>{try{const owner=S.user?.id;await loadBank(e.target.value);if(owner===S.user?.id&&bankClient.isConnected&&S.page==='bank'&&location.hash==='#view=bank')render()}catch(x){toast(x.message)}};
  const bind=(id,fn)=>{const f=document.querySelector('#'+id);if(f&&!f.dataset.bound){f.dataset.bound='true';f.onsubmit=async e=>{e.preventDefault();const error=f.querySelector('[data-form-error]');if(error)error.textContent='';try{await fn(f,e)}catch(e){if(error)error.textContent=e.message;else toast(e.message)}}}};

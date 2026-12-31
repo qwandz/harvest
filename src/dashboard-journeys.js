@@ -84,7 +84,7 @@ courier-settlements|Alege firma și borderoul CSV al curierului.|Verifică rambu
 marketplace-settlements|Alege firma și decontul CSV marketplace.|Verifică brutul, comisionul și restituirile declarate.|settlement-bank-compare
 settlement-bank-compare|Alege decontul și pozițiile bancare eligibile.|Compară exact sumele înainte de revizuirea excepțiilor.|settlement-exception-review
 settlement-exception-review|Alege decontul comparat și excepția observată.|Consemnează decizia privată și dovezile fără confirmarea plății.|settlement-bank-compare
-retail-tender-review|Alege firma și luna.|Verifică diferențele la numerar, card și platforme.|z-evidence
+retail-tender-review|Alege firma și luna încasărilor.|Verifică diferențele la numerar, card și platforme.|z-evidence
 invoice-installments|Alege firma și factura urmărită.|Verifică datele și sumele tranșelor planificate.|cash-forecast
 cash-forecast|Alege firma, moneda și perioada scenariului.|Introdu soldul și fluxurile planificate; verifică diferențele.|invoice-installments
 fx-close-evidence|Alege firma, perioada și pozițiile valutare declarate.|Compară cursurile și valorile RON fără reevaluare oficială.|fx-review
