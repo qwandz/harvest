@@ -116,3 +116,11 @@
 .law-sheet .flex{justify-content:flex-start;gap:10px}
 .law-sheet .flex input{width:20px;height:20px;flex:none}
 @media(max-width:560px){.law-sheet fieldset{grid-template-columns:minmax(0,1fr)}}
+.law-watch{padding:16px;display:grid;gap:8px;border:1px solid #b3c5a1;border-radius:16px;background:#f3f8ec}
+.law-watch h2{margin:0;font-size:1.05rem}
+.law-item{border-top:1px solid #cfdcc2}
+.law-item summary{min-height:44px;padding:8px 0;cursor:pointer}
+.law-item summary strong,.law-item summary small{display:block;font-weight:700}
+.law-item summary small{font-weight:500;color:#405147}
+.law-item summary span{display:inline-block;vertical-align:middle;max-width:calc(100% - 24px)}
+.law-item p{margin:4px 0 8px}

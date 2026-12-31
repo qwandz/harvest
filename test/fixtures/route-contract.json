@@ -1,0 +1,1485 @@
+{
+ "001 anonim GET /paperwork?period=2026-12": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "002 anonim GET /paperwork?period=x": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "003 anonim GET /paperwork/documents?period=2026-12&client=<firma1>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "004 anonim GET /document-index?client=<firma1>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "005 anonim GET /document-index?limit=x": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "006 anonim GET /archive?q=demo": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "007 anonim GET /archive?period=13": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "008 anonim GET /documents": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "009 anonim GET /documents?client=<firma1>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "010 anonim GET /documents/<factura>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "011 anonim GET /documents/<id>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "012 anonim GET /documents/<raport-z>/file": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "013 anonim GET /z-summary?client=<firma1>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "014 anonim GET /z-summary?client=<firma1>&period=x": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "015 anonim GET /exports": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "016 anonim GET /exports/preview?client=<firma1>&period=2026-12": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "017 anonim GET /exports/preview?client=<firma1>&period=x": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "018 anonim GET /exports/<id>/file": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "019 anonim GET /integrations/status": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "020 anonim GET /registry/history?client=<firma1>": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "021 anonim GET /saga/status": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "022 anonim GET /anaf/status": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "023 anonim GET /anaf/callback": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "024 anonim GET /anaf/callback?state=x&error=access_denied": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "025 anonim GET /anaf/sync-report?client_id=<firma1>&days=30": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "026 anonim GET /anaf/sync-report?client_id=<firma1>&days=999": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "027 anonim POST /paperwork/submit": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "028 anonim POST /paperwork/submit": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "029 anonim POST /documents/<factura>/reject": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "030 anonim POST /documents/<factura>/approve": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "031 anonim POST /exports": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "032 anonim POST /exports": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "033 anonim POST /exports/<id>/saga": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "034 anonim POST /exports/<id>/saga": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "035 anonim POST /registry/check": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "036 anonim POST /saga/check": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "037 anonim POST /saga/check": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "038 anonim POST /saga/interrupt": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "039 anonim POST /saga/interrupt": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "040 anonim POST /saga/connect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "041 anonim POST /saga/connect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "042 anonim POST /saga/disconnect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "043 anonim POST /anaf/config": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "044 anonim POST /anaf/check": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "045 anonim POST /anaf/connect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "046 anonim POST /anaf/sync": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "047 anonim POST /anaf/sync": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "048 anonim POST /anaf/config": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "049 anonim GET /anaf/status": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "050 anonim POST /anaf/connect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "051 anonim POST /anaf/check": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "052 anonim POST /anaf/sync": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "053 anonim POST /anaf/sync": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "054 anonim POST /anaf/disconnect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "055 anonim POST /anaf/config/remove": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "056 anonim PUT /exports": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "057 anonim DELETE /saga/connect": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "058 anonim GET /anaf/config": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "059 anonim GET /nu-exista": [
+  401,
+  "application/json",
+  "{\"error\":\"Autentificare necesară.\"}"
+ ],
+ "060 titular GET /paperwork?period=2026-12": [
+  200,
+  "application/json",
+  "{\"packets\":[{\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\",\"status\":\"draft\",\"submitted_at\":null,\"note\":null,\"total\":2,\"review\":2,\"rejected\":0,\"z\":1,\"invoice\":1},{\"client_id\":\"<firma2>\",\"client_name\":\"DEMO FIRMA 02 SRL\",\"cui\":\"87654322\",\"status\":\"draft\",\"submitted_at\":null,\"note\":null,\"total\":0,\"review\":0,\"rejected\":0,\"z\":0,\"invoice\":0},{\"client_id\":\"<firma3>\",\"client_name\":\"DEMO FIRMA 03 SRL\",\"cui\":\"87654323\",\"status\":\"draft\",\"submitted_at\":null,\"note\":null,\"total\":0,\"review\":0,\"rejected\":0,\"z\":0,\"invoice\":0}]}"
+ ],
+ "061 titular GET /paperwork?period=x": [
+  400,
+  "application/json",
+  "{\"error\":\"Alege luna dosarului.\"}"
+ ],
+ "062 titular GET /paperwork/documents?period=2026-12&client=<firma1>": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":121,\"lines\":[{\"description\":\"Produse demo & servicii\",\"quantity\":2,\"unit\":\"C62\",\"unitPrice\":50,\"net\":100,\"vatRate\":21,\"vat\":21,\"account\":\"\",\"deduction\":\"\"}],\"reverse\":null,\"cashVAT\":null,\"flags\":[],\"extraction\":\"ubl\",\"kind\":\"invoice\"},\"duplicate_key\":\"12345678|DEMO-001|2026-12-26\",\"anaf_id\":null,\"raw_text\":\"\"},{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"42\",\"date\":\"2026-12-26\",\"due\":\"\",\"currency\":\"RON\",\"seller\":{\"name\":\"\",\"cui\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":null,\"lines\":[],\"reverse\":null,\"cashVAT\":null,\"cash\":20,\"card\":101,\"other\":null,\"device\":\"\",\"zMode\":\"standard\",\"km\":null,\"passengerKm\":null,\"trips\":null,\"zWarning\":\"\",\"flags\":[\"Date extrase automat; comparați fiecare câmp cu originalul.\","
+ ],
+ "063 titular GET /document-index?client=<firma1>": [
+  200,
+  "application/json",
+  "{\"stats\":{\"total\":2,\"review\":2},\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"42\",\"date\":\"2026-12-26\",\"due\":\"\",\"currency\":\"RON\",\"seller\":{\"name\":\"\",\"cui\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":null,\"lines\":[],\"reverse\":null,\"cashVAT\":null,\"cash\":20,\"card\":101,\"other\":null,\"device\":\"\",\"zMode\":\"standard\",\"km\":null,\"passengerKm\":null,\"trips\":null,\"zWarning\":\"\",\"flags\":[\"Date extrase automat; comparați fiecare câmp cu originalul.\",\"OCR orientativ. Compară fiecare valoare cu originalul.\",\"Seria fiscală nu a fost identificată; completeaz-o din original, dacă este vizibilă.\"],\"extraction\":\"ocr\",\"kind\":\"z\"},\"work_period\":\"2026-12\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":121,\"lines\":[{\"description\":\"Produse demo & servicii\",\"quantity\":2,\"unit\":\"C62\","
+ ],
+ "064 titular GET /document-index?limit=x": [
+  200,
+  "application/json",
+  "{\"stats\":{\"total\":2,\"review\":2},\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"42\",\"date\":\"2026-12-26\",\"due\":\"\",\"currency\":\"RON\",\"seller\":{\"name\":\"\",\"cui\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":null,\"lines\":[],\"reverse\":null,\"cashVAT\":null,\"cash\":20,\"card\":101,\"other\":null,\"device\":\"\",\"zMode\":\"standard\",\"km\":null,\"passengerKm\":null,\"trips\":null,\"zWarning\":\"\",\"flags\":[\"Date extrase automat; comparați fiecare câmp cu originalul.\",\"OCR orientativ. Compară fiecare valoare cu originalul.\",\"Seria fiscală nu a fost identificată; completeaz-o din original, dacă este vizibilă.\"],\"extraction\":\"ocr\",\"kind\":\"z\"},\"work_period\":\"2026-12\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":121,\"lines\":[{\"description\":\"Produse demo & servicii\",\"quantity\":2,\"unit\":\"C62\","
+ ],
+ "065 titular GET /archive?q=demo": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"work_period\":\"2026-12\",\"data\":{\"number\":\"42\",\"total\":121,\"currency\":\"RON\"}},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"work_period\":\"2026-12\",\"data\":{\"number\":\"DEMO-001\",\"total\":121,\"currency\":\"RON\"}}],\"next\":null}"
+ ],
+ "066 titular GET /archive?period=13": [
+  400,
+  "application/json",
+  "{\"error\":\"Luna dosarului este invalidă.\"}"
+ ],
+ "067 titular GET /documents": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"42\",\"date\":\"2026-12-26\",\"due\":\"\",\"currency\":\"RON\",\"seller\":{\"name\":\"\",\"cui\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":null,\"lines\":[],\"reverse\":null,\"cashVAT\":null,\"cash\":20,\"card\":101,\"other\":null,\"device\":\"\",\"zMode\":\"standard\",\"km\":null,\"passengerKm\":null,\"trips\":null,\"zWarning\":\"\",\"flags\":[\"Date extrase automat; comparați fiecare câmp cu originalul.\",\"OCR orientativ. Compară fiecare valoare cu originalul.\",\"Seria fiscală nu a fost identificată; completeaz-o din original, dacă este vizibilă.\"],\"extraction\":\"ocr\",\"kind\":\"z\"},\"duplicate_key\":null,\"anaf_id\":null,\"raw_text\":\"RAPORT Z NR. 42\\r\\n26.12.2026\\r\\nTOTAL GENERAL: 121,00\\r\\nTOTAL FARA TVA: 100,00\\r\\nTOTAL TVA: 21,00\\r\\nNUMERAR: 20,00\\r\\nCARD: 101,00\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"coun"
+ ],
+ "068 titular GET /documents?client=<firma1>": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"42\",\"date\":\"2026-12-26\",\"due\":\"\",\"currency\":\"RON\",\"seller\":{\"name\":\"\",\"cui\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":null,\"lines\":[],\"reverse\":null,\"cashVAT\":null,\"cash\":20,\"card\":101,\"other\":null,\"device\":\"\",\"zMode\":\"standard\",\"km\":null,\"passengerKm\":null,\"trips\":null,\"zWarning\":\"\",\"flags\":[\"Date extrase automat; comparați fiecare câmp cu originalul.\",\"OCR orientativ. Compară fiecare valoare cu originalul.\",\"Seria fiscală nu a fost identificată; completeaz-o din original, dacă este vizibilă.\"],\"extraction\":\"ocr\",\"kind\":\"z\"},\"duplicate_key\":null,\"anaf_id\":null,\"raw_text\":\"RAPORT Z NR. 42\\r\\n26.12.2026\\r\\nTOTAL GENERAL: 121,00\\r\\nTOTAL FARA TVA: 100,00\\r\\nTOTAL TVA: 21,00\\r\\nNUMERAR: 20,00\\r\\nCARD: 101,00\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"coun"
+ ],
+ "069 titular GET /documents/<factura>": [
+  200,
+  "application/json",
+  "{\"document\":{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\",\"note\":null,\"data\":{\"number\":\"DEMO-001\",\"date\":\"2026-12-26\",\"due\":\"2027-01-10\",\"currency\":\"RON\",\"seller\":{\"name\":\"DEMO FURNIZOR SRL\",\"cui\":\"RO12345678\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"buyer\":{\"name\":\"DEMO CLIENT SRL\",\"cui\":\"RO87654321\",\"address\":\"\",\"city\":\"\",\"country\":\"\",\"county\":\"\"},\"net\":100,\"vat\":21,\"total\":121,\"payable\":121,\"lines\":[{\"description\":\"Produse demo & servicii\",\"quantity\":2,\"unit\":\"C62\",\"unitPrice\":50,\"net\":100,\"vatRate\":21,\"vat\":21,\"account\":\"\",\"deduction\":\"\"}],\"reverse\":null,\"cashVAT\":null,\"flags\":[],\"extraction\":\"ubl\",\"kind\":\"invoice\"},\"duplicate_key\":\"12345678|DEMO-001|2026-12-26\",\"anaf_id\":null,\"raw_text\":\"\",\"intake_origin\":{\"channel\":\"portal\"}}}"
+ ],
+ "070 titular GET /documents/<id>": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "071 titular GET /documents/<raport-z>/file": [
+  200,
+  "image/png",
+  "9 octeți"
+ ],
+ "072 titular GET /z-summary?client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Nu există rapoarte Z aprobate.\"}"
+ ],
+ "073 titular GET /z-summary?client=<firma1>&period=x": [
+  400,
+  "application/json",
+  "{\"error\":\"Lună invalidă.\"}"
+ ],
+ "074 titular GET /exports": [
+  200,
+  "application/json",
+  "{\"exports\":[]}"
+ ],
+ "075 titular GET /exports/preview?client=<firma1>&period=2026-12": [
+  200,
+  "application/json",
+  "{\"items\":[],\"more\":false}"
+ ],
+ "076 titular GET /exports/preview?client=<firma1>&period=x": [
+  400,
+  "application/json",
+  "{\"error\":\"Lună sau pagină invalidă.\"}"
+ ],
+ "077 titular GET /exports/<id>/file": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "078 titular GET /integrations/status": [
+  200,
+  "application/json",
+  "{\"viesReadEnabled\":false,\"checks\":[],\"savedConnections\":[]}"
+ ],
+ "079 titular GET /registry/history?client=<firma1>": [
+  200,
+  "application/json",
+  "{\"items\":[]}"
+ ],
+ "080 titular GET /saga/status": [
+  200,
+  "application/json",
+  "{\"retryAt\":null,\"interrupted\":false,\"configured\":true,\"connected\":false,\"state\":\"not_connected\",\"updated_at\":null,\"readbackEnabled\":false}"
+ ],
+ "081 titular GET /anaf/status": [
+  200,
+  "application/json",
+  "{\"configured\":false,\"connected\":false,\"source\":null,\"callback\":\"http://127.0.0.1:8127/api/anaf/callback\",\"callbackMatches\":true,\"encryptionReady\":true,\"lastAuthorized\":null,\"link\":null,\"lastAuthorizationAttempt\":null}"
+ ],
+ "082 titular GET /anaf/callback": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#connections-error"
+ ],
+ "083 titular GET /anaf/callback?state=x&error=access_denied": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#connections-error"
+ ],
+ "084 titular GET /anaf/sync-report?client_id=<firma1>&days=30": [
+  409,
+  "application/json",
+  "{\"error\":\"Configurează accesul ANAF.\"}"
+ ],
+ "085 titular GET /anaf/sync-report?client_id=<firma1>&days=999": [
+  400,
+  "application/json",
+  "{\"error\":\"Interval ANAF invalid.\"}"
+ ],
+ "086 titular POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Confirmarea aparține clientului.\"}"
+ ],
+ "087 titular POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Confirmarea aparține clientului.\"}"
+ ],
+ "088 titular POST /documents/<factura>/reject": [
+  400,
+  "application/json",
+  "{\"error\":\"Introduceți motivul vizibil clientului.\"}"
+ ],
+ "089 titular POST /documents/<factura>/approve": [
+  400,
+  "application/json",
+  "{\"error\":\"Date invalide.\"}"
+ ],
+ "090 titular POST /exports": [
+  400,
+  "application/json",
+  "{\"error\":\"Confirmați exportul.\"}"
+ ],
+ "091 titular POST /exports": [
+  409,
+  "application/json",
+  "{\"error\":\"Deschide luna și confirmă între 1 și 100 de facturi din previzualizare.\"}"
+ ],
+ "092 titular POST /exports/<id>/saga": [
+  400,
+  "application/json",
+  "{\"error\":\"Confirmați trimiterea lotului către SAGA WEB, fără import automat.\"}"
+ ],
+ "093 titular POST /exports/<id>/saga": [
+  404,
+  "application/json",
+  "{\"error\":\"Export inexistent.\"}"
+ ],
+ "094 titular POST /registry/check": [
+  400,
+  "application/json",
+  "{\"error\":\"Verifică data operațiunii și CUI.\"}"
+ ],
+ "095 titular POST /saga/check": [
+  400,
+  "application/json",
+  "{\"error\":\"Alege cont contabil, dată și tip sold.\"}"
+ ],
+ "096 titular POST /saga/check": [
+  409,
+  "application/json",
+  "{\"error\":\"Configurează sau reautorizează cheia SAGA WEB.\"}"
+ ],
+ "097 titular POST /saga/interrupt": [
+  400,
+  "application/json",
+  "{\"error\":\"Confirmă verificarea în SAGA.\"}"
+ ],
+ "098 titular POST /saga/interrupt": [
+  409,
+  "application/json",
+  "{\"error\":\"Operațiunea s-a schimbat sau este încă în termen.\"}"
+ ],
+ "099 titular POST /saga/connect": [
+  400,
+  "application/json",
+  "{\"error\":\"Introduceți cheia API generată în SAGA WEB.\"}"
+ ],
+ "100 titular POST /saga/connect": [
+  200,
+  "application/json",
+  "{\"ok\":true}"
+ ],
+ "101 titular POST /saga/disconnect": [
+  200,
+  "application/json",
+  "{\"ok\":true}"
+ ],
+ "102 titular POST /anaf/config": [
+  400,
+  "application/json",
+  "{\"error\":\"Introdu client ID și client secret generate de ANAF.\"}"
+ ],
+ "103 titular POST /anaf/check": [
+  200,
+  "application/json",
+  "{\"state\":\"failed\",\"httpStatus\":null,\"message\":\"Configurează și autorizează ANAF.\"}"
+ ],
+ "104 titular POST /anaf/connect": [
+  400,
+  "application/json",
+  "{\"error\":\"Înregistrează aplicația Harvest la ANAF și salvează credențialele OAuth.\"}"
+ ],
+ "105 titular POST /anaf/sync": [
+  409,
+  "application/json",
+  "{\"error\":\"Configurează accesul ANAF.\"}"
+ ],
+ "106 titular POST /anaf/sync": [
+  400,
+  "application/json",
+  "{\"error\":\"Interval ANAF invalid.\"}"
+ ],
+ "107 titular POST /anaf/config": [
+  200,
+  "application/json",
+  "{\"ok\":true,\"redirectUri\":\"http://127.0.0.1:8127/api/anaf/callback\"}"
+ ],
+ "108 titular GET /anaf/status": [
+  200,
+  "application/json",
+  "{\"configured\":true,\"connected\":false,\"source\":\"panel\",\"callback\":\"http://127.0.0.1:8127/api/anaf/callback\",\"callbackMatches\":true,\"encryptionReady\":true,\"lastAuthorized\":null,\"link\":null,\"lastAuthorizationAttempt\":null}"
+ ],
+ "109 titular POST /anaf/connect": [
+  200,
+  "application/json",
+  "{\"url\":\"https://logincert.anaf.ro/anaf-oauth2/v1/authorize?response_type=code&token_content_type=jwt&client_id=synthetic-client-id-0001&redirect_uri=http%3A%2F%2F127.0.0.1%3A8127%2Fapi%2Fanaf%2Fcallback&state=<s>\"}"
+ ],
+ "110 titular POST /anaf/check": [
+  409,
+  "application/json",
+  "{\"error\":\"Conexiunea ANAF sau firma s-a modificat. Repetă verificarea.\"}"
+ ],
+ "111 titular POST /anaf/sync": [
+  409,
+  "application/json",
+  "{\"error\":\"Conexiunea ANAF sau firma s-a modificat. Repetă verificarea.\"}"
+ ],
+ "112 titular POST /anaf/sync": [
+  400,
+  "application/json",
+  "{\"error\":\"Selecție de erori invalidă.\"}"
+ ],
+ "113 titular POST /anaf/disconnect": [
+  200,
+  "application/json",
+  "{\"ok\":true}"
+ ],
+ "114 titular POST /anaf/config/remove": [
+  200,
+  "application/json",
+  "{\"ok\":true}"
+ ],
+ "115 titular PUT /exports": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "116 titular DELETE /saga/connect": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "117 titular GET /anaf/config": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "118 titular GET /nu-exista": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "119 client GET /paperwork?period=2026-12": [
+  200,
+  "application/json",
+  "{\"packets\":[{\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"cui\":\"87654321\",\"status\":\"draft\",\"submitted_at\":null,\"note\":null,\"total\":2,\"review\":2,\"rejected\":0,\"z\":1,\"invoice\":1}]}"
+ ],
+ "120 client GET /paperwork?period=x": [
+  400,
+  "application/json",
+  "{\"error\":\"Alege luna dosarului.\"}"
+ ],
+ "121 client GET /paperwork/documents?period=2026-12&client=<firma1>": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"},{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"}],\"truncated\":false,\"warnings\":[]}"
+ ],
+ "122 client GET /document-index?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "123 client GET /document-index?limit=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "124 client GET /archive?q=demo": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "125 client GET /archive?period=13": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "126 client GET /documents": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"}]}"
+ ],
+ "127 client GET /documents?client=<firma1>": [
+  200,
+  "application/json",
+  "{\"documents\":[{\"id\":\"<raport-z>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"z\",\"name\":\"raport-z.png\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"},{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"}]}"
+ ],
+ "128 client GET /documents/<factura>": [
+  200,
+  "application/json",
+  "{\"document\":{\"id\":\"<factura>\",\"client_id\":\"<firma1>\",\"client_name\":\"DEMO CLIENT SRL\",\"kind\":\"invoice\",\"name\":\"factura-demo.xml\",\"status\":\"review\",\"source\":\"upload\",\"created_at\":\"<ora>\",\"intake_period\":\"2026-12\"}}"
+ ],
+ "129 client GET /documents/<id>": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "130 client GET /documents/<raport-z>/file": [
+  200,
+  "image/png",
+  "9 octeți"
+ ],
+ "131 client GET /z-summary?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "132 client GET /z-summary?client=<firma1>&period=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "133 client GET /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "134 client GET /exports/preview?client=<firma1>&period=2026-12": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "135 client GET /exports/preview?client=<firma1>&period=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "136 client GET /exports/<id>/file": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "137 client GET /integrations/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "138 client GET /registry/history?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "139 client GET /saga/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "140 client GET /anaf/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "141 client GET /anaf/callback": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "142 client GET /anaf/callback?state=x&error=access_denied": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "143 client GET /anaf/sync-report?client_id=<firma1>&days=30": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "144 client GET /anaf/sync-report?client_id=<firma1>&days=999": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "145 client POST /paperwork/submit": [
+  400,
+  "application/json",
+  "{\"error\":\"Confirmă luna și documentele.\"}"
+ ],
+ "146 client POST /paperwork/submit": [
+  200,
+  "application/json",
+  "{\"ok\":true}"
+ ],
+ "147 client POST /documents/<factura>/reject": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "148 client POST /documents/<factura>/approve": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "149 client POST /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "150 client POST /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "151 client POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "152 client POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "153 client POST /registry/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "154 client POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "155 client POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "156 client POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "157 client POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "158 client POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "159 client POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "160 client POST /saga/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "161 client POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "162 client POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "163 client POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "164 client POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "165 client POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "166 client POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "167 client GET /anaf/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "168 client POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "169 client POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "170 client POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "171 client POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "172 client POST /anaf/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "173 client POST /anaf/config/remove": [
+  403,
+  "application/json",
+  "{\"error\":\"Doar contabilul are acces.\"}"
+ ],
+ "174 client PUT /exports": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "175 client DELETE /saga/connect": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "176 client GET /anaf/config": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "177 client GET /nu-exista": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "178 colaborator GET /paperwork?period=2026-12": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "179 colaborator GET /paperwork?period=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "180 colaborator GET /paperwork/documents?period=2026-12&client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "181 colaborator GET /document-index?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "182 colaborator GET /document-index?limit=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "183 colaborator GET /archive?q=demo": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "184 colaborator GET /archive?period=13": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "185 colaborator GET /documents": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "186 colaborator GET /documents?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "187 colaborator GET /documents/<factura>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "188 colaborator GET /documents/<id>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "189 colaborator GET /documents/<raport-z>/file": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "190 colaborator GET /z-summary?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "191 colaborator GET /z-summary?client=<firma1>&period=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "192 colaborator GET /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "193 colaborator GET /exports/preview?client=<firma1>&period=2026-12": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "194 colaborator GET /exports/preview?client=<firma1>&period=x": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "195 colaborator GET /exports/<id>/file": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "196 colaborator GET /integrations/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "197 colaborator GET /registry/history?client=<firma1>": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "198 colaborator GET /saga/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "199 colaborator GET /anaf/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "200 colaborator GET /anaf/callback": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "201 colaborator GET /anaf/callback?state=x&error=access_denied": [
+  303,
+  "",
+  "0 octeți",
+  "http://127.0.0.1:8127/#anaf-rezultat=sesiune"
+ ],
+ "202 colaborator GET /anaf/sync-report?client_id=<firma1>&days=30": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "203 colaborator GET /anaf/sync-report?client_id=<firma1>&days=999": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "204 colaborator POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "205 colaborator POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "206 colaborator POST /documents/<factura>/reject": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "207 colaborator POST /documents/<factura>/approve": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "208 colaborator POST /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "209 colaborator POST /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "210 colaborator POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "211 colaborator POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "212 colaborator POST /registry/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "213 colaborator POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "214 colaborator POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "215 colaborator POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "216 colaborator POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "217 colaborator POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "218 colaborator POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "219 colaborator POST /saga/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "220 colaborator POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "221 colaborator POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "222 colaborator POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "223 colaborator POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "224 colaborator POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "225 colaborator POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "226 colaborator GET /anaf/status": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "227 colaborator POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "228 colaborator POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "229 colaborator POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "230 colaborator POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "231 colaborator POST /anaf/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "232 colaborator POST /anaf/config/remove": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "233 colaborator PUT /exports": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "234 colaborator DELETE /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "235 colaborator GET /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "236 colaborator GET /nu-exista": [
+  403,
+  "application/json",
+  "{\"error\":\"Accesul colaboratorului este limitat la firmele atribuite.\"}"
+ ],
+ "237 strain GET /paperwork?period=2026-12": [
+  200,
+  "application/json",
+  "{\"packets\":[{\"client_id\":\"<firma-straina>\",\"client_name\":\"FIRMA STRAINA\",\"cui\":\"87654321\",\"status\":\"draft\",\"submitted_at\":null,\"note\":null,\"total\":0,\"review\":0,\"rejected\":0,\"z\":0,\"invoice\":0}]}"
+ ],
+ "238 strain GET /paperwork?period=x": [
+  400,
+  "application/json",
+  "{\"error\":\"Alege luna dosarului.\"}"
+ ],
+ "239 strain GET /paperwork/documents?period=2026-12&client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "240 strain GET /document-index?client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "241 strain GET /document-index?limit=x": [
+  200,
+  "application/json",
+  "{\"stats\":{\"total\":0},\"documents\":[],\"next\":null}"
+ ],
+ "242 strain GET /archive?q=demo": [
+  200,
+  "application/json",
+  "{\"documents\":[],\"next\":null}"
+ ],
+ "243 strain GET /archive?period=13": [
+  400,
+  "application/json",
+  "{\"error\":\"Luna dosarului este invalidă.\"}"
+ ],
+ "244 strain GET /documents": [
+  200,
+  "application/json",
+  "{\"documents\":[]}"
+ ],
+ "245 strain GET /documents?client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "246 strain GET /documents/<factura>": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "247 strain GET /documents/<id>": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "248 strain GET /documents/<raport-z>/file": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "249 strain GET /z-summary?client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "250 strain GET /z-summary?client=<firma1>&period=x": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "251 strain GET /exports": [
+  200,
+  "application/json",
+  "{\"exports\":[]}"
+ ],
+ "252 strain GET /exports/preview?client=<firma1>&period=2026-12": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "253 strain GET /exports/preview?client=<firma1>&period=x": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "254 strain GET /exports/<id>/file": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "255 strain GET /integrations/status": [
+  200,
+  "application/json",
+  "{\"viesReadEnabled\":false,\"checks\":[],\"savedConnections\":[]}"
+ ],
+ "256 strain GET /registry/history?client=<firma1>": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "257 strain GET /saga/status": [
+  200,
+  "application/json",
+  "{\"retryAt\":null,\"interrupted\":false,\"configured\":true,\"connected\":false,\"state\":\"not_connected\",\"updated_at\":null,\"readbackEnabled\":false}"
+ ],
+ "258 strain GET /anaf/status": [
+  200,
+  "application/json",
+  "{\"configured\":false,\"connected\":false,\"source\":null,\"callback\":\"http://127.0.0.1:8127/api/anaf/callback\",\"callbackMatches\":true,\"encryptionReady\":true,\"lastAuthorized\":null,\"link\":null,\"lastAuthorizationAttempt\":null}"
+ ],
+ "259 strain GET /anaf/callback": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "260 strain GET /anaf/callback?state=x&error=access_denied": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "261 strain GET /anaf/sync-report?client_id=<firma1>&days=30": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "262 strain GET /anaf/sync-report?client_id=<firma1>&days=999": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "263 strain POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Confirmarea aparține clientului.\"}"
+ ],
+ "264 strain POST /paperwork/submit": [
+  403,
+  "application/json",
+  "{\"error\":\"Confirmarea aparține clientului.\"}"
+ ],
+ "265 strain POST /documents/<factura>/reject": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "266 strain POST /documents/<factura>/approve": [
+  404,
+  "application/json",
+  "{\"error\":\"Document inexistent.\"}"
+ ],
+ "267 strain POST /exports": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "268 strain POST /exports": [
+  404,
+  "application/json",
+  "{\"error\":\"Client inexistent.\"}"
+ ],
+ "269 strain POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "270 strain POST /exports/<id>/saga": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "271 strain POST /registry/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "272 strain POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "273 strain POST /saga/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "274 strain POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "275 strain POST /saga/interrupt": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "276 strain POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "277 strain POST /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "278 strain POST /saga/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "279 strain POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "280 strain POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "281 strain POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "282 strain POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "283 strain POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "284 strain POST /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "285 strain GET /anaf/status": [
+  200,
+  "application/json",
+  "{\"configured\":false,\"connected\":false,\"source\":null,\"callback\":\"http://127.0.0.1:8127/api/anaf/callback\",\"callbackMatches\":true,\"encryptionReady\":true,\"lastAuthorized\":null,\"link\":null,\"lastAuthorizationAttempt\":null}"
+ ],
+ "286 strain POST /anaf/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "287 strain POST /anaf/check": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "288 strain POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "289 strain POST /anaf/sync": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "290 strain POST /anaf/disconnect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "291 strain POST /anaf/config/remove": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "292 strain PUT /exports": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ],
+ "293 strain DELETE /saga/connect": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "294 strain GET /anaf/config": [
+  403,
+  "application/json",
+  "{\"error\":\"Conexiunile reale ANAF, SAGA și Microsoft Graph nu sunt activate în pilot. Folosește doar date de test.\"}"
+ ],
+ "295 strain GET /nu-exista": [
+  404,
+  "application/json",
+  "{\"error\":\"Endpoint inexistent.\"}"
+ ]
+}

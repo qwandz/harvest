@@ -1,4 +1,5 @@
 import {accountingDay} from './workflow.js';
+import {lawNotices} from './law-watch.js';
 import {alertSQL,trailSQL,alertWindow} from './daily-alerts.js';
 const plural=(n,one,many)=>n===1?'1 '+one:n+(n%100>=20||n%100===0&&n?' de ':' ')+many;
 /** Where the work waits: menu entry, then firm, then the firm's button. */
@@ -32,5 +33,6 @@ export async function handleNotifications(req,env,u,h){
  for(const x of failed)items.push({id:'check:'+x.provider,group:'work',urgent:false,title:'Conexiune '+x.provider.toUpperCase(),text:plural(x.n,'firmă fără acces confirmat','firme fără acces confirmat'),route:'connections'});
  for(const x of clients)items.push({id:'client:'+x.id+':'+x.messages+':'+x.documents,count:x.messages||x.documents,group:'clients',urgent:false,title:x.name,text:[x.messages&&plural(x.messages,'mesaj nou','mesaje noi'),x.documents&&plural(x.documents,'document nou','documente noi')].filter(Boolean).join(' · '),route:x.messages?'hub':'documents',client:x.id});
  for(const x of forms)items.push({id:'form:'+x.code+':'+x.changed_at,group:'news',urgent:false,title:'ANAF a schimbat formularul '+x.code,text:x.label,route:'fiscal-news'});
+ items.push(...lawNotices(accountingDay()));
  return h.json({today:accountingDay(),items,trail:trailOf({due:firms,clients,saga,failed,auto,forms}),more:Math.max(0,(due[0]?.total??0)-due.length)});
 }

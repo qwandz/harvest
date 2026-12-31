@@ -1,3 +1,4 @@
+import {covers} from './fiscal-coverage.js';
 import {versionPicker} from './validator-version-ui.js';
 import {generateAnafDeclaration} from './anaf-declaration-generation.js';
 import {calculateD300ReviewTotals} from './operational-declaration-ui.js';
@@ -61,6 +62,7 @@ export function mountDeclarationDesk(root,{clients,api,post,notify,initial,onOpe
   if(!pilot&&!els.address.value)void company(data.client.cui).then(r=>{if(r&&els.address.isConnected&&!els.address.value)els.address.value=r.address||''});
  }
  function d300(box,d){
+  if(!covers('candidate',month)){box.append(make('p','ANAF nu a confirmat încă formularul D300 pentru '+month.slice(0,4)+'. Harvest verifică zilnic și îl completează automat după confirmare. Până atunci poți adăuga fișierul din programul de contabilitate.'));fileBox(box,{...d,note:''});return}
   const x=data.d300;if(x.error){box.append(make('p',x.error));return}
   if(!data.identity){identityForm(box,d);return}
   box.append(make('p',x.used+(x.used===1?' factură aprobată a fost așezată':' facturi aprobate au fost așezate')+' pe rânduri. Verifică și completează soldurile.'));

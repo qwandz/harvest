@@ -63,7 +63,7 @@ export function mountNotifications({api,owner,onOpen,bells,loadNews}){
    const row=make(i.url?'a':'button',undefined,'nt-row');row.dataset.group=i.group;if(i.urgent)row.dataset.urgent='';if(!i.unread)row.dataset.read='';
    row.append(make('strong',i.title),make('span',(i.urgent?'Urgent · ':'')+i.text));
    if(i.url){let u;try{u=new URL(i.url)}catch{}if(u?.protocol!=='https:')continue;row.href=u.href;row.target='_blank';row.rel='noopener noreferrer';row.onclick=()=>{markBriefingRead(owner,[i.id]);badge();setTimeout(draw)}}
-   else{row.type='button';row.onclick=()=>{dialog.close();onOpen(i)}}
+   else{row.type='button';row.onclick=()=>{if(i.public)markBriefingRead(owner,[i.id]);dialog.close();onOpen(i)}}
    box.append(row);
   }
   if(!rows.length)box.append(make('p',failed.length?'Unele surse nu au răspuns. Lista poate fi incompletă.':'Nimic nou aici.','nt-empty'));
