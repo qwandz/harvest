@@ -1,7 +1,8 @@
+import {minorText} from './amounts.js';
 import {practiceFlowGuide,practiceBoundary,practiceDetail,practiceScope,practicePrimary,focusPracticePanels} from './practice-flow-ui.js';
 const e=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const minorInput=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'';
-const money=n=>Number.isSafeInteger(n)?minorInput(n)+' RON':'Necunoscut';
+const money=n=>Number.isSafeInteger(n)?minorText(n)+' RON':'Necunoscut';
 export const milliInput=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/1000)+','+String(Math.abs(n)%1000).padStart(3,'0'):'';
 const qty=n=>Number.isSafeInteger(n)?milliInput(n):'Necunoscut';
 const P=(t,b)=>'<section class="panel"><div class="panelhead"><h2>'+e(t)+'</h2></div><div class="section">'+b+'</div></section>';

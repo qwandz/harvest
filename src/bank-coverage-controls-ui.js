@@ -1,9 +1,10 @@
+import {minorText} from './amounts.js';
 import {financeFlow,financeScope,financeEmpty,financeFold} from './finance-flow-ui.js';
 const E=(tag,text,attrs={})=>{const n=document.createElement(tag);if(text!=null)n.textContent=text;for(const [k,v] of Object.entries(attrs))if(v!=null)n.setAttribute(k,String(v));return n};
 const B=(label,type='button')=>E('button',label,{type,class:'btn'});
 const F=(name,label,type,value='',attrs={})=>{const l=E('label',label),i=E('input',null,{type,name,...attrs});i.value=value??'';l.append(i);return l};
 const P=(root,title)=>{const p=E('section',null,{class:'bank-control-panel card'});p.append(E('h2',title));root.append(p);return p};
-const money=n=>{if(n==null)return '—';const sign=n<0?'-':'';n=Math.abs(n);return sign+Math.floor(n/100)+','+String(n%100).padStart(2,'0')};
+const money=minorText;
 const range=(r)=>r.from+' – '+r.to;
 function currentRange(){const p=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Bucharest',year:'numeric',month:'2-digit'}).formatToParts(new Date()),y=p.find(i=>i.type==='year').value,m=p.find(i=>i.type==='month').value;return {from:y+'-'+m+'-01',to:y+'-'+m+'-'+new Date(Date.UTC(Number(y),Number(m),0)).getUTCDate()}}
 export function mountBankCoverageControls(root,{api,post,clients=[],notify=()=>{},mode='accounts'}){

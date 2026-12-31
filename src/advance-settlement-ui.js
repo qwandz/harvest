@@ -1,8 +1,9 @@
+import {minorText} from './amounts.js';
 import {financeFlow,financeScope,financeEmpty,financeFold} from './finance-flow-ui.js';
 import {privateCsvCell as cell} from './reviewed-invoice-csv.js';
 // Private working advance register, without payment or payroll integration.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money=(n,c)=>(n<0?'−':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0')+' '+c;
+const money=(n,c)=>minorText(n)+' '+c;
 const kinds={expense:'Cheltuială justificată declarată',return:'Restituire declarată'};
 const currencies=['RON','EUR','USD','GBP','CHF','CAD','AUD','NZD','PLN','CZK','SEK','NOK','DKK','HUF','BGN'];
 const option=(k,v,s)=>'<option value="'+esc(k)+'"'+(k===s?' selected':'')+'>'+esc(v)+'</option>';

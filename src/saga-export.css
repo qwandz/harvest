@@ -15,3 +15,10 @@
 .invoice-preview label{display:flex;align-items:flex-start;gap:10px;padding:12px 4px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .invoice-preview input{width:20px;flex:0 0 20px}
 .invoice-preview label:has(input:disabled){color:#833a1b}
+.saga-compare{display:grid;gap:12px}
+.saga-compare .field{display:grid;gap:4px;margin:0}
+.saga-compare textarea{width:100%;font-family:ui-monospace,monospace;font-size:13px;white-space:pre;overflow:auto}
+.saga-compare-map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:10px}
+.saga-compare-row{padding:10px 12px;margin-top:8px;border-left:4px solid #a32f22;background:#fbf1ec;border-radius:8px;overflow-wrap:anywhere}
+.saga-compare .flex{justify-content:flex-start;gap:10px}
+.saga-compare>.btn{justify-self:start}

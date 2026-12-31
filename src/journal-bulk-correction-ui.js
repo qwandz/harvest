@@ -1,10 +1,11 @@
+import {minorText} from './amounts.js';
 import {financeFlow,financeEmpty} from './finance-flow-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const opt=(items,v)=>'<option value="">Alege…</option>'+items.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===v?' selected':'')+'>'+esc(label)+'</option>').join('');
 const key=a=>a.id+'|'+a.revision;
 const asRef=k=>{const [id,revision]=k.split('|');return {id,revision};};
 const card=(title,body)=>'<section class="panel close-module"><div class="panelhead"><h2>'+esc(title)+'</h2></div><div class="section">'+body+'</div></section>';
-const money=n=>(Math.floor(n/100))+','+String(n%100).padStart(2,'0')+' RON';
+const money=n=>minorText(n)+' RON';
 export function mountJournalBulkCorrection(root,{api,post,clients,notify=()=>{}}){
  if(!root)return ()=>{};let client='',period=new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'}).slice(0,7),data=null,from='',to='',ids=[],preview=null,error='',busy=false,epoch=0,disposed=false;
  const alive=()=>!disposed&&root.isConnected,base='/journal-bulk-correction',read=f=>Object.fromEntries(new FormData(f));

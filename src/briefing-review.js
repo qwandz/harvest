@@ -12,7 +12,7 @@ export function matchesFocus(item,focus){
  return !rule||rule[2].test(fold(item.title));
 }
 export function focusButtons(selected){
- return '<div class="flex" role="group" aria-label="Filtrează titlurile fiscale">'+[['','Toate'],...filters].map(([id,title])=>
+ return '<div class="flex briefing-focus" role="group" aria-label="Filtrează titlurile fiscale">'+[['','Toate'],...filters].map(([id,title])=>
   '<button type="button" class="btn small '+(selected===id?'':'secondary')+'" data-briefing="focus" data-focus="'+id+'" aria-pressed="'+(selected===id)+'">'+title+'</button>').join('')+'</div>';
 }
 export function freshness(s,now){

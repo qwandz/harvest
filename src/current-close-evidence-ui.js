@@ -1,7 +1,8 @@
+import {minorText} from './amounts.js';
 import {financeFlow,financeFold,financeEmpty} from './finance-flow-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const closeMoneyInput=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'';
-const money=n=>Number.isSafeInteger(n)?closeMoneyInput(n)+' RON':'Nespecificat';
+const money=n=>Number.isSafeInteger(n)?minorText(n)+' RON':'Nespecificat';
 const panel=(title,body)=>'<section class="panel"><div class="panelhead"><h2>'+esc(title)+'</h2></div><div class="section">'+body+'</div></section>';
 const btn=(a,t,dis=false)=>'<button type="button" class="btn secondary small" data-cce="'+esc(a)+'" '+(dis?'disabled':'')+'>'+esc(t)+'</button>';
 const sel=(n,t,items,v='')=>'<label>'+esc(t)+'<select name="'+n+'" required><option value="">Alege…</option>'+items.map(([k,l])=>'<option value="'+esc(k)+'" '+(String(k)===String(v)?'selected':'')+'>'+esc(l)+'</option>').join('')+'</select></label>';

@@ -1,3 +1,4 @@
+import {pathStages} from './month-path-stages.js';
 import {mountPaperRequests} from './paper-requests-ui.js';
 import {folderSupported,savedFolder,chooseFolder,allowFolder,putFile} from './pc-folder.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
@@ -17,16 +18,27 @@ export function clientRows(clients,items,news=[]){
  const by=new Map(clients.map(c=>[c.id,{id:c.id,name:c.name,cui:c.cui||'',teach:0,check:0,clean:0,ready:0,news:''}]));
  for(const x of items)if(by.has(x.client_id))by.get(x.client_id)[x.state]++;
  for(const n of news)if(by.has(n.client))by.get(n.client).news=n.text;
- return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro'));
+ return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro',{numeric:true}));
 }
-export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live,onDraw}){
- let items=[],hint={},step='',epoch=0,busy=false,done=[],news=[],query='',allClients=false,loading=true,error='',sagaReady=false,folder=null;
+export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live,onDraw,resume=null,onLeave,onResumed}){
+ let paths=new Map(),pathState='wait',items=[],hint={},step=resume?.step||'',epoch=0,busy=false,done=[],news=[],query=resume?.query||'',allClients=!!resume?.all,loading=true,error='',sagaReady=false,folder=null;
  const only=s=>items.filter(x=>x.state===s),firms=l=>new Set(l.map(x=>x.client_id)).size;
  const STEPS=[['teach','Decizii','Cont și TVA la furnizor nou'],['check','De verificat','Cer ochiul tău'],['clean','Curate','Trec toate controalele'],['ready','Gata de SAGA','Aprobate, nepredate']];
  async function load(keep=false){
-  const k=++epoch;loading=true;error='';if(!keep){items=[];done=[]}draw();const all=[],hints={};let after='';
+  const k=++epoch;void loadPaths(k);loading=true;error='';if(!keep){items=[];done=[]}draw();const all=[],hints={};let after='';
   try{do{const r=await api('/month-flow?period='+period+(after?'&after='+encodeURIComponent(after):''));if(k!==epoch||!live())return;all.push(...r.items);Object.assign(hints,r.hint);after=r.next||''}while(after)}catch(e){if(k===epoch&&live()){loading=false;error=e.message;draw()}return}
   items=all;hint=hints;loading=false;if(!step||!only(step).length)step=['teach','clean','ready','check'].find(s=>only(s).length)||'clean';draw();
+ }
+ async function loadPaths(k){
+  const all=new Map();let after='';pathState='wait';
+  try{do{const r=await api('/month-path?period='+period+(after?'&after='+encodeURIComponent(after):''));if(k!==epoch||!live())return;for(const x of r.rows)all.set(x.id,x);after=r.next||''}while(after);paths=all;pathState='ready'}catch{if(k!==epoch||!live())return;paths=new Map();pathState='error'}
+  if(!busy)redrawClients();
+ }
+ // Coming back from a stage puts the same firm, month and place on the screen again.
+ function settle(){
+  if(!resume||loading||pathState==='wait'||!live())return;const r=resume;resume=null;onResumed?.();if(r.period!==period)return;
+  const b=[...root.querySelectorAll('.mf-path button')].find(x=>x.dataset.path===r.path);if(!b)return;
+  requestAnimationFrame(()=>{if(!b.isConnected)return;b.focus({preventScroll:true});window.scrollBy(0,b.getBoundingClientRect().top-r.top)});
  }
  const row=(title,small,...rest)=>{const r=make('div',undefined,'mf-row'),t=make('div');t.append(make('strong',title),make('small',small));r.append(t,...rest);return r};
  const run=async(b,fn)=>{if(busy)return;busy=true;b.disabled=true;b.setAttribute('aria-busy','true');try{await fn(b)}catch(e){if(live())notify(e.message)}finally{busy=false;if(live())await load(true)}};
@@ -44,7 +56,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
    if(groups.length>40)box.append(make('p','Primele 40 din '+groups.length+'. Următoarele apar pe măsură ce salvezi.'));
   },
   check(box){
-   const list=only('check');for(const x of list.slice(0,60)){const b=btn('Deschide','btn secondary small');b.dataset.act='review:'+x.id;b.setAttribute('aria-label','Deschide factura '+x.number+' de la '+x.firm);box.append(row(x.firm+' · '+x.partner,x.number+(money(x.total)?' · '+money(x.total):'')+' · '+x.reason,b))}
+   const list=only('check');for(const x of list.slice(0,60)){const b=btn('Verifică','btn secondary small');b.dataset.act='review:'+x.id;b.setAttribute('aria-label','Verifică factura '+x.number+' de la '+x.firm);box.append(row(x.firm+' · '+x.partner,x.number+(money(x.total)?' · '+money(x.total):'')+' · '+x.reason,b))}
    if(list.length>60)box.append(make('p','Primele 60 din '+list.length+'.'));
   },
   clean(box){
@@ -75,25 +87,39 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
   STEPS.forEach(([id,title,sub],i)=>{const n=id==='teach'?teachGroups(items).length:only(id).length,b=btn('','');b.setAttribute('aria-pressed',step===id);b.append(make('b',(i+1)+'. '+title),make('strong',loading&&!items.length?'…':String(n)),make('small',sub));b.onclick=()=>{step=id;draw();root.querySelector('.mf-steps [aria-pressed=true]')?.focus({preventScroll:true})};steps.append(b)});
   const box=make('div',undefined,'mf-body');box.dataset.step=step;if(step&&only(step).length)panels[step](box);else if(!loading&&!error)box.append(make('p',items.length||done.length?empty[done.length&&!items.length?'ready':step]:'Nicio factură de lucrat în luna aleasă. Facturile din ANAF și cele trimise de clienți apar aici.'));else if(error){const b=btn('Încearcă din nou');b.onclick=()=>load();box.append(b)}
   if(done.length){const d=make('section');d.append(make('h3','Loturi pregătite acum'));if(!sagaReady)d.append(make('p','În SAGA C: fă un backup, deschide firma, apoi Diverse → Import date, alege fișierul din folderul firmei și verifică înainte de validare.'));for(const x of done){const a=make('a','Descarcă XML','btn secondary small');if(x.id)a.href='/api/exports/'+x.id;d.append(row(x.firm,x.text,x.id?a:make('span')))}box.append(d)}
-  const papers=root.querySelector('.mf-papers');root.replaceChildren(head,steps,box,papers||clientList());onDraw?.();
+  const papers=root.querySelector('.mf-papers');root.replaceChildren(head,steps,box,papers||clientList());onDraw?.();settle();
  }
  function clientList(){
   const wrap=make('section',undefined,'mf-clients'),top=make('div',undefined,'mf-head'),l=make('label','Caută client'),q=make('input'),body=make('div');q.type='search';q.value=query;q.placeholder='Nume sau CUI';l.append(q);
-  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
+  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn secondary small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
   const fill=()=>{
-   const needle=fold(query).trim(),rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)),shown=allClients||needle?rows:rows.slice(0,20);body.replaceChildren();
+   const needle=fold(query).trim(),todo=r=>paths.has(r.id)?pathStages(paths.get(r.id),items).reduce((n,s)=>n+(s.urgent?1000:0)+(s.count||0),0):0;
+   const rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)).map(r=>({...r,todo:todo(r)})).sort((a,b)=>b.todo-a.todo);
+   // Firms with nothing to do stay one press away instead of filling the screen.
+   const shown=allClients||needle?rows:rows.slice(0,Math.max(8,Math.min(20,rows.filter(r=>r.todo||r.news).length)));body.replaceChildren();
    for(const r of shown){
-    const parts=[r.teach&&r.teach+' cu decizie de luat',r.check&&r.check+' de verificat',r.clean&&count(r.clean,'curată','curate'),r.ready&&r.ready+' gata de SAGA'].filter(Boolean),acts=make('div',undefined,'mf-links');
-    for(const [act,label] of [['client-docs','Documente'],['client-declarations','Declarații'],['client-hub','Mesaje'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
-    const line=row(r.name,loading?'Se citește…':error?'Starea facturilor nu a putut fi citită':parts.join(' · ')||'Nicio factură de lucrat în lună',acts);if(r.news)line.firstChild.append(make('span',r.news,'mf-new'));body.append(line);
+    const acts=make('div',undefined,'mf-links');
+    for(const [act,label] of [['client-hub','Mesaje'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
+    const line=row(r.name,pathState==='wait'?'Se citește…':pathState==='error'?'Starea lunii nu a putut fi citită. Reîncarcă pagina.':'',acts);if(pathState==='ready'&&paths.has(r.id))line.firstChild.append(stages(r));if(r.news)line.firstChild.append(make('span',r.news,'mf-new'));body.append(line);
    }
    if(!rows.length)body.append(make('p','Niciun client găsit.'));
    if(shown.length<rows.length){const b=btn('Arată toți cei '+rows.length,'btn secondary');b.onclick=()=>{allClients=true;fill()};body.append(b)}
    if(wrap.isConnected)onDraw?.();
   };
+  const stages=r=>{
+   const g=make('div',undefined,'mf-path'),list=pathStages(paths.get(r.id),items),first=list.find(s=>s.state==='todo');g.setAttribute('role','group');g.setAttribute('aria-label','Luna la '+r.name);
+   for(const s of list){
+    const b=btn('','');b.dataset.path=r.id+'|'+s.id;b.dataset.state=s.state;b.title=s.text;b.setAttribute('aria-label',s.label+' · '+r.name+' · '+s.text);if(s===first)b.dataset.next='';if(s.urgent)b.dataset.urgent='';
+    b.append(make('span',s.label),make('b',s.state==='todo'?String(s.count):s.state==='done'?'✓':'–'));
+    if(s.act){b.dataset.act=s.act;b.dataset.month=period;if(s.statement)b.dataset.statement=s.statement}
+    b.onclick=()=>{if(s.step){step=s.step;draw();root.querySelector('.mf-steps [aria-pressed=true]')?.focus();root.querySelector('.mf-steps')?.scrollIntoView({block:'start'})}else onLeave?.({path:b.dataset.path,firm:r.name,period,query,all:allClients,step,top:b.getBoundingClientRect().top})};
+    g.append(b);
+   }
+   return g;
+  };
   q.oninput=()=>{query=q.value;fill()};fill();wrap.append(top,body);return wrap;
  }
- const redrawClients=()=>{const old=root.querySelector('.mf-clients');if(live()&&old&&!old.contains(document.activeElement)){old.replaceWith(clientList());onDraw?.()}};
+ const redrawClients=()=>{const old=root.querySelector('.mf-clients');if(live()&&old&&!old.contains(document.activeElement)){old.replaceWith(clientList());onDraw?.();settle()}};
  root.classList.add('mf');void load();if(folderSupported())void savedFolder(owner).then(h=>{if(h&&live()){folder=h;if(step==='ready'&&!busy)draw()}});void api('/notifications').then(r=>{news=r.items.filter(i=>i.group==='clients');if(!busy)redrawClients()}).catch(()=>{});void api('/saga/status').then(s=>{sagaReady=s.state==='ready'&&!s.retryAt;if(step==='ready'&&!busy)draw()}).catch(()=>{});
  return ()=>{epoch++};
 }
