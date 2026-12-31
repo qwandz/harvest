@@ -8,7 +8,7 @@ test('every table is in exactly one category of the personal-data inventory, so 
 });
 test('no table called technical holds a person, a firm, a name or an email',()=>{
  const system=DATA_CATEGORIES.find(c=>c.id==='system'),found=[];
- for(const t of tables.filter(t=>system.tables.test(t)))for(const {name} of db.prepare('PRAGMA table_info("'+t+'")').all())if(/client_id|email|phone|iban|cnp|user_id|body|password/.test(name))found.push(t+'.'+name);
+ for(const t of tables.filter(t=>system.tables.test(t)))for(const {name} of db.prepare('PRAGMA table_info("'+t+'")').all())if(/client_id|email|phone|iban|cnp|user_id|body|password/.test(name)&&!(t.startsWith('law_passages')&&name==='body'))found.push(t+'.'+name);
  assert.deepEqual(found,[]);
 });
 test('the page for the lawyer leaves the legal decisions open',()=>{

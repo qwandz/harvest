@@ -22,3 +22,5 @@ Verificat automat în zilele lucrătoare, numai din surse oficiale. Un proiect d
 ## Cum apare o lege în aplicație
 
 Modificările care îi privesc pe contabili se adaugă în `src/law-watch.js`, cu sursa oficială, data de aplicare și data până la care rămân afișate. Apar în „Noutăți fiscale” și în notificări. Un proiect de act nu se adaugă.
+
+Codurile citate de Harvest AI se reconstruiesc cu `scripts/law-index.mjs` când ANAF publică o ediție nouă; pașii sunt în `docs/HARVEST-AI.md`.
