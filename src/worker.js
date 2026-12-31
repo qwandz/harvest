@@ -775,23 +775,23 @@ export default {
  async scheduled(event,env){
   // The second copy of new originals comes first and runs all day; everything else belongs to the night.
   try{const r=await runOriginalCopies(env,{all,first,run,now});if(r?.failed)throw Error('copies failed')}
-  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/originals/copies',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/originals/copies',{method:'POST'}),e);console.error('Harvest scheduled run failed',code)}
   // A new edition of the codes reaches Harvest AI within a few runs after publishing.
   try{if(env.ASSETS)await loadLaws(env,{all,sql})}
-  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/assistant/laws',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/assistant/laws',{method:'POST'}),e);console.error('Harvest scheduled run failed',code)}
   if(event?.cron==='*/15 5-23 * * *')return;
   // Public sources first: they are shared by all cabinets and take one tick each.
   try{if(await runPlatformJobs(env,{all,first,sql,run,now}))return}
-  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/platform/jobs',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/platform/jobs',{method:'POST'}),e);console.error('Harvest scheduled run failed',code)}
   try{await runAnafAuto(env,{all,first,sql,run,now,uuid,audit},async(u,c)=>{const cfg=await anafConfig(env,u);if(!cfg)throw err(409,'Configurează accesul ANAF.');return importInvoices(env,u,c,AUTO_DAYS,cfg)})}
-  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/anaf/auto',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/anaf/auto',{method:'POST'}),e);console.error('Harvest scheduled run failed',code)}
  },
  async email(message,env){await receiveMailForward(message,env)},
  async fetch(req,env,ctx){
   try{return await route(req,ctx?.waitUntil?{...env,later:p=>ctx.waitUntil(p)}:env)}
   catch(e){
-   if(e.status)return json({error:e.message},e.status);
-   const code=await recordFailure(env,req,e);console.error('Harvest request failed',code,e.name);
+   if(e?.status)return json({error:e.message},e.status);
+   const code=await recordFailure(env,req,e);console.error('Harvest request failed',code);
    return json({error:'Operațiunea a eșuat. Reîncearcă; dacă se repetă, comunică administratorului codul '+code+'.',support_code:code},500);
   }
  }

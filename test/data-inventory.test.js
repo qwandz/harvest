@@ -22,5 +22,5 @@ test('server logs and the support record never carry the message, the query or t
  const code=await recordFailure(env,new Request('https://harvest.invalid/api/documents/1960101410019?q='+encodeURIComponent(secret),{method:'POST',body:secret}),new Error(secret));
  assert.match(code,/^HV-[0-9A-F]{10}$/);assert.doesNotMatch(JSON.stringify(saved),/1960101410019|RO49|9876/);assert(saved.some(a=>a.includes('/api/documents/:id')));
  const src=new URL('../src/',import.meta.url),server=readdirSync(src).filter(n=>n.endsWith('.js')&&!n.endsWith('-ui.js'));
- for(const n of server)for(const [call] of readFileSync(new URL(n,src),'utf8').matchAll(/console\.\w+\([^\n]*?\)/g))assert.match(call,/^console\.error\('Harvest [a-z ]+',code,e\.name\)$/,n+': '+call);
+ for(const n of server)for(const [call] of readFileSync(new URL(n,src),'utf8').matchAll(/console\.\w+\([^\n]*?\)/g))assert.match(call,/^console\.error\('Harvest [a-z ]+',code\)$/,n+': '+call);
 });
