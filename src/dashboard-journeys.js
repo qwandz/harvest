@@ -46,7 +46,7 @@ practice-fees|Alege firma și luna, apoi notează sumele declarate.|Verifică on
 contract-renewal-decisions|Alege contractul și data de lucru explicită.|Consemnează decizia de reînnoire fără prelungire automată.|engagement-evidence
 practice-worklog|Alege firma și luna; selectează serviciul sau timpul declarat.|Urmărește planul și estimările interne.|practice-fees
 harvest-ai|Încarcă lista de firme și verifică sugestiile de mapare.|Confirmă doar rândurile și datele pe care le-ai verificat.|clients
-harvest-migration|Selectează exporturile și clasifică tabelele local.|Verifică referințele; confirmă doar importul firmelor potrivite.|historical-staging
+harvest-migration|Alege firma și încarcă balanța din programul vechi.|Verifică referințele; confirmă doar importul firmelor potrivite.|historical-staging
 opening-items-migration|Alege firma și lotul cu poziții deschise la migrare.|Compară soldurile pe partener, sens și monedă.|historical-ledger
 historical-ledger|Alege firma și perioada sursei istorice.|Compară solduri și mișcări declarate fără postare contabilă.|historical-staging
 historical-staging|Alege firma și adaugă referințele istorice verificate.|Păstrează proveniența și revizuiește fiecare înregistrare.|historical-ledger
