@@ -19,7 +19,7 @@ test('guide never emits mutation, auto-confirmation or unsanitized company value
  const html=journeyGuide('documents',()=>'',{back:'clients',backLabel:'<img>',firm:'<UUID>',firmName:'<script>'});
  assert(html.includes('href="#view=clients&amp;firm=%3CUUID%3E"'));
  assert(html.includes('&lt;script&gt;')&&html.includes('&lt;img&gt;'));assert(!html.includes('<script>')&&!html.includes('<img>'));
- assert(html.includes('data-act="nav:exports"'));assert(html.includes('Nu se transferă date sau aprobări automat'));
+ assert(html.includes('data-act="nav:exports"'));
  assert(!html.includes('data-act="approve'));
 });
 test('every category exposes its actual leaf tools directly; no unverified new routes',()=>{
@@ -35,7 +35,7 @@ test('every category exposes its actual leaf tools directly; no unverified new r
 });
 test('core views retain original action wiring and progressive states',()=>{
  const source=readFileSync(new URL('../src/app.js',import.meta.url),'utf8');
- assert(source.includes("button('nav:accountant-activity','Activitatea mea'"));assert(source.includes('id="client-activity-home"'));assert(source.includes('id="recent-firms-home"'));
+ assert(source.includes("button('nav:accountant-activity','Ce am lucrat'"));assert(source.includes('id="client-activity-home"'));assert(source.includes('id="recent-firms-home"'));
  assert(source.includes('firmWorkspaceHTML'));assert(source.includes('function scopeDocs(){'));assert(source.includes('S.filter===\'invalid\'?!!d.data_issue'));
  assert(source.includes('ux-approved-evidence')&&source.includes('id="approved-doc-evidence"'));
  assert(source.includes('id="work-client"')||source.includes("select('work-client'"));

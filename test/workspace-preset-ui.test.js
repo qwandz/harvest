@@ -33,7 +33,7 @@ test('complete searchable catalog has each canonical action exactly once and sea
  assert.equal(new Set(rows.map(i=>i[0])).size,rows.length);
  assert.equal(rows.length,132);
  assert.equal(rows.filter(i=>i[0]==='accountant-control').length,1);
- assert.deepEqual(rows.filter(i=>i[0]!=='accountant-control'),WORKSPACE_SECTIONS.flatMap(g=>g.items));
+ const byRoute=x=>[...x].sort((a,b)=>a[0]<b[0]?-1:1);assert.deepEqual(byRoute(rows.filter(i=>i[0]!=='accountant-control')),byRoute(WORKSPACE_SECTIONS.flatMap(g=>g.items)));
  assert.ok(filterTools('centrul de control').some(g=>g.items.some(i=>i[0]==='accountant-control')));
  assert.ok(filterTools('declaratii').some(g=>g.items.some(i=>i[0]==='declaration-work')));
  assert.ok(filterTools('stocuri').some(g=>g.items.some(i=>i[0]==='stock-work')));

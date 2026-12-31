@@ -36,7 +36,7 @@ export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,month=peri
  const provider=r=>'<a class="ux-provider-row" href="'+scoped(firm.id,r.family)+'"><span class="ux-task-icon">'+ic('plug')+'</span><span class="ux-provider-copy"><strong>'+esc(r.name)+'</strong><span class="ux-provider-state '+(r.verified?'ux-provider-verified':'')+'">'+esc(r.tag)+'</span><small>'+esc(r.detail)+'</small></span>'+ic('arrow')+'</a>';
  const verified=rows.filter(x=>x.verified).length;
  const local={period,documents:d,month_documents:{total:docs.filter(x=>x.client_id===firm.id&&x.intake_period===period).length},tasks:{done:t.done,total:t.total,open:t.open,cancelled:0,overdue:t.overdue},unread_messages:null};
- return '<div class="ux-firm-dashboard"><header class="firm-head"><div><h1>'+esc(firm.name)+'</h1><p>CUI '+esc(firm.cui)+'</p></div><button type="button" class="btn" data-act="client-intake:'+id+'">'+ic('camera')+' Fotografiază acte</button></header>'+
+ return '<div class="ux-firm-dashboard"><button type="button" class="dash-back firm-back" data-act="nav:clients">← Toți clienții</button><header class="firm-head"><div><h1>'+esc(firm.name)+'</h1><p>CUI '+esc(firm.cui)+'</p></div><button type="button" class="btn" data-act="client-intake:'+id+'">'+ic('camera')+' Fotografiază acte</button></header>'+
  '<section class="firm-month" aria-labelledby="firm-month-title"><h2 id="firm-month-title">Luna '+esc(monthLabel(month))+'</h2><div data-firm-path="'+id+'" data-month="'+esc(month)+'"><p class="mini" role="status">Se citește luna…</p></div></section>'+
  '<section class="ux-firm-work"><h2>Deschide</h2><div class="ux-firm-work-links">'+
  action('client-docs:'+id,'doc','Acte','Toate actele firmei')+

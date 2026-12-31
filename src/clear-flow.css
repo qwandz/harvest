@@ -99,3 +99,13 @@
  #workflow-main .firm-steps .btn{min-width:0;padding-inline:12px}
  .firm-open{padding-inline:14px}
 }
+
+#workflow-main .private-pill{display:none}
+#workflow-main .ux-firm-dashboard{display:grid;gap:18px}
+#workflow-main .ux-firm-dashboard>*{margin:0}
+.firm-back{justify-self:start}
+#workflow-main .firm-directory~details.workflow-detail-disclosure{display:block;width:100%;margin:0 0 12px}
+#workflow-main .firm-directory~details>.flex{padding:4px 14px 14px}
+/* The title says it; a small capital line above every title does not add anything. */
+#workflow-main :is(.hero,.everyday-welcome,.intel-header,.panelhead) .eyebrow{display:none}
+.client-send-form .capture-info select{min-height:44px;padding:0 12px;border:1px solid #a9bba4;border-radius:12px;background:#fff;color:#183f33;font-size:16px}

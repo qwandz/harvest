@@ -23,9 +23,11 @@ export const TOOL_GROUPS=GROUPS.map(g=>({...g,often:g.often.split(' ').map(r=>it
 export const toolGroupOf=route=>TOOL_GROUPS.find(g=>g.items.some(i=>i[0]===route));
 export const allToolsCount=TOOL_GROUPS.reduce((n,g)=>n+g.items.length,0);
 export const foldText=value=>String(value??'').normalize('NFD').replace(/\p{Diacritic}/gu,'').toLocaleLowerCase('ro-RO').trim();
+// Words are matched from their beginning, so "casa" finds the cash register and not every "încasare".
+const plain=x=>foldText(x).replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 /** Every word must be found; a tool whose name starts with the query comes first. */
 export function filterTools(query){
- const q=foldText(query),words=q.split(/\s+/).filter(Boolean);if(!words.length)return TOOL_GROUPS;
- const score=(i,g)=>{const name=foldText(i[2]),all=[name,foldText(i[3]),WORDS[i[0]]||'',foldText(g.title)].join(' ');return !words.every(w=>all.includes(w))?0:name.startsWith(q)?4:words.every(w=>name.includes(w))?3:(WORDS[i[0]]||'').includes(q)?2:1};
+ const q=plain(query),words=q.split(' ').filter(Boolean),has=(text,w)=>(' '+text).includes(' '+w);if(!words.length)return TOOL_GROUPS;
+ const score=(i,g)=>{const name=plain(i[2]),extra=WORDS[i[0]]||'',all=[name,plain(i[3]),extra,plain(g.title)].join(' ');return !words.every(w=>has(all,w))?0:name.startsWith(q)?4:words.every(w=>has(name,w))?3:has(extra,q)?2:1};
  return TOOL_GROUPS.map(g=>{const s=g.items.map(i=>[score(i,g),i]).filter(x=>x[0]).sort((a,b)=>b[0]-a[0]);return {...g,items:s.map(x=>x[1]),best:s[0]?.[0]||0}}).filter(g=>g.items.length).sort((a,b)=>b.best-a.best);
 }
