@@ -96,6 +96,8 @@ export function extractFiscalText(text,kind){
  // present; never let a larger balance due silently override a printed gross.
  if(d.total===null&&!candidates.total.length&&d.payable!==null&&!lines.some(l=>/\b(?:SOLD|RESTANTA|AVANS|PENALITATI)\b/.test(l)))d.total=d.payable;
  if(d.total!==null&&d.net!==null&&d.vat!==null&&Math.abs(Math.round(d.total*100)-Math.round(d.net*100)-Math.round(d.vat*100))>2){warnings.push('Baza, TVA și totalul citite nu se reconciliază. Completează valorile din original.');d.net=d.vat=d.total=null;d.blocked.push('total','net','vat');}
+ // No Romanian rate, 24% included, makes VAT more than a fifth of the total. Such a pair was read from the wrong rows.
+ if(d.total!==null&&d.vat!==null&&Math.abs(d.vat)>Math.abs(d.total)*(kind==='receipt'?.2:1)+.02){warnings.push('TVA citită este prea mare față de total. Completează valorile din original.');d.net=d.vat=d.total=null;d.blocked.push('total','net','vat');}
  if(kind==='receipt'&&typeof d.total==='number'&&d.total>0){
   const tenders=[d.cash,d.card].filter(x=>typeof x==='number');
   if(tenders.length&&Math.abs(Math.round(d.total*100)-tenders.reduce((n,v)=>n+Math.round(v*100),0))>2){
