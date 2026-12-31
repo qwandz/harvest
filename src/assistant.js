@@ -6,7 +6,7 @@ import {readBoundedJSON} from './request-limits.js';
 import {maskSensitive} from './personal-data.js';
 import {handleNotifications} from './notifications.js';
 import {currentLaws,lawState} from './law-watch.js';
-import {plain,stems,searchLaw,focus} from './law-library.js';
+import {plain,stems,searchLaw,focus,fit,TOPICS} from './law-library.js';
 export const MODEL='@cf/google/gemma-4-26b-a4b-it';
 // Cloudflare gives 10.000 neurons a day at no charge; Harvest stops earlier, so nothing is billed on any plan.
 export const ALLOWANCE=Object.freeze({platform:8000,workspace:4000,person:60,question:600,reserve:90,output:600});
@@ -22,7 +22,12 @@ export function aliases(firms){
  const hide=t=>{let s=String(t);for(const {n,f} of forms)s=s.replace(new RegExp('(?<![\\p{L}\\d])'+escape(n)+'(?![\\p{L}\\d])','giu'),f.tag);for(const f of list)if(f.cui)s=s.replace(new RegExp('(?<!\\d)(?:RO ?)?'+escape(String(f.cui).replace(/\D/g,'')||'-')+'(?!\\d)','gi'),f.tag);return s};
  return {hide,show:t=>String(t).replace(/Firma F(\d+)/g,(m,n)=>list[n-1]?.name??m),mentioned:t=>{const s=plain(t);return list.filter(f=>[f.name,core(f.name)].some(n=>n.length>3&&new RegExp('(?<![a-z0-9])'+escape(plain(n))+'(?![a-z0-9])').test(s)))}};
 }
-const STATUS=/\b(status|stadiu|situati|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|lips|termen|scadent|de facut|de platit|platesc|plata|datorez|trimis|trimit|document|acte|mesaj|depus|declarat|urmeaza|firma mea|client|contabil|verificat|respins|dosar|urgent|notific)/;
+const STATUS=/\b(status|stadiu|situati|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|lips|termen|scadent|de facut|de platit|platesc|plata|datorez|trimis|trimit|document|acte|mesaj|depus|declarat|urmeaza|firma mea|client|verificat|respins|dosar|urgent|notific)/;
+// „Cât impozit plătesc pe dividende” asks for the rule; „ce am de plătit” asks for the own file.
+const OWN=/\b(am|avem|firma mea|contabilul meu|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|dosar|trimis|urgent)/;
+// Words present in most fiscal news say nothing about which one was asked for.
+const BROAD=/^(?:tva|impozit|tax|firm|contrib|declar|anaf|plat)/;
+export const newsFor=(laws,words)=>{const own=words.filter(w=>!BROAD.test(w));return !own.length?[]:laws.filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who+' '+l.from),hit=own.filter(x=>t.includes(x)).length;return hit>=Math.min(2,own.length)&&hit/own.length>=.6}).slice(0,2)};
 async function clientFacts(env,h,u,today){
  const w=u.workspace_id,c=u.client_id;
  const [tasks,docs,fix,due,decl,unread]=await Promise.all([
@@ -104,7 +109,7 @@ const HELLO=/^(?:salut|buna|bună|hei|hello|hi|multumesc|mulțumesc|mersi|ms|ok|
 export async function answer(env,h,u,{question,history=[]}){
  const today=accountingDay(),client=u.role==='client',w=u.workspace_id;
  const firms=await h.all(env,'SELECT id,name,cui FROM clients WHERE workspace_id=?'+(client?' AND id=?':'')+' ORDER BY name LIMIT 2000',...(client?[w,u.client_id]:[w])),names=aliases(firms);
- const q=maskQuestion(question),p=plain(q),named=!client&&names.mentioned(question).length>0,hello=HELLO.test(p)&&p.length<60,status=!hello&&(STATUS.test(p)||named);
+ const q=maskQuestion(question),p=plain(q),named=!client&&names.mentioned(question).length>0,hello=HELLO.test(p)&&p.length<60,ruled=TOPICS.some(t=>t.re.test(p)),status=!hello&&(named||STATUS.test(p)&&(!ruled||OWN.test(p)));
  const [known,laws,facts,setting]=await Promise.all([
   h.all(env,"SELECT id,question,answer,review_on,client_id FROM assistant_answers WHERE workspace_id=? AND state='approved'"+(client?" AND audience='clients' AND (client_id IS NULL OR client_id=?)":'')+' ORDER BY updated_at DESC LIMIT 500',...(client?[w,u.client_id]:[w])),
   hello?[]:searchLaw(env,h,names.hide(q).replace(/Firma F\d+/g,'')),
@@ -112,7 +117,7 @@ export async function answer(env,h,u,{question,history=[]}){
   h.first(env,'SELECT external FROM assistant_settings WHERE workspace_id=?',w)
  ]);
  const learned=hello?[]:bestAnswers(known,q,today),fresh=learned.filter(x=>!x.stale),words=stems(q);
- const news=hello?[]:currentLaws(today).filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who);return words.filter(x=>t.includes(x)).length>=Math.min(2,words.length)&&words.length}).slice(0,2);
+ const news=hello?[]:newsFor(currentLaws(today),words);
  // A question about own papers may touch words of the law by chance; the law is added only when it was really asked.
  const legal=!status||/\b(lege|legal|cota|plafon|impozit|tva|taxa|articol|art|cod|deduc|amend|penalit|dobanz|obligat|norm|contribut)/.test(p),passages=legal?laws:[];
  const editions=passages.length?await h.all(env,'SELECT doc,name,url,edition FROM law_editions'):[],ed=new Map(editions.map(e=>[e.doc,e]));
@@ -130,14 +135,16 @@ export async function answer(env,h,u,{question,history=[]}){
  // A figure that is in none of the sources is worse than no answer: show the sources themselves.
  const loose=text&&doubt.length>0&&(sources.length>0||facts.lines.length>0);
  if(!text||loose)text=local({hello,facts,sources,client,q});
- const used=mode==='ai'&&!loose?[...new Set([...text.matchAll(/\[(\d)\]/g)].map(m=>+m[1]))].filter(n=>n>=1&&n<=sources.length):sources.length?[1]:[];
+ const used=mode==='ai'&&!loose?[...new Set([...text.matchAll(/\[(\d)\]/g)].map(m=>+m[1]))].filter(n=>n>=1&&n<=sources.length):sources.length?[sources.indexOf(pick(sources,q))+1]:[];
  await h.run(env,'INSERT INTO assistant_usage(day,workspace_id,questions) VALUES(?,?,1) ON CONFLICT(day,workspace_id) DO UPDATE SET questions=questions+1',day(h),w);
  return {answer:names.show(text),mode:loose?'local':mode,sources:used.map(n=>({n,label:sources[n-1].label,url:sources[n-1].url??null,edition:sources[n-1].edition??null,quote:sources[n-1].kind==='cabinet'?null:focus(sources[n-1].text,q,700),kind:sources[n-1].kind})),links:facts.links,learned:fresh[0]?.id??null,stale:!client&&learned.some(x=>x.stale),unsure:!hello&&!used.length&&!facts.lines.length};
 }
+// Approved answers and news come first; among the articles, the one whose lines answer best.
+const pick=(sources,q)=>!sources.length||sources[0].kind!=='law'?sources[0]:sources.map((s,i)=>({s,n:fit(s.text,q)-i*.7})).sort((a,b)=>b.n-a.n)[0].s;
 function local({hello,facts,sources,client,q}){
  if(hello)return 'Salut! Sunt Harvest AI. Mă poți întreba despre legislația fiscală, despre '+(client?'actele și plățile firmei tale':'firmele tale și ce ai de făcut azi')+' sau cum se folosește aplicația.';
- const out=[...facts.lines];const s=sources[0];
- if(s)out.push(s.kind==='cabinet'?s.text.split('\nRăspuns: ')[1]:(s.kind==='law'?'Textul oficial spune: ':'')+focus(s.text,q)+' [1]');
+ const out=[...facts.lines],s=pick(sources,q);
+ if(s)out.push(s.kind==='cabinet'?s.text.split('\nRăspuns: ')[1]:(s.kind==='law'?'Textul oficial spune: ':'')+focus(s.text,q)+' ['+(sources.indexOf(s)+1)+']');
  return out.join('\n')||'Nu am găsit răspunsul în textele verificate.'+(client?' Trimite întrebarea contabilului; răspunsul lui rămâne și pentru data viitoare.':' Dacă știi răspunsul, scrie-l aici și îl voi folosi data viitoare.');
 }
 const plusDays=(d,n)=>new Date(Date.parse(d)+n*86400000).toISOString().slice(0,10);
