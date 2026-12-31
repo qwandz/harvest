@@ -1,6 +1,7 @@
+import {API_AREAS} from '../src/support-routes.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readdirSync} from 'node:fs';
+import {readdirSync,readFileSync} from 'node:fs';
 import {openCabinet,seedCabinet} from './support/cabinet.js';
 import {EXPECTED_MIGRATION,usageState,recordFailure} from '../src/platform-admin.js';
 
@@ -59,4 +60,10 @@ test('support logs retain route templates only, even for alphabetic identifiers'
   await recordFailure(env,new Request('https://example.invalid'+path,{method:'PRIVATE'}),{name:'Popescu'});
   assert.deepEqual(rows.at(-1).slice(1),['OTHER',expected,'Error']);
  }
+});
+
+test('an error in any part of Harvest keeps the name of that part',()=>{
+ const src=new URL('../src/',import.meta.url),found=new Set();
+ for(const n of readdirSync(src).filter(n=>n.endsWith('.js')))for(const [,area] of readFileSync(new URL(n,src),'utf8').matchAll(/['"`]\/api\/([a-z][a-z0-9-]*)/g))found.add(area);
+ assert.ok(found.size>150);assert.deepEqual([...found].filter(a=>!API_AREAS.has(a)),[],'Add these to src/support-routes.js');
 });

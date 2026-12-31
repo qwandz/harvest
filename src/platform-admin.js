@@ -1,5 +1,6 @@
 // Operator panel for the original private workspace only. Shows release and
 // service metadata, never documents, clients, keys or other cabinets' contents.
+import {API_AREAS} from './support-routes.js';
 import {changeFiscalRules} from './fiscal-rules.js';
 import {handlePlatformJobs,changePlatformJobs} from './platform-jobs.js';
 import {isPilot} from './plans.js';
@@ -21,13 +22,12 @@ export const countUsage=(env,workspace,metric,amount=1)=>env.DB.prepare("INSERT 
 export async function recordUsage(env,workspace,metric,amount){try{await countUsage(env,workspace,metric,amount).run()}catch{}}
 
 // Keep only known static route positions. Identifiers may look like ordinary words.
-const modules=new Set('documents clients originals assistant platform anaf messages reports declarations login logout register connections tasks payroll portal'.split(' '));
 const fixedRoutes=new Set(['/api/originals/copies','/api/assistant/laws','/api/platform/jobs','/api/anaf/auto']);
 function maskRoute(path){
  if(fixedRoutes.has(path))return path;
  const [,prefix,area,...rest]=path.split('/');
  if(prefix!=='api')return '/:id';
- if(!modules.has(area))return '/api/:id';
+ if(!API_AREAS.has(area))return '/api/:id';
  if(area==='documents'&&rest.length===2&&rest[1]==='file')return '/api/documents/:id/file';
  return '/api/'+area+(rest.length?'/:id':'');
 }
