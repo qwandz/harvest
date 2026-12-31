@@ -42,7 +42,7 @@ function readDraft(r,scopedAccounts){
   if(l.side==='debit')debit=add(debit,l.amount);else credit=add(credit,l.amount);
  }
  if(debit!==credit)throw Error('unbalanced');
- return {id:r.id,revision:r.revision,entry_date:r.entry_date,description:r.description,lines,debit,credit};
+ return {id:r.id,revision:r.revision,entry_date:r.entry_date,description:r.description,lines,debit,credit,document_id:uuid(r.document_id)?r.document_id:null};
 }
 const compareGroup=(a,b)=>a.code.localeCompare(b.code,'ro')||a.name.localeCompare(b.name,'ro')||a.account_id.localeCompare(b.account_id);
 const orderDraft=(a,b)=>a.entry_date.localeCompare(b.entry_date)||a.id.localeCompare(b.id);
@@ -73,7 +73,7 @@ export function projectDraftLedger(rows,accountIds,period,selectedKey=''){
    d.lines.forEach((l,i)=>{
     const key=accountKey(l),g=accounts.get(key)||{key,account_id:l.account_id,code:l.code,name:l.name,debit:0,credit:0,net_movement:0,line_count:0,draft_count:0};
     g[l.side]=add(g[l.side],l.amount);g.line_count++;if(!seen.has(key)){g.draft_count++;seen.add(key)}accounts.set(key,g);
-    if(selectedKey&&key===selectedKey){const movement=l.side==='debit'?l.amount:-l.amount;cumulative=add(cumulative,movement);activity.push({source_id:d.id,source_revision:d.revision,entry_date:d.entry_date,description:d.description,line_no:i+1,account_id:l.account_id,code:l.code,name:l.name,side:l.side,amount:l.amount,movement,cumulative_movement:cumulative,opposite_accounts:opposites[l.side]});}
+    if(selectedKey&&key===selectedKey){const movement=l.side==='debit'?l.amount:-l.amount;cumulative=add(cumulative,movement);activity.push({source_id:d.id,document_id:d.document_id,source_revision:d.revision,entry_date:d.entry_date,description:d.description,line_no:i+1,account_id:l.account_id,code:l.code,name:l.name,side:l.side,amount:l.amount,movement,cumulative_movement:cumulative,opposite_accounts:opposites[l.side]});}
    });
   }
   for(const g of accounts.values())g.net_movement=add(g.debit,-g.credit);
@@ -95,8 +95,8 @@ export async function handleDraftLedgerReports(req,env,u,h){
  (SELECT json_group_array(json_patch(json_object('id',d.id,'entry_date',d.entry_date,'description',d.description,'lines',d.lines,'revision',d.revision,'archived_at',d.archived_at,'shape_ok',
  CASE WHEN json_valid(d.lines) THEN CASE WHEN json_type(d.lines)='array' THEN CASE WHEN EXISTS(
  SELECT 1 FROM json_each(d.lines) j WHERE CASE WHEN j.type<>'object' THEN 1 ELSE json_type(j.value,'$.amount') IS NOT 'integer' OR (SELECT count(*) FROM json_each(j.value))<>6 END
- ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state) END))
- FROM (SELECT id,entry_date,description,lines,revision,archived_at,source_state FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d) AS drafts_json,
+ ) THEN 0 ELSE 1 END ELSE 0 END ELSE 0 END),CASE WHEN d.source_state='manual' THEN '{}' ELSE json_object('source_state',d.source_state,'document_id',d.source_document_id) END))
+ FROM (SELECT id,entry_date,description,lines,revision,archived_at,source_state,source_document_id FROM journal_drafts_source_view WHERE workspace_id=? AND client_id=? AND archived_at IS NULL ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.drafts+1}) d) AS drafts_json,
  (SELECT json_group_array(a.id) FROM (SELECT id FROM work_accounts WHERE workspace_id=? AND client_id=? ORDER BY id LIMIT ${DRAFT_LEDGER_LIMITS.accounts+1}) a) AS account_ids_json`,u.workspace_id,client,u.workspace_id,client);
  const report=projectDraftLedger(JSON.parse(r.drafts_json),JSON.parse(r.account_ids_json),period,account);
  if(account&&!report.withheld&&!report.selected_account)throw h.err(404,'Instantaneul contului nu mai este prezent în luna selectată. Reîncarcă lista.');

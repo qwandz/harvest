@@ -76,6 +76,8 @@ test('native D1 current drafts only: account rename snapshots, source detail, ex
   assert.deepEqual(r.activity.map(x=>[x.source_id,x.line_no,x.movement,x.cumulative_movement]),[[d1.id,1,1001,1001],[d2.id,1,-301,700]]);
   assert.deepEqual(r.activity[0].opposite_accounts.map(x=>x.code),['512','601']);assert(!Object.hasOwn(r.activity[0].opposite_accounts[0],'amount'));
   assert.match(draftActivityCSV(r,'Synthetic firm'),/'=Synthetic A/);
+  // The account's row in the balance, its sheet and the file carry the same totals.
+  assert.deepEqual([r.selected_account.debit,r.selected_account.credit,r.selected_account.net_movement],[oldGroup.debit,oldGroup.credit,oldGroup.net_movement]);assert.equal(r.activity.at(-1).cumulative_movement,oldGroup.net_movement);assert.match(draftActivityCSV(r,'x'),/"TOTAL CONTROL";"";"";"";"";"";"1001";"301";"700"/);assert.equal(r.activity[0].document_id,null);
   r=await fetchReport('activity',firm.id,'2026-01',newGroup.key);assert.equal(r.activity.length,2);
   assert.equal(r.activity[1].source_id,edited.id);assert.equal(r.activity[1].source_revision,edited.revision);assert.equal(r.activity[1].amount,200);assert.equal(r.activity[1].description,'CURRENT VERSION');assert.doesNotMatch(JSON.stringify(r),/OLD VERSION|ARCHIVED|OTHER FIRM|OTHER PERIOD/);
   assert.equal((await fetchReport('balance',firm.id,'2026-02')).totals.debit,99900);assert.equal((await fetchReport('balance',otherFirm.id)).totals.debit,100000);

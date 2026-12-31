@@ -10,5 +10,5 @@ test('Only exact evidence; no cross-source or cross-currency netting; clear reco
  assert.equal(result.totals.find(t=>t.source==='bank').remaining_cents,6025);assert.equal(result.totals.find(t=>t.currency==='EUR').remaining_cents,10000);
  assert.deepEqual(result.excluded.map(x=>x.reason),['overlap','legacy','source','credit','untracked','due','duplicate','duplicate','date','stale']);
  const g=result.groups[0],html=agingHTML([{id:'aa',name:'Fictiv'}],{client:'aa',data:{...result,client:{name:'Fictiv'},today},selected:g.key,query:'',page:0,showExcluded:true});assert.match(html,/&lt;Demo&gt;/);assert.doesNotMatch(html,/<Demo>/);assert.match(html,/Ciornă privată/);assert.match(html,/Alocări bancare/);
- const csv=agingCSV({...g,names:['=HYPERLINK("x")']},today);assert.match(csv,/'=HYPERLINK/);assert.match(csv,/unități minore/);
+ const csv=agingCSV({...g,names:['=HYPERLINK("x")']},today);assert.match(csv,/'=HYPERLINK/);assert.match(csv,/unități minore/);const total=k=>g.documents.filter(d=>d.source+d.currency===k).reduce((n,d)=>n+d.remaining_cents,0);assert(csv.includes('"RON"')&&csv.split('\r\n').some(l=>l.startsWith('"TOTAL"')&&l.includes('"RON"')&&l.endsWith('"'+total('manualRON')+'"')));
 });
