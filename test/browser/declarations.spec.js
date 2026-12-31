@@ -18,7 +18,17 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8160],['phone',SIZES.pho
  await d300.getByLabel(/neachitată din luna trecută/).fill('0');await d300.getByLabel(/negativă reportată/).fill('0');
  await b.noOverflow(page);await b.shot(page,'declarations-d300-'+name);
  await d300.getByLabel(/Am verificat sumele/).check();await d300.getByRole('button',{name:'Creează declarația'}).click();
- await d300.getByRole('button',{name:'Semnează și depune'}).click();await b.noOverflow(page);await b.shot(page,'declarations-file-'+name);
+ await d300.getByRole('button',{name:'Verifică în programul ANAF'}).click();
+ const result=async(v,errors)=>{await d300.getByLabel('Rezultat',{exact:true}).selectOption(v);await d300.getByLabel('Versiunea programului').fill('test-1');if(errors)await d300.getByLabel('Erorile afișate').fill(errors);await d300.getByRole('button',{name:'Salvează rezultatul'}).click()};
+ await result('errors','R41_2: total greșit');await d300.getByText('Fișierul nu poate fi depus.').waitFor();assert.equal(await d300.getByRole('button',{name:'Am depus'}).count(),0);
+ const desk=await (await page.request.get(b.origin+'/api/declaration-desk?client='+b.seed.clients[0].id+'&month=2026-12')).json(),rec=desk.records.find(r=>r.form_code==='D300');
+ assert.equal(rec.check.outcome,'errors');
+ const refused=await page.evaluate(async x=>{const r=await fetch('/api/declaration-work/update',{method:'POST',headers:{'Content-Type':'application/json','X-Harvest':'1'},body:JSON.stringify(x)});return [r.status,(await r.json()).error]},{client:b.seed.clients[0].id,record:rec.id,revision:rec.revision,state:'submitted',due_date:rec.due_date,index_ref:'1',note:'x',confirm:true});
+ assert.equal(refused[0],409);assert.match(refused[1],/a găsit erori/);
+ await b.noOverflow(page);await b.shot(page,'declarations-errors-'+name);
+ await d300.getByLabel(/neachitată din luna trecută/).fill('0');await d300.getByLabel(/negativă reportată/).fill('5');await d300.getByLabel(/Am verificat sumele/).check();await d300.getByRole('button',{name:'Creează declarația'}).click();
+ await d300.getByRole('button',{name:'Verifică în programul ANAF'}).click();await result('ok');
+ await d300.getByRole('button',{name:'Am depus'}).waitFor();await b.noOverflow(page);await b.shot(page,'declarations-file-'+name);
  const xml=await page.request.get(b.origin+await d300.getByRole('link',{name:'Descarcă fișierul'}).getAttribute('href'));assert.match(await xml.text(),/<declaratie300 /);
  await d300.getByLabel('Index de încărcare').fill('123456789');await d300.getByRole('button',{name:'Am depus'}).click();
  await d300.getByRole('button',{name:'Adaugă recipisa'}).waitFor();assert.deepEqual(b.errors,[]);

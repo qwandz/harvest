@@ -7,7 +7,7 @@ export const primaryRoutes=[
 ];
 export function accountantNav(page,ic,mobile=false){
  const active=page==='declaration-work'?'declaration-queue':page==='archive'?'documents':page;
- return primaryRoutes.map(([route,icon,label])=>'<button type="button" data-act="nav:'+route+'" class="'+(mobile?'dock-item':'nav')+(active===route?' active':'')+'"'+(active===route?' aria-current="'+(page===route?'page':'location')+'"':'')+' aria-label="'+label+'">'+ic(icon)+'<span>'+(mobile&&route==='documents'?'Acte':label)+'</span></button>').join('');
+ return primaryRoutes.map(([route,icon,label])=>'<button type="button" data-trail="'+route+'" data-act="nav:'+route+'" class="'+(mobile?'dock-item':'nav')+(active===route?' active':'')+'"'+(active===route?' aria-current="'+(page===route?'page':'location')+'"':'')+' aria-label="'+label+'">'+ic(icon)+'<span>'+(mobile&&route==='documents'?'Acte':label)+'</span></button>').join('');
 }
 export function scopeBar({workspace,firm,period},ic){
  const scope=firm===undefined?'Cabinet':firm||'Toate firmele';

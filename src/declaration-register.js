@@ -119,6 +119,6 @@ export async function handleDeclarationRegister(req,env,u,h){
   'INSERT INTO declaration_followup(revision,record_id,parent_id,internal_due,reason,actor) SELECT ?,?,?,?,?,? WHERE changes()=1',
   id,target,...followup,u.id)]:[]),...(calendar?[h.sql(env,
   'INSERT INTO declaration_dates(revision,record_id,details,actor) SELECT ?,?,?,? WHERE changes()=1',
-  id,target,JSON.stringify(calendar),u.id)]:[])]);}catch(e){if(/declaration_guard|UNIQUE constraint failed: declaration_work/.test(e.message))throw h.err(409,'Verifică formularul și perioada originalului. Dosar duplicat, document din altă firmă sau indisponibil, limită atinsă ori stare nevalidă.');throw e}
+  id,target,JSON.stringify(calendar),u.id)]:[])]);}catch(e){if(/declaration_check_errors/.test(e.message))throw h.err(409,'Programul ANAF a găsit erori în acest fișier. Înlocuiește fișierul înainte de depunere.');if(/declaration_guard|UNIQUE constraint failed: declaration_work/.test(e.message))throw h.err(409,'Verifică formularul și perioada originalului. Dosar duplicat, document din altă firmă sau indisponibil, limită atinsă ori stare nevalidă.');throw e}
  if(!await h.first(env,'SELECT id FROM declaration_work WHERE id=? AND revision=?',target,id))throw h.err(409,'Sesiune sau declarație modificată ori recipisă deja folosită. Reîncarcă lista și verifică documentul.');return h.json({id:target},201);
 }

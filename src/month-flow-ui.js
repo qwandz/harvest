@@ -1,3 +1,4 @@
+import {mountPaperRequests} from './paper-requests-ui.js';
 import {folderSupported,savedFolder,chooseFolder,allowFolder,putFile} from './pc-folder.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const btn=(text,cls='btn')=>{const b=make('button',text,cls);b.type='button';return b};
@@ -18,7 +19,7 @@ export function clientRows(clients,items,news=[]){
  for(const n of news)if(by.has(n.client))by.get(n.client).news=n.text;
  return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro'));
 }
-export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live}){
+export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live,onDraw}){
  let items=[],hint={},step='',epoch=0,busy=false,done=[],news=[],query='',allClients=false,loading=true,error='',sagaReady=false,folder=null;
  const only=s=>items.filter(x=>x.state===s),firms=l=>new Set(l.map(x=>x.client_id)).size;
  const STEPS=[['teach','Decizii','Cont și TVA la furnizor nou'],['check','De verificat','Cer ochiul tău'],['clean','Curate','Trec toate controalele'],['ready','Gata de SAGA','Aprobate, nepredate']];
@@ -68,17 +69,17 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
  };
  const empty={teach:'Nicio decizie de luat.',check:'Nimic de verificat.',clean:'Nicio factură curată în așteptare.',ready:'Totul este predat.'};
  function draw(){
-  if(!live())return;const head=make('div',undefined,'mf-head'),t=make('div'),l=make('label','Luna'),m=make('input');m.type='month';m.value=period;m.min='2000-01';m.onchange=()=>{if(m.value&&m.value!==period){period=m.value;onPeriod(period);step='';void load()}};l.append(m);
+  if(!live())return;const head=make('div',undefined,'mf-head'),t=make('div'),l=make('label','Luna'),m=make('input');m.type='month';m.value=period;m.min='2000-01';m.onchange=()=>{if(m.value&&m.value!==period){root.querySelector('.mf-papers')?.remove();period=m.value;onPeriod(period);step='';void load()}};l.append(m);
   t.append(make('h1','Facturile lunii'),make('p',loading?'Se citesc toate firmele…':error||count(items.length,'factură','facturi')+' de lucrat la '+count(firms(items),'firmă','firme')));if(error)t.lastChild.setAttribute('role','alert');head.append(t,l);
   const steps=make('div',undefined,'mf-steps');steps.setAttribute('role','group');steps.setAttribute('aria-label','Pașii lunii');
   STEPS.forEach(([id,title,sub],i)=>{const n=id==='teach'?teachGroups(items).length:only(id).length,b=btn('','');b.setAttribute('aria-pressed',step===id);b.append(make('b',(i+1)+'. '+title),make('strong',loading&&!items.length?'…':String(n)),make('small',sub));b.onclick=()=>{step=id;draw();root.querySelector('.mf-steps [aria-pressed=true]')?.focus({preventScroll:true})};steps.append(b)});
   const box=make('div',undefined,'mf-body');box.dataset.step=step;if(step&&only(step).length)panels[step](box);else if(!loading&&!error)box.append(make('p',items.length||done.length?empty[done.length&&!items.length?'ready':step]:'Nicio factură de lucrat în luna aleasă. Facturile din ANAF și cele trimise de clienți apar aici.'));else if(error){const b=btn('Încearcă din nou');b.onclick=()=>load();box.append(b)}
   if(done.length){const d=make('section');d.append(make('h3','Loturi pregătite acum'));if(!sagaReady)d.append(make('p','În SAGA C: fă un backup, deschide firma, apoi Diverse → Import date, alege fișierul din folderul firmei și verifică înainte de validare.'));for(const x of done){const a=make('a','Descarcă XML','btn secondary small');if(x.id)a.href='/api/exports/'+x.id;d.append(row(x.firm,x.text,x.id?a:make('span')))}box.append(d)}
-  root.replaceChildren(head,steps,box,clientList());
+  const papers=root.querySelector('.mf-papers');root.replaceChildren(head,steps,box,papers||clientList());onDraw?.();
  }
  function clientList(){
   const wrap=make('section',undefined,'mf-clients'),top=make('div',undefined,'mf-head'),l=make('label','Caută client'),q=make('input'),body=make('div');q.type='search';q.value=query;q.placeholder='Nume sau CUI';l.append(q);
-  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';top.append(make('h2','Clienții mei · '+clients.length),l,add);
+  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
   const fill=()=>{
    const needle=fold(query).trim(),rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)),shown=allClients||needle?rows:rows.slice(0,20);body.replaceChildren();
    for(const r of shown){
@@ -88,10 +89,11 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
    }
    if(!rows.length)body.append(make('p','Niciun client găsit.'));
    if(shown.length<rows.length){const b=btn('Arată toți cei '+rows.length,'btn secondary');b.onclick=()=>{allClients=true;fill()};body.append(b)}
+   if(wrap.isConnected)onDraw?.();
   };
   q.oninput=()=>{query=q.value;fill()};fill();wrap.append(top,body);return wrap;
  }
- const redrawClients=()=>{const old=root.querySelector('.mf-clients');if(live()&&old&&!old.contains(document.activeElement))old.replaceWith(clientList())};
+ const redrawClients=()=>{const old=root.querySelector('.mf-clients');if(live()&&old&&!old.contains(document.activeElement)){old.replaceWith(clientList());onDraw?.()}};
  root.classList.add('mf');void load();if(folderSupported())void savedFolder(owner).then(h=>{if(h&&live()){folder=h;if(step==='ready'&&!busy)draw()}});void api('/notifications').then(r=>{news=r.items.filter(i=>i.group==='clients');if(!busy)redrawClients()}).catch(()=>{});void api('/saga/status').then(s=>{sagaReady=s.state==='ready'&&!s.retryAt;if(step==='ready'&&!busy)draw()}).catch(()=>{});
  return ()=>{epoch++};
 }
