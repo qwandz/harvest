@@ -3,10 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {openBrowser,SIZES} from './support.js';
+import {fakePublicSources} from '../support/public-sources.js';
 import {DASHBOARD_NAV} from '../../src/workspace-navigation.js';
 const routes=[...new Set(['home','all-tools','accountant-control','platform',...DASHBOARD_NAV.map(x=>x[0])])];
 export const sweep=(name,port)=>test('all '+routes.length+' accountant screens open · '+name,async t=>{
- const size=SIZES[name];
+ const size=SIZES[name];fakePublicSources(t);
  const b=await openBrowser(t,{port}),problems=[];let next=0;
  const visit=async()=>{
   const page=await b.page('owner',size);page.on('dialog',d=>d.accept());
