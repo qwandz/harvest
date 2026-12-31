@@ -5,6 +5,11 @@ export function clientPortalMetrics(packet){
  const total=integer(packet?.total),received=integer(packet?.received),verified=integer(packet?.verified),correction=integer(packet?.correction),unavailable=integer(packet?.unavailable);
  return {total,received,verified,attention:correction===null||unavailable===null?null:correction+unavailable};
 }
+/** What the accountant asked for, by name, so the client knows before opening anything. */
+export function clientRequestNames(requests){
+ const open=(Array.isArray(requests)?requests:[]).filter(r=>['waiting','correction','unavailable'].includes(r.state)).map(r=>String(r.title||'').trim()).filter(Boolean);
+ return open.length?open.slice(0,2).join(', ')+(open.length>2?' și încă '+(open.length-2):''):'';
+}
 export function clientRequestAttention(counts){
  const keys=['waiting','correction','unavailable'];
  return keys.every(k=>Number.isSafeInteger(counts?.[k])&&counts[k]>=0)?keys.reduce((s,k)=>s+counts[k],0):null;

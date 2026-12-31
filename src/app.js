@@ -8,7 +8,7 @@ import {homeTasks} from './home-tasks.js';
 import {comparisonFields,compareDeclaration} from './declaration-comparison.js';
 import {ocrRecoveryAdvice,mountOcrRecovery} from './ocr-recovery-ui.js';
 import {bindCaptureOptions,captureOptions} from './client-capture.js';
-import {greeting,batchReceipt,clientPortalMetrics,clientRequestAttention,updateClientBatchKind} from './client-portal-flow.js';
+import {greeting,batchReceipt,clientPortalMetrics,clientRequestAttention,clientRequestNames,updateClientBatchKind} from './client-portal-flow.js';
 import {mountAccountantActivity,mountRecentFirms} from './accountant-activity-ui.js';
 import {startOcrPrequeue} from './ocr-prequeue.js';
 import './accountant-activity.css';
@@ -552,7 +552,7 @@ function everydayCard(action,icon,title,detail,kind=''){
 }
 function everydayAdvanced(){return '<div class="everyday-advanced"><span>Ai nevoie de un instrument specializat?</span><button class="btn secondary" data-act="nav:all-tools">'+ic('search')+' Toate instrumentele</button></div>'}
 function workflowDash(){
- if(currentPreset()==='accountant')return '<div class="dashboard-home everyday-home" data-workspace-preset="accountant"><button class="btn secondary" hidden id="home-alerts" data-act="reminders-open:all"></button>'+(S.clients.length?homeTasks(ic)+'<section id="next-step" class="nt-next" aria-label="Următorul pas" hidden></section><section id="month-flow" aria-label="Facturile lunii la toate firmele"></section>':'<section class="ux-primary-next"><span class="ux-task-icon">'+ic('users')+'</span><div><h1>Adaugă prima firmă</h1><p>Scrii CUI-ul, iar ANAF completează denumirea.</p></div>'+button('client-add','Adaugă firma','','plus')+'</section>')+'<details hidden id="today-board" class="wf-review-card"><summary>Termene și lucrări</summary><div class="section" data-board></div></details></div>';
+ if(currentPreset()==='accountant')return '<div class="dashboard-home everyday-home" data-workspace-preset="accountant"><button class="btn secondary" hidden id="home-alerts" data-act="reminders-open:all"></button>'+(S.clients.length?homeTasks(ic)+'<section id="next-step" class="nt-next" aria-label="Următorul pas" hidden></section><section id="month-flow" aria-label="Facturile lunii la toate firmele"></section>':'<section class="ux-primary-next"><span class="ux-task-icon">'+ic('users')+'</span><div><h1>Adaugă prima firmă</h1><p>'+(pilotUser()?'Scrii CUI-ul și denumirea.':'Scrii CUI-ul, iar ANAF completează denumirea.')+'</p></div>'+button('client-add','Adaugă firma','','plus')+'</section>')+'<details hidden id="today-board" class="wf-review-card"><summary>Termene și lucrări</summary><div class="section" data-board></div></details></div>';
  const preset=currentPreset(),meta=getWorkspacePreset(preset),name=greetingName(S.user.name),summary=dashboardSummary(S.docs,S.clients);
  const next=dashboardFocus(summary,S.activeTasks,S.tasks,accountingDay()).next;
  const nextAction=preset==='accountant'?next.action:'nav:'+homeRoutes(preset,!!S.clients.length)[0][0],nextCopy=preset==='accountant'?next:{title:'Continuă activitatea',text:homeRoutes(preset,!!S.clients.length)[0][2],label:homeRoutes(preset,!!S.clients.length)[0][1],icon:'arrow'};
@@ -1949,7 +1949,7 @@ function clientHome(){
  const count=clientUnreadCount(),attention=clientRequestAttention(clientChecklistState?.request_states);
  return '<section class="client-greeting"><span class="eyebrow">PORTAL CLIENT</span><h1>'+esc(greeting(portalName))+'</h1><p>'+esc(S.clients[0]?.name||'Firma ta')+'</p></section>'+
  '<section class="client-send-card"><div class="client-card-head"><div><h2>Trimite documente</h2><p>Poze, capturi de ecran sau PDF.</p></div>'+ic('doc')+'</div><div class="client-quick-actions"><button type="button" class="client-quick primary" data-act="client-camera">'+ic('camera')+'<span>Fotografiază</span></button><button type="button" class="client-quick" data-act="client-gallery">'+ic('upload')+'<span>Din telefon</span></button></div></section>'+clientFixCard()+
- (attention>0?'<button class="client-alert-card" data-act="client-screen:requests"><span>'+ic('clock')+'</span><span><b>'+attention+(attention===1?' solicitare de rezolvat':' solicitări de rezolvat')+'</b><small>Vezi ce a cerut contabilul</small></span>'+ic('arrow')+'</button>':'')+
+ (attention>0?'<button class="client-alert-card" data-act="client-screen:requests"><span>'+ic('clock')+'</span><span><b>'+(attention===1?'Contabilul așteaptă un act':'Contabilul așteaptă '+attention+' acte')+'</b><small>'+esc(clientRequestNames(clientChecklistState?.requests)||'Vezi ce a cerut contabilul')+'</small></span>'+ic('arrow')+'</button>':'')+
  '<button class="client-message-card" data-act="client-chat"><span class="client-message-icon">'+ic('message')+'</span><span><b>Mesaje cu contabilul</b><small>'+esc(count>0?count+(count===1?' mesaj nou':' mesaje noi'):'Scrie-i direct')+'</small></span>'+ic('arrow')+'</button>'+
  clientUploadNotice+clientStats()+
  (paperDocs.length?'<section class="client-compact-card"><div class="client-card-head"><h2>Ultimele documente</h2><button class="client-small-link" data-act="client-screen:docs">Toate</button></div>'+clientDocRows(paperDocs.slice(0,2))+'</section>':'');
