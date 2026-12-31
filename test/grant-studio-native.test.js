@@ -69,6 +69,10 @@ test('Native D1/R2 studio: registered owner, scoped originals, reviewed match, e
   assert.equal(frozen.original_presence_checked,true);assert.equal(frozen.readiness.budget.ownContributionCents,11851);
   const exported=await call(base+'/export'+query,{cookie:owner});assert.match(exported.headers.get('content-disposition'),/attachment/);assert.deepEqual(await exported.json(),frozen);
   await call(base+'/export'+query,{cookie:client,code:403});
+  const filing={client:firm.id,review,revision:frozen.frozen_revision,submitted_on:'2026-12-01',place:'MySMIS',number:'123/2026',confirm:true};
+  assert.deepEqual((await j(base+query,{cookie:owner})).submissions,[]);await call(base+'/submission',{cookie:foreign,body:filing,code:404});await call(base+'/submission',{cookie:owner,body:{...filing,revision:crypto.randomUUID()},code:409});
+  const filed=await j(base+'/submission',{cookie:owner,body:filing,code:201});assert.deepEqual(filed.submissions.map(x=>[x.submitted_on,x.place,x.number]),[['2026-12-01','MySMIS','123/2026']]);assert.deepEqual(filed.record.frozen,frozen);
+  await call(base+'/submission',{cookie:owner,body:filing,code:409});await assert.rejects(DB.prepare("UPDATE grant_submissions SET number='9'").run(),/grant_submission_fixed/);
   const scope={client:firm.id,review,revision:frozen.frozen_revision},packQuery='?'+new URLSearchParams(scope);
   await call(base+'/pack-preview'+packQuery,{code:401});
   await call(base+'/pack-preview'+packQuery,{cookie:client,code:403});

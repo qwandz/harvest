@@ -33,6 +33,7 @@ import {handleDailyTakings} from './daily-takings.js';
 import {handleMonthFlow} from './month-flow.js';
 import {handleSagaCompare} from './saga-compare-api.js';
 import {handleLawSheets} from './law-sheets.js';
+import {handleGrantCalls} from './grant-calls.js';
 import {handleMonthPath} from './month-path.js';
 import {handleDeclarationDesk} from './declaration-desk.js';
 import {handleNotifications} from './notifications.js';
@@ -643,6 +644,7 @@ async function route(req,env){
  const paperRequests=await handlePaperRequests(req,env,u,helpers);if(paperRequests)return paperRequests;
  const sagaCompare=await handleSagaCompare(req,env,u,{...helpers,audit});if(sagaCompare)return sagaCompare;
  const lawSheets=await handleLawSheets(req,env,u,{...helpers,audit});if(lawSheets)return lawSheets;
+ const grantCalls=await handleGrantCalls(req,env,u,{...helpers,audit});if(grantCalls)return grantCalls;
  const monthPath=await handleMonthPath(req,env,u,helpers);if(monthPath)return monthPath;
  const monthFlow=await handleMonthFlow(req,env,u,{...helpers,audit,createExport:async(env,u,c,period,items)=>{
   const versions=selectionMap(items);if(!versions)throw err(400,'Reîncarcă lista.');return createExport(env,u,c,period,period,versions);
