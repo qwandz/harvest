@@ -11,7 +11,7 @@ const day=d=>d.split('-').reverse().join('.');
 const STATES={ok:['ok','Completă'],empty:['check','Goală'],missing:['bad','Lipsește'],no_tag:['bad','Lipsește eticheta'],only_totals:['bad','Numai totaluri'],extra:['check','Neașteptată'],not_due:['','Nu se cere'],unknown:['check','Neverificată']};
 const VERIFIER='https://static.anaf.ro/static/10/Anaf/Declaratii_R/406.html';
 export function mountSaftReview(root,{api,post,clients,notify,initialClient=''}){
- let live=true,xml='',file=null,sha='',review=null,report=null,current='',runs=[],epoch=0;
+ let live=true,xml='',file=null,sha='',review=null,report=null,current='',runs=[],loading=null,epoch=0;
  const box=make('section',undefined,'panel section saft-review'),out=make('div'),after=make('div'),history=make('div'),error=make('p','','error');error.setAttribute('role','alert');
  const who=make('select'),pick=make('input'),form=make('div',undefined,'sr-form'),status=make('p');status.setAttribute('role','status');
  who.append(new Option('Alege firma',''),...clients.map(c=>new Option(c.name+' · '+c.cui,c.id)));who.value=clients.some(c=>c.id===initialClient)?initialClient:clients.length===1?clients[0].id:'';
@@ -40,9 +40,12 @@ export function mountSaftReview(root,{api,post,clients,notify,initialClient=''})
   d.append(make('summary','Compară cu balanța din SAGA'),field('Copiază balanța aceleiași perioade din Excel, cu titlurile coloanelor',area),map,err,res);out.append(d);
  }
  function duk(){
-  const h=make('h3','Rezultatul programului ANAF'),how=make('p','Deschide fișierul în DUKIntegrator, apoi alege aici raportul creat de el (.txt).'),link=make('a','Programul ANAF pentru D406 ↗','btn secondary'),f=make('input'),v=versionPicker(current,'Versiunea validatorului D406'),res=make('div'),err=make('p','','error'),save=make('button','Salvează verificarea','btn');err.setAttribute('role','alert');
+  const h=make('h3','Rezultatul programului ANAF'),how=make('p','Deschide fișierul în DUKIntegrator, apoi alege aici raportul creat de el (.txt).'),link=make('a','Programul ANAF pentru D406 ↗','btn secondary'),f=make('input'),res=make('div'),err=make('p','','error'),save=make('button','Salvează verificarea','btn');err.setAttribute('role','alert');
   link.href=VERIFIER;link.target='_blank';link.rel='noopener noreferrer';f.type='file';f.accept='.txt,text/plain';save.type='button';report=null;
+  let v=versionPicker(current,'Versiunea validatorului D406');
   const grid=make('div',undefined,'sr-form');grid.append(field('Raportul validatorului',f),v.node);
+  // The file can be read before the firm's history arrives; offer the current version then, unless one was typed.
+  if(!current)loading?.then(()=>{if(!live||!current||!v.node.isConnected||v.value())return;const next=versionPicker(current,'Versiunea validatorului D406');v.node.replaceWith(next.node);v=next});
   const same=()=>runs.find(x=>x.outcome!=='none'&&x.report===review.report&&x.starts===review.period?.start&&x.ends===review.period?.end&&x.segment===review.segment);
   f.onchange=async()=>{const x=f.files[0];res.replaceChildren();err.textContent='';report=null;if(!x)return;
    try{if(x.size>REPORT_BYTES)throw Error('Raportul este prea mare.');const b=await x.arrayBuffer();let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(b)}catch{t=new TextDecoder('windows-1250').decode(b)}const got=locateReport(xml,parseReport(t));if(!live||!f.isConnected)return;
@@ -73,6 +76,6 @@ export function mountSaftReview(root,{api,post,clients,notify,initialClient=''})
    await new Promise(r=>setTimeout(r));if(!ok(n))return;const r=reviewSaft(t,{cui:client().cui});xml=t;file=f;sha=hash;review=r;draw()}
   catch(e){if(ok(n))error.textContent=e.message}finally{if(ok(n))status.textContent=''}
  }
- pick.onchange=check;who.onchange=()=>{void loadRuns();void check()};void loadRuns();
+ pick.onchange=check;who.onchange=()=>{void (loading=loadRuns());void check()};void (loading=loadRuns());
  return()=>{live=false;epoch++;xml='';stopOld?.()};
 }
