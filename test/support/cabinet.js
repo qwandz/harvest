@@ -40,8 +40,10 @@ export async function openCabinet({origin='http://127.0.0.1:8127',env:extra={},b
 }
 
 async function assets(req){
- const path=normalize(decodeURIComponent(new URL(req.url).pathname)).replace(/^\/+/,'')||'index.html',file=join(root,'dist',path);
- if(!file.startsWith(join(root,'dist'))||!existsSync(file)||!extname(file))return new Response('Not found',{status:404});
+ const path=normalize(decodeURIComponent(new URL(req.url).pathname)).replace(/^\/+/,'')||'index.html';
+ // The build copies public/ into dist/ unchanged; tests that run before a build read the same files from there.
+ const file=['dist','public'].map(d=>({dir:join(root,d)+'/',at:join(root,d,path)})).find(f=>f.at.startsWith(f.dir)&&extname(f.at)&&existsSync(f.at))?.at;
+ if(!file)return new Response('Not found',{status:404});
  return new Response(readFileSync(file),{headers:{'Content-Type':types[extname(file)]||'application/octet-stream'}});
 }
 
