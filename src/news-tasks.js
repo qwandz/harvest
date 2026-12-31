@@ -1,5 +1,6 @@
 import {validDueDate,accountingDay} from './workflow.js';
 import {readBoundedJSON} from './request-limits.js';
+import {latestSheet,deadlineAllowed} from './law-sheets.js';
 import {vectorForMonth,unknown} from './tax-vector.js';
 // Which saved fact answers each news subject. Unknown stays unknown: the accountant decides.
 const match={
@@ -23,6 +24,7 @@ export async function handleNewsTasks(req,env,u,h){
  const b=await readBoundedJSON(req,h.err,65536);let link;try{link=new URL(b?.url)}catch{}
  const title=typeof b?.title==='string'?b.title.replace(/\s+/g,' ').trim():'';
  h.ok(b?.confirm===true&&link?.protocol==='https:'&&link.href.length<=600&&title.length>=5&&title.length<=400&&Array.isArray(b.clients)&&b.clients.length>0&&b.clients.length<=500&&b.clients.every(x=>typeof x==='string')&&new Set(b.clients).size===b.clients.length&&(b.due_date===null||validDueDate(b.due_date)&&b.due_date>=accountingDay()),'Alege firmele și un termen valabil, apoi confirmă.');
+ if(b.due_date)h.ok(deadlineAllowed(await latestSheet(h,env,u.workspace_id,link.href),title),'Numai un act publicat oficial poate stabili un termen. Creează sarcina fără termen sau completează fișa „Ce se schimbă?”.');
  const known=new Set((await h.all(env,'SELECT id FROM clients WHERE workspace_id=?',u.workspace_id)).map(c=>c.id));
  if(!b.clients.every(id=>known.has(id)))throw h.err(404,'O firmă nu mai este disponibilă. Reîncarcă lista.');
  const key='news:'+(await h.sha(link.href)).slice(0,32),period=accountingDay().slice(0,7);let created=0;

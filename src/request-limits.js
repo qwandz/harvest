@@ -60,7 +60,7 @@ const EVERYDAY=Object.freeze([
  'native-ledger','owner-task-timer','partner-aging','payment-instrument','payroll-evidence','payroll-inputs','payroll-variable','practice-fees-renewals',
  'practice-lifecycle-evidence','practice-projects','practice-review','practice-worklog','private-client-digest','procurement-work','product-contribution',
  'production-variance','receivable-followup','retail-tender','saft-validation-evidence','sales-delivery-match','sales-warehouse-evidence','stock-counts',
- 'stock-evidence','stock-recipes','stock-replenishment','stock-work','supplier-gap','firm-books','firm-activities','month-path','trade-month','pfa-register','takeover','team-capacity','team-responsibilities','work-assets','workspace-preset',
+ 'stock-evidence','stock-recipes','stock-replenishment','stock-work','supplier-gap','firm-books','firm-activities','month-path','law-sheets','trade-month','pfa-register','takeover','team-capacity','team-responsibilities','work-assets','workspace-preset',
  'z-evidence'
 ]);
 export const requestAllowance=which=>EVERYDAY.some(x=>which===x||which.startsWith(x+'-'))?EVERYDAY_LIMIT:STRICT_LIMIT;

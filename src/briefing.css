@@ -102,3 +102,17 @@
 }
 @media(prefers-reduced-motion:reduce){.briefing-masthead.is-refreshing .briefing-refresh .briefing-icon{animation:none}.briefing-tab{transition:none}}
 .briefing-reference-disclosure,.briefing-reason{border:1px solid #becbbc;border-radius:11px;background:#f8faf3;padding:8px 12px}.briefing-reference-disclosure summary,.briefing-reason summary{cursor:pointer;font-weight:750;color:#294732}.briefing-reference-disclosure[open] .briefing-quick-links{border:0;box-shadow:none;padding:10px 0 0}.briefing-reason{padding:4px 8px;font-size:.82rem}.briefing-reason[open] p{margin:6px 0}
+.briefing-focus{flex-wrap:wrap;gap:6px}
+.briefing-focus .btn{white-space:nowrap;padding-inline:13px}
+.briefing-channel{display:grid;gap:4px;max-width:420px;margin:10px 0;font-weight:700}
+.law-sheet{display:grid;gap:14px;justify-items:stretch}
+.law-sheet>p:first-child{font-weight:700;overflow-wrap:anywhere}
+.law-sheet>a,.law-sheet>.btn{justify-self:start}
+.law-sheet fieldset{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0;padding:14px;border:1px solid #cfdccb;border-radius:14px;background:#f4f8ef}
+.law-sheet fieldset[hidden]{display:none}
+.law-sheet legend{padding:0 6px;font-weight:700}
+.law-sheet .field{display:grid;gap:4px;align-content:end;margin:0}
+.law-sheet textarea{min-height:90px}
+.law-sheet .flex{justify-content:flex-start;gap:10px}
+.law-sheet .flex input{width:20px;height:20px;flex:none}
+@media(max-width:560px){.law-sheet fieldset{grid-template-columns:minmax(0,1fr)}}

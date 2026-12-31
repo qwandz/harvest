@@ -100,10 +100,10 @@ async function loadGrant(category,page,fetcher,now){
 }
 async function cached(db,key,loader,now,ttl){
  const first=(s,...a)=>db.prepare(s).bind(...a).first(),run=(s,...a)=>db.prepare(s).bind(...a).run();
- const get=()=>first('SELECT payload,refresh_after,state,checked_at,success_at FROM public_intelligence_cache WHERE cache_key=?',key);
+ const get=()=>first('SELECT payload,refresh_after,state,checked_at,success_at,reason FROM public_intelligence_cache WHERE cache_key=?',key);
  const report=row=>{
   let payload=null;try{if(row?.payload)payload=JSON.parse(row.payload)}catch{}
-  return {...(payload||{items:[]}),status:payload?(row.state==='ok'?'ok':'cached'):'unavailable',
+  return {...(payload||{items:[]}),problem:row?.state==='error'?row.reason||'network':null,status:payload?(row.state==='ok'?'ok':'cached'):'unavailable',
    checkedAt:row?.checked_at?new Date(row.checked_at*1000).toISOString():null,
    successAt:row?.success_at?new Date(row.success_at*1000).toISOString():null};
  };
@@ -115,8 +115,10 @@ async function cached(db,key,loader,now,ttl){
  try{
   const payload=await loader();
   await run("UPDATE public_intelligence_cache SET payload=?,refresh_after=?,state='ok',success_at=? WHERE cache_key=? AND refresh_after=? AND state='pending'",JSON.stringify(payload),now+ttl,now,key,leaseUntil);
- }catch{
-  await run("UPDATE public_intelligence_cache SET refresh_after=?,state='error' WHERE cache_key=? AND refresh_after=? AND state='pending'",now+1800,key,leaseUntil);
+ }catch(e){
+  // The source answered but its content no longer reads as before: a person must look, waiting will not help.
+  const reason=e instanceof SyntaxError||/nevalid|invalid|intrare RSS|Prea multe/i.test(String(e?.message))?'format':'network';
+  await run("UPDATE public_intelligence_cache SET refresh_after=?,state='error',reason=? WHERE cache_key=? AND refresh_after=? AND state='pending'",now+1800,reason,key,leaseUntil);
  }
  return report(await get());
 }
@@ -130,7 +132,7 @@ export async function getFiscalNews(db,{fetcher=fetch,now=Math.floor(Date.now()/
   const data=await cached(db,'briefing:v1:'+source.id,async()=>{
    if(ANAF_SOURCES.some(s=>s.id===source.id))return loadAnaf(source,fetcher,now);
    const result=await fetchBriefingSource(source.id,{fetcher,now:clock});
-   if(result.status!=='ok')throw Error('Sursă indisponibilă');
+   if(result.status!=='ok')throw Error(result.problem==='format'?'Canal RSS nevalid':'Sursă indisponibilă');
    return {items:result.items};
   },now,7200);
   return {source,data};
@@ -153,7 +155,7 @@ export async function getFiscalNews(db,{fetcher=fetch,now=Math.floor(Date.now()/
    if(!channels.some(s=>s.id===source.id))channels.push({id:source.id,title:source.title});
    byLink.set(id,{...primary,channels});
   }
-  sources.push({...source,status:data.status,checkedAt:data.checkedAt,successAt:data.successAt,relevantCount:relevant});
+  sources.push({...source,problem:data.problem,status:data.status,checkedAt:data.checkedAt,successAt:data.successAt,relevantCount:relevant});
  }
  const items=[...byLink.values()].sort((a,b)=>b.publishedAt.localeCompare(a.publishedAt)||a.id.localeCompare(b.id));
  return {sources,items:items.slice(0,200),truncated:items.length>200,windowDays:14,asOf:clock.toISOString(),since:new Date(+clock-14*86400000).toISOString()};

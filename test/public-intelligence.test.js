@@ -7,7 +7,7 @@ import {ANAF_SOURCES,EU_FUNDING_API,GRANT_PAGE_SIZE,parseAnafRss,parseGrantRespo
 const now=Date.parse('2026-12-27T12:00:00Z')/1000;
 function newDB(){
  const db=new DatabaseSync(':memory:');
- db.exec(readFileSync(new URL('../migrations/0038_public_intelligence.sql',import.meta.url),'utf8'));
+ db.exec(readFileSync(new URL('../migrations/0038_public_intelligence.sql',import.meta.url),'utf8')+';ALTER TABLE public_intelligence_cache ADD COLUMN reason TEXT;');
  return [db,{prepare(sql){return{bind(...args){return{first:async()=>db.prepare(sql).get(...args)??null,run:async()=>db.prepare(sql).run(...args)}}}}}];
 }
 const newsItem=(title='Noutăți fiscale',url='https://static.anaf.ro/static/document.pdf',date='Sun, 20 Dec 2026 12:30:00 +0200')=>'<item><title>'+title+'</title><link>'+url+'</link><pubDate>'+date+'</pubDate></item>';

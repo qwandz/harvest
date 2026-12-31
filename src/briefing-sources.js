@@ -59,14 +59,14 @@ export function parseBriefingRss(xml,input,{now=new Date()}={}){
 }
 export async function fetchBriefingSource(input,{fetcher=fetch,now=new Date()}={}){
  const source=sourceFor(input),checkedAt=new Date(briefingNow(now)).toISOString();
- const common={...source,sourceId:source.id,sourceTitle:source.title,checkedAt};
+ const common={...source,sourceId:source.id,sourceTitle:source.title,checkedAt};let answered=false;
  try{
   const response=await fetcher(source.url,{headers:{Accept:'application/rss+xml, application/xml, text/xml','User-Agent':'HarvestConta/1.0'},redirect:'error',signal:AbortSignal.timeout(9500)});
   if(!response.ok||response.redirected)throw Error('Sursă indisponibilă.');
   const bytes=await readBoundedBytes(response,MAX_BYTES,(_,message)=>Error(message));
-  const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes),items=parseBriefingRss(xml,source,{now});
+  answered=true;const xml=new TextDecoder('utf-8',{fatal:true}).decode(bytes),items=parseBriefingRss(xml,source,{now});
   return {...common,status:'ok',items};
- }catch{return {...common,status:'unavailable',items:[],error:'Fluxul oficial nu a putut fi verificat.'}}
+ }catch{return {...common,status:'unavailable',items:[],problem:answered?'format':'network',error:'Fluxul oficial nu a putut fi verificat.'}}
 }
 export async function fetchBriefingSources(options={}){
  return Promise.all(BRIEFING_SOURCES.map(source=>fetchBriefingSource(source,options)));
