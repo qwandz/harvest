@@ -91,7 +91,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
  }
  function clientList(){
   const wrap=make('section',undefined,'mf-clients'),top=make('div',undefined,'mf-head'),l=make('label','Caută client'),q=make('input'),body=make('div');q.type='search';q.value=query;q.placeholder='Nume sau CUI';l.append(q);
-  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn secondary small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
+  const snap=btn('Fotografiază acte');snap.dataset.act='nav:document-intake';const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn secondary small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(snap,ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
   const fill=()=>{
    const needle=fold(query).trim(),todo=r=>paths.has(r.id)?pathStages(paths.get(r.id),items).reduce((n,s)=>n+(s.urgent?1000:0)+(s.count||0),0):0;
    const rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)).map(r=>({...r,todo:todo(r)})).sort((a,b)=>b.todo-a.todo);
