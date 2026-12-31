@@ -25,7 +25,10 @@ export function agingHTML(clients,st){
 }
 const csvCell=v=>{let s=String(v??'');if(/^[\s\uFEFF]*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"'};
 export function agingCSV(g,today){
- const rows=[['Situație privată orientativă – nu confirmare de sold',today],['Partener',g.names[0],g.identity,g.country||'',role(g.role)],['Factură','Data emiterii','Scadență','Sursă','Monedă','Valoare (unități minore)','Înregistrat/alocat (unități minore)','Diferență (unități minore)','Vechime','Motiv exclus']];
+ const rows=[['Situație privată orientativă – nu confirmare de sold',today],['Generat la',new Date().toISOString().slice(0,16).replace('T',' ')+' UTC','Surse',[...new Set(g.documents.map(x=>source(x.source)))].join(' + ')],['Partener',g.names[0],g.identity,g.country||'',role(g.role)],['Factură','Data emiterii','Scadență','Sursă','Monedă','Valoare (unități minore)','Înregistrat/alocat (unități minore)','Diferență (unități minore)','Vechime','Motiv exclus']];
  for(const x of [...g.documents,...g.excluded])rows.push([x.number,x.date,x.due,x.source?source(x.source):'',x.currency,x.amount_cents,x.paid_cents,x.remaining_cents,x.bucket?bucket(x.bucket):'',AGING_REASONS[x.reason]||'']);
+ // Totals stay apart by source and currency, exactly as on screen.
+ const totals=new Map();for(const x of g.documents){const k=x.source+'|'+x.currency,t=totals.get(k)||[x.source,x.currency,0,0,0];t[2]+=x.amount_cents;t[3]+=x.paid_cents;t[4]+=x.remaining_cents;totals.set(k,t)}
+ for(const [s,c,a,b,d] of totals.values())rows.push(['TOTAL','','',source(s),c,a,b,d]);
  return '\uFEFF'+rows.map(r=>r.map(csvCell).join(';')).join('\r\n');
 }
