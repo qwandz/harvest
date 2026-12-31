@@ -67,7 +67,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [#147](https://github.com/qwandz/harvest/pull/147) · Chrome a verificat 320, 390, 683, 768 și 1366 px. Testele rulează succesiv pentru focus independent.
 - G02–03 · test/portal-retry.test.js. 12 originale, două eșecuri, dublu clic, schimbare de lună și o dublură. Rezultatul pe lot se păstrează în memorie, cu liste separate și fără a marca documentele drept verificate.
 - G05 · test/client-portal-audit-native.test.js. Același PNG la cabinet și prin portal, cu operator vizibil doar contabilului, original unic pe firmă.
-- F02 · test/current-read.test.js. Anulare și ignorare la A → B → A pentru sarcini, arhivă, dosar și declarații. Rămâne de verificat fiecare modul specializat și selecțiile de lot.
+- F02 · test/current-read.test.js, test/browser/switch.spec.js. Pe toate ecranele care se încarcă la schimbarea firmei (34), răspunsul întârziat al firmei B nu ajunge pe ecranul firmei A. Testul a fost verificat și cu protecțiile stricate intenționat. A găsit și corectat trei erori: urmărirea facturilor, banca și siguranța datelor. Celelalte ecrane încarcă numai la apăsarea butonului. Selecțiile de lot se golesc la încărcarea unui alt fișier.
 - F03–07 · În Astăzi, tabel adaptiv cu termen, responsabil, acțiune și detaliu lateral. Testul Chrome deschide rândul 20 și verifică poziția și focusul la revenire. Verificarea celorlalte pagini rămâne deschisă.
 - F09 · test/desk-preferences.test.js. Densitate, până la patru favorite, filtru inițial și profiluri taxi/retail per cont pe dispozitiv. Fără date despre clienți și fără modificări de acces.
 - F01–07 · test/accountant-nav.test.js. Cinci destinații pentru contabil, acces la Conexiuni și căutare în 132 de instrumente. Verificare Chromium a componentelor la 320, 390, 768, 1366 și 683 px cu date sintetice. Testul nu acoperă toate ecranele sau zoomul real.
@@ -198,7 +198,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 ## F · Design, navigare și limbaj
 
 - [x] **F01 P1** Testează cinci destinații principale pentru contabil — Astăzi, Clienți, Documente, Declarații, Mesaje. Menține Conexiuni accesibil direct în bara cabinetului. Mută instrumentele rare în căutare și „Toate instrumentele”. Fiecare dintre cele 131 de intrări trebuie să rămână accesibilă conform rolului.
-- [ ] **F02 P1** Bara superioară păstrează cabinetul, firma sau „Toate firmele”, luna și căutarea. La schimbarea firmei anulează răspunsurile întârziate și selecțiile de lot. Testează trecerea rapidă A → B → A cu rețea lentă.
+- [x] **F02 P1** Bara superioară păstrează cabinetul, firma sau „Toate firmele”, luna și căutarea. La schimbarea firmei anulează răspunsurile întârziate și selecțiile de lot. Testează trecerea rapidă A → B → A cu rețea lentă.
 - [ ] **F03 P1** Pe desktop folosește tabel compact și panou lateral pentru detalii. Pe telefon afișează întâi firma, termenul și acțiunea. Pentru 20 de clienți, deschiderea și închiderea detaliului nu mută utilizatorul la început.
 - [ ] **F04 P1** Păstrează fundalul cald și verdele Harvest. Folosește verde închis pentru acțiuni, salvie deschisă pentru selecție, chihlimbar pentru atenție și roșu pentru blocaje. Fiecare stare are text și simbol, inclusiv la imprimare monocromă.
 - [ ] **F05 P1** Utilizează Manrope pentru operațiuni, cifre tabulare aliniate la dreapta și Fraunces doar pentru titluri scurte. Verifică „1.234.567,89 lei”, valori negative, societăți cu nume lungi și diacritice. Permite copierea sumei.

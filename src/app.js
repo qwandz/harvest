@@ -736,8 +736,10 @@ let bankState={client:'',statements:[],detail:null},bankEpoch=0;
 const financeFirmSelect=(name,label,value)=>select(name,label,[['','Alege firma'],...clientOptions()],value).replace('<select ','<select required ');
 const bankMoney=cents=>fmt(cents/100);
 async function loadBank(client=bankState.client){
- const owner=S.user?.id,epoch=++bankEpoch,selected=S.clients.some(c=>c.id===client)?client:'',statements=selected?(await api('/bank/statements?client='+encodeURIComponent(selected))).statements:[];
- if(S.user?.id!==owner||epoch!==bankEpoch)return;bankState.client=selected;bankState.detail=null;bankState.statements=statements;
+ const owner=S.user?.id,epoch=++bankEpoch,selected=S.clients.some(c=>c.id===client)?client:'',current=()=>S.user?.id===owner&&epoch===bankEpoch;
+ let statements;try{statements=selected?(await api('/bank/statements?client='+encodeURIComponent(selected))).statements:[]}catch(e){if(!current())return false;throw e}
+ // False means a newer choice is on its way: the caller must not draw.
+ if(!current())return false;bankState.client=selected;bankState.detail=null;bankState.statements=statements;return true;
 }
 async function openBankStatement(id){bankState.detail=(await api('/bank/statements/'+id)).statement;render();window.scrollTo({top:0});}
 function bankView(){
@@ -2239,7 +2241,7 @@ function bindForms(){bindPersonalActivity();if(isAccountant()&&S.page==='clients
  const trackerClient=document.querySelector('#tracker-client');if(trackerClient)trackerClient.onchange=async()=>{try{const owner=S.user?.id;const fresh=await loadTracker(trackerClient.value);if(fresh&&owner===S.user?.id&&trackerClient.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
  const trackerMode=document.querySelector('#tracker-view');if(trackerMode)trackerMode.onchange=async e=>{if(!e.target.checked||!['tracked','untracked'].includes(e.target.value))return;try{const owner=S.user?.id;const fresh=await loadTracker(trackerClient?.value??tracking.client,e.target.value);if(fresh&&owner===S.user?.id&&trackerMode.isConnected&&S.page==='tracker'&&location.hash==='#view=tracker')render()}catch(e){toast(e.message)}};
  const trackerPrev=document.querySelector('[data-act="tracker-prev"]');if(trackerPrev)trackerPrev.disabled=!tracking.history.length;const trackerNext=document.querySelector('[data-act="tracker-next"]');if(trackerNext)trackerNext.disabled=!tracking.next;
- const bankClient=document.querySelector('#bank-client');if(bankClient)bankClient.onchange=async e=>{try{const owner=S.user?.id;await loadBank(e.target.value);if(owner===S.user?.id&&bankClient.isConnected&&S.page==='bank'&&location.hash==='#view=bank')render()}catch(x){toast(x.message)}};
+ const bankClient=document.querySelector('#bank-client');if(bankClient)bankClient.onchange=async e=>{try{const owner=S.user?.id;if(await loadBank(e.target.value)&&owner===S.user?.id&&bankClient.isConnected&&S.page==='bank'&&location.hash==='#view=bank')render()}catch(x){toast(x.message)}};
  const bind=(id,fn)=>{const f=document.querySelector('#'+id);if(f&&!f.dataset.bound){f.dataset.bound='true';f.onsubmit=async e=>{e.preventDefault();const error=f.querySelector('[data-form-error]');if(error)error.textContent='';try{await fn(f,e)}catch(e){if(error)error.textContent=e.message;else toast(e.message)}}}};
  const ec=document.querySelector('#external-client');if(ec)ec.onchange=async()=>{try{await loadExternal(ec.value);render()}catch(e){toast(e.message)}};
  bind('hub-inbox-filter',async f=>{saveHubDraft();const v=Object.fromEntries(new FormData(f));busy(f,true);try{await loadHubInbox({q:v['hub-q'],filter:v['hub-filter'],sort:v['hub-sort']});if(S.page==='hub')render()}finally{busy(f,false)}});
