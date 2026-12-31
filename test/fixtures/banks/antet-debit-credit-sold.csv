@@ -1,0 +1,10 @@
+Extras de cont;;;;;
+Cont:;RO49 AAAA 1B31 0075 9384 0000;;;;
+Perioada:;01.12.2026 - 31.12.2026;;;;
+
+Data tranzacție;Descriere;Referința tranzacției;Debit;Credit;Sold contabil
+20.12.2026;Comision administrare cont;C3;12,50;;2.087,50
+18.12.2026;Plată furnizor DEMO;P2;900,00;;2.100,00
+10.12.2026;Încasare client DEMO;I1;;2.000,00;3.000,00
+02.12.2026;Dobândă;D0;;1,00;1.000,00
+Total;;;912,50;2.000,00;
