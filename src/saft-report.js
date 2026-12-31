@@ -1,6 +1,6 @@
 // Reads the text report written by ANAF's D406 validator (DUKIntegrator) and finds every reported place in the XML file.
 // Report shape observed with D406Validator J2.2.18: "E: Section (n) sectiune Child (n)" followed by one or more message lines.
-export const VALIDATOR_VERSION='J2.2.18',REPORT_BYTES=2_000_000,REPORT_ERRORS=2000;
+export const REPORT_BYTES=2_000_000,REPORT_ERRORS=2000;
 const PART=/^([A-Za-z]+) \((\d+)\)$/;
 export function parseReport(text){
  const lines=String(text??'').replace(/^\ufeff/,'').split(/\r?\n/).map(x=>x.trimEnd()).filter(x=>x.trim());

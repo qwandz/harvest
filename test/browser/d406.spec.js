@@ -14,13 +14,13 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8232],['phone',SIZES.pho
  await box.getByLabel(/^Fișierul D406/).setInputFiles(file('gresit.xml',bad));await box.getByRole('heading',{name:/de corectat$/}).waitFor();
  await box.getByLabel('Raportul validatorului').setInputFiles(file('raport.txt',REPORT));await box.getByText('1 eroare găsită de programul ANAF').waitFor();
  await box.getByText(/^Rândul \d+ · nota N1$/).waitFor();await b.noOverflow(page);await b.shot(page,'d406-'+name);
- await box.getByRole('button',{name:'Salvează verificarea'}).click();await box.getByText('Istoric · 1').waitFor();
+ await box.getByLabel('Versiunea validatorului D406').selectOption({index:1});await box.getByRole('button',{name:'Salvează verificarea'}).click();await box.getByText('Istoric · 1').waitFor();
  // A report made for another file is refused.
  await box.getByLabel('Raportul validatorului').setInputFiles(file('altul.txt',REPORT.replace('Transaction (1)','Transaction (9)')));await box.getByText(/Raportul nu se potrivește/).waitFor();
  // The corrected file: the old error is counted as solved.
  await box.getByLabel(/^Fișierul D406/).setInputFiles(file('corectat.xml',good));await box.getByRole('heading',{name:/de confirmat$/}).waitFor();
  await box.getByLabel('Raportul validatorului').setInputFiles(file('raport.txt','ok'));await box.getByText('Programul ANAF: fără erori').waitFor();
  await box.getByText('Compară cu balanța din SAGA').click();await box.getByLabel(/^Copiază balanța/).fill('Cont\tSold final D\tSold final C\n4111\t1,00\t0,00');await box.getByRole('heading',{name:/conturi diferă|cont diferă/}).waitFor();await b.noOverflow(page);
- await box.getByRole('button',{name:'Salvează verificarea'}).click();await box.getByText('Istoric · 2').waitFor();
+ await box.getByLabel('Versiunea validatorului D406').selectOption({index:1});await box.getByRole('button',{name:'Salvează verificarea'}).click();await box.getByText('Istoric · 2').waitFor();
  assert(!sent.some(x=>x.includes('<AuditFile')||x.includes('GeneralLedgerEntries>')),'the XML never leaves the browser');assert.deepEqual(b.errors,[]);
 });

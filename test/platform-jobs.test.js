@@ -9,6 +9,7 @@ test('page fingerprint follows package names, not page text',()=>{
 test('daily jobs run once, record outages and stop only the form whose file changed',{timeout:90000},async()=>{
  const cab=await openCabinet(),real=globalThis.fetch;let size='100',down=false,calls=0;
  globalThis.fetch=async(raw,o)=>{const url=String(raw);calls++;if(down)throw TypeError('offline');
+  if(url.endsWith('/update5/versiuni.xml'))return new Response(Array.from({length:25},(_,i)=>'<S'+(1001+i)+'><versiuneJ>J1.0.'+i+'</versiuneJ></S'+(1001+i)+'>').join(''));
   if(!url.startsWith('https://static.anaf.ro/static/10/Anaf/Declaratii_R/'))return new Response('',{status:503});
   if(o.method==='HEAD')return new Response(null,{headers:{'content-length':url.includes('D300Validator')?size:'5','last-modified':'x'}});
   return new Response('<a href="A.pdf">a</a>')};

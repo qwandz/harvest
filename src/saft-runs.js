@@ -1,5 +1,6 @@
 import {readBoundedJSON} from './request-limits.js';
 import {REPORTS} from './saft-review.js';
+import {currentValidators} from './validator-versions.js';
 import {validDueDate} from './workflow.js';
 const LIMIT=300,int=(n,max=1e7)=>Number.isInteger(n)&&n>=0&&n<=max,text=(v,n)=>typeof v==='string'&&v.length<=n&&!/[\u0000-\u0008\u000b-\u001f\u007f]/.test(v);
 /** What the accountant saved after checking a D406 file in the browser. The file itself is never sent here. */
@@ -8,7 +9,7 @@ export async function handleSaftRuns(req,env,u,h){
  if(req.method==='GET'){
   const c=await h.checkClient(env,u,url.searchParams.get('client'));
   const rows=await h.all(env,'SELECT r.id,r.report,r.starts,r.ends,r.segment,r.segments,r.file_name,r.sha256,r.bad,r.checks,r.outcome,r.validator,r.errors,r.items,r.created_at,x.name author FROM saft_runs r JOIN users x ON x.id=r.created_by WHERE r.workspace_id=? AND r.client_id=? ORDER BY r.created_at DESC,r.rowid DESC LIMIT 20',u.workspace_id,c.id);
-  return h.json({runs:rows.map(r=>({...r,items:JSON.parse(r.items)}))});
+  return h.json({validator:(await currentValidators(env,h)).D406||'',runs:rows.map(r=>({...r,items:JSON.parse(r.items)}))});
  }
  if(req.method!=='POST')throw h.err(405,'Metodă nepermisă.');
  const b=await readBoundedJSON(req,h.err,600_000),c=await h.checkClient(env,u,b.client_id);
