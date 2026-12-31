@@ -1,3 +1,4 @@
+import {currentValidators,outdated} from './validator-versions.js';
 import {readBoundedJSON} from './request-limits.js';
 import {validPeriod,accountingDay} from './workflow.js';
 import {controlDocumentPeriod} from './control-centre.js';
@@ -60,6 +61,7 @@ export function d300Draft(docs,client){
  return {fields,used,left};
 }
 const ID={address:1000,bank:50,iban:50,caen:4,surname:75,given:75,role:50,prorata:6};
+const checkOf=(json,current)=>{if(!json)return null;const k=JSON.parse(json);return k.outcome==='ok'&&outdated(k.version,current)?{...k,outcome:'old'}:k};
 export async function handleDeclarationDesk(req,env,u,h){
  const url=new URL(req.url),p=url.pathname;if(!['/api/declaration-desk','/api/declaration-desk/identity','/api/declaration-desk/check'].includes(p))return null;h.accountant(u);const w=u.workspace_id;
  if(p.endsWith('/identity')){
@@ -83,7 +85,8 @@ export async function handleDeclarationDesk(req,env,u,h){
  }
  if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
  const month=url.searchParams.get('month');h.ok(validPeriod(month),'Alege luna.');const c=await h.checkClient(env,u,url.searchParams.get('client')||'');
- const [events,identity,records]=await Promise.all([
+ const [validators,events,identity,records]=await Promise.all([
+  currentValidators(env,h),
   h.all(env,'SELECT attribute,seq,starts,ends,value,evidence FROM tax_vector_events WHERE workspace_id=? AND client_id=? AND cui=? ORDER BY starts DESC,seq DESC',w,c.id,c.cui),
   h.first(env,'SELECT details FROM declaration_identity WHERE workspace_id=? AND client_id=? AND cui=?',w,c.id,c.cui),
   h.all(env,`SELECT id,form_code,report_period,variant,work_month,due_date,state,declaration_doc,index_ref,revision,(SELECT json_object('outcome',k.outcome,'version',k.version,'findings',k.findings,'at',k.created_at) FROM declaration_checks k WHERE k.record_id=declaration_work.id AND k.doc_id=declaration_work.declaration_doc ORDER BY k.rowid DESC LIMIT 1) AS check_json FROM declaration_work WHERE workspace_id=? AND client_id=? AND work_month=? ORDER BY due_date,form_code LIMIT 51`,w,c.id,month)]);
@@ -93,5 +96,5 @@ export async function handleDeclarationDesk(req,env,u,h){
   if(docs.length>2000)d300={error:'Peste 2.000 de documente în perioadă. Folosește decontul din programul de contabilitate.'};
   else{const r=d300Draft(docs.filter(x=>x.kind==='invoice').map(x=>({...x,last:month})),c),count=k=>docs.filter(x=>x.kind===k).length;d300={fields:r.fields,used:r.used,left:r.left.slice(0,100),left_total:r.left.length,z:count('z'),receipts:count('receipt')}}
  }
- return h.json({client:{id:c.id,name:c.name,cui:c.cui},month,today:accountingDay(),facts:Object.fromEntries(QUESTIONS.map(k=>[k,{value:facts[k].value,seq:facts[k].seq}])),ask,declarations,identity:identity?JSON.parse(identity.details):null,records:records.map(({check_json,...r})=>({...r,check:check_json?JSON.parse(check_json):null})),d300});
+ return h.json({validators,client:{id:c.id,name:c.name,cui:c.cui},month,today:accountingDay(),facts:Object.fromEntries(QUESTIONS.map(k=>[k,{value:facts[k].value,seq:facts[k].seq}])),ask,declarations,identity:identity?JSON.parse(identity.details):null,records:records.map(({check_json,...r})=>({...r,check:checkOf(check_json,validators[r.form_code])})),d300});
 }

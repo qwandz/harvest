@@ -1,3 +1,4 @@
+import {versionPicker} from './validator-version-ui.js';
 import {generateAnafDeclaration} from './anaf-declaration-generation.js';
 import {calculateD300ReviewTotals} from './operational-declaration-ui.js';
 import {preflightAnafDeclaration} from './anaf-form-preflight.js';
@@ -79,7 +80,7 @@ export function mountDeclarationDesk(root,{clients,api,post,notify,initial,onOpe
   const other=make('details'),edit=make('div');other.append(make('summary','Schimbă datele de antet'),edit);other.ontoggle=()=>{if(other.open&&!edit.childNodes.length)identityForm(edit,d)};box.append(f,other);live2();
  }
  function fileBox(box,d){
-  box.append(make('p',d.note));const i=make('input'),b=btn('Verifică și pune în dosar'),err=make('p','','error');i.type='file';i.accept='.xml,.pdf';err.setAttribute('role','alert');i.setAttribute('aria-label','Fișier '+d.form);b.onclick=async()=>{const file=i.files[0];err.textContent='';if(!file){err.textContent='Alege fișierul.';return}
+  box.append(make('p',d.note));if(d.form==='D406'){const l=make('a','Verifică întâi fișierul','btn secondary small');l.href='#view=saft-source';box.append(l)}const i=make('input'),b=btn('Verifică și pune în dosar'),err=make('p','','error');i.type='file';i.accept='.xml,.pdf';err.setAttribute('role','alert');i.setAttribute('aria-label','Fișier '+d.form);b.onclick=async()=>{const file=i.files[0];err.textContent='';if(!file){err.textContent='Alege fișierul.';return}
    if(/\.xml$/i.test(file.name)&&d.form!=='D406'){const r=preflightAnafDeclaration(await file.text(),{expectedForm:d.form,expectedCui:data.client.cui,expectedPeriod:month});if(r.status!=='recognized'){err.textContent='Fișierul nu este '+d.form+' pentru '+data.client.name+', '+month+'.';return}}
    void run(b,async()=>{await saveFile(d,file,file.name);open='';notify(d.form+' este în dosar.')})};box.append(labelled('Fișier XML sau PDF',i),err,b);
  }
@@ -88,9 +89,10 @@ export function mountDeclarationDesk(root,{clients,api,post,notify,initial,onOpe
   const replace=()=>{const x=make('details');x.open=k?.outcome==='errors';const body=make('div');x.append(make('summary','Înlocuiește fișierul'),body);const fill=()=>{if(x.open&&!body.childNodes.length)d.mode==='auto'?d300(body,d):fileBox(body,d)};x.ontoggle=fill;fill();return x};
   if(k?.outcome!=='ok'){
    const ol=make('ol');for(const s of ['Descarcă fișierul și deschide-l în programul ANAF (DUKIntegrator).','Scrie aici ce rezultat a dat.'])ol.append(make('li',s));acts.append(a,link('Programul ANAF pentru '+d.form,d.url));
-   if(k){const e=make('div',undefined,'mf-left');e.setAttribute('role','alert');e.append(make('strong','Programul ANAF a găsit erori. Fișierul nu poate fi depus.'),make('p',k.findings));box.append(e)}
-   const f=make('form',undefined,'mf-rule'),o=options([['ok','Fără erori'],['errors','Cu erori']],'Alege'),v=make('input'),t=make('textarea'),tl=labelled('Erorile afișate',t),b=make('button','Salvează rezultatul','btn');o.required=v.required=true;v.maxLength=40;t.maxLength=2000;tl.hidden=true;o.onchange=()=>{tl.hidden=o.value!=='errors';t.required=!tl.hidden};
-   f.append(labelled('Rezultat',o),labelled('Versiunea programului',v),tl,b);f.onsubmit=e=>{e.preventDefault();void run(b,()=>post('/declaration-desk/check',{client,record:r.id,revision:r.revision,outcome:o.value,version:v.value,findings:t.value,confirm:true}))};box.append(ol,acts,f,replace());return;
+   if(k?.outcome==='old'){const e=make('div',undefined,'mf-left');e.append(make('strong','ANAF are o versiune nouă a programului: '+data.validators[d.form]+'.'),make('p','Fișierul a fost verificat cu '+k.version+'. Verifică-l din nou înainte de depunere.'));box.append(e)}
+   else if(k){const e=make('div',undefined,'mf-left');e.setAttribute('role','alert');e.append(make('strong','Programul ANAF a găsit erori. Fișierul nu poate fi depus.'),make('p',k.findings));box.append(e)}
+   const f=make('form',undefined,'mf-rule'),o=options([['ok','Fără erori'],['errors','Cu erori']],'Alege'),v=versionPicker(data.validators?.[d.form],'Versiunea programului'),t=make('textarea'),tl=labelled('Erorile afișate',t),b=make('button','Salvează rezultatul','btn');o.required=true;t.maxLength=2000;tl.hidden=true;o.onchange=()=>{tl.hidden=o.value!=='errors';t.required=!tl.hidden};
+   f.append(labelled('Rezultat',o),v.node,tl,b);f.onsubmit=e=>{e.preventDefault();void run(b,()=>post('/declaration-desk/check',{client,record:r.id,revision:r.revision,outcome:o.value,version:v.value(),findings:t.value,confirm:true}))};box.append(ol,acts,f,replace());return;
   }
   box.append(make('p','✓ Fără erori în DUKIntegrator '+k.version+', consemnat de cabinet la '+ro(k.at.slice(0,10))+'.'));
   const ol=make('ol');for(const s of ['Semnează cu certificatul PDF-ul făcut de programul ANAF.','Încarcă-l în Spațiul Privat Virtual, la depunere declarații.','Scrie aici indexul primit.'])ol.append(make('li',s));
@@ -99,9 +101,9 @@ export function mountDeclarationDesk(root,{clients,api,post,notify,initial,onOpe
  }
  function card(d){
   const r=data.records.find(x=>x.form_code===d.form&&x.report_period===d.period),state=r?.state||'planned',usable=['planned','prepared'].includes(state),shown=usable&&open===d.form,late=!['submitted','accepted','not_required'].includes(state)&&d.due<data.today,done=['accepted','not_required'].includes(state);
-  const box=make('article',undefined,'mf-decl'),head=make('div',undefined,'mf-row'),t=make('div'),b=btn(shown?'Închide':state==='prepared'?(r.check?.outcome==='ok'?'Semnează și depune':r.check?'Corectează':'Verifică în programul ANAF'):state==='submitted'?'Adaugă recipisa':state==='rejected'||done?'Deschide fișa':d.mode==='auto'?'Completează automat':'Adaugă fișierul',done||shown?'btn secondary':'btn');
+  const box=make('article',undefined,'mf-decl'),head=make('div',undefined,'mf-row'),t=make('div'),b=btn(shown?'Închide':state==='prepared'?(r.check?.outcome==='ok'?'Semnează și depune':r.check?.outcome==='old'?'Verifică din nou':r.check?'Corectează':'Verifică în programul ANAF'):state==='submitted'?'Adaugă recipisa':state==='rejected'||done?'Deschide fișa':d.mode==='auto'?'Completează automat':'Adaugă fișierul',done||shown?'btn secondary':'btn');
   if(done)box.dataset.done='';if(late)box.dataset.late='';
-  t.append(make('strong',d.form+' · '+d.title),make('small',d.period+' · '+(late?'Termen depășit: ':'Termen ')+ro(r?.due_date||d.due)+' · '+(state==='prepared'&&r.check?(r.check.outcome==='ok'?'Fără erori · de semnat și depus':'Cu erori · de corectat'):STATES[state])));if(d.due_note&&!done)t.append(make('small',d.due_note));
+  t.append(make('strong',d.form+' · '+d.title),make('small',d.period+' · '+(late?'Termen depășit: ':'Termen ')+ro(r?.due_date||d.due)+' · '+(state==='prepared'&&r.check?(r.check.outcome==='ok'?'Fără erori · de semnat și depus':r.check.outcome==='old'?'De verificat cu versiunea nouă':'Cu erori · de corectat'):STATES[state])));if(d.due_note&&!done)t.append(make('small',d.due_note));
   if(usable)b.setAttribute('aria-expanded',shown);b.onclick=()=>{if(r&&['submitted','rejected','accepted','not_required'].includes(state)){void onOpen(client,month,r.id);return}open=open===d.form?'':d.form;draw()};head.append(t,b);box.append(head);
   if(shown){const body=make('div',undefined,'mf-open');box.append(body);if(state==='prepared')filing(body,d,r);else if(d.mode==='auto')d300(body,d);else fileBox(body,d)}
   return box;

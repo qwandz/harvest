@@ -111,7 +111,7 @@ export const FEATURE_MINIMUM_PLAN=Object.freeze({
  "Inbox cabinet · email": "cabinet",
  "Control e-Factura locală": "start",
  "Pachet dovezi lunare": "cabinet",
- "SAF-T · inspecția sursei și dovezi": "pro",
+ "D406 · verificare SAF-T": "pro",
  "Referințe de personal": "cabinet",
  "Pontaj pregătitor lunar": "cabinet",
  "Control absențe declarate": "cabinet",

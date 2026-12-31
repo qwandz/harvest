@@ -21,7 +21,7 @@ export const WORKSPACE_SECTIONS=[
  ['declaration-profiles','calendar','Profiluri de declarații','Aplicabilitate și periodicitate verificate, pregătirea unei fișe confirmate.'],
  ['efactura-local-audit','check','Control e-Factura locală','Compară originalul UBL disponibil și câmpurile revizuite, fără verificare live SPV sau validare fiscală.'],
  ['fiscal-artifact-package','doc','Pachet dovezi lunare','Selectează artefactele existente și pregătește o fotografie privată cu proveniență și revizuire, fără publicare.'],
- ['saft-source','doc','SAF-T · sursă și dovezi','Inspectează structural XML-ul D406 legat de fișa existentă și consemnează observații manuale ale validatorului extern, fără validare oficială.'],
+ ['saft-source','doc','D406 · verificare SAF-T','Verifică fișierul D406 pe calculatorul tău, compară-l cu balanța și găsește erorile raportate de programul ANAF.'],
  ['declaration-work','calendar','Declarații și recipise','Planificare pe firmă și perioadă, evidență de depunere și recipisă.'],
  ['document-security-review','shield','Revizuire securitate documente · observații','Consemnează rezultate externe declarate și dispoziții private; nu scanează, nu garantează siguranța și nu blochează accesul.'],
  ['archive','search','Arhivă și căutare','Găsește documente și descarcă dosarele verificate.'],

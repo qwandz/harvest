@@ -51,3 +51,14 @@ nu descriu aceeași structură de identificare/declarant (schema plată vs
 anexa cu elemente separate și atribute suplimentare obligatorii). Nu
 reconstruim un XML de depunere pe baza unei presupuneri; este necesară
 reconcilierea cu formularul/validatorul oficial exact.
+
+## Verificarea în browser și raportul validatorului
+
+Ecranul D406 citește fișierul (maximum 120 MB) numai în browser. Pe server
+ajung amprenta, numele fișierului, perioada, numărul de probleme și primele
+300 de erori ANAF cu rândul și numărul înregistrării; XML-ul nu este trimis.
+Raportul DUKIntegrator este citit așa cum îl scrie D406Validator J2.2.18.
+Validatorul ANAF acceptă și fișiere cu note neechilibrate, clienți
+nedeclarați sau solduri finale greșite; Harvest le semnalează separat.
+„ok” în DUKIntegrator nu înseamnă depunere, iar lipsa problemelor în Harvest
+nu înseamnă fișier valid.

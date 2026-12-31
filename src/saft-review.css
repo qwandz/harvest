@@ -1,0 +1,24 @@
+.saft-review{display:grid;gap:1rem;min-width:0}
+.saft-review .sr-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem;align-items:end}
+.saft-review select,.saft-review input,.saft-review textarea{width:100%;min-width:0;box-sizing:border-box}
+.saft-review .sr-result{padding:1rem;border-radius:14px;background:#edf3e8;border:1px solid #a8bfa5}
+.saft-review .sr-result[data-level=bad]{background:#fbeee8;border-color:#d9a68f}
+.saft-review .sr-result[data-level=check]{background:#fbf4e7;border-color:#dcc08c}
+.saft-review .sr-result h3,.saft-review .sr-result p{margin:.2rem 0}
+.saft-review .sr-list{list-style:none;margin:0;padding:0;display:grid;gap:.5rem}
+.saft-review .sr-list>li{padding:.7rem .85rem;border:1px solid var(--border,#dedfd7);border-inline-start:4px solid #c58a2a;border-radius:10px;overflow-wrap:anywhere}
+.saft-review .sr-list>li[data-level=bad]{border-inline-start-color:#b04a2c}
+.saft-review .sr-list>li[data-level=ok]{border-inline-start-color:#4d8a55}
+.saft-review .sr-list p{margin:.25rem 0}
+.saft-review .sr-sections{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,16rem),1fr));gap:.4rem;margin:.6rem 0;padding:0;list-style:none}
+.saft-review .sr-sections li{display:flex;justify-content:space-between;gap:.6rem;padding:.45rem .65rem;border-radius:8px;background:#f6f5ee}
+.saft-review .sr-sections [data-state=ok]{background:#e4efde}.saft-review .sr-sections [data-state=bad]{background:#fbe3da}.saft-review .sr-sections [data-state=check]{background:#fbf0d9}
+.saft-review details>summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+.saft-review .sr-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+@media(max-width:560px){.saft-review .sr-actions .btn{flex:1 1 100%}}
+.saft-review.panel{padding:1.1rem}
+.saft-review>div:empty,.saft-review>p:empty{display:none}
+.saft-review>div{display:grid;gap:.75rem;min-width:0}
+.saft-review details>summary::before{content:'+';width:1.2rem;font-weight:700}
+.saft-review details[open]>summary::before{content:'−'}
+.saft-review+.panel{padding:.6rem 1.1rem}

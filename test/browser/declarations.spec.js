@@ -19,7 +19,7 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8160],['phone',SIZES.pho
  await b.noOverflow(page);await b.shot(page,'declarations-d300-'+name);
  await d300.getByLabel(/Am verificat sumele/).check();await d300.getByRole('button',{name:'Creează declarația'}).click();
  await d300.getByRole('button',{name:'Verifică în programul ANAF'}).click();
- const result=async(v,errors)=>{await d300.getByLabel('Rezultat',{exact:true}).selectOption(v);await d300.getByLabel('Versiunea programului').fill('test-1');if(errors)await d300.getByLabel('Erorile afișate').fill(errors);await d300.getByRole('button',{name:'Salvează rezultatul'}).click()};
+ const result=async(v,errors)=>{await d300.getByLabel('Rezultat',{exact:true}).selectOption(v);await d300.getByLabel('Versiunea programului').selectOption({index:1});if(errors)await d300.getByLabel('Erorile afișate').fill(errors);await d300.getByRole('button',{name:'Salvează rezultatul'}).click()};
  await result('errors','R41_2: total greșit');await d300.getByText('Fișierul nu poate fi depus.').waitFor();assert.equal(await d300.getByRole('button',{name:'Am depus'}).count(),0);
  const desk=await (await page.request.get(b.origin+'/api/declaration-desk?client='+b.seed.clients[0].id+'&month=2026-12')).json(),rec=desk.records.find(r=>r.form_code==='D300');
  assert.equal(rec.check.outcome,'errors');

@@ -33,6 +33,7 @@ import {handlePfaRegister} from './pfa-register.js';
 import {handleDailyTakings} from './daily-takings.js';
 import {handleMonthFlow} from './month-flow.js';
 import {handleSagaCompare} from './saga-compare-api.js';
+import {handleSaftRuns} from './saft-runs.js';
 import {handleLawSheets} from './law-sheets.js';
 import {handleGrantCalls} from './grant-calls.js';
 import {handleMonthPath} from './month-path.js';
@@ -643,6 +644,7 @@ async function route(req,env){
  const declarationDesk=await handleDeclarationDesk(req,env,u,{...helpers,audit});if(declarationDesk)return declarationDesk;
  const notifications=await handleNotifications(req,env,u,helpers);if(notifications)return notifications;
  const paperRequests=await handlePaperRequests(req,env,u,helpers);if(paperRequests)return paperRequests;
+ const saftRuns=await handleSaftRuns(req,env,u,{...helpers,audit});if(saftRuns)return saftRuns;
  const sagaCompare=await handleSagaCompare(req,env,u,{...helpers,audit});if(sagaCompare)return sagaCompare;
  const lawSheets=await handleLawSheets(req,env,u,{...helpers,audit});if(lawSheets)return lawSheets;
  const grantCalls=await handleGrantCalls(req,env,u,{...helpers,audit});if(grantCalls)return grantCalls;

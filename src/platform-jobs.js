@@ -3,6 +3,7 @@ import {platformRules} from './fiscal-rules.js';
 import {releases} from './anaf-releases.js';
 import {getFiscalNews} from './public-intelligence.js';
 import {readBoundedBytes} from './request-limits.js';
+import {refreshValidators} from './validator-versions.js';
 const DAY=20*3600,HEADERS={'User-Agent':'HarvestConta/1.0'};
 export const JOB_LABELS=Object.freeze({news:'Noutăți fiscale',forms:'Versiuni formulare ANAF'});
 const hex=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
@@ -36,7 +37,8 @@ async function checkForms(env,h,fetcher){
     changed_at=CASE WHEN excluded.observed=anaf_form_watch.reviewed THEN NULL ELSE COALESCE(anaf_form_watch.changed_at,CURRENT_TIMESTAMP) END`,t.url,t.code,t.label,x.value,x.value))});
  }
  if(statements.length)await env.DB.batch(statements);
- return {total:targets.length,failed};
+ try{await refreshValidators(env,h,fetcher)}catch{failed++}
+ return {total:targets.length+1,failed};
 }
 async function checkNews(env,h,fetcher){const r=await getFiscalNews(env.DB,{fetcher,now:h.now()});return {total:r.sources.length,failed:r.sources.filter(s=>s.status!=='ok').length}}
 /** Starts at most one due job. Claiming the row first prevents a second run the same day. */
