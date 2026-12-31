@@ -4,6 +4,8 @@ import {handleExports,createExport} from './routes-exports.js';
 import {handleSync} from './routes-sync.js';
 import {handleOriginalsCheck} from './originals-check.js';
 import {handlePersonalData} from './personal-data.js';
+import {handleAssistant} from './assistant.js';
+import {loadLaws} from './law-library.js';
 import {runAnafAuto,AUTO_DAYS} from './anaf-auto-sync.js';
 import {handleNewsTasks} from './news-tasks.js';
 import {handleFiscalRules} from './fiscal-rules.js';
@@ -445,6 +447,7 @@ async function route(req,env){
  const platform=await handlePlatform(req,env,u,{...helpers,audit});if(platform)return platform;
  const originals=await handleOriginalsCheck(req,env,u,{...helpers,audit});if(originals)return originals;
  const reset=await handleMfaReset(req,env,u,{...helpers,audit});if(reset)return reset;
+ const assistant=await handleAssistant(req,env,u,{...helpers,audit});if(assistant)return assistant;
  const personal=await handlePersonalData(req,env,u,{...helpers,audit});if(personal)return personal;
  const workspacePreset=await handleWorkspacePreset(req,env,u,helpers);if(workspacePreset)return workspacePreset;
  if(isPilot(u)){
@@ -773,6 +776,9 @@ export default {
   // The second copy of new originals comes first and runs all day; everything else belongs to the night.
   try{const r=await runOriginalCopies(env,{all,first,run,now});if(r?.failed)throw Error('copies failed')}
   catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/originals/copies',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  // A new edition of the codes reaches Harvest AI within a few runs after publishing.
+  try{if(env.ASSETS)await loadLaws(env,{all,sql})}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/assistant/laws',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
   if(event?.cron==='*/15 5-23 * * *')return;
   // Public sources first: they are shared by all cabinets and take one tick each.
   try{if(await runPlatformJobs(env,{all,first,sql,run,now}))return}

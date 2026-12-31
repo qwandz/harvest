@@ -227,6 +227,7 @@ import {mountUncertain} from './ocr-uncertain.js';
 import './client-portal-flow.css';
 import './dashboard-ux-refit.css';
 import './accountant-nav.css';
+import './assistant.css';
 import {watchAmounts} from './amounts.js';
 import {primaryRoutes,accountantNav,scopeBar,mountToolFinder} from './accountant-nav.js';
 import {accountingDay,summarizeTasks,taskStates,validPeriod,validDueDate} from './workflow.js';
@@ -243,6 +244,7 @@ import cameraIcon from 'lucide-static/icons/camera.svg?raw';
 import clockIcon from 'lucide-static/icons/clock.svg?raw';
 import shieldIcon from 'lucide-static/icons/shield-check.svg?raw';
 import uploadIcon from 'lucide-static/icons/upload.svg?raw';
+import assistantIcon from 'lucide-static/icons/sprout.svg?raw';
 import logoutIcon from 'lucide-static/icons/log-out.svg?raw';
 import arrowIcon from 'lucide-static/icons/arrow-right.svg?raw';
 import bankIcon from 'lucide-static/icons/landmark.svg?raw';
@@ -251,7 +253,7 @@ import upRightIcon from 'lucide-static/icons/arrow-up-right.svg?raw';
 import calendarIcon from 'lucide-static/icons/calendar-days.svg?raw';
 import menuIcon from 'lucide-static/icons/menu.svg?raw';
 const brandIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21V4M12 11C4 11 3 3 3 3c7 0 9 3 9 8ZM12 16c8 0 9-8 9-8-7 0-9 3-9 8Z"/></svg>';
-const icons={settings:settingsIcon,brand:brandIcon,home:homeIcon, doc:docIcon, users:usersIcon, download:downloadIcon, sync:syncIcon, plus:plusIcon, check:checkIcon, camera:cameraIcon, clock:clockIcon, shield:shieldIcon, upload:uploadIcon, logout:logoutIcon, arrow:arrowIcon, bank:bankIcon, receipt:receiptIcon, upRight:upRightIcon, menu:menuIcon,calendar:calendarIcon,plug:plugIcon,search:searchIcon,message:messageIcon};
+const icons={assistant:assistantIcon,settings:settingsIcon,brand:brandIcon,home:homeIcon, doc:docIcon, users:usersIcon, download:downloadIcon, sync:syncIcon, plus:plusIcon, check:checkIcon, camera:cameraIcon, clock:clockIcon, shield:shieldIcon, upload:uploadIcon, logout:logoutIcon, arrow:arrowIcon, bank:bankIcon, receipt:receiptIcon, upRight:upRightIcon, menu:menuIcon,calendar:calendarIcon,plug:plugIcon,search:searchIcon,message:messageIcon};
 const ic=n=>(icons[n]||icons.doc).replace("<svg","<svg aria-hidden=\"true\"");
 const esc=x=>String(x??'').replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const brand=(home='')=>{const inside=ic('brand')+'<span>harvest<span class="brand-accent">.</span><small>CONTA · PORTAL</small></span>';return home?'<button type="button" class="brand brand-home" data-act="brand-home" aria-label="'+esc(home==='accountant'?'Panoul principal Harvest':home==='client'?'Portalul clientului Harvest':'Panoul colaboratorului Harvest')+'">'+inside+'</button>':'<div class="brand">'+inside+'</div>'};
@@ -427,7 +429,7 @@ async function init(){
    if(S.page!=='hub')history.replaceState(null,'',location.pathname);render();if(S.page==='hub')scrollHubMessages();
    if(hash==='#mail-inbox-error'&&isAccountant())toast('Autorizarea Microsoft nu a reușit. Verifică setările cabinetului sau reîncearcă.');if(hash==='#connections-error')toast('Autorizarea ANAF nu a reușit. Verifică aplicația și certificatul, apoi reîncearcă.');return
   }
-  S.user=null;S.workspace=null;syncBackgroundOcr();const setup=await api('/setup');if(call!==initialising)return;const key=params.get('setup')||'',teamInvite=params.get('team-invite')||'',invite=teamInvite||params.get('invite')||'';
+  S.user=null;S.workspace=null;syncBackgroundOcr();assistantButton();const setup=await api('/setup');if(call!==initialising)return;const key=params.get('setup')||'',teamInvite=params.get('team-invite')||'',invite=teamInvite||params.get('invite')||'';
   if(key)history.replaceState(null,'',location.pathname);
   if(key||invite||setup.needsSetup||parseHubLink(hash)||hash.startsWith('#view=')||hash==='#autentificare'||hash==='#cabinet')authView(setup,invite,key,!!teamInvite);else showLanding(false);
  }catch(e){if(call===initialising)root.innerHTML='<div class="boot">Harvest<span>'+esc(e.message)+'</span><a href="#prezentare">Prezentare</a></div>'}
@@ -490,7 +492,7 @@ let notifier=null,monthFlowPeriod='',monthFlowCleanup=null;
 async function newsForNotifications(){if(fiscalData&&Date.now()-fiscalFetchedAt<30*60*1000)return fiscalData;fiscalPending??=api('/fiscal-news').then(d=>{fiscalData=d;fiscalFetchedAt=Date.now();return d}).finally(()=>{fiscalPending=null});return fiscalPending}
 function loadNewsBadge(){
  if(!isAccountant())return;const owner=S.user.id;
- if(notifier?.owner!==owner){notifier?.center.stop();notifier={owner,center:mountNotifications({api,owner,bells:()=>document.querySelectorAll('.nt-bell'),loadNews:newsForNotifications,onOpen:async i=>{if(S.user?.id!==owner)return;try{if(i.kind)await openWork({kind:i.kind,id:i.work,client_id:i.client,period:i.month});else if(i.client&&i.route==='hub'){await loadHub(i.client,hubState.period);hubState.tab='messages';S.page='hub';render();window.scrollTo({top:0})}else{await nav(i.route);if(i.client&&i.route==='documents'){S.client=i.client;render()}}}catch(e){toast(e.message)}}})}}
+ if(notifier?.owner!==owner){notifier?.center.stop();notifier={owner,center:mountNotifications({api,owner,bells:()=>document.querySelectorAll('.nt-bell'),loadNews:newsForNotifications,onOpen:async i=>{if(S.user?.id!==owner)return;try{if(i.route==='assistant')await openAssistant('teach');else if(i.kind)await openWork({kind:i.kind,id:i.work,client_id:i.client,period:i.month});else if(i.client&&i.route==='hub'){await loadHub(i.client,hubState.period);hubState.tab='messages';S.page='hub';render();window.scrollTo({top:0})}else{await nav(i.route);if(i.client&&i.route==='documents'){S.client=i.client;render()}}}catch(e){toast(e.message)}}})}}
  else notifier.center.moved();
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadNewsBadge()});
@@ -2020,7 +2022,20 @@ async function localOcrPreview(id,owner){
 }
 let todayReturn=null,flowReturn=null;
 const FLOW_PAGES=['documents','document-intake','bank','declaration-queue','hub'];
-function render(){disposeHarvestAI();syncBackgroundOcr();if(!S.user)return;if(S.user.role==='collaborator')return renderStaff();if(!isAccountant())return S.page==='hub'?clientHubView():clientView();
+// Harvest AI is one tap away on every screen. Its code loads when it is first opened.
+let assistant=null;
+async function openAssistant(at){
+ const user=S.user;if(!user||user.role==='collaborator')return;
+ if(assistant?.owner!==user.id){assistant?.panel?.stop();assistant={owner:user.id,panel:null}}
+ const mine=assistant;if(!mine.panel){const m=await import('./assistant-ui.js');if(assistant!==mine||S.user?.id!==user.id)return;mine.panel??=m.createAssistant({api,post,role:isAccountant()?'accountant':'client',notify:toast,onChange:()=>notifier?.center.refresh()})}
+ mine.panel.open(at);
+}
+function assistantButton(){
+ if(assistant&&assistant.owner!==S.user?.id){assistant.panel?.stop();assistant=null}
+ if(!S.user||S.user.role==='collaborator')return;
+ queueMicrotask(()=>{if(!S.user||root.querySelector('.ha-fab')||!root.querySelector('.shell,.clientbar'))return;const b=document.createElement('button');b.type='button';b.className='ha-fab';b.setAttribute('aria-haspopup','dialog');b.innerHTML=ic('assistant')+'<span>Harvest AI</span>';b.onclick=()=>openAssistant('chat').catch(()=>toast('Harvest AI nu s-a putut deschide. Verifică internetul.',true));root.append(b)});
+}
+function render(){disposeHarvestAI();syncBackgroundOcr();assistantButton();if(!S.user)return;if(S.user.role==='collaborator')return renderStaff();if(!isAccountant())return S.page==='hub'?clientHubView():clientView();
  if(flowReturn&&flowReturn.owner===S.user.id&&FLOW_PAGES.includes(S.page)){
   const page=S.page,from=flowReturn;
   queueMicrotask(()=>{

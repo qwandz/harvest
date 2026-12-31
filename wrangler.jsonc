@@ -30,6 +30,9 @@
       "jurisdiction": "eu"
     }
   ],
+  "ai": {
+    "binding": "AI"
+  },
   "triggers": {
     "crons": [
       "*/5 0-4 * * *",
