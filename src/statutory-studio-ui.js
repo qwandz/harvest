@@ -40,7 +40,7 @@ export function mountStatutoryStudio(root,{client,pilot,api,post,today,onConnect
  const task=async fn=>{if(busy)return;const k=seq;busy=true;note.textContent='Se verifică…';note.className='mini';try{await fn(k)}catch(e){if(live(k))fail(e)}finally{if(live(k))busy=false}};
  function paint(){for(const [k,b] of controls)b.setAttribute('aria-pressed',String(k===step));content.replaceChildren();note=E('p','','mini');note.setAttribute('role','status');const block=E('div',undefined,'connection-flow');content.append(block,note);if(step==='ledger')ledger(block);if(step==='records')records(block);if(step==='tax')tax(block);if(step==='forms')forms(block);if(step==='validation')validation(block);if(step==='filing')filing(block)}
  function ledger(block){
-  block.append(E('h3','Registru de lucru · RON'),E('p','Deschide registrul fictiv din conturile de lucru ale firmei. Fiecare notă păstrează sursa declarată, debitul și creditul. Corecturile sunt stornări, nu ștergeri.','muted'));
+  block.append(E('h3','Declarațiile lunii · RON'),E('p','Deschide registrul fictiv din conturile de lucru ale firmei. Fiecare notă păstrează sursa declarată, debitul și creditul. Corecturile sunt stornări, nu ștergeri.','muted'));
   const inner=E('div',undefined,'connection-flow');block.append(inner);let current=null;
   async function load(k,month){const r=await api('/native-ledger?client='+encodeURIComponent(client.id)+(month?'&month='+encodeURIComponent(month):''));if(!live(k))return;current=r;draw();note.textContent='Registru încărcat.';}
   function draw(){inner.replaceChildren();if(!current?.ledger){

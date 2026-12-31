@@ -6,7 +6,7 @@ export function practiceFlowGuide({step=1,steps=['Alege contextul','Lucrează î
  return '<section class="practice-flow-guide" aria-label="Pașii de lucru"><ol class="practice-flow-steps">'+steps.map((s,i)=>'<li'+(n===i+1?' aria-current="step"':'')+(i+1<n?' data-completed="true"':'')+'><span aria-hidden="true">'+(i+1<n?'✓':i+1)+'</span><strong>'+esc(s)+'</strong></li>').join('')+'</ol><div class="practice-flow-next"><div><span class="practice-flow-kicker">PASUL URMĂTOR</span><p>'+esc(next)+'</p></div>'+(scope?'<span class="practice-flow-context">'+esc(scope)+'</span>':'')+'</div></section>';
 }
 export function practiceDetail(label,html,cls=''){return '<details class="practice-flow-detail '+esc(cls)+'"><summary>'+esc(label)+'</summary><div class="practice-flow-detail-content">'+html+'</div></details>';}
-export function practiceBoundary(short,full){return '<div class="practice-flow-boundary"><p class="mini">'+esc(short)+'</p>'+practiceDetail('Ce implică această evidență','<p class="mini">'+esc(full)+'</p>')+'</div>';}
+export function practiceBoundary(short,full){return '<div class="practice-flow-boundary"><p class="mini">'+esc(short)+'</p>'+practiceDetail('Bine de știut','<p class="mini">'+esc(full)+'</p>')+'</div>';}
 export const practiceScope=(clients,id,period='')=>[clients.find(c=>c.id===id)?.name,period].filter(Boolean).join(' · ');
 export function practicePrimary(html){return html.replace('class="btn secondary small"','class="btn practice-flow-primary"');}
 

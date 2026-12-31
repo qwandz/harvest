@@ -24,7 +24,7 @@ export function declarationProfilesHTML(data,{client,clients,month=accountingDay
  const profiles=data?.profiles||[],active=profiles.filter(p=>!p.archived_at),archived=profiles.length-active.length;
  const header='<header class="wf-review-heading"><div><span class="eyebrow">CABINET · PROFIL FISCAL</span><h1>Ce declarații are firma</h1><p>Aplicabilitate și periodicitate verificate pentru fiecare firmă.</p></div></header>';
  const scope='<div class="wf-review-toolbar wf-profile-scope">'+select('client','Firmă',[['','Selectează firma'],...clients.map(c=>[c.id,c.name+' · '+c.cui])],client)+'<div class="wf-review-links"><a class="btn secondary small" href="https://www.anaf.ro/declaratii/" target="_blank" rel="noopener noreferrer">Formulare ANAF ↗</a><a class="btn secondary small" href="https://static.anaf.ro/static/10/Anaf/AsistentaContribuabili_r/Calendar/Calendar_obligatii_fiscale_2025.htm" target="_blank" rel="noopener noreferrer">Calendar ANAF ↗</a></div></div>';
- const note='<p class="wf-review-note">Verifică vectorul fiscal, situația firmei și ghidul oficial. Profilul este o evidență internă confirmată: nicio obligație, scadență sau depunere nu este calculată automat.</p>';
+ const note='<p class="wf-review-note">Bifezi declarațiile firmei după vectorul ei fiscal. Termenele le verifici tu.</p>';
  let body='';
  if(client&&data){
   const counts='<div class="wf-review-metrics wf-profile-metrics">'+[[active.length,'Profiluri active'],[active.filter(p=>p.applicability==='required').length,'Marcate aplicabile'],[active.filter(p=>p.applicability==='undetermined').length,'De clarificat'],[archived,'Arhivate']].map(([n,t])=>'<div class="wf-review-metric"><b>'+n+'</b><span>'+t+'</span></div>').join('')+'</div>';

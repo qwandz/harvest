@@ -15,8 +15,8 @@ export function mountCommercialServicePlans(root,{api,post,clients=[],notify=()=
  function draw(){
   if(!alive||!root.isConnected)return;
   root.replaceChildren();const wrap=E('div',null,{class:'commercial-service-plans'});root.append(wrap);
-  const panel=P(wrap,meter?'Fișe de consum din indecși':'Calendar și revizuire apariții recurente');
-  panel.append(E('p',meter?'Calcul privat: diferența dintre două citiri reale × tarif declarat, rotunjită o singură dată la sutime de monedă. Fără TVA, factură, comunicare sau postare. Nu se estimează resetări, înlocuiri, depășiri sau consum între citiri lipsă.':'Calendar orientativ, derivat din data următoare și periodicitatea deja declarate în fișa contractului. Nu schimbă fișa, modelul sau data următoare și nu generează ori emite facturi. Aparițiile trecute nu indică automat obligații sau omisiuni.',{class:'notice'}));
+  const panel=P(wrap,meter?'Fișe de consum din indecși':'Facturări care se repetă');
+  panel.append(E('p',meter?'Diferența dintre două citiri × tarif, fără TVA. Factura nu se emite automat.':'Când urmează să facturezi din nou un contract. Factura nu se emite automat.',{class:'notice'}));
   const f=E('form',null,{class:'commercial-service-fields'});panel.append(f);f.append(S('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],client));
   if(!meter){f.append(F('from','Perioada de la','date',dates.from,{required:'required'}),F('to','Până la','date',dates.to,{required:'required'}));if(data)f.append(S('contract','Contract existent',[['','Alege contractul'],...data.contracts.map(c=>[c.id,c.title+' · '+c.counterparty+(c.archived_at?' · arhivat':'')])],contract,false))}
   f.append(B('Actualizează','submit'));f.onsubmit=e=>{e.preventDefault();if(busy)return;const v=Object.fromEntries(new FormData(f));if(client!==v.client)contract='';else if(!meter)contract=v.contract||'';client=v.client;if(!meter)dates={from:v.from,to:v.to};back=[];void load('')};
@@ -49,7 +49,7 @@ export function mountCommercialServicePlans(root,{api,post,clients=[],notify=()=
     const list=Object.entries(dispositions).filter(([k])=>k!=='missed'||r.temporal==='past');form.append(S('disposition','Dispoziție',[['','Alege dispoziția'],...list],list.some(([k])=>k===r.review?.disposition)?r.review.disposition:''),F('reason','Motiv explicit','text',r.review?.reason||'',{required:'required',maxlength:180}));
     bindSave(form,v=>{const payload={client,contract_id:c.id,contract_revision:c.revision,confirm:true,data:{occurrence_date:r.date,disposition:v.disposition,reason:v.reason}};if(r.review){payload.id=r.review.id;payload.version=r.review.version}return payload});
    }
-  }else if(!meter)wrap.append(E('p','Selectează un contract din registrul existent pentru a proiecta și revizui aparițiile.'));
+  }else if(!meter)wrap.append(E('p','Alege un contract ca să vezi când urmează să facturezi.'));
   presentCommerceWorkflow(root,meter?'commercial-meter-worksheets':'commercial-occurrence-reviews',{phase:!meter&&!data.contract?1:editor?2:meter&&!data.rows?.length?2:3,context:'form',focus:editor?['form [name=confirm]']:[],fold:['.commercial-service-record','[data-cw-action]'],primary:editor?'form [name=confirm] ~ .commercial-service-actions button[type=submit]':meter?'[data-cw-action=new-meter]':data.contract?'[data-cw-action=occurrence]':'form button[type=submit]'});
  }
  function bindSave(form,make){

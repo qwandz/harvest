@@ -21,5 +21,5 @@ test('declaration queue and profiles start with scoped next action and no artifi
 test('fiscal evidence package shows next action only after scope, retains selection and history',()=>{
  const clients=[{id:'x',name:'Firma test'}],filters={mode:'package',client:'x',period:'2026-12',after:''};
  let h=fiscalEvidenceHTML({filters,data:null,selection:[]},clients);assert.match(h,/Alege firma și luna/);assert.doesNotMatch(h,/data-fe-form="preview"/);
- h=fiscalEvidenceHTML({filters,data:{rows:[],next:null},selection:[],reviews:{rows:[]}},clients);assert.match(h,/Selectează artefactele/);assert.match(h,/data-fe-form="preview"/);assert.match(h,/Revizuiri private salvate \(0\)/);assert.match(h,/disabled>Previzualizează pachetul/);
+ h=fiscalEvidenceHTML({filters,data:{rows:[],next:null},selection:[],reviews:{rows:[]}},clients);assert.match(h,/Selectează artefactele/);assert.match(h,/data-fe-form="preview"/);assert.match(h,/Pachete salvate \(0\)/);assert.match(h,/disabled>Previzualizează pachetul/);
 });

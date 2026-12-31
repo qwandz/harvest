@@ -14,7 +14,7 @@ test('explicit selected firm and private read-only no backup claims',()=>{
  assert.match(html,/Inventar de recuperare și integritate/);
  assert.match(html,/NU dovedesc existența ori integritatea/);
  assert.match(html,/Completitudinea și posibilitatea de recuperare nu sunt stabilite/);
- assert.match(html,/documente respinse, rapoarte revocate/);
+ assert.match(html,/inclusiv actele respinse/);
  assert.doesNotMatch(html,/<script>|href=|type="file"/);
  assert.doesNotMatch(recoveryIntegrityHTML(clients,'unknown-client'),/value="unknown-client"/);
 });

@@ -81,5 +81,5 @@ test('scoped original hash inspection, explicit private snapshot, immutable revi
 });
 test('UI escapes source titles and labels diagnostic limits',()=>{
  const html=fiscalEvidenceHTML({filters:{mode:'package',client:id(1),period:'2026-12'},selection:[],data:{rows:[{name:'<img>',state:'approved',kind:'invoice',period_basis:'intake',source:'anaf',token:'document:'+id(2)}]}},[{id:id(1),name:'<script>'}]);
- assert.ok(html.includes('&lt;img&gt;'));assert.ok(!html.includes('<script>'));assert.match(html,/Maximum 12 artefacte/);
+ assert.ok(html.includes('&lt;img&gt;'));assert.ok(!html.includes('<script>'));assert.match(html,/Cel mult 12 fișiere/);
 });

@@ -15,8 +15,8 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
   const wrap=el('div',null,{class:'payroll-inputs'});root.append(wrap);
   wrap.insertAdjacentHTML('beforeend',prepFlow({steps:monthly?['Firmă și lună','Alege salariatul','Confirmă pontajul']:['Alege firma','Alege referința','Salvează fișa'],current:editor?2:data?1:0,hint:editor?(monthly?'Declară minutele și confirmă pontajul.':'Completează fișa cu datele declarate.'):data?(monthly?'Alege o referință pentru a înregistra pontajul.':'Adaugă o referință sau revizuiește una existentă.'):monthly?'Alege firma și luna, apoi deschide pontajul.':'Alege firma pentru a deschide registrul.',context:prepContext(clients,client,monthly?month:'')}));
 
-  const filter=makePanel(wrap,monthly?'Pontaj lunar declarat':'Referințe de salariați');
-  filter.append(el('p',monthly?'Înregistrează manual minutele de muncă și de absență pentru fiecare referință. Nu deducem drepturi, concedii, salarii, contribuții, declarații sau note contabile.':'Registru privat, cu cod generat automat, interval contractual și minute zilnice declarate. Nu introduce nume, CNP, adresă, informații de sănătate sau alte date de identificare.',{class:'notice'}));
+  const filter=makePanel(wrap,monthly?'Pontajul lunii':'Angajați');
+  filter.append(el('p',monthly?'Notezi timpul lucrat și absențele. Salariile se calculează în programul de salarizare.':'Fiecare angajat are un cod, nu un nume. Nu scrie nume, CNP sau date medicale.',{class:'notice'}));
   const f=el('form',null,{class:'payroll-input-fields'});filter.append(f);
   const l=el('label','Firmă'),sel=el('select',null,{name:'client',required:'required'});
   sel.append(el('option','Alege firma',{value:''}));
@@ -29,10 +29,10 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
   if(loading)filter.append(el('p','Se citesc datele private…',{role:'status'}));
   if(error)filter.append(el('p',error,{role:'alert',class:'error'}));
   if(!data){if(!loading&&!error)wrap.append(el('p','Selectează contextul de lucru pentru a continua.',{class:'prep-flow-empty'}));return;}
-  const panel=makePanel(wrap,monthly?'Salariați în intervalul selectat':'Registrul de referințe');
+  const panel=makePanel(wrap,monthly?'Salariați în intervalul selectat':'Lista angajaților');
   panel.hidden=!!editor;filter.hidden=!!editor;
-  panel.append(el('p',monthly?'Lipsă înregistrare nu înseamnă zero minute. Confirmă separat fiecare pontaj. O modificare a fișei cere reconfirmarea pontajului.':'Fiecare cod este local firmei. Corecțiile schimbă revizia și pot face pontajele anterioare neconfirmate pentru fișa curentă.',{class:'mini'}));
-  if(!monthly){const b=button('Adaugă referință');panel.append(b);b.onclick=()=>{if(!busy){editor={};draw()}}}
+  panel.append(el('p',monthly?'Confirmă pontajul fiecărui angajat.':'Dacă modifici un angajat, reconfirmă și pontajul lui.',{class:'mini'}));
+  if(!monthly){const b=button('Adaugă angajat');panel.append(b);b.onclick=()=>{if(!busy){editor={};draw()}}}
   for(const r of data.rows){
    const card=el('article',null,{class:'payroll-input-record'});
    card.append(el('h3',r.employee_ref),el('p',r.contract_start+' → '+(r.contract_end||'Termen nedeclarat')+' · '+r.daily_minutes+' minute/zi declarate'),el('p','Revizie fișă: '+r.version,{class:'mini'}));
@@ -42,7 +42,7 @@ export function mountPayrollInputs(root,{api,post,clients=[],notify=()=>{},mode=
    }
    const b=button(monthly?(r.time_id?'Corectează / reconfirmă':'Declară pontaj'):'Corectează fișa');if(r.time_id||!monthly)b.classList.add('secondary');card.append(b);b.onclick=()=>{if(!busy){editor=r;draw()}};panel.append(card);
   }
-  if(!data.rows.length)panel.append(el('p',monthly?'Nu există referințe în interval. Adaugă mai întâi o fișă de salariat.':'Nu există referințe declarate.'));
+  if(!data.rows.length)panel.append(el('p',monthly?'Nu există referințe în interval. Adaugă mai întâi o fișă de salariat.':'Niciun angajat adăugat.'));
   const paging=el('div',null,{class:'payroll-input-actions'});
   if(back.length){const prev=button('Pagina precedentă');prev.onclick=()=>{if(!busy){const cursor=back.pop();void load(cursor)}};paging.append(prev)}
   if(data.next){const next=button('Pagina următoare');next.onclick=()=>{if(!busy){back.push(after);void load(data.next)}};paging.append(next)}

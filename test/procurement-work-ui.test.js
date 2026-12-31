@@ -32,7 +32,7 @@ test('offer selection copies fixed terms and requires confirmation',()=>{
 });
 test('receipt and match are distinct screens with evidence-only wording',()=>{
  assert.match(procurementHTML(clients,state('receipt')),/nu este NIR/);
- assert.match(procurementHTML(clients,state('match')),/Nu certificăm factura sau plata/);
+ assert.match(procurementHTML(clients,state('match')),/Nu confirmă că factura este corectă sau plătită/);
  const detail={commitment,receipts:[{id:'r',reference:'R1',date:'2027-01-01',accepted_milli:1000,rejected_milli:250}],matches:[{id:'m',number:'F1',date:'2027-01-01',description:'Șurub',quantity_milli:1000,net_minor:950,expected_net_minor:899}]};
  const html=procurementHTML(clients,state('match',{detail,editor:{type:'match'},billPeriod:'2027-01',billLines:[]}));
  assert.match(html,/Diferență netă de verificat/);

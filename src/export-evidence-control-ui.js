@@ -19,8 +19,8 @@ export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifes
  const resultsMode=mode==='results';let disposed=false,epoch=0,busy=false,client=initialClient||'',cursor='',next=null,stack=[],detail=null,history=null;
  const live=()=>!disposed&&el.isConnected;
  const wrapper=make('section',undefined,'export-evidence-wrap'),intro=make('div',undefined,'intel-header');
- intro.append(make('span','CABINET · CONTROL EXPORTURI','eyebrow'),make('h2',resultsMode?'Reconciliere rezultate externe SAGA':'Inspecție manifest export SAGA'),make('p',resultsMode?'Declară rezultatul consultat separat, pentru fiecare identitate GUID a lotului salvat.':'Inspectează originalul XML păstrat și lista exactă a documentelor intenționate.'));
- const notice=make('p','Inspecția descrie octeții citiți acum, nu certifică originalitatea istorică, semnătura, integralitatea contabilă, sincronizarea sau importul. Nu trimitem fișiere, nu importăm și nu modificăm documente, contabilitatea sau stările SAGA.','notice');
+ intro.append(make('span','CABINET · CONTROL EXPORTURI','eyebrow'),make('h2',resultsMode?'Rezultatul importului':'Verifică fișierul SAGA'),make('p',resultsMode?'Declară rezultatul consultat separat, pentru fiecare identitate GUID a lotului salvat.':'Compari fișierul descărcat cu facturile alese.'));
+ const notice=make('p','Se verifică doar fișierul. Ce a ajuns în SAGA verifici cu „Compară cu SAGA”.','notice');
  const filters=make('form',undefined,'export-evidence-tools');filters.dataset.exportEvidenceFilter='';
  const select=make('select');select.name='client';select.required=true;select.append(opt('','Alege firma'));for(const c of clients)select.append(opt(c.id,c.name+(c.cui?' · '+c.cui:'')));if(client&&!clients.some(c=>c.id===client))select.append(opt(client,'Firma selectată'));select.value=client;
  const filter=btn('Deschide exporturile','submit');filter.className='btn';filters.append(field('Firmă',select),filter);
@@ -92,7 +92,7 @@ export function mountExportEvidenceControl(el,{api,post,clients=[],mode='manifes
   nextStep.textContent=client?'Alege un lot pentru a consulta originalul.':'Alege firma pentru a consulta loturile salvate.';listing.open=true;if(!client){setBusy(false);return}
   exportList.append(make('p','Se încarcă loturile…','muted'));
   try{const d=await api('/export-evidence-control?'+new URLSearchParams({client,after:cursor}));if(!live()||n!==epoch)return;
-   next=d.next;exportList.replaceChildren();if(!d.exports.length)exportList.append(make('p','Niciun export salvat în selecție.','empty'));
+   next=d.next;exportList.replaceChildren();if(!d.exports.length)exportList.append(make('p','Niciun fișier SAGA găsit.','empty'));
    for(const exp of d.exports){const row=make('article',undefined,'panel export-evidence-card');row.dataset.exportEvidenceRow=exp.id;row.append(make('h3',exp.created_at),make('p',sagaLabels[exp.saga_state]||'Stare indisponibilă','mini'),fold('Identitatea lotului',make('p',exp.id,'mini')));const b=btn(resultsMode?'Verifică rezultatul':'Inspectează manifestul');b.dataset.exportEvidenceOpen=exp.id;b.addEventListener('click',()=>{if(!busy)inspect(exp.id)});row.append(b);exportList.append(row)}page.textContent='Pagina '+(stack.length+1)+' · '+d.exports.length+' loturi';setBusy(false)}
   catch(e){if(!live()||n!==epoch)return;exportList.replaceChildren();errors.textContent=e.message||'Exporturi indisponibile.';setBusy(false)}
  }
