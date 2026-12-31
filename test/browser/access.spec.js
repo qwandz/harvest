@@ -26,7 +26,7 @@ test('daily screens: readable text, contrast and no overflow at 320, 390, 768, 1
   await Promise.all([{width:320,height:640},{width:390,height:844},{width:768,height:1024},{width:1366,height:768},{width:683,height:384}].map(async size=>{
    const page=await b.page(role,size);
    for(const route of routes){
-    await page.goto('about:blank');await page.goto(b.origin+'/#view='+route);await page.locator('main h1, main h2').first().waitFor();await page.locator('.module-loading').waitFor({state:'detached'});await page.waitForLoadState('networkidle');
+    await page.goto('about:blank');await page.goto(b.origin+'/#view='+route);await page.locator('main :is(h1,h2):visible').first().waitFor();await page.locator('.module-loading').waitFor({state:'detached'});await page.waitForLoadState('networkidle');
     try{await b.noOverflow(page)}catch(e){problems.push(size.width+' '+e.message)}
     problems.push(...(await page.evaluate(audit)).map(x=>role+' '+route+' '+size.width+' '+x));
    }
@@ -37,7 +37,7 @@ test('daily screens: readable text, contrast and no overflow at 320, 390, 768, 1
 });
 test('keyboard: visible focus, focus stays in the dialog, Escape returns to the button; motion is reduced',async t=>{
  const b=await openBrowser(t,{port:8155}),page=await b.page('owner',{width:1366,height:768});
- await page.emulateMedia({reducedMotion:'reduce'});await page.goto(b.origin+'/#view=clients');await page.locator('main h1, main h2').first().waitFor();await page.waitForLoadState('networkidle');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.goto(b.origin+'/#view=clients');await page.locator('main :is(h1,h2):visible').first().waitFor();await page.waitForLoadState('networkidle');
  for(let i=0;i<12;i++){await page.keyboard.press('Tab');
   const f=await page.evaluate(()=>{const e=document.activeElement,s=getComputedStyle(e);return {tag:e.tagName,cls:String(e.className),seen:s.outlineStyle!=='none'&&parseFloat(s.outlineWidth)>0||s.boxShadow!=='none'}});assert.ok(f.tag==='BODY'||f.seen,'no visible focus on '+f.tag+'.'+f.cls)}
  const open=page.locator('main [data-act="client-add"]').first();await open.focus();await page.keyboard.press('Enter');

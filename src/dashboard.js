@@ -27,7 +27,7 @@ export function dashboardFocus(summary,activeTasks=[],periodTasks=[],today){
  const open=periodTasks.filter(t=>t.status==='open'&&!t.kind).length;
  const waiting=periodTasks.filter(t=>t.status==='open'&&t.kind).length;
  let next;
- if(!summary.clients)next={action:'nav:harvest-ai',title:'Construiește portofoliul tău',text:'Importă lista de clienți cu Harvest AI sau adaugă prima firmă manual.',label:'Importă portofoliul',icon:'users',tone:'sage'};
+ if(!summary.clients)next={action:'nav:harvest-ai',title:'Construiește portofoliul tău',text:'Importă lista de clienți dintr-un fișier sau adaugă prima firmă manual.',label:'Importă portofoliul',icon:'users',tone:'sage'};
  else if(summary.invalid)next={action:'filter:invalid',title:'Verifică datele indisponibile',text:(summary.invalid===1?'Un document are date indisponibile.':summary.invalid+' documente au date indisponibile.')+' Consultă originalele înainte de aprobare.',label:'Consultă documentele',icon:'shield',tone:'gold'};
  else if(overdue)next={action:'reminders-open:overdue',title:'Ai termene de urmărit',text:(overdue===1?'O sarcină activă are termenul salvat depășit.':overdue+' sarcini active au termenul salvat depășit.')+' Consultă calendarul.',label:'Vezi termenele',icon:'clock',tone:'gold'};
  else if(summary.review)next={action:'filter:review',title:'Documentele sunt pregătite pentru verificare',text:summary.review===1?'Un document din listă așteaptă confirmarea datelor.':summary.review+' documente din listă așteaptă confirmarea datelor.',label:'Verifică documentele',icon:'doc',tone:'gold'};
