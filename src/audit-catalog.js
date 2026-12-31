@@ -251,6 +251,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'asset.book_saved':{label:'Fișă de mijloc fix salvată',category:'documents'},
  'pfa.regime_saved':{label:'Regim PFA confirmat',category:'documents'},
  'pfa.lines_saved':{label:'Categorii în registrul PFA confirmate',category:'documents'},
+ 'firm_activities.saved':{label:'Activitățile firmei salvate',category:'documents'},
  'firm_books.saved':{label:'Programul registrelor oficiale ales',category:'documents'},
  'takeover.saved':{label:'Preluare de firmă salvată ca ciornă',category:'documents'},
  'takeover.approved':{label:'Preluare de firmă aprobată',category:'documents'},
