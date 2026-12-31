@@ -4,8 +4,8 @@ const MAX_CENTS = 100_000_000_000;
 const MAX_TEXT = 4000;
 const MAX_ROWS = 120;
 const EVIDENCE_ID = /^[A-Za-z0-9][A-Za-z0-9_.:-]{0,127}$/;
-const PROJECT_FIELDS = ['title','need','objective','activities','outcomes','delivery','risks',
-  'milestones','outputs','kpis','timeline','owners','assumptions'];
+export const PROJECT_LABELS=Object.freeze({title:'Titlul proiectului',need:'Nevoia firmei',objective:'Obiectiv',activities:'Activități',outcomes:'Rezultate',delivery:'Implementare',risks:'Riscuri',milestones:'Repere',outputs:'Livrabile',kpis:'Indicatori',timeline:'Calendar',owners:'Responsabili',assumptions:'Ipoteze'});
+const PROJECT_FIELDS=Object.keys(PROJECT_LABELS);
 
 function fail(path, expected) {
   throw new Error(`Invalid grant studio ${path}: ${expected}`);
@@ -148,6 +148,26 @@ export function validateGrantStudio(input) {
   return {currency,budget:{guide,lines},forecast,project,checklist};
 }
 
+export const GUIDE_PARTS = Object.freeze({rate:'Procentul de sprijin',cap:'Plafonul',vat:'Regula TVA',conditions:'Condițiile',writing:'Regula de redactare'});
+// A new guide clears only what the reader marks as changed; every other answer
+// stays as it was written. The three confirmations are always asked again.
+export function applyNewGuide(input,{url,version,date,parts=[],lines=[],checks=[]}) {
+  const model = structuredClone(input), g = model.budget.guide;
+  if (!text(url,'guide.url',2000) || !text(version,'guide.version',200)) fail('guide','a new link and version are required');
+  if (url === g.url && version === g.version) fail('guide','the guide is unchanged');
+  if (parts.some(p=>!Object.hasOwn(GUIDE_PARTS,p))) fail('guide.parts','unknown part');
+  Object.assign(g,{url,version,date:date||'',reviewedDate:'',verified:false,requirementsComplete:false,currentReviewConfirmed:false,evidenceReferences:[]});
+  if (parts.includes('rate')) Object.assign(g,{rateBps:null,rateReference:''});
+  if (parts.includes('cap')) Object.assign(g,{capRule:'unknown',capCents:null,capReference:''});
+  if (parts.includes('vat')) Object.assign(g,{vatRule:'unknown',vatReference:''});
+  if (parts.includes('conditions')) Object.assign(g,{conditions:'',conditionsReference:''});
+  if (parts.includes('writing')) Object.assign(g,{ownWritingRule:'unknown',ownWritingReference:''});
+  // Amounts, names and documents belong to the firm and survive a rule change.
+  for (const l of model.budget.lines) if (lines.includes(l.id)) Object.assign(l,{eligibility:'unknown',reference:''});
+  for (const c of model.checklist) if (checks.includes(c.id)) Object.assign(c,{status:'pending',reference:''});
+  return model;
+}
+
 export function grantStudioEvidenceIds(input) {
   const {budget,checklist} = validateGrantStudio(input);
   return [...new Set([...budget.guide.evidenceReferences,
@@ -220,7 +240,7 @@ export function calculateGrantStudio(input) {
   if (g.ownWritingRule==='unknown'||!g.ownWritingReference) issues.push('Verifică restricțiile privind redactarea proprie și citează clauza relevantă.');
   if (!model.budget.lines.length || budget.grantCents===null) issues.push('Completează și documentează toate pozițiile bugetului, inclusiv eligibilitatea și dovezile.');
   if (!f.months.length || Object.values(base.totals).includes(null) || Object.values(sensitivity.totals).includes(null) || !f.assumptions) issues.push('Completează veniturile, costurile, numerarul lunar, sensibilitățile și ipotezele prognozei.');
-  for (const k of PROJECT_FIELDS) if (!model.project[k]) issues.push('Completează notele proprii de proiect: '+k+'.');
+  for (const k of PROJECT_FIELDS) if (!model.project[k]) issues.push('Completează în planul proiectului: '+PROJECT_LABELS[k]+'.');
   if (!checklist.total || checklist.remaining) issues.push('Completează fiecare cerință cu dovadă confirmată și referință sau cu motiv documentat de neaplicare.');
   return {budget,forecast,checklist,readyToFreeze:issues.length===0,readinessIssues:issues};
 }

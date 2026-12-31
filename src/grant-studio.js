@@ -2,6 +2,7 @@
 import {GRANT_PACK_MAX_FILES,GRANT_PACK_MAX_BYTES,grantPackPath,grantPackEtag,grantPackSize} from './grant-pack-common.js';
 import {assessGrantMatch} from './grant-match-evidence.js';
 import {readBoundedJSON} from './request-limits.js';
+import {accountingDay,validDueDate} from './workflow.js';
 import {validateGrantStudio,calculateGrantStudio,grantStudioEvidenceIds} from './grant-studio-model.js';
 const BASE='/api/grant-studio';
 const ownerGuard="EXISTS(SELECT 1 FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND s.expires>unixepoch() AND u.workspace_id=? AND u.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=u.id))";
@@ -75,7 +76,8 @@ export async function handleGrantStudio(req,env,u,h){
  async function view(s){
   const evidence_stale=s.record?(await evidenceCheck(s.scope[2],s.record.evidence)).stale:[];
   const {checklist,...publicReview}=s.review;
-  return {review:publicReview,record:s.record,readiness:assessed(s.record,s.review,s.match,evidence_stale),evidence_stale,review_stale:!!s.record&&(s.review.revision!==s.record.review_revision||!!s.review.archived_at||!!s.record.frozen&&(s.record.frozen.match_revision!==s.match?.revision||!matchGate(s.record.data,s.review,s.match))),notice:label};
+  const submissions=s.record?.frozen?await h.all(env,'SELECT submitted_on,place,number,created_at FROM grant_submissions WHERE review_id=? AND workspace_id=? AND client_id=? ORDER BY created_at,id',...s.scope):[];
+  return {review:publicReview,record:s.record,submissions,readiness:assessed(s.record,s.review,s.match,evidence_stale),evidence_stale,review_stale:!!s.record&&(s.review.revision!==s.record.review_revision||!!s.review.archived_at||!!s.record.frozen&&(s.record.frozen.match_revision!==s.match?.revision||!matchGate(s.record.data,s.review,s.match))),notice:label};
  }
  // The packet is never written to R2. Its preview and each original are
  // independently revalidated against the immutable frozen scope and current evidence.
@@ -160,6 +162,16 @@ export async function handleGrantStudio(req,env,u,h){
   // Export only the frozen private JSON, without original contents, names or paths;
   // no unsafe spreadsheet formulas, HTML, executable content, or submission functionality.
   return reply(s.record.frozen,200,{'Content-Disposition':'attachment; filename="harvest-grant-studio.json"','X-Content-Type-Options':'nosniff'});
+ }
+ // Filing happens in the authority's portal. Here only the firm's own confirmation of it is kept.
+ if(p===BASE+'/submission'&&m==='POST'){
+  strict([]);await h.limit(req,env,'grant-studio-'+u.workspace_id);const b=await readBoundedJSON(req,h.err,4000),line=(v,max)=>typeof v==='string'&&v.trim().length<=max&&!/[\x00-\x1f\x7f]/.test(v)?v.trim():'';
+  h.ok(exact(b,['client','review','revision','submitted_on','place','number','confirm'])&&b.confirm===true&&uuid(b.revision),'Confirmă depunerea.');const place=line(b.place,200),number=line(b.number,120);
+  h.ok(validDueDate(b.submitted_on)&&b.submitted_on<=accountingDay()&&place.length>1&&number,'Completează data, portalul și numărul de înregistrare primit.');
+  const s=await scoped(b.client,b.review);if(!s.record?.frozen||s.record.revision!==b.revision)throw h.err(409,'Dosarul nu este pregătit sau s-a schimbat. Reîncarcă pagina.');await live();
+  try{await env.DB.batch([h.sql(env,'INSERT INTO grant_submissions(id,workspace_id,client_id,review_id,studio_revision,submitted_on,place,number,created_by) SELECT ?,?,?,?,?,?,?,?,? WHERE '+ownerGuard,h.uuid(),u.workspace_id,s.scope[2],b.review,b.revision,b.submitted_on,place,number,u.id,...sa()),h.sql(env,"INSERT INTO audit(id,workspace_id,user_id,action,target,detail) SELECT ?,?,?,?,?,'' WHERE changes()=1",h.uuid(),u.workspace_id,u.id,'grant.submission_confirmed',b.review)])}
+  catch(e){if(/UNIQUE/.test(String(e.message)))throw h.err(409,'Numărul acesta este deja consemnat.');if(/grant_submission_scope/.test(String(e.message)))throw h.err(409,'Dosarul s-a schimbat. Reîncarcă pagina.');throw e}
+  return reply(await view(await scoped(b.client,b.review)),201);
  }
  if(m!=='POST'||![BASE+'/save',BASE+'/freeze'].includes(p))throw h.err(405,'Metodă nepermisă.');
  strict([]);await h.limit(req,env,'grant-studio-'+u.workspace_id);

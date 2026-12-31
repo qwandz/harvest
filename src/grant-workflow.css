@@ -187,3 +187,5 @@
 .grant-context-line{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,.8fr);align-items:end;gap:12px;padding:12px;border:1px solid #c5d3bf;border-radius:12px;background:#f2f6ed;margin:9px 0}.grant-context-line p{margin:0;line-height:1.4}.grant-review-next{border:1px solid #b9ceaf;border-radius:12px;padding:12px;background:#f3f7ee}.grant-review-next p{margin:6px 0 10px}.grant-review-next .grant-portfolio-actions{margin:0}
 .grant-review-checklist,.grant-review-archive,.gm-saved-reasons{margin-top:9px}.grant-review-archive{border-color:#d3d7cc}.grant-review-intro .btn{margin-top:8px}
 @media(max-width:650px){.grant-context-line{grid-template-columns:minmax(0,1fr);gap:6px}.grant-review-next .grant-portfolio-actions>.btn{width:100%;white-space:normal}}
+.grant-old{color:#8a4b12;font-weight:700}
+.grant-filter-heading .grant-filter-refresh{width:auto;min-width:max-content;padding-inline:12px}.grant-filter-heading{flex-wrap:wrap}

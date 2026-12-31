@@ -262,6 +262,7 @@ import {CASH_KINDS} from './cashbook.js';
 import {coverageHTML,formDirectory} from './form-directory.js';
 import {mountNewsTasks} from './news-tasks-ui.js';
 import {mountLawSheet} from './law-sheets-ui.js';
+import {mountCallSheet} from './grant-call-ui.js';
 import {mountNotifications} from './notifications-ui.js';
 import {mountDeclarationDesk} from './declaration-desk-ui.js';
 import {mountMonthFlow,workMonth} from './month-flow-ui.js';
@@ -513,7 +514,7 @@ function mountFunding(){
  const valid=()=>el.isConnected&&S.user?.id===owner&&S.page==='grant-finder';
  if(grantMode==='match'){const p=grantMatchPrefill||{};grantMatchPrefill=null;intelligenceCleanup=mountGrantMatch(el,{api,post,clients:S.clients,initialClient:p.client||'',initialReview:p.review||'',notify:toast});return}
  if(grantMode==='portfolio'){intelligenceCleanup=mountGrantPortfolio(el,{api,clientCount:S.clients.length,notify:toast,onMatch:p=>{if(valid())void openGrantMode('match',p).catch(e=>toast(e.message))},onDiscover:()=>{if(valid())void openGrantMode('discover').catch(e=>toast(e.message))}});return}
- intelligenceCleanup=mountGrantFinder(el,{api,clients:S.clients,notify:toast,categoryOrder:()=>preferredGrantCategories(GRANT_CATEGORIES,grantReviewState?.feedback||{}),onFeedback:async(category,helpful)=>{await post('/grant-reviews/feedback',{category,preference:helpful?'helpful':'not_relevant',confirm:true});if(valid())await loadGrantReviews()},onReview:async(item,category,retry,client)=>{if(!valid())return;try{grantReviewPrefill={title:item.title,url:item.url,client};await openGrantMode('prepare')}catch(e){grantReviewPrefill=null;toast(e.message);retry?.()}}});
+ intelligenceCleanup=mountGrantFinder(el,{api,onSheet:(item,sheet,again)=>{if(!valid())return;modal('Fișa apelului','<div class="section" data-call-sheet></div>');mountCallSheet(modalEl.querySelector('[data-call-sheet]'),item,{sheet,post,notify:toast,done:()=>{close();void again()}})},clients:S.clients,notify:toast,categoryOrder:()=>preferredGrantCategories(GRANT_CATEGORIES,grantReviewState?.feedback||{}),onFeedback:async(category,helpful)=>{await post('/grant-reviews/feedback',{category,preference:helpful?'helpful':'not_relevant',confirm:true});if(valid())await loadGrantReviews()},onReview:async(item,category,retry,client)=>{if(!valid())return;try{grantReviewPrefill={title:item.title,url:item.url,client};await openGrantMode('prepare')}catch(e){grantReviewPrefill=null;toast(e.message);retry?.()}}});
 }
 function renderGrantReviews(){
  const el=document.querySelector('#grant-reviews-screen'),owner=S.user.id;if(!el)return;

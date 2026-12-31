@@ -185,6 +185,8 @@ export const AUDIT_CATALOG=Object.freeze({
  'declaration.profile_created':{label:'Profil de declarație creat',category:'workflow'},
  'declaration.profile_updated':{label:'Profil de declarație actualizat',category:'workflow'},
  'declaration.profile_archived':{label:'Profil de declarație arhivat',category:'workflow'},
+ 'grant.call_sheet':{label:'Fișa unui apel de finanțare salvată',category:'workflow'},
+ 'grant.submission_confirmed':{label:'Depunere finanțare confirmată',category:'workflow'},
  'grant.review_created':{label:'Analiză finanțare creată',category:'workflow'},
  'grant.review_updated':{label:'Cerințe finanțare verificate manual',category:'workflow'},
  'grant.review_archived':{label:'Analiză finanțare arhivată',category:'workflow'},
