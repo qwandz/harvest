@@ -41,7 +41,7 @@ export function mountConnectionStudio(el,{stage,afterStage,legacy,api,post,clien
   companyBox.hidden=['overview','add','anaf','saga','guide','vendors'].includes(family)||serviceById(family)?.action==='guide'||['mail','funding','files','bank'].includes(serviceById(family)?.action);
   headText.replaceChildren();
   for(const old of [...header.children].slice(1))old.remove();
-  if(family==='overview'){headText.append(make('span','CABINET · INTEGRĂRI','eyebrow'),make('h2','Conexiuni'),make('p','Conectează serviciile necesare, apoi verifică accesul pe fiecare firmă.','muted'));const add=btn('+ Adaugă serviciu',!pilot&&anaf?.connected&&anaf.callbackMatches!==false&&saga?.connected?'btn':'btn secondary');add.onclick=()=>choose('add');header.append(add);}
+  if(family==='overview'){headText.append(make('span','CABINET · INTEGRĂRI','eyebrow'),make('h2','Conexiuni'),make('p','Leagă Harvest de ANAF, SAGA și programele de facturare.','muted'));const add=btn('+ Adaugă serviciu',!pilot&&anaf?.connected&&anaf.callbackMatches!==false&&saga?.connected?'btn':'btn secondary');add.onclick=()=>choose('add');header.append(add);}
   else{const back=btn('← Conexiunile mele');back.onclick=()=>choose('overview');headText.append(back,make('h2',family==='add'?'Adaugă o conexiune':serviceById(family)?.name||CARDS.find(c=>c[0]===family)?.[1]||'Ghid și instrumente'));if(family==='add')headText.append(make('p','Alege serviciul, pregătește accesul și urmează pașii de verificare.','muted'));}
  }
  const drop=()=>{for(const fn of cleanup)fn?.();cleanup=[];stage.replaceChildren();afterStage?.replaceChildren();hideOld();};
