@@ -20,8 +20,9 @@ export function estimateSkew(gray,w,h){
  if(gray.length!==w*h||w<70||h<70||w*h>900000)return 0;let mean=0;for(const value of gray)mean+=value;mean/=gray.length;const cutoff=Math.max(25,Math.min(195,mean-30)),points=[];
  for(let y=5;y<h-5;y+=2)for(let x=5;x<w-5;x+=2){const p=gray[y*w+x];if(p<cutoff&&gray[(y-3)*w+x]-p>25)points.push([x-w/2,y-h/2]);}
  if(points.length<70||points.length>w*h*.1)return 0;
- const score=angle=>{const t=Math.tan(angle*Math.PI/180),rows=new Float64Array(Math.ceil(h+w*.20)+4),offset=rows.length/2;for(const [x,y] of points){const pos=y-x*t+offset,n=Math.floor(pos),f=pos-n;if(n>=0&&n+1<rows.length){rows[n]+=1-f;rows[n+1]+=f}}let value=0;for(const r of rows)value+=r*r;return value};
- const base=score(0);let best=0,bestScore=base;for(let a=-9;a<=9;a++){if(a===0)continue;const s=score(a);if(s>bestScore){bestScore=s;best=a}}return Math.abs(best)>=2&&Math.abs(best)<9&&bestScore>base*1.14?best:0;
+ // Sharp steps between neighbouring rows mean the text lines are level. Counting ink per row alone barely changes with a tilt.
+ const score=angle=>{const t=Math.tan(angle*Math.PI/180),rows=new Float64Array(Math.ceil((h+w*.20)/2)+4),offset=rows.length;for(const [x,y] of points){const pos=(y-x*t+offset)/2,n=Math.floor(pos),f=pos-n;if(n>=0&&n+1<rows.length){rows[n]+=1-f;rows[n+1]+=f}}let value=0;for(let i=1;i<rows.length;i++)value+=(rows[i]-rows[i-1])**2;return value};
+ const base=score(0);let best=0,bestScore=base;for(let a=-9;a<=9;a+=.5){if(a===0)continue;const s=score(a);if(s>bestScore){bestScore=s;best=a}}return Math.abs(best)>=1&&Math.abs(best)<9&&bestScore>base*1.25?best:0;
 }
 export function newCanvas(w,h){const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;}
 export function rotateCanvas(source,degrees){const rotation=degrees*Math.PI/180,c=Math.abs(Math.cos(rotation)),s=Math.abs(Math.sin(rotation)),w=Math.ceil(source.width*c+source.height*s),h=Math.ceil(source.width*s+source.height*c),dim=ocrDimensions(w,h,false),out=newCanvas(dim.width,dim.height),ctx=out.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,out.width,out.height);ctx.translate(out.width/2,out.height/2);ctx.scale(out.width/w,out.height/h);ctx.rotate(rotation);ctx.drawImage(source,-source.width/2,-source.height/2);return out}
