@@ -309,6 +309,7 @@ export const AUDIT_CATALOG=Object.freeze({
  "document.replaced":{label:"Document corectat primit",category:"documents"},
  "platform.job_changed":{label:"Rulare programată modificată",category:"security"},
  "platform.form_reviewed":{label:"Fișier oficial ANAF revizuit",category:"documents"},
+ "saft.checked":{label:"Fișier D406 verificat",category:"declarations"},
  "originals.checked":{label:"Originale verificate în stocare",category:"documents"},
  "originals.restored":{label:"Original restaurat, identic",category:"documents"},
  "personal_data.exported":{label:"Copie a datelor personale exportată",category:"security"},
