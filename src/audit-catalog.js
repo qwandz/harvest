@@ -216,6 +216,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'stock.product_created':{label:'Articol de stoc creat',category:'documents'},
  'stock.location_created':{label:'Gestiune de lucru creată',category:'documents'},
  'stock.move_added':{label:'Mișcare de stoc adăugată',category:'documents'},
+ 'stock.count_posted':{label:'Diferențe de inventar înregistrate în stoc',category:'documents'},
  'stock.corrected':{label:'Mișcare de stoc corectată',category:'documents'},
  'stock_count.created':{label:'Fișă de numărare creată',category:'documents'},
  'stock_count.saved':{label:'Numărătoare fizică salvată',category:'documents'},
