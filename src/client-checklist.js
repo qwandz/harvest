@@ -11,6 +11,15 @@ export function requestEvidence(status,counts){
  if(counts.verified===counts.total)return 'verified';
  return 'received';
 }
+// Papers for a month are collected in the next one: what is still owed must not vanish when the month changes.
+export async function otherMonthsOwed(h,env,u,client,period){
+ const rows=await h.all(env,`SELECT period,count(*) AS n FROM (
+ SELECT t.period AS period FROM workflow_tasks t WHERE t.workspace_id=?1 AND t.client_id=?2 AND t.kind IS NOT NULL AND t.status='open' AND NOT EXISTS(SELECT 1 FROM workflow_task_documents td WHERE td.task_id=t.id)
+ UNION ALL
+ SELECT coalesce(d.intake_period,CASE WHEN json_valid(d.data) THEN substr(json_extract(d.data,'$.date'),1,7) END) FROM documents d WHERE d.workspace_id=?1 AND d.client_id=?2 AND d.status='rejected' AND d.client_correction IS NOT NULL AND NOT ${replacedSQL('d')}
+ ) WHERE period IS NOT NULL AND period<>?3 GROUP BY period ORDER BY period DESC LIMIT 12`,u.workspace_id,client,period);
+ return rows.filter(r=>validPeriod(r.period)).slice(0,3).map(r=>({period:r.period,count:r.n}));
+}
 export async function handleClientChecklist(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/client/checklist')return null;
  if(u.role!=='client'||!u.client_id)throw h.err(403,'Doar clientul poate consulta lista proprie.');
@@ -52,5 +61,5 @@ export async function handleClientChecklist(req,env,u,h){
  (SELECT json_group_array(json_object('id',id,'name',name,'kind',kind,'status',status,'created_at',created_at,'evidence',evidence,'correction_message',correction_message)) FROM docs_page) AS documents_json`,u.workspace_id,c.id,period,period,u.workspace_id,c.id,period,u.workspace_id,c.id,period,u.workspace_id,c.id,period);
  const requests=JSON.parse(row.requests_json).map(r=>{const counts={total:r.total,received:r.received,verified:r.verified,correction:r.correction,unavailable:r.unavailable};return {id:r.id,title:r.title,kind:r.kind,period:r.period,due_date:validDueDate(r.due_date)?r.due_date:null,status:r.status,can_upload:r.status==='open'||r.status==='submitted',state:requestEvidence(r.status,counts),counts,document_count:r.total,documents:r.documents,documents_truncated:r.total>lim.links};});
  const documents=JSON.parse(row.documents_json);
- return h.json({period,packet:{status:row.packet_status==='submitted'?'submitted':'draft',submitted_at:row.submitted_at,total:row.total,z:row.z,invoice:row.invoice,received:row.received,verified:row.verified,correction:row.correction,unavailable:row.unavailable,unassigned:row.unassigned},requests,request_count:row.request_count,closed_count:row.closed_count,request_states:JSON.parse(row.request_states_json),requests_truncated:row.request_count>lim.requests,documents,documents_truncated:row.total>lim.documents,limits:lim});
+ return h.json({period,packet:{status:row.packet_status==='submitted'?'submitted':'draft',submitted_at:row.submitted_at,total:row.total,z:row.z,invoice:row.invoice,received:row.received,verified:row.verified,correction:row.correction,unavailable:row.unavailable,unassigned:row.unassigned},requests,request_count:row.request_count,closed_count:row.closed_count,request_states:JSON.parse(row.request_states_json),requests_truncated:row.request_count>lim.requests,documents,documents_truncated:row.total>lim.documents,other_months:await otherMonthsOwed(h,env,u,c.id,period),limits:lim});
 }

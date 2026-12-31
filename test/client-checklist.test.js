@@ -38,6 +38,9 @@ test('client checklist month and links are scoped, explicit corrections separate
  assert.equal(first.requests.find(t=>t.id==='correction').state,'correction');assert.equal(first.documents.find(d=>d.id==='aa4').correction_message,'Retake photo');assert.equal(first.documents.find(d=>d.id==='aa6').correction_message,null);
  const serialized=JSON.stringify(first);for(const secret of ['INTERNAL-TASK-NOTE','INTERNAL-DOC-NOTE','PRIVATE-OCR-VALUES','12345','aa8','aa9','otherreq','template_key'])assert(!serialized.includes(secret),secret);
  assert.deepEqual((await checklist('2026-11')).requests.map(t=>t.id),['old']);
+ // A new month never hides what is still owed from another one; other firms and finished work stay out.
+ assert.deepEqual(first.other_months,[{period:'2026-11',count:1}]);assert.deepEqual((await checklist('2027-01')).other_months,[{period:'2026-12',count:2},{period:'2026-11',count:1}]);
+ assert.deepEqual((await checklist('2027-01','e')).other_months,[{period:'2026-12',count:1}]);assert.deepEqual((await checklist('2027-01','d')).other_months,[]);
  await checklist(period,'a',403);await checklist(period,'c',403);await checklist(period,'',401);await checklist('2026-13','b',400);await call('/client/checklist?period='+period+'&client=c2','b','GET',null,400);
  assert.equal((await checklist(period,'e')).packet.total,1);assert.equal((await checklist(period,'d')).packet.total,1);
  const triage=(query='',who='a',status=200,method='GET')=>call('/request-triage?period='+period+query,who,method,null,status);
