@@ -1,8 +1,9 @@
+import {minorText} from './amounts.js';
 import {practiceFlowGuide,practiceBoundary,practiceDetail,practiceScope,practicePrimary,focusPracticePanels} from './practice-flow-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kinds={invoice:'Facturi',receipt:'Bonuri',z:'Rapoarte Z',bank:'Documente bancare',other:'Alte documente'},states={active:'Activ',archived:'Arhivat',pending:'De verificat',reviewed:'Revizuit intern',acknowledged:'Observații consemnate',cancelled:'Anulat privat'};
 export const tariffMoneyInput=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'';
-const money=n=>Number.isSafeInteger(n)?tariffMoneyInput(n)+' RON':'Nespecificat';
+const money=n=>Number.isSafeInteger(n)?minorText(n)+' RON':'Nespecificat';
 const panel=(t,b)=>'<section class="panel"><div class="panelhead"><h2>'+esc(t)+'</h2></div><div class="section">'+b+'</div></section>';
 const btn=(a,t,d=false)=>'<button type="button" class="btn secondary small" data-ata="'+esc(a)+'" '+(d?'disabled':'')+'>'+esc(t)+'</button>';
 const input=(n,t,v='',attrs='')=>'<label>'+esc(t)+'<input name="'+n+'" value="'+esc(v)+'" '+attrs+'></label>';

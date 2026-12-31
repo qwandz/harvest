@@ -1,3 +1,4 @@
+import {minorText} from './amounts.js';
 import {presentCommerceWorkflow} from './commerce-workflow-ui.js';
 // Private review work; no posting, fiscal validation or provider calls.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -6,7 +7,7 @@ const titles={
  'asset-inventory':['Inventarierea bunurilor individuale','Verifică fiecare bun activ din registrul de lucru, nu stocurile de marfă. Păstrează lipsurile, deteriorările, locul observat și bunurile neverificate. Nu este Registrul-inventar statutar.'],
  'fx-close-evidence':['Comparație valută la închiderea lunii','Compară pozițiile declarate în valută la ultima zi calendaristică a lunii folosind cursul și multiplicatorul introduse explicit. Nu stabilește cursul legal, nu generează note contabile și nu efectuează reevaluarea fiscală.']};
 const ops={modernize:'Modernizare',revalue:'Reevaluare declarată',suspend:'Suspendare',reactivate:'Reluare',sell:'Vânzare declarată',scrap:'Casare declarată'},states={active:'Activ declarat',suspended:'Suspendat declarat',disposed:'Scos din uz declarat'},observations={present:'Găsit',damaged:'Găsit deteriorat',missing:'Lipsă',not_checked:'Neverificat'};
-const money=n=>Number.isSafeInteger(n)?(n<0?'−':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'—';
+const money=n=>minorText(n);
 const panel=(title,body)=>'<section class="panel"><header class="panelhead"><h2>'+esc(title)+'</h2></header><div class="section">'+body+'</div></section>';
 const field=(name,label,value='',type='text',attrs='')=>'<label class="field">'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label>';
 const opt=(k,label,v)=>'<option value="'+esc(k)+'"'+(String(k)===String(v)?' selected':'')+'>'+esc(label)+'</option>';

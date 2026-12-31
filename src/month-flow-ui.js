@@ -18,7 +18,7 @@ export function clientRows(clients,items,news=[]){
  const by=new Map(clients.map(c=>[c.id,{id:c.id,name:c.name,cui:c.cui||'',teach:0,check:0,clean:0,ready:0,news:''}]));
  for(const x of items)if(by.has(x.client_id))by.get(x.client_id)[x.state]++;
  for(const n of news)if(by.has(n.client))by.get(n.client).news=n.text;
- return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro'));
+ return [...by.values()].map(r=>({...r,open:r.teach+r.check+r.clean+r.ready})).sort((a,b)=>!!b.news-!!a.news||b.open-a.open||a.name.localeCompare(b.name,'ro',{numeric:true}));
 }
 export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,onPeriod,live,onDraw,resume=null,onLeave,onResumed}){
  let paths=new Map(),pathState='wait',items=[],hint={},step=resume?.step||'',epoch=0,busy=false,done=[],news=[],query=resume?.query||'',allClients=!!resume?.all,loading=true,error='',sagaReady=false,folder=null;
@@ -56,7 +56,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
    if(groups.length>40)box.append(make('p','Primele 40 din '+groups.length+'. Următoarele apar pe măsură ce salvezi.'));
   },
   check(box){
-   const list=only('check');for(const x of list.slice(0,60)){const b=btn('Deschide','btn secondary small');b.dataset.act='review:'+x.id;b.setAttribute('aria-label','Deschide factura '+x.number+' de la '+x.firm);box.append(row(x.firm+' · '+x.partner,x.number+(money(x.total)?' · '+money(x.total):'')+' · '+x.reason,b))}
+   const list=only('check');for(const x of list.slice(0,60)){const b=btn('Verifică','btn secondary small');b.dataset.act='review:'+x.id;b.setAttribute('aria-label','Verifică factura '+x.number+' de la '+x.firm);box.append(row(x.firm+' · '+x.partner,x.number+(money(x.total)?' · '+money(x.total):'')+' · '+x.reason,b))}
    if(list.length>60)box.append(make('p','Primele 60 din '+list.length+'.'));
   },
   clean(box){
@@ -91,9 +91,12 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
  }
  function clientList(){
   const wrap=make('section',undefined,'mf-clients'),top=make('div',undefined,'mf-head'),l=make('label','Caută client'),q=make('input'),body=make('div');q.type='search';q.value=query;q.placeholder='Nume sau CUI';l.append(q);
-  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
+  const add=btn('Adaugă client','btn secondary small');add.dataset.act='client-add';const ask=btn('Cere actele lipsă'),both=make('div',undefined,'mf-links');ask.className='btn secondary small';ask.onclick=()=>{const p=make('section');wrap.replaceWith(p);mountPaperRequests(p,{api,post,period,live,onClose:()=>{p.replaceWith(clientList());onDraw?.()}});p.scrollIntoView({block:'start'})};both.append(ask,add);top.append(make('h2','Clienții mei · '+clients.length),l,both);
   const fill=()=>{
-   const needle=fold(query).trim(),rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)),shown=allClients||needle?rows:rows.slice(0,20);body.replaceChildren();
+   const needle=fold(query).trim(),todo=r=>paths.has(r.id)?pathStages(paths.get(r.id),items).reduce((n,s)=>n+(s.urgent?1000:0)+(s.count||0),0):0;
+   const rows=clientRows(clients,items,news).filter(r=>!needle||fold(r.name+' '+r.cui).includes(needle)).map(r=>({...r,todo:todo(r)})).sort((a,b)=>b.todo-a.todo);
+   // Firms with nothing to do stay one press away instead of filling the screen.
+   const shown=allClients||needle?rows:rows.slice(0,Math.max(8,Math.min(20,rows.filter(r=>r.todo||r.news).length)));body.replaceChildren();
    for(const r of shown){
     const acts=make('div',undefined,'mf-links');
     for(const [act,label] of [['client-hub','Mesaje'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}

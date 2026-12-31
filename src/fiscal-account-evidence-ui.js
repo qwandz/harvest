@@ -1,7 +1,8 @@
+import {minorText} from './amounts.js';
 import {prepFlow,prepContext,prepDisclosure} from './fiscal-prep-flow-ui.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const fiscalMoneyInput=n=>Number.isSafeInteger(n)?(n<0?'-':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'';
-const money=n=>Number.isSafeInteger(n)?fiscalMoneyInput(n)+' RON':'Nespecificat';
+const money=n=>Number.isSafeInteger(n)?minorText(n)+' RON':'Nespecificat';
 const modes={rol:'Fișă ROL · comparație declarată',treasury:'Trezorerie · comparație declarată',notice:'Notificări SPV · registru de dovezi',mandate:'Mandate · registru de dovezi'};
 const outcomes={pending:'De verificat',investigate:'De investigat',reviewed:'Revizuit intern',closed:'Închis intern'};
 const panel=(title,body)=>'<section class="panel"><div class="panelhead"><h2>'+esc(title)+'</h2></div><div class="section">'+body+'</div></section>';

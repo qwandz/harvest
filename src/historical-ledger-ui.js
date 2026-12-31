@@ -1,3 +1,4 @@
+import {minorText} from './amounts.js';
 import {financeFold} from './finance-flow-ui.js';
 // Private historical ledger evidence only. No accounting/fiscal writes.
 import {projectLedgerMigration,LEDGER_MIGRATION_HEADERS} from './ledger-migration-model.js';
@@ -9,7 +10,7 @@ const roles={opening:'Solduri inițiale',transactions:'Mișcări contabile',clos
 const states={pending:'De verificat',reviewed:'Verificat ca evidență',acknowledged:'Diferențe consemnate',rejected:'Respins din dosar'};
 const statuses={matched:'Concordanță aritmetică',mismatch:'Diferențe de verificat',invalid:'Nevalid · calcul oprit'};
 const issueLabels={input:'Date de intrare incomplete sau neacceptate.',identity:'Identificator sursă, tranzacție sau linie invalid.',period:'Perioadă invalidă.',currency:'Moneda nu este RON sau nu corespunde.',file_limit:'Limită de fișier depășită.',row_limit:'Limită de rânduri depășită.',account_limit:'Limită de conturi depășită.',csv_quotes:'Ghilimele CSV nevalide.',csv_line_endings:'Sfârșit de rând CSV nevalid.',header:'Antet diferit de schema exactă.',width:'Număr incorect de coloane.',source:'ID firmă diferit de sursa declarată.',date:'Dată nevalidă sau în afara perioadei.',account:'Cod de cont nevalid.',amount:'Valoare în bani întregi invalidă sau debit/credit simultan.',missing_balance:'Lipsesc soldurile.',duplicate_account:'Cont duplicat în balanță.',unbalanced_trial_balance:'Balanța nu este echilibrată debit/credit.',missing_opening_account:'Lipsește un cont din balanța inițială.',missing_closing_account:'Lipsește un cont din balanța finală independentă.',duplicate_line:'ID linie duplicat.',transaction_date:'Aceeași tranzacție are date diferite.',unbalanced_transaction:'Tranzacție dezechilibrată sau fără minimum două linii.',closing_mismatch:'Sold final independent diferit de soldul calculat.',overflow:'Calculul depășește limita exactă.',invalid:'Date nevalide.'};
-const money=v=>Number.isSafeInteger(v)?(v<0?'−':'')+Math.floor(Math.abs(v)/100)+','+String(Math.abs(v)%100).padStart(2,'0'):'—';
+const money=v=>minorText(v);
 const field=(name,label,html)=>'<div class="field"><label for="hl-'+name+'">'+esc(label)+'</label>'+html+'</div>';
 const input=(n,label,type='text',attrs='')=>field(n,label,'<input id="hl-'+n+'" name="'+n+'" type="'+type+'" '+attrs+'>');
 const select=(n,label,opts,value='')=>field(n,label,'<select id="hl-'+n+'" name="'+n+'" '+(n==='client_id'?'required':'')+'>'+opts.map(([k,v])=>'<option value="'+esc(k)+'" '+(String(k)===String(value)?'selected':'')+'>'+esc(v)+'</option>').join('')+'</select>');

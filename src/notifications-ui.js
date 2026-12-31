@@ -23,6 +23,8 @@ function dot(el,o){
  if(!d){d=make('span',undefined,'nt-dot');d.setAttribute('aria-hidden','true');el.append(d)}
  const text=o.n>99?'99+':String(o.n);if(d.textContent!==text)d.textContent=text;d.toggleAttribute('data-urgent',!!o.urgent);el.setAttribute('aria-label',el.dataset.label+' · '+o.n+' de văzut');
 }
+/** The button says what happens next, not just that something opens. */
+export const nextVerb=i=>({filing:'Deschide declarația',task:'Vezi sarcina',obligation:'Vezi plata',notice:'Vezi notificarea'})[i.kind]||({hub:'Răspunde',documents:'Verifică actele',exports:'Verifică lotul',anaf:'Reautorizează ANAF',connections:'Verifică accesul'})[i.route]||'Deschide';
 export function mountNotifications({api,owner,onOpen,bells,loadNews}){
  let trail=[],loadedAt=0,refreshing=false,work=[],more=0,calls=[],news=null,failed=[],tab='all',dialog=null,stopped=false,timer=null;const seenKey='harvest-notified:'+owner;
  const list=()=>mergeNotifications({work,news,calls,read:getBriefingRead(owner)});
@@ -43,7 +45,7 @@ export function mountNotifications({api,owner,onOpen,bells,loadNews}){
    for(const t of here.slice(0,8)){const b=make('button',t.name,'btn secondary small');b.type='button';b.dataset.act=t.act+':'+t.client;if(t.month)b.dataset.month=t.month;dot(b,view==='clients'?{n:trail.filter(x=>x.act&&x.client===t.client).reduce((s,x)=>s+x.n,0),urgent:t.urgent}:t);strip.append(b)}
    if(here.length>8)strip.append(make('span','și încă '+(here.length-8)));main.querySelector('.hc-context')?.after(strip)}
   const next=document.querySelector('#next-step');if(!next)return;const mine=all.filter(x=>!x.public),i=mine[0];next.hidden=!i;if(!i){next.replaceChildren();return}
-  const copy=make('div'),go=make('button','Deschide','btn'),rest=make('button','Toate · '+mine.length,'btn secondary');go.type=rest.type='button';copy.append(make('small',i.urgent?'Urmează · urgent':'Urmează'),make('strong',i.title),make('span',i.text));go.onclick=()=>onOpen(i);rest.dataset.act='notifications';next.toggleAttribute('data-urgent',i.urgent);next.replaceChildren(copy,go,...(mine.length>1?[rest]:[]));
+  const copy=make('div'),go=make('button',nextVerb(i),'btn'),rest=make('button','Toate · '+mine.length,'btn secondary');go.type=rest.type='button';copy.append(make('small',i.urgent?'Urmează · urgent':'Urmează'),make('strong',i.title),make('span',i.text));go.onclick=()=>onOpen(i);rest.dataset.act='notifications';next.toggleAttribute('data-urgent',i.urgent);next.replaceChildren(copy,go,...(mine.length>1?[rest]:[]));
  }
  // Done work disappears from the trail at the next screen, without waiting for the timer.
  async function again(){if(refreshing||stopped||!loadedAt||Date.now()-loadedAt<15000)return;refreshing=true;try{const r=await api('/notifications');if(!stopped){work=r.items;more=r.more;trail=r.trail||[];loadedAt=Date.now();badge()}}catch{}finally{refreshing=false}}

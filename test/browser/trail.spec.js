@@ -16,6 +16,6 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8164],['phone',SIZES.pho
  await page.locator('.mf-pick').getByLabel('Firma',{exact:true}).waitFor();assert.equal(await page.locator('.mf-pick').getByLabel('Firma',{exact:true}).inputValue(),firm.id);
  await b.noOverflow(page);await b.shot(page,'trail-declarations-'+name);
  filed=true;await page.goto(b.origin+'/#cabinet');await page.reload();await row.locator('[data-path$="|verificare"]').waitFor();
- assert.equal(await menu.locator('.nt-dot').count(),0);await next.getByRole('button',{name:'Deschide'}).click();
+ assert.equal(await menu.locator('.nt-dot').count(),0);await next.getByRole('button',{name:'Verifică actele'}).click();
  await page.waitForFunction(()=>document.querySelector('.main')?.dataset.moduleView!=='home');assert.deepEqual(b.errors,[]);
 });

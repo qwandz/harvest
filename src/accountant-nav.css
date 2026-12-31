@@ -1,3 +1,4 @@
+@import "@fontsource-variable/fraunces/wght.css";
 .hc-context,.hc-finder,.hc-dock{font-family:"Manrope Variable",Manrope,system-ui,sans-serif;font-variant-numeric:tabular-nums}
 .hc-context{display:flex;align-items:center;gap:16px;padding:10px 14px;margin:0 0 16px;background:#fcfbf6;border:1px solid #dbe4d9;border-radius:18px;color:#183f33;min-width:0}
 .hc-identity{min-width:0;display:grid;gap:2px}
@@ -15,7 +16,7 @@
 .hc-finder{width:min(580px,94vw);max-height:90dvh;overflow:auto;border:1px solid #cedbd0;background:#fffef9;color:#183f33;padding:18px;border-radius:22px;margin:auto;box-shadow:0 24px 70px #102a2630}
 .hc-finder::backdrop{background:#142d2866}
 .hc-finder header{justify-content:space-between;margin-bottom:12px}
-.hc-finder h2{font:700 25px Fraunces,Georgia,serif;margin:0}
+.hc-finder h2{font:700 25px "Fraunces Variable",Georgia,serif;margin:0}
 .hc-finder header button{font-size:26px}
 .hc-finder input{width:100%;min-height:46px;font-size:16px}
 .hc-finder p{font-size:13px;margin:12px 0}
@@ -74,3 +75,13 @@
  .hc-line [role=cell]:last-child{grid-area:2/2}
  .hc-line [data-preview],.hc-line [data-work]{min-height:44px}
 }
+/* One visual language: dark green acts, light sage selects, amber warns, red blocks. A sign repeats every colour. */
+.shell,.dashboard-modalback{--harvest-action:#194b3b;--harvest-action-hover:#0f3a2c;--harvest-action-edge:#194b3b;font-variant-numeric:tabular-nums}
+.pill.amber::before{content:"!";content:"!" / "";font-weight:900}
+.pill.red::before{content:"✕";content:"✕" / "";font-weight:900}
+.amount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.amount[title]{cursor:copy}
+td.amount{text-align:right}
+@media print{.pill,.mf-path button{border:1px solid #000;color:#000;background:#fff}.mf-path [data-next],.mf-path [data-urgent]{border-width:3px}}
+/* Fraunces is for the one short page title; work and figures stay in Manrope. */
+.shell .main h1{font-family:"Fraunces Variable",Georgia,serif;font-weight:650;letter-spacing:-.02em;line-height:1.15}

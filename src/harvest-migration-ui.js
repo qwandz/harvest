@@ -1,3 +1,4 @@
+import {minorText} from './amounts.js';
 // Harvest AI migration inventory: local-only mapping and relationship preview.
 // Optional explicit destinations are cabinet-client import and a separate historical reference register.
 import {buildHistoricalCandidates} from './historical-staging-projection.js';
@@ -18,7 +19,7 @@ const select=(k,label,options,value,attrs='')=>field(k,label,'<select id="hm-'+k
 const btn=(act,label,disabled=false)=>'<button type="button" class="btn secondary small" data-hm="'+esc(act)+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
 const panel=(title,sub,html,id='')=>'<section class="panel"'+(id?' id="'+esc(id)+'"':'')+'><header class="panelhead"><div><h2>'+esc(title)+'</h2><p class="muted">'+esc(sub)+'</p></div></header>'+html+'</section>';
 const origin=t=>'Fișier '+(t.file_index+1)+' · '+t.file_name+(t.name===t.file_name?'':' / '+t.name);
-const money=(m,c)=>{if(!Number.isSafeInteger(m))return '—';const n=Math.abs(m);return (m<0?'−':'')+Math.floor(n/100)+','+String(n%100).padStart(2,'0')+' '+c};
+const money=(m,c)=>Number.isSafeInteger(m)?minorText(m)+' '+c:'—';
 const displayType=t=>({text:'text sursă',number:'numeric – precizie/formatare neconfirmată',date:'dată tipizată – verifică sursa',boolean:'logic – verifică sursa',blank:'gol'}[t]||'tip necunoscut');
 const reasonString=x=>typeof x==='string'?x:x?.message||x?.reason||String(x?.code||'Verifică sursa');
 const issueText=x=>Array.isArray(x)?x.map(reasonString).join(' · '):'';
