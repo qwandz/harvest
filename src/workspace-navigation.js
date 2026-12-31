@@ -44,7 +44,7 @@ export const WORKSPACE_SECTIONS=[
  ['contract-renewal-decisions','calendar','Decizii de reînnoire contracte','Consemnează decizia internă pe contract existent și dată explicită, fără prelungire automată.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
- ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
+ ['harvest-migration','sync','Preia o firmă','Solduri, parteneri, documente neachitate și mijloace fixe din alt program, verificate înainte de aprobare.'],
   ['opening-items-migration','receipt','Reconciliere poziții deschise la migrare','Verifică explicit pozițiile de deschidere pe partener, sens și monedă față de controalele declarate independent, fără postare.'],
  ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],
  ['historical-staging','doc','Registru istoric privat','Referințe din exporturi selectate explicit, cu proveniență, verificare și istoric, fără postare.'],
@@ -88,7 +88,7 @@ export const WORKSPACE_SECTIONS=[
  ['marketplace-settlements','receipt','Deconturi marketplace','Importă un decont CSV explicit cu brut, comision, restituiri și alte costuri declarate.'],
  ['settlement-bank-compare','bank','Comparație decont–extras','Selectează poziții bancare existente eligibile și compară exact un decont, fără alocare.'],
  ['settlement-exception-review','check','Revizuire excepții decont','Consemnează decizii private și istoricul de verificare, fără confirmarea plății.'],
- ['retail-tender-review','receipt','Control încasări retail · Z','Compară numerar/card/altele declarate cu sursa Z standard aprobată, fără bon sau fiscalizare.']
+ ['retail-tender-review','receipt','Încasările lunii · Z, card, platforme','Compară rapoartele Z cu numerarul, POS-ul, banca și deconturile platformelor.']
  ]},
  {id:'space-finance-planning',title:'Planificare și control financiar',icon:'bank',tone:'blue',description:'Tranșe, scenarii de numerar, comparații valutare și confirmări de sold private.',items:[
  ['invoice-installments','calendar','Planuri de tranșe','Planifică date și sume exacte pentru facturi urmărite, fără alocări.'],
@@ -121,7 +121,7 @@ export const WORKSPACE_SECTIONS=[
  ['asset-inventory','check','Inventarul bunurilor individuale','Compară populația activă de bunuri cu starea fizică și locul observat, cu fotografie de lucru și istoric.'],
  ['asset-custody','doc','Custodia și predarea bunurilor','Istoric privat al locului și responsabilității declarate.'],
  ['vehicle-fuel','receipt','Kilometraj și consum vehicule','Jurnal de observații și consum calculat doar din date complete.'],
- ['asset-depreciation','doc','Proiecții de amortizare internă','Costuri, rezidual și acumulat declarate; planuri exacte pe lună, fără efect fiscal.'],
+ ['asset-depreciation','doc','Mijloace fixe și amortizare','Amortizare contabilă și fiscală, modernizare, vânzare și comparație cu balanța.'],
  ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
  ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
  ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],

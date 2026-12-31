@@ -1,7 +1,7 @@
 import {annualResult,liveOwner} from './close-studio.js';
 import {readBoundedJSON} from './request-limits.js';
 const LIMIT=1500,uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
-const minor=v=>{
+export const minor=v=>{
  const t=v.replace(/[\s\u00a0]/g,'');if(t==='')return 0;
  const m=/^(-?)(\d{1,12}|\d{1,3}(?:\.\d{3})+(?=,))(?:[.,](\d{1,2}))?$/.exec(t);if(!m)throw Error('Sumă neclară: „'+v.trim().slice(0,30)+'”. Scrie 1.234,56 sau 1234,56.');
  const n=Number(m[2].replace(/\./g,''))*100+Number((m[3]||'').padEnd(2,'0'));if(!Number.isSafeInteger(n))throw Error('Sumă prea mare.');return m[1]&&n?-n:n;

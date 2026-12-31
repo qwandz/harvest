@@ -46,7 +46,7 @@ practice-fees|Alege firma și luna, apoi notează sumele declarate.|Verifică on
 contract-renewal-decisions|Alege contractul și data de lucru explicită.|Consemnează decizia de reînnoire fără prelungire automată.|engagement-evidence
 practice-worklog|Alege firma și luna; selectează serviciul sau timpul declarat.|Urmărește planul și estimările interne.|practice-fees
 harvest-ai|Încarcă lista de firme și verifică sugestiile de mapare.|Confirmă doar rândurile și datele pe care le-ai verificat.|clients
-harvest-migration|Selectează exporturile și clasifică tabelele local.|Verifică referințele; confirmă doar importul firmelor potrivite.|historical-staging
+harvest-migration|Alege firma și încarcă balanța din programul vechi.|Verifică referințele; confirmă doar importul firmelor potrivite.|historical-staging
 opening-items-migration|Alege firma și lotul cu poziții deschise la migrare.|Compară soldurile pe partener, sens și monedă.|historical-ledger
 historical-ledger|Alege firma și perioada sursei istorice.|Compară solduri și mișcări declarate fără postare contabilă.|historical-staging
 historical-staging|Alege firma și adaugă referințele istorice verificate.|Păstrează proveniența și revizuiește fiecare înregistrare.|historical-ledger
@@ -84,7 +84,7 @@ courier-settlements|Alege firma și borderoul CSV al curierului.|Verifică rambu
 marketplace-settlements|Alege firma și decontul CSV marketplace.|Verifică brutul, comisionul și restituirile declarate.|settlement-bank-compare
 settlement-bank-compare|Alege decontul și pozițiile bancare eligibile.|Compară exact sumele înainte de revizuirea excepțiilor.|settlement-exception-review
 settlement-exception-review|Alege decontul comparat și excepția observată.|Consemnează decizia privată și dovezile fără confirmarea plății.|settlement-bank-compare
-retail-tender-review|Alege firma și raportul Z standard aprobat.|Compară încasările declarate pe numerar, card și altele.|z-evidence
+retail-tender-review|Alege firma și luna încasărilor.|Verifică diferențele la numerar, card și platforme.|z-evidence
 invoice-installments|Alege firma și factura urmărită.|Verifică datele și sumele tranșelor planificate.|cash-forecast
 cash-forecast|Alege firma, moneda și perioada scenariului.|Introdu soldul și fluxurile planificate; verifică diferențele.|invoice-installments
 fx-close-evidence|Alege firma, perioada și pozițiile valutare declarate.|Compară cursurile și valorile RON fără reevaluare oficială.|fx-review
@@ -111,7 +111,7 @@ asset-lifecycle|Alege firma și bunul existent.|Consemnează modernizarea, suspe
 asset-inventory|Alege firma și inventarul bunurilor active.|Compară starea fizică și locul observat; verifică fotografia.|asset-custody
 asset-custody|Alege firma și bunul care își schimbă locul sau custodia.|Consemnează predarea și responsabilitatea declarată.|work-assets
 vehicle-fuel|Alege firma, vehiculul și observația de kilometraj.|Consemnează consumul cu date complete și comparabile.|work-assets
-asset-depreciation|Alege firma și bunul, costul și datele declarate.|Verifică proiecția lunară fără efect fiscal.|asset-lifecycle
+asset-depreciation|Alege firma și completează fișa bunului.|Compară fișele cu balanța lunii.|asset-lifecycle
 stock-work|Alege firma și gestiunea sau articolul de lucru.|Verifică articolele și pragurile înainte de inventar.|stock-counts
 stock-counts|Alege firma, gestiunea și fotografia inventarului.|Introdu cantitățile faptice și verifică diferențele.|stock-replenishment
 stock-replenishment|Alege firma și gestiunea cu praguri stabilite.|Consultă lipsurile și propunerile înainte de achiziție.|supplier-quotes

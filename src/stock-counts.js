@@ -12,7 +12,7 @@ export function countQuantityMilli(v){
 }
 const session="EXISTS(SELECT 1 FROM sessions s JOIN users owner ON owner.id=s.user_id WHERE s.hash=? AND s.user_id=? AND s.expires>? AND owner.workspace_id=? AND owner.role='accountant' AND NOT EXISTS(SELECT 1 FROM team_members tm WHERE tm.user_id=owner.id))";
 const latest="coalesce((SELECT id FROM stock_moves WHERE workspace_id=s.workspace_id AND client_id=s.client_id ORDER BY ordinal DESC LIMIT 1),'')";
-const select="s.id,s.client_id,c.name AS client_name,s.location_id,s.location_name,s.stock_revision,s.state,s.revision,s.created_at,s.updated_at,("+latest+"<>s.stock_revision) AS stock_changed";
+const select="s.id,s.client_id,c.name AS client_name,s.location_id,s.location_name,s.stock_revision,s.state,s.revision,s.created_at,s.updated_at,("+latest+"<>s.stock_revision) AS stock_changed,(SELECT count(*) FROM stock_moves m WHERE m.count_id=s.id AND m.reversal_of IS NULL) AS posted";
 const from=" FROM stock_counts s JOIN clients c ON c.id=s.client_id AND c.workspace_id=s.workspace_id";
 function project(r){
  const {snapshot,actual,...rest}=r,values=JSON.parse(actual);

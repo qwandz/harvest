@@ -51,7 +51,7 @@ export async function readDocumentUpload(req,err){
 // Everything else (sign-in, codes, invitations, keys, external providers) keeps the strict default.
 export const EVERYDAY_LIMIT=600,STRICT_LIMIT=30;
 const EVERYDAY=Object.freeze([
- 'activity-tariff','advance-settlement','annual-finance','asset-close','asset-depreciation','asset-evidence','bank-allocation','bank-continuity-review',
+ 'activity-tariff','advance-settlement','annual-finance','asset-books','asset-close','asset-depreciation','asset-evidence','bank-allocation','bank-continuity-review',
  'bank-coverage-controls','bulk-workflow','cabinet-profiles','cashbook','channel-settlements','client-profile','close-studio','commercial-review',
  'commercial-service-plans','commercial-work','cost-centres','counterparty-register','current-close-evidence','declaration-profiles','declarations',
  'deferred-schedules','document-security-review','finance-plans','finance-review','fiscal-account-evidence','fiscal-dossier','fiscal-evidence',
@@ -60,7 +60,7 @@ const EVERYDAY=Object.freeze([
  'native-ledger','owner-task-timer','partner-aging','payment-instrument','payroll-evidence','payroll-inputs','payroll-variable','practice-fees-renewals',
  'practice-lifecycle-evidence','practice-projects','practice-review','practice-worklog','private-client-digest','procurement-work','product-contribution',
  'production-variance','receivable-followup','retail-tender','saft-validation-evidence','sales-delivery-match','sales-warehouse-evidence','stock-counts',
- 'stock-evidence','stock-recipes','stock-replenishment','stock-work','supplier-gap','team-capacity','team-responsibilities','work-assets','workspace-preset',
+ 'stock-evidence','stock-recipes','stock-replenishment','stock-work','supplier-gap','takeover','team-capacity','team-responsibilities','work-assets','workspace-preset',
  'z-evidence'
 ]);
 export const requestAllowance=which=>EVERYDAY.some(x=>which===x||which.startsWith(x+'-'))?EVERYDAY_LIMIT:STRICT_LIMIT;
