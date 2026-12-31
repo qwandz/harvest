@@ -1,0 +1,29 @@
+[
+ {
+  "file": "antet-debit-credit-sold.csv",
+  "bank": null,
+  "format": "csv",
+  "origin": "inventat",
+  "rows": 4,
+  "account": "RO49AAAA1B31007593840000",
+  "net": 108850
+ },
+ {
+  "file": "suma-cu-semn-punct.csv",
+  "bank": null,
+  "format": "csv",
+  "origin": "inventat",
+  "rows": 3,
+  "account": "",
+  "net": -2550
+ },
+ {
+  "file": "solduri.camt.xml",
+  "bank": null,
+  "format": "camt",
+  "origin": "inventat",
+  "rows": 2,
+  "account": "RO49AAAA1B31007593840000",
+  "net": 99500
+ }
+]
