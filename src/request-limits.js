@@ -51,7 +51,7 @@ export async function readDocumentUpload(req,err){
 // Everything else (sign-in, codes, invitations, keys, external providers) keeps the strict default.
 export const EVERYDAY_LIMIT=600,STRICT_LIMIT=30;
 const EVERYDAY=Object.freeze([
- 'activity-tariff','advance-settlement','annual-finance','asset-close','asset-depreciation','asset-evidence','bank-allocation','bank-continuity-review',
+ 'activity-tariff','advance-settlement','annual-finance','asset-books','asset-close','asset-depreciation','asset-evidence','bank-allocation','bank-continuity-review',
  'bank-coverage-controls','bulk-workflow','cabinet-profiles','cashbook','channel-settlements','client-profile','close-studio','commercial-review',
  'commercial-service-plans','commercial-work','cost-centres','counterparty-register','current-close-evidence','declaration-profiles','declarations',
  'deferred-schedules','document-security-review','finance-plans','finance-review','fiscal-account-evidence','fiscal-dossier','fiscal-evidence',

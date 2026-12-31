@@ -121,7 +121,7 @@ export const WORKSPACE_SECTIONS=[
  ['asset-inventory','check','Inventarul bunurilor individuale','Compară populația activă de bunuri cu starea fizică și locul observat, cu fotografie de lucru și istoric.'],
  ['asset-custody','doc','Custodia și predarea bunurilor','Istoric privat al locului și responsabilității declarate.'],
  ['vehicle-fuel','receipt','Kilometraj și consum vehicule','Jurnal de observații și consum calculat doar din date complete.'],
- ['asset-depreciation','doc','Proiecții de amortizare internă','Costuri, rezidual și acumulat declarate; planuri exacte pe lună, fără efect fiscal.'],
+ ['asset-depreciation','doc','Mijloace fixe și amortizare','Amortizare contabilă și fiscală, modernizare, vânzare și comparație cu balanța.'],
  ['stock-work','doc','Gestiune stocuri','Articole, gestiuni, transferuri și praguri minime interne.'],
  ['stock-counts','doc','Inventare fizice de lucru','Fotografie pe gestiune, cantități faptice, diferențe exacte și verificare privată.'],
  ['stock-replenishment','doc','Necesar de aprovizionare','Praguri și lipsuri calculate, propuneri private fără comenzi sau plăți.'],

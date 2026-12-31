@@ -247,6 +247,7 @@ export const AUDIT_CATALOG=Object.freeze({
  'papers.requested':{label:'Acte lipsă cerute clientului',category:'workflow'},
  'declaration.checked':{label:'Rezultat DUKIntegrator consemnat',category:'workflow'},
  'declaration_identity.saved':{label:'Date de antet pentru declarații salvate',category:'workflow'},
+ 'asset.book_saved':{label:'Fișă de mijloc fix salvată',category:'documents'},
  'year_opening.saved':{label:'Solduri reportate în anul nou',category:'documents'},
  'close_studio.annual_saved':{label:'Dosar anual de pregătire salvat',category:'documents'},
  'close_studio.pack_download':{label:'Pachet anual privat descărcat',category:'documents'},

@@ -111,7 +111,7 @@ asset-lifecycle|Alege firma și bunul existent.|Consemnează modernizarea, suspe
 asset-inventory|Alege firma și inventarul bunurilor active.|Compară starea fizică și locul observat; verifică fotografia.|asset-custody
 asset-custody|Alege firma și bunul care își schimbă locul sau custodia.|Consemnează predarea și responsabilitatea declarată.|work-assets
 vehicle-fuel|Alege firma, vehiculul și observația de kilometraj.|Consemnează consumul cu date complete și comparabile.|work-assets
-asset-depreciation|Alege firma și bunul, costul și datele declarate.|Verifică proiecția lunară fără efect fiscal.|asset-lifecycle
+asset-depreciation|Alege firma și completează fișa bunului.|Compară fișele cu balanța lunii.|asset-lifecycle
 stock-work|Alege firma și gestiunea sau articolul de lucru.|Verifică articolele și pragurile înainte de inventar.|stock-counts
 stock-counts|Alege firma, gestiunea și fotografia inventarului.|Introdu cantitățile faptice și verifică diferențele.|stock-replenishment
 stock-replenishment|Alege firma și gestiunea cu praguri stabilite.|Consultă lipsurile și propunerile înainte de achiziție.|supplier-quotes
