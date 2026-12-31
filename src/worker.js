@@ -27,6 +27,7 @@ import {handleYearOpening} from './year-opening.js';
 import {handleAssetBooks} from './asset-books.js';
 import {handleTakeover} from './takeover.js';
 import {handleFirmBooks} from './firm-books.js';
+import {handlePfaRegister} from './pfa-register.js';
 import {handleDailyTakings} from './daily-takings.js';
 import {handleMonthFlow} from './month-flow.js';
 import {handleDeclarationDesk} from './declaration-desk.js';
@@ -641,6 +642,7 @@ async function route(req,env){
  },exportPreview:async(env,u,c,period,ids)=>invoicePreview(await all(env,...invoiceQuery(u.workspace_id,c.id,period,ids)),c,[period,period],{sha,validateInvoice,cui})});if(monthFlow)return monthFlow;
  const yearOpening=await handleYearOpening(req,env,u,{...helpers,audit});if(yearOpening)return yearOpening;
  const assetBooks=await handleAssetBooks(req,env,u,{...helpers,audit});if(assetBooks)return assetBooks;
+ const pfaRegister=await handlePfaRegister(req,env,u,{...helpers,audit});if(pfaRegister)return pfaRegister;
  const firmBooks=await handleFirmBooks(req,env,u,{...helpers,audit});if(firmBooks)return firmBooks;
  const takeover=await handleTakeover(req,env,u,{...helpers,audit});if(takeover)return takeover;
  const dailyTakings=await handleDailyTakings(req,env,u,{...helpers,audit});if(dailyTakings)return dailyTakings;

@@ -23,6 +23,9 @@ export async function openBrowser(t,{port,env={},delay,prepare}={}){
   async noOverflow(page){
    const wide=await page.evaluate(()=>document.documentElement.scrollWidth-innerWidth);
    if(wide>1)throw Error('Horizontal overflow of '+wide+'px at '+page.url());
+   // Text squeezed into a column of single letters does not overflow, but nobody can read it.
+   const squeezed=await page.evaluate(()=>[...document.querySelectorAll('#workflow-main *')].filter(e=>{const own=[...e.childNodes].filter(n=>n.nodeType===3&&n.data.trim().length>7);if(!own.length||!e.checkVisibility?.()||e.closest('svg,select,.sr-only'))return false;const b=e.getBoundingClientRect(),size=parseFloat(getComputedStyle(e).fontSize);return b.width>1&&b.width<size*2.2&&b.height>size*6}).map(e=>e.textContent.trim().slice(0,40)));
+   if(squeezed.length)throw Error('Squeezed text at '+page.url()+': '+squeezed.slice(0,4).join(' | '));
   },
   async shot(page,name){const dir=process.env.BROWSER_SHOTS;if(!dir)return;mkdirSync(dir,{recursive:true});await page.screenshot({path:dir+'/'+name+'.png',fullPage:true})}
  };
