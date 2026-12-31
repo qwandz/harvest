@@ -44,3 +44,19 @@ test('operator approves real access; other cabinets never see the platform panel
   assert.equal(r.status,500);assert.match(body.support_code,/^HV-[0-9A-F]{10}$/);assert.doesNotMatch(body.error,/PRIVATE/);
  }finally{await cab.close()}
 });
+
+test('support logs retain route templates only, even for alphabetic identifiers',async()=>{
+ const rows=[];
+ const env={DB:{prepare:()=>({bind:(...values)=>values}),batch:async batch=>rows.push(batch[0])}};
+ for(const [path,expected] of [
+  ['/api/documents/RO49AAAA1B31007593840000/file','/api/documents/:id/file'],
+  ['/api/clients/Popescu','/api/clients/:id'],
+  ['/api/payroll/1234567890123/7500','/api/payroll/:id'],
+  ['/api/Popescu?token=private','/api/:id'],
+  ['/Popescu','/:id'],
+  ['/api/anaf/auto','/api/anaf/auto']
+ ]){
+  await recordFailure(env,new Request('https://example.invalid'+path,{method:'PRIVATE'}),{name:'Popescu'});
+  assert.deepEqual(rows.at(-1).slice(1),['OTHER',expected,'Error']);
+ }
+});

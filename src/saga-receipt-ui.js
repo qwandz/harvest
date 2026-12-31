@@ -1,3 +1,6 @@
+export function receiptScopeMatches(batch,client,period){
+ return Boolean(client && period && batch?.company?.id===client && batch.period===period);
+}
 const make=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;return e};
 const btn=(text,cls='btn secondary',type='button')=>{const e=make('button',text,cls);e.type=type;return e};
 const opt=(text,value)=>{const e=make('option',text);e.value=value;return e};
@@ -24,6 +27,13 @@ export function mountSagaReceiptFlow(el,{api,post,clients=[],period,initial={},n
  wrap.append(head,guide);if(!sharedScope)wrap.append(filters,error);wrap.append(resultBox,progress,tools,list,previewBox);el.replaceChildren(wrap);
  const msg=(m='')=>{error.textContent=m;error.hidden=!m;if(m&&sharedScope)error.scrollIntoView?.({block:'nearest'});};
  function setBusy(v){busy=v;for(const x of [...wrap.querySelectorAll('button,input,select,textarea'),...(sharedScope?filters.querySelectorAll('button,input,select,textarea'):[])])if(v){if(!x.disabled){x.disabled=true;x.dataset.sagaBusy='1'}}else if(x.dataset.sagaBusy==='1'){x.disabled=false;delete x.dataset.sagaBusy}}
+ function checkScope(batch){
+  if(!live())return false;
+  if(receiptScopeMatches(batch,firm.value,month.value))return true;
+  resetPreview();
+  msg('Firma sau luna s-a schimbat. Revino la dosarul inițial pentru a continua sau deschide noul dosar.');
+  return false;
+ }
  function resetPreview(){preview=null;previewBox.replaceChildren()}
  function showResult(){resultBox.replaceChildren();if(!result)return;
   const box=make('div',undefined,'saga-receipt-result');box.append(make('strong','Lot XML generat · '+result.count+' bonuri'),make('p','Fișier pregătit, nu import sau contabilizare confirmată. Pentru desktop: backup → Diverse → Import date → verificare → validare în SAGA.'));
@@ -83,12 +93,12 @@ export function mountSagaReceiptFlow(el,{api,post,clients=[],period,initial={},n
   catch(e){if(!live()||n!==epoch)return;data=null;selection.clear();draw();msg(e.message||'Sesiunea nu poate fi citită.');setBusy(false)}
  }
  async function savePending(){
-  if(busy||!data||!pending.size)return;msg();setBusy(true);const n=++epoch;
+  if(busy||!data||!pending.size||!checkScope(data))return;msg();setBusy(true);const n=++epoch;
   try{const items=[...pending.values()],r=await post('/saga-receipts/classify',{client_id:data.company.id,period:data.period,items});if(!live()||n!==epoch)return;for(const x of items)selection.add(x.id);selection=new Set([...selection].slice(0,data.batch_limit));notify?.(r.saved+' clasificări salvate.');firm.value=data.company.id;month.value=data.period;await load(true)}
   catch(e){if(!live()||n!==epoch)return;msg(e.message||'Clasificările nu au fost salvate.');setBusy(false)}
  }
  async function previewSelected(){
-  if(busy||!data||pending.size||!selection.size)return;msg();setBusy(true);resetPreview();const n=++epoch;
+  if(busy||!data||pending.size||!selection.size||!checkScope(data))return;msg();setBusy(true);resetPreview();const n=++epoch;
   try{const v=await post('/saga-receipts/preview',{client_id:data.company.id,period:data.period,ids:[...selection]});if(!live()||n!==epoch)return;preview=v;drawPreview();setBusy(false)}
   catch(e){if(!live()||n!==epoch)return;msg(e.message||'Previzualizare indisponibilă.');setBusy(false)}
  }
@@ -96,7 +106,7 @@ export function mountSagaReceiptFlow(el,{api,post,clients=[],period,initial={},n
   previewBox.replaceChildren();if(!preview)return;const v=preview;previewBox.append(make('h3','Verifică lotul · '+v.documents.length+' bonuri'),make('p',v.company.name+' · CUI '+v.company.cui+' · '+v.period),make('strong','Total '+v.totals.total+' RON · Bază '+v.totals.net+' · TVA '+v.totals.vat),make('p','O linie agregată per bon, tip B/C și tratamentul ales. Nu conține plăți sau articole contabile suplimentare.','notice'));
   const lines=make('div',undefined,'saga-receipt-preview-rows');for(const r of v.documents)lines.append(make('p',r.number+' · '+r.date+' · '+r.seller_name+' · '+fmt(r.total)+' RON · '+label(r.classification)));
   const form=make('form'),ack=check('Confirm lista exactă, firma, luna, conturile și tratamentul. Voi importa o singură dată în SAGA și verifica rezultatul.');
-  form.append(ack.e,btn('Generează un singur fișier XML','btn','submit'));form.onsubmit=async e=>{e.preventDefault();if(busy||!form.reportValidity()||preview!==v)return;msg();setBusy(true);const n=++epoch;
+  form.append(ack.e,btn('Generează un singur fișier XML','btn','submit'));form.onsubmit=async e=>{e.preventDefault();if(busy||!form.reportValidity()||preview!==v||!checkScope(data)||!checkScope(v))return;msg();setBusy(true);const n=++epoch;
    try{const r=await post('/saga-receipts/confirm',{client_id:v.company.id,period:v.period,ids:v.ids,preview_sha256:v.preview_sha256,confirm:true});if(!live()||n!==epoch)return;result={id:r.id,count:r.count,client:v.company.id,period:v.period};selection.clear();resetPreview();showResult();notify?.('Lot XML creat · '+r.count+' bonuri.');if(onCreated)await onCreated(result);else await load()}
    catch(e){if(!live()||n!==epoch)return;msg(e.message||'Lotul nu a fost confirmat.');setBusy(false)}
   };

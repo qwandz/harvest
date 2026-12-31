@@ -20,14 +20,26 @@ export const countUsage=(env,workspace,metric,amount=1)=>env.DB.prepare("INSERT 
 /** Metering must never break the user's operation. */
 export async function recordUsage(env,workspace,metric,amount){try{await countUsage(env,workspace,metric,amount).run()}catch{}}
 
-const maskRoute=path=>path.split('/').map(x=>/^[a-z][a-z0-9.-]{0,40}$/i.test(x)&&!/^[a-f0-9-]{16,}$/i.test(x)?x:x?':id':'').join('/').slice(0,160);
+// Keep only known static route positions. Identifiers may look like ordinary words.
+const modules=new Set('documents clients originals assistant platform anaf messages reports declarations login logout register connections tasks payroll portal'.split(' '));
+const fixedRoutes=new Set(['/api/originals/copies','/api/assistant/laws','/api/platform/jobs','/api/anaf/auto']);
+function maskRoute(path){
+ if(fixedRoutes.has(path))return path;
+ const [,prefix,area,...rest]=path.split('/');
+ if(prefix!=='api')return '/:id';
+ if(!modules.has(area))return '/api/:id';
+ if(area==='documents'&&rest.length===2&&rest[1]==='file')return '/api/documents/:id/file';
+ return '/api/'+area+(rest.length?'/:id':'');
+}
+const errorKinds=new Set(['Error','TypeError','RangeError','SyntaxError','ReferenceError','URIError','AbortError','TimeoutError','DataError','QuotaExceededError']);
+const methods=new Set(['GET','HEAD','POST','PUT','PATCH','DELETE','OPTIONS']);
 /** Stores a support code without the message, query, body, user or token. */
 export async function recordFailure(env,req,error){
  const code='HV-'+Array.from(crypto.getRandomValues(new Uint8Array(5)),b=>b.toString(16).padStart(2,'0')).join('').toUpperCase();
  try{
-  const kind=/^[A-Za-z]{1,40}$/.test(error?.name)?error.name:'Error';
+  const name=error?.name,kind=errorKinds.has(name)?name:'Error';
   await env.DB.batch([
-   env.DB.prepare('INSERT INTO runtime_errors(code,method,route,kind) VALUES(?,?,?,?)').bind(code,req.method.slice(0,10),maskRoute(new URL(req.url).pathname),kind),
+   env.DB.prepare('INSERT INTO runtime_errors(code,method,route,kind) VALUES(?,?,?,?)').bind(code,methods.has(req.method)?req.method:'OTHER',maskRoute(new URL(req.url).pathname),kind),
    env.DB.prepare("DELETE FROM runtime_errors WHERE created_at<datetime('now','-90 days')").bind()
   ]);
  }catch{}
