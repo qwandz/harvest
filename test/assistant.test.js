@@ -33,6 +33,7 @@ test('Harvest AI: law, own work, learning, isolation, privacy and allowance',{ti
   assert.equal((await DB.prepare("SELECT count(*) n FROM client_messages WHERE author_role='accountant' AND body LIKE 'Da, vineri%'").first()).n,1);
   reply=()=>new Error('down');const r=await ask(s.client,'pot să aduc bonurile pe hârtie vineri la birou');assert.match(r.answer,/între 9 și 13/);assert.equal(r.sources[0].kind,'cabinet');
   assert.doesNotMatch((await ask(s.foreign,q)).answer,/între 9 și 13/);
+  const other=(await DB.prepare('SELECT name,cui FROM clients WHERE id=?').bind(s.clients[1].id).first());for(const answer of ['La fel ca la '+other.name+'.','Vezi CUI '+other.cui+'.'])await post('/assistant/teach',{question:'Cum fac cu bonurile?',answer,audience:'clients',only_firm:false,reply:false},s.owner,400);
   const own=await post('/assistant/teach',{question:'Care e parola de la dosarul intern al biroului?',answer:'Vezi seiful.',audience:'cabinet',only_firm:false,reply:false},s.owner);assert.doesNotMatch((await ask(s.client,'Care e parola de la dosarul intern al biroului?')).answer,/seiful/);
   await post('/assistant/retire',{id:own.id},s.foreign,404);await post('/assistant/retire',{id:own.id},s.owner);
   await DB.prepare("UPDATE assistant_answers SET review_on='2020-01-01' WHERE id=?").bind(wait.id).run();assert.doesNotMatch((await ask(s.client,q)).answer,/între 9 și 13/);

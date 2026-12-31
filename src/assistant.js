@@ -184,6 +184,8 @@ export async function handleAssistant(req,env,u,h){
   h.ok(['cabinet','clients'].includes(b.audience)&&typeof b.only_firm==='boolean'&&typeof b.reply==='boolean','Alege cine primește răspunsul.');
   const old=b.id?await h.first(env,"SELECT id,client_id,state FROM assistant_answers WHERE id=? AND workspace_id=? AND state<>'retired'",String(b.id),w):null;if(b.id&&!old)throw h.err(404,'Întrebarea nu mai există.');
   h.ok(!b.only_firm||old?.client_id,'Răspunsul nu este legat de o firmă.');
+  // An answer for every client must not carry the name or tax number of one of them.
+  if(b.audience==='clients'&&!b.only_firm){const names=aliases(await h.all(env,'SELECT id,name,cui FROM clients WHERE workspace_id=? ORDER BY name LIMIT 2000',w)),said=question+'\n'+text;if(names.hide(said)!==said||names.mentioned(said).length)throw h.err(400,'Răspunsul numește o firmă din portofoliu. Scoate numele sau CUI-ul, ori păstrează-l doar pentru cabinet.')}
   const review=plusDays(accountingDay(),YEAR/2|0),scope=b.only_firm?old.client_id:null,message=b.reply&&old?.state==='waiting'&&old.client_id?h.uuid():null;
   try{await env.DB.batch([
    h.sql(env,"INSERT INTO assistant_answers(id,workspace_id,client_id,question,answer,audience,state,approved_by,review_on) VALUES(?,?,?,?,?,?,'approved',?,?) ON CONFLICT(id) DO UPDATE SET client_id=excluded.client_id,question=excluded.question,answer=excluded.answer,audience=excluded.audience,state='approved',approved_by=excluded.approved_by,review_on=excluded.review_on,updated_at=CURRENT_TIMESTAMP WHERE assistant_answers.workspace_id=excluded.workspace_id",id,w,scope,question,text,b.audience,u.id,review),
