@@ -18,7 +18,7 @@ function describe(install,d,r=null){
  return '<h3>'+esc(d.title)+' · '+esc(d.currency)+'</h3><p>'+esc(d.opening_date)+' – '+esc(d.end_date)+'</p><p class="mini">Ipoteze: '+esc(d.assumptions)+'</p><div class="monthly-stats"><div><b>'+money(d.opening_balance)+'</b><span>Sold inițial declarat</span></div><div><b>'+money(d.closing_balance)+'</b><span>Sold final proiectat</span></div></div>'+(!d.lines.length?'<p class="mini">Fără fluxuri planificate în scenariu.</p>':d.lines.map(l=>'<div class="task-row"><div class="task-main"><h3>'+esc(l.date)+' · '+esc(l.description)+'</h3><p>'+ (l.direction==='inflow'?'Intrare planificată +':'Ieșire planificată −')+money(l.amount)+' · Proiecție după linie <b>'+money(l.projected_balance)+'</b></p></div></div>').join(''));
 }
 export function mountFinancePlans(root,{api,clients,notify,mode}){
- const install=mode==='installments',title=install?'Planuri de tranșe':'Scenarii de flux de numerar';
+ const install=mode==='installments',title=install?'Plata în rate':'Câți bani vor fi în cont';
  const intro=install?'Plan declarat pentru întreaga valoare urmărită a unei facturi aprobate. Nu schimbă scadența din registru, nu repartizează plăți, nu confirmă achitarea și nu transmite nimic.':'Proiecție manuală, într-o singură monedă. Soldul inițial este o ipoteză la începutul perioadei; fluxurile sunt planificate, nu mișcări bancare reale. Fără import, TVA, conversie valutară sau înregistrări.';
  let disposed=false,epoch=0,client='',data=null,editor=null,history=null,loading=false,err='',busy=false;const endpoint='/finance-plans',alive=()=>!disposed&&root.isConnected;
  function render(){

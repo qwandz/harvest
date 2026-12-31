@@ -1,7 +1,7 @@
 // Private live review queue, not a second task system. Source actions remain
 // in Documents, Monthly Work and Messages. Draft text is never persisted/sent.
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-export const DAILY_TYPES={document:'Documente',request:'Solicitări',message:'Conversații'};
+export const DAILY_TYPES={document:'Acte',request:'Solicitări',message:'Conversații'};
 export const DAILY_PRIORITIES={urgent:'De tratat prioritar',today:'De văzut astăzi',normal:'În continuare'};
 export const DAILY_REASONS={review:'Document în verificare',correction:'Corectură indicată de evidență',unavailable:'Date indisponibile',waiting:'Fără documente eligibile atașate',unread:'Mesaje necitite'};
 const reasonText={review:'Consultă originalul și confirmă datele în fluxul de documente.',correction:'Verifică documentele și motivul corecției înainte de a cere informații.',unavailable:'Consultă sursa. Nu presupune că documentul sau plata lipsește.',waiting:'Verifică solicitarea și actele disponibile înainte de a cere documente.',unread:'Deschide conversația firmei; citirea se marchează separat.'};

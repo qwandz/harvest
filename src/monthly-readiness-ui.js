@@ -9,7 +9,7 @@ export function filterReadiness(rows,status='all',query=''){
 }
 const columns=[
  ['Firmă',r=>r.name],['CUI',r=>r.cui],['Prioritate internă',r=>READINESS_STATUS[r.priority]],['Confirmare client',r=>r.packet_status==='submitted'?'Confirmat':'Neconfirmat'],
- ['Documente',r=>r.docs_total],['Verificate',r=>r.verified],['De verificat',r=>r.review],['Corecturi',r=>r.corrections],['Date indisponibile',r=>r.invalid],
+ ['Acte',r=>r.docs_total],['Verificate',r=>r.verified],['De verificat',r=>r.review],['Corecturi',r=>r.corrections],['Date indisponibile',r=>r.invalid],
  ['Sarcini active',r=>r.task_open],['Sarcini finalizate',r=>r.task_done],['Sarcini întârziate',r=>r.task_overdue],['Solicitări deschise',r=>r.task_waiting],
  ['Situația declarațiilor',r=>fiscalAnswer(r)[1]],['Fișe declarații',r=>r.decl_total],['Declarații de urmărit',r=>r.decl_open],['Recipise așteptate',r=>r.decl_awaiting],['Corecturi declarații',r=>r.decl_rejected],['Dovezi indisponibile',r=>r.decl_evidence_issue],['Termene declarații depășite',r=>r.decl_overdue],['Următorul termen salvat',r=>r.next_date||'']
 ];
@@ -47,16 +47,16 @@ export function readinessHTML(data,{page=0,clients=[],period='',client='',status
  const all=data?.rows||[],rows=filterReadiness(all,status,query);
  const sum=key=>all.reduce((s,r)=>s+(Number.isSafeInteger(r[key])?r[key]:0),0);
  const metrics=(label,value,tone='')=>'<div class="wf-review-metric '+tone+'"><b>'+nr(value)+'</b><span>'+esc(label)+'</span></div>';
- const heading='<header class="wf-review-heading"><div><span class="eyebrow">CABINET · PRIORITĂȚI</span><h1>Prioritățile lunii</h1><p>Dosare, documente, sarcini și declarații care cer atenție.</p></div></header>';
+ const heading='<header class="wf-review-heading"><div><span class="eyebrow">CABINET · PRIORITĂȚI</span><h1>Stadiul firmelor pe lună</h1><p>Dosare, documente, sarcini și declarații care cer atenție.</p></div></header>';
  const form='<form id="readiness-filter" class="wf-review-toolbar"><div class="field"><label for="readiness-period">Luna de lucru</label><input id="readiness-period" name="period" type="month" min="2000-01" max="2099-12" required value="'+esc(period)+'"></div><div class="field"><label for="readiness-client">Firmă</label><select id="readiness-client" name="client"><option value="">Toate firmele</option>'+clients.map(c=>'<option value="'+esc(c.id)+'" '+(client===c.id?'selected':'')+'>'+esc(c.name+' · '+(c.cui||''))+'</option>').join('')+'</select></div><button type="submit" class="btn secondary" '+(busy?'disabled':'')+'>Actualizează</button><p role="status" class="error wf-review-error">'+esc(error)+'</p></form>';
- const shell=x=>'<section class="wf-review" aria-label="Prioritățile lunii">'+heading+form+x+'</section>';
+ const shell=x=>'<section class="wf-review" aria-label="Stadiul firmelor pe lună">'+heading+form+x+'</section>';
  if(!data)return shell('<div class="wf-review-empty" role="status">'+(busy?'Se încarcă situația…':'Alege luna și actualizează situația.')+'</div>');
  if(data.over_limit)return shell('<div class="notice warn" role="status">Portofoliul depășește '+esc(data.limit)+' firme. Selectează o firmă pentru a vedea date complete. Niciun total parțial nu este afișat.</div>');
  const action=(r,act,label,primary=false)=>'<button type="button" data-ready-open="'+act+'" data-ready-client="'+esc(r.id)+'" class="btn '+(primary?'':'secondary ')+'small">'+label+'</button>';
  const card=r=>{
   const urgent=['correction','overdue','review'].includes(r.priority);
   const primary=r.priority==='correction'?(r.corrections||r.invalid?'archive':'declaration-work'):r.priority==='overdue'?(r.decl_overdue?'declaration-work':'work'):r.priority==='review'?(r.review?'archive':r.decl_awaiting?'declaration-work':'work'):r.priority==='work'&&r.decl_open&&!r.task_open?'declaration-work':'work';
-  const routes=[['work','Dosar lunar'],['archive','Documente'],['declaration-work','Declarații'],['hub','Spațiu client']];
+  const routes=[['work','Dosar lunar'],['documents','Acte'],['declaration-work','Declarații'],['hub','Mesaje']];
   const chosen=routes.find(([act])=>act===primary),ordered=[chosen,...routes.filter(a=>a!==chosen)];
   const issues=readinessIssues(r);
   const reason=r.next_date?'Primul termen salvat deschis: '+r.next_date:'Fără termen deschis salvat';

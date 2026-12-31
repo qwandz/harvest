@@ -1,7 +1,8 @@
 // Navigation aids only. No calculated status, automatic confirmation, or
 // contextualized mutations. All links resolve to the original tools.
 import {WORKSPACE_SECTIONS,routeAction} from './workspace-navigation.js';
-const entries=WORKSPACE_SECTIONS.flatMap(g=>g.items.map(item=>[item[0],{id:g.id,group:g.title,title:item[2],icon:item[1],description:item[3]}]));
+import {toolGroupOf} from './tool-map.js';
+const entries=WORKSPACE_SECTIONS.flatMap(g=>g.items.map(item=>[item[0],{id:g.id,group:toolGroupOf(item[0])?.title||g.title,title:item[2],icon:item[1],description:item[3]}]));
 export const JOURNEY_CATALOG=new Map(entries);
 JOURNEY_CATALOG.set('accountant-control',{id:'space-documents',group:'Documente și lună',title:'Centrul de control contabil',icon:'check'});
 // Each instruction describes a real screen operation or input. Related links
@@ -148,7 +149,7 @@ export function journeyGuide(route,ic=()=>'',{back='',backLabel='',firm='',firmN
  const companion=JOURNEY_CATALOG.get(guide.next);
  const firmLink=firm&&firmName?'<a class="ux-firm-context" href="#view=clients&amp;firm='+esc(encodeURIComponent(firm))+'">'+ic('users')+'<span>'+esc(firmName)+'</span></a>':'';
  const backLink=back?'<button type="button" class="ux-guide-back" data-act="'+esc(routeAction(back))+'">'+ic('arrow')+'<span>'+esc(backLabel)+'</span></button>':'';
- return '<section class="ux-journey-bar" aria-label="Ghid de lucru"><div class="ux-journey-context">'+backLink+firmLink+'<span class="ux-journey-group">'+esc(current.group)+'</span></div><details class="ux-journey-details"><summary>Cum lucrez aici?</summary><div class="ux-journey-help"><ol><li><strong>Începe aici</strong><span>'+esc(guide.start)+'</span></li><li><strong>Verifică înainte de finalizare</strong><span>'+esc(guide.finish)+'</span></li></ol>'+(companion?'<button type="button" class="ux-next-link" data-act="'+esc(routeAction(guide.next))+'">'+ic(companion.icon)+'<span>Continuă cu '+esc(companion.title)+'</span>'+ic('arrow')+'</button>':'')+'<p>La trecerea în alt instrument, reconfirmă firma și perioada. Nu se transferă date sau aprobări automat.</p></div></details></section>';
+ return '<section class="ux-journey-bar" aria-label="Ghid de lucru"><div class="ux-journey-context">'+backLink+firmLink+'<span class="ux-journey-group">'+esc(current.group)+'</span></div><details class="ux-journey-details"><summary>Cum lucrez aici?</summary><div class="ux-journey-help"><ol><li><strong>Începe aici</strong><span>'+esc(guide.start)+'</span></li><li><strong>Verifică înainte de finalizare</strong><span>'+esc(guide.finish)+'</span></li></ol>'+(companion?'<button type="button" class="ux-next-link" data-act="'+esc(routeAction(guide.next))+'">'+ic(companion.icon)+'<span>Continuă cu '+esc(companion.title)+'</span>'+ic('arrow')+'</button>':'')+'</div></details></section>';
 }
 // Human-readable route coverage, also exported into the audit document.
 export function routeAudit(){return [...JOURNEY_CATALOG].map(([route,metadata])=>({route,...metadata,...ROUTE_GUIDANCE[route]}))}

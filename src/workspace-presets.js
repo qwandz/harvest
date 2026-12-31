@@ -14,9 +14,9 @@ export const WORKSPACE_PRESETS=Object.freeze({
   homeDescription:'Prioritățile operative și evidențele locale ale cabinetului.',
   recommended:[
    recommend('daily-review','Biroul zilnic','Verifică documentele, solicitările și conversațiile de urmărit.'),
-   recommend('monthly-readiness','Prioritățile lunii','Consultă evidențele salvate pe firme și lună.'),
+   recommend('monthly-readiness','Stadiul firmelor pe lună','Consultă evidențele salvate pe firme și lună.'),
    recommend('fiscal-dossier','Dosar fiscal','Verifică sursele, versiunile și dovezile private pe fișele declarate.'),
-   recommend('documents','Documente','Organizează actele primite și verificările.')
+   recommend('documents','Acte','Organizează actele primite și verificările.')
   ]
  }),
  law:preset({
@@ -39,7 +39,7 @@ export const WORKSPACE_PRESETS=Object.freeze({
    recommend('commercial','Estimări și contracte','Pregătește ciorne comerciale și consultă catalogul de lucru.'),
    recommend('invoice-evidence','Evidența facturilor','Consultă valorile înscrise și excepțiile din facturile documentate, fără emitere fiscală.'),
    recommend('bank','Bancă și extrase','Consultă extrasele importate și asocierile verificate.'),
-   recommend('purchase-commitments','Angajamente de cumpărare','Planifică achizițiile și urmărește recepțiile declarate, fără comenzi automate.'),
+   recommend('purchase-commitments','Cumpărări planificate','Planifică achizițiile și urmărește recepțiile declarate, fără comenzi automate.'),
    recommend('tracker','Încasări și plăți','Urmărește valorile înregistrate și scadențele salvate.')
   ]
  })

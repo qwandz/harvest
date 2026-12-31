@@ -27,7 +27,7 @@ export function mountTeamResponsibilities(el,{api,post,clients=[],mode='firms',i
  let disposed=false,epoch=0,busy=false,rows=[],next=null,selected=null,filterClient=initialClient||'',period='',after='',pageStack=[],error='';
  const live=()=>!disposed&&el.isConnected;
  const intro=node('section',undefined,'panel responsibility-intro'),head=node('div',undefined,'intel-header'),guide=node('div');
- head.append(node('span','CABINET · ECHIPĂ','eyebrow'),node('h2',firms?'Responsabili pe firme':'Responsabili pe sarcini'),node('p',firms?'Stabilește persoana principală și o rezervă distinctă pentru fiecare firmă.':'Atribuie explicit unei persoane o sarcină deja existentă. Nu creează sarcini noi.'));
+ head.append(node('span','CABINET · ECHIPĂ','eyebrow'),node('h2',firms?'Cine se ocupă de firmă':'Cine face sarcina'),node('p',firms?'Stabilește persoana principală și o rezervă distinctă pentru fiecare firmă.':'Atribuie explicit unei persoane o sarcină deja existentă. Nu creează sarcini noi.'));
  intro.append(head,node('p','Evidență privată a cabinetului. Sunt eligibili numai colaboratorii activi cu acces deja acordat firmei. Nu modificăm drepturi, termene sau stări și nu trimitem mesaje.','notice'));
  const filters=node('form',undefined,'responsibility-filters');filters.dataset.responsibilityFilter='';
  const clientSelect=node('select');clientSelect.name='client';clientSelect.append(option('','Toate firmele'));

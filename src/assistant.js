@@ -69,7 +69,7 @@ async function cabinetFacts(env,h,u,question,names,today){
  if(!work.length)return {lines:['Nu ai nimic urgent sau restant în Harvest.'],links:[{label:'Astăzi',route:'home'}]};
  return {lines:['Te așteaptă '+plural(work.length+r.more,'lucru','lucruri')+'.',...work.slice(0,14).map(i=>(i.urgent?'Urgent: ':'')+i.title+' · '+i.text)],links:[...new Set(work.map(i=>i.route))].slice(0,3).map(route=>({label:ROUTE[route]??'Deschide',route}))};
 }
-const ROUTE={home:'Astăzi',hub:'Mesaje',documents:'Documente',exports:'Export SAGA',anaf:'Conectare ANAF',connections:'Conexiuni','fiscal-news':'Noutăți fiscale','recovery-integrity':'Copii de siguranță'};
+const ROUTE={home:'Astăzi',hub:'Mesaje',documents:'Acte',exports:'Trimite în SAGA',anaf:'Conectare ANAF',connections:'Conexiuni','fiscal-news':'Noutăți fiscale','recovery-integrity':'Copii de siguranță'};
 /** Approved answers are found by the words they share with the question; an exact idea wins over a longer text. */
 export function bestAnswers(rows,question,today){
  const w=stems(question);if(!w.length)return [];
