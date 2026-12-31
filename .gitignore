@@ -12,5 +12,6 @@ public/ocr/
 !.dev.vars.example
 
 .harvest-deploy.json
+.harvest-rehearsal.json
 
 public/ocr-neural/
