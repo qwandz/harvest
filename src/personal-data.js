@@ -13,7 +13,7 @@ export async function handlePersonalData(req,env,u,h){
  if(p==='/api/personal-data'&&m==='GET'){
   const c=await h.checkClient(env,u,url.searchParams.get('client'));
   const n=await h.first(env,`SELECT (SELECT count(*) FROM documents WHERE client_id=c.id) AS documents,(SELECT count(*) FROM archived_documents WHERE client_id=c.id) AS archived,(SELECT count(*) FROM client_messages WHERE client_id=c.id) AS messages,
-   (SELECT count(*) FROM workflow_tasks WHERE client_id=c.id) AS tasks,(SELECT cnp_count+iban_count+phone_count FROM client_confidential WHERE client_id=c.id) AS confidential FROM clients c WHERE c.id=? AND c.workspace_id=?`,c.id,w);
+   (SELECT count(*) FROM workflow_tasks WHERE client_id=c.id) AS tasks,(SELECT cnp_count+iban_count+phone_count FROM client_confidential WHERE client_id=c.id) AS confidential,EXISTS(SELECT 1 FROM client_confidential WHERE client_id=c.id) AS confidential_file FROM clients c WHERE c.id=? AND c.workspace_id=?`,c.id,w);
   const accounts=await h.all(env,'SELECT u.id,u.name,u.username,u.email,u.created_at,x.closed_at FROM users u LEFT JOIN closed_portal_accounts x ON x.user_id=u.id WHERE u.workspace_id=? AND u.client_id=? ORDER BY u.created_at',w,c.id);
   return h.json({client_id:c.id,held:n,accounts:accounts.map(a=>({id:a.id,name:a.name,username:a.closed_at?null:a.username,email:a.closed_at?null:maskEmail(a.email),created_at:a.created_at,closed_at:a.closed_at}))});
  }
@@ -33,6 +33,17 @@ export async function handlePersonalData(req,env,u,h){
   for(const d of sets.documente)try{d.data=JSON.parse(d.data)}catch{d.data=null}
   await env.DB.batch([h.audit(env,u,'personal_data.exported',c.id)]);
   return h.json({generat_la:new Date().toISOString(),incomplet:partial,nota:'Originalele se descarcă din arhiva lunară. Notele interne, fișa confidențială și datele altor persoane nu sunt incluse; cabinetul le analizează separat.',...sets});
+ }
+ if(p==='/api/personal-data/erase-confidential'){
+  const kept=await h.first(env,'SELECT source_id FROM client_confidential WHERE workspace_id=? AND client_id=?',w,c.id);if(!kept)throw h.err(404,'Firma nu are o fișă confidențială.');
+  await env.DB.batch([
+   h.sql(env,'DELETE FROM client_confidential WHERE workspace_id=? AND client_id=?',w,c.id),
+   // The imported file goes with the last firm that used it: it also holds the other firms' lines.
+   h.sql(env,'DELETE FROM client_source_bundles WHERE workspace_id=? AND id=? AND NOT EXISTS(SELECT 1 FROM client_confidential x WHERE x.workspace_id=client_source_bundles.workspace_id AND x.source_id=client_source_bundles.id)',w,kept.source_id??''),
+   h.audit(env,u,'personal_data.confidential_erased',c.id)
+  ]);
+  const left=kept.source_id&&await h.first(env,'SELECT (SELECT count(*) FROM client_confidential WHERE workspace_id=?1 AND source_id=?2) n FROM client_source_bundles WHERE workspace_id=?1 AND id=?2',w,kept.source_id);
+  return h.json({ok:true,source_shared_with:left?left.n:0});
  }
  if(p==='/api/personal-data/close-account'){
   const person=await h.first(env,"SELECT id FROM users WHERE id=? AND workspace_id=? AND client_id=? AND role='client' AND id NOT IN (SELECT user_id FROM closed_portal_accounts)",String(b.user_id??''),w,c.id);

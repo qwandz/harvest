@@ -30,5 +30,13 @@ test('encrypted owner-only source/record import atomic and exact, masked overvie
  const audit=await DB.prepare('SELECT action,detail FROM audit').all();assert.doesNotMatch(JSON.stringify(audit),/SYNTHETIC_PRIVATE_MARKER|0000000000000|RO00TEST|updated synthetic/);
  const invite=await j('/invite',{cookie:owner,body:{client_id:a.id}});const code=new URL(invite.link).hash.split('=')[1];const portal=session(await call('/invite/redeem',{body:{code,username:'private-portal',name:'Portal',password}}));await call(base,{cookie:portal,code:403});await call(base+'/reveal',{cookie:portal,body:{confirm:true,client_id:a.id},code:403});
  assert.doesNotMatch(JSON.stringify(await j('/clients',{cookie:portal})),/SYNTHETIC_PRIVATE_MARKER|0000000000000|RO00TEST/);
+ // Erasing one firm's file keeps the import that another firm still uses; the last one takes the import with it.
+ const erase=(cookie,client_id,code=200)=>j('/personal-data/erase-confidential',{cookie,body:{confirm:true,client_id},code}),count=async t=>(await DB.prepare('SELECT count(*) n FROM '+t).first()).n;
+ const other=(await DB.prepare('SELECT client_id FROM client_confidential WHERE client_id!=?').bind(a.id).first()).client_id;
+ await erase(peer,a.id,404);await erase(portal,a.id,403);assert.equal(await count('client_confidential'),2);
+ assert.deepEqual(await erase(owner,a.id),{ok:true,source_shared_with:1});assert.deepEqual([await count('client_confidential'),await count('client_source_bundles')],[1,1]);
+ assert.deepEqual((await j(base+'/reveal',{cookie:owner,body:{confirm:true,client_id:a.id}})).data.fields.cnps,[]);await erase(owner,a.id,404);
+ assert.deepEqual(await erase(owner,other),{ok:true,source_shared_with:0});assert.deepEqual([await count('client_confidential'),await count('client_source_bundles')],[0,0]);
+ assert.equal((await DB.prepare("SELECT count(*) n FROM audit WHERE action='personal_data.confidential_erased'").first()).n,2);
  }finally{await mf.dispose()}
 });

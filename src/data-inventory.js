@@ -1,0 +1,42 @@
+// What Harvest keeps about people, why, where and for how long today. Every database table belongs to one category (tested).
+// Legal grounds and retention terms are decided by the cabinet with a lawyer; nothing here states them as settled.
+const c=(id,name,data,purpose,access,keep,tables,people=true)=>Object.freeze({id,name,data,purpose,access,keep,tables,people});
+const OWNER='titularul cabinetului',FIRM=OWNER+', colegul căruia i s-a dat firma',STAYS='Fără ștergere automată.';
+export const DATA_CATEGORIES=Object.freeze([
+ c('accounts','Conturi și acces','Nume, email, utilizator, parolă în formă ireversibilă, chei 2FA criptate, invitații, roluri','Autentificare și drepturi','persoana, titularul','Contul de portal se închide la cerere: numele, emailul și accesul se elimină. '+STAYS,/^(users|sessions|invitations|mfa_.*|closed_portal_accounts|portal_preferences|team_(members|grants|invites|invite_grants)|login_attempts|workspace_access_requests|integration_requests)$/),
+ c('confidential','Fișa confidențială a firmei','CNP, IBAN, telefoane și note, criptate','Lucrul intern al cabinetului','numai titularul; fiecare afișare se jurnalizează','Se șterge definitiv la cererea titularului, din aceeași pagină. '+STAYS,/^client_(confidential|source_bundles)$/),
+ c('documents','Acte și arhivă','Facturi, bonuri, extrase, contracte și alte fișiere primite; pot conține nume, adrese, CNP, conturi','Evidența contabilă',FIRM+', clientul firmei','Actul eliminat trece în arhivă; ștergerea definitivă o cere titularul și include a doua copie. '+STAYS,/^(documents|archived_documents|document_.*|original_.*|anaf_invoice_origins|z_device.*|invoice_tracking.*|receivable_followup.*)$/),
+ c('firms','Datele firmelor','Denumire, CUI, email, telefon, adresă, activitate, regim fiscal','Administrarea dosarului',OWNER,STAYS,/^(clients|client_profiles|firm_(activities|books)|registry_observations|tax_vector_events|institution_profiles|takeovers|supplier_.*|mappings|pfa_.*)$/),
+ c('bank','Bancă, casă și plăți','Conturi, tranzacții, nume de plătitori și beneficiari, descrieri','Reconciliere și registru de casă',OWNER,STAYS,/^(bank_.*|cash_.*|payment_instrument_evidence|advance_settlement.*|channel_settlement_.*|retail_tender_.*)$/),
+ c('payroll','Pontaj și pregătirea salariilor','Cod de salariat fără nume, perioada contractului, ore, absențe, elemente variabile','Pregătirea datelor pentru programul de salarizare',OWNER,STAYS+' Codul poate fi legat de o persoană prin evidența firmei, deci rămâne dată personală.',/^payroll_.*$/),
+ c('messages','Mesaje, solicitări și sarcini','Textul mesajelor, notele, termenele, cine a răspuns','Colaborarea cu clientul',OWNER+', clientul firmei (fără notele interne); colegul vede sarcinile firmelor primite',STAYS,/^(client_message.*|client_activity_.*|private_client_digest|workflow_.*|task_.*|hub_.*|monthly_packets|daily_alert_preferences|cabinet_workflow_profiles)$/),
+ c('mail','Documente primite pe email','Emailul redirecționat, criptat până la triere; amprente și proveniență; acces Microsoft 365 criptat','Preluarea atașamentelor','titularul','Emailul se șterge din carantină după eliminare de către titular; proveniența actului clasat rămâne.',/^mail_.*$/),
+ c('declarations','Declarații și dosar fiscal','Date de identificare ale firmei și ale declarantului (nume, funcție), stări, indici, recipise','Pregătirea și urmărirea declarațiilor',OWNER,STAYS,/^(declaration_.*|fiscal_(account|dossier|package)_.*|saft_.*|etva_row_reviews|anaf_(filing_.*|sync_reports|validation_reports))$/),
+ c('connections','Conexiuni externe','Chei și autorizări criptate, starea verificărilor','Legătura cu ANAF, SAGA și programele alese de cabinet','numai titularul; cheile nu se afișează','Se șterg la deconectare. Istoricul rulărilor ANAF: 90 de zile.',/^(anaf_(apps|auth.*|auto_.*|connections|transport_.*|.*_challenges)|oauth_states|external_connections|integration_checks|saga_(connections|import_attempts)|sorted_bridge_.*)$/),
+ c('books','Contabilitate, stocuri, active și contracte','Note, jurnale, solduri, parteneri, produse, bunuri, contracte; pot conține numele unui PFA, gestionar sau semnatar','Lucrările contabile ale firmei',OWNER,STAYS,/^(journal_.*|native_ledger.*|historical_.*|exports?|export_.*|saga_comparisons|current_close_.*|work_.*|year_openings|close_.*|annual_finance_.*|finance_.*|deferred_.*|asset_.*|stock_.*|procurement_.*|production_.*|product_contribution_.*|sales_.*|commercial_.*|cost_.*|activity_tariff_.*|grant_(match|reviews|studio|submissions).*)$/),
+ c('team','Activitatea echipei','Timp lucrat, capacitate, absențe planificate, responsabilități, înlocuiri','Organizarea cabinetului','titularul; colegul își vede lucrul propriu',STAYS,/^(practice_.*|owner_task_timer_.*|team_(handover_.*|month_capacity|task_estimates)|firm_responsibilities)$/),
+ c('audit','Jurnal de acțiuni','Contul, acțiunea, ținta și ora','Trasabilitate și securitate','titularul',STAYS,/^audit$/),
+ c('system','Date tehnice și publice','Coduri de eroare fără conținut, contoare de utilizare, versiuni de formulare, știri, cursuri','Funcționarea aplicației','administratorul platformei','Erorile se șterg după 90 de zile.',/^(runtime_errors|usage_daily|pilot_usage|platform_.*|workspaces|public_intelligence_cache|bnr_rates_cache|anaf_(form_watch|validators)|law_sheets|fiscal_rule_versions|grant_(call_sheets|discovery_preferences)|harvest_ai_hints)$/,false)
+]);
+/** Who can receive data, what leaves and when. A connection sends nothing until the owner turns it on. */
+export const DATA_RECIPIENTS=Object.freeze([
+ ['Cloudflare','Găzduire: aplicația, baza de date, fișierele și a doua copie; baza și fișierele au jurisdicție UE','Mereu'],
+ ['ANAF','CUI-ul căutat; cu autorizarea contabilului, cererile e-Factura și e-Transport; fișierul XML trimis la validare sau PDF','La căutare, la validare sau după conectare'],
+ ['Comisia Europeană · VIES','Codul de TVA verificat','La verificare'],
+ ['SAGA WEB','Facturile din lotul exportat','Numai dacă este conectat'],
+ ['FGO, Oblio, SmartBill','CUI-ul firmei și cheia, pentru citire','Numai dacă este conectat'],
+ ['Microsoft 365','Cereri de citire a căsuței alese','Numai dacă este conectat'],
+ ['Sorted','Cererea de integrare trimisă de cabinet; stocuri primite','Numai la cerere'],
+ ['BNR, ANAF, UE și alte surse publice','Nicio dată despre cabinet sau firme','Zilnic, pentru știri, cursuri și formulare']
+].map(Object.freeze));
+export const categoryOf=table=>DATA_CATEGORIES.filter(x=>x.tables.test(table));
+const esc=v=>String(v).replace(/[&<>"]/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[x]);
+const table=(head,rows)=>'<table><thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
+/** A page to print or send to the lawyer, with empty columns for their decisions. Holds no data of any firm or person. */
+export function inventoryPage(day){
+ return '<!doctype html><html lang="ro"><meta charset="utf-8"><title>Inventarul datelor personale</title><style>body{font:14px/1.45 system-ui,sans-serif;margin:24px;color:#1d2a22}h1{font-size:22px}h2{font-size:17px;margin-top:28px}table{border-collapse:collapse;width:100%}th,td{border:1px solid #9aa89d;padding:6px;text-align:left;vertical-align:top}th{background:#eef3e8}td:empty{min-width:110px}@page{size:A4 landscape;margin:12mm}</style>'
+ +'<h1>Inventarul datelor personale · Harvest Conta</h1><p>Generat la '+esc(day)+'. Descrie ce păstrează aplicația. Ultimele două coloane se completează de cabinet împreună cu un jurist.</p>'
+ +'<h2>Categorii de date</h2>'+table(['Categorie','Date','Scop','Cine vede','Păstrare în prezent','Temei legal','Termen aprobat'],DATA_CATEGORIES.filter(x=>x.people).map(x=>[x.name,x.data,x.purpose,x.access,x.keep,'','']))
+ +'<h2>Unde pot ajunge datele</h2>'+table(['Destinatar','Ce primește','Când','Contract verificat'],DATA_RECIPIENTS.map(r=>[...r,'']))
+ +'<h2>De decis</h2><ol><li>Temeiul legal pentru fiecare categorie.</li><li>Termenul de păstrare și ce se face la expirare. Aplicația nu șterge singură acte contabile.</li><li>Răspunsul la o cerere de ștergere pentru acte cu termen legal de păstrare.</li><li>Contractele de prelucrare cu destinatarii și informarea clienților cabinetului.</li><li>Transferurile în afara UE ale furnizorilor.</li><li>Procedura și persoana responsabilă la un incident de securitate.</li></ol></html>';
+}
