@@ -25,6 +25,7 @@ import {handleAnnualFinanceWork} from './annual-finance-work.js';
 import {handleCloseStudio} from './close-studio.js';
 import {handleYearOpening} from './year-opening.js';
 import {handleAssetBooks} from './asset-books.js';
+import {handleTakeover} from './takeover.js';
 import {handleDailyTakings} from './daily-takings.js';
 import {handleMonthFlow} from './month-flow.js';
 import {handleDeclarationDesk} from './declaration-desk.js';
@@ -639,6 +640,7 @@ async function route(req,env){
  },exportPreview:async(env,u,c,period,ids)=>invoicePreview(await all(env,...invoiceQuery(u.workspace_id,c.id,period,ids)),c,[period,period],{sha,validateInvoice,cui})});if(monthFlow)return monthFlow;
  const yearOpening=await handleYearOpening(req,env,u,{...helpers,audit});if(yearOpening)return yearOpening;
  const assetBooks=await handleAssetBooks(req,env,u,{...helpers,audit});if(assetBooks)return assetBooks;
+ const takeover=await handleTakeover(req,env,u,{...helpers,audit});if(takeover)return takeover;
  const dailyTakings=await handleDailyTakings(req,env,u,{...helpers,audit});if(dailyTakings)return dailyTakings;
  const newsTasks=await handleNewsTasks(req,env,u,{...helpers,audit});if(newsTasks)return newsTasks;
  const fiscalRules=await handleFiscalRules(req,env,u,{...helpers,audit});if(fiscalRules)return fiscalRules;

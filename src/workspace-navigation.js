@@ -44,7 +44,7 @@ export const WORKSPACE_SECTIONS=[
  ['contract-renewal-decisions','calendar','Decizii de reînnoire contracte','Consemnează decizia internă pe contract existent și dată explicită, fără prelungire automată.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
  ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
- ['harvest-migration','sync','Analiză exporturi contabile','Clasifică local tabele multiple, verifică cheile și importă numai firme confirmate.'],
+ ['harvest-migration','sync','Preia o firmă','Solduri, parteneri, documente neachitate și mijloace fixe din alt program, verificate înainte de aprobare.'],
   ['opening-items-migration','receipt','Reconciliere poziții deschise la migrare','Verifică explicit pozițiile de deschidere pe partener, sens și monedă față de controalele declarate independent, fără postare.'],
  ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],
  ['historical-staging','doc','Registru istoric privat','Referințe din exporturi selectate explicit, cu proveniență, verificare și istoric, fără postare.'],
