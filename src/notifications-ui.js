@@ -39,10 +39,10 @@ export function mountNotifications({api,owner,onOpen,bells,loadNews}){
    if(t&&el.dataset.state!=='todo'){if(t.month)el.dataset.month=t.month;else delete el.dataset.month}
    dot(el,el.dataset.state==='todo'?null:t)}
   const main=document.querySelector('.main'),view=main?.dataset.moduleView;main?.querySelector('.nt-path')?.remove();
-  const here=['documents','declaration-queue','clients'].includes(view)?[...new Map(trail.filter(t=>t.act&&(view==='clients'||t.route===view)).map(t=>[t.client,t])).values()]:[];
+  const here=main?.querySelector('.firm-head')?[]:['documents','declaration-queue','clients'].includes(view)?[...new Map(trail.filter(t=>t.act&&(view==='clients'||t.route===view)).map(t=>[t.client,t])).values()]:[];
   if(here.length){const strip=make('nav',undefined,'nt-path');strip.setAttribute('aria-label','Firmele care te așteaptă');strip.append(make('strong','Te așteaptă:'));
    for(const t of here.slice(0,8)){const b=make('button',t.name,'btn secondary small');b.type='button';b.dataset.act=t.act+':'+t.client;if(t.month)b.dataset.month=t.month;dot(b,view==='clients'?{n:trail.filter(x=>x.act&&x.client===t.client).reduce((s,x)=>s+x.n,0),urgent:t.urgent}:t);strip.append(b)}
-   if(here.length>8)strip.append(make('span','și încă '+(here.length-8)));main.querySelector('.hc-context')?.after(strip)}
+   if(here.length>8)strip.append(make('span','și încă '+(here.length-8)));(main.querySelector('.hc-context')||main.querySelector('.topbar'))?.after(strip)}
   const next=document.querySelector('#next-step');if(!next)return;const mine=all.filter(x=>!x.public),i=mine[0];next.hidden=!i;if(!i){next.replaceChildren();return}
   const copy=make('div'),go=make('button',nextVerb(i),'btn'),rest=make('button','Toate · '+mine.length,'btn secondary');go.type=rest.type='button';copy.append(make('small',i.urgent?'Urmează · urgent':'Urmează'),make('strong',i.title),make('span',i.text));go.onclick=()=>onOpen(i);rest.dataset.act='notifications';next.toggleAttribute('data-urgent',i.urgent);next.replaceChildren(copy,go,...(mine.length>1?[rest]:[]));
  }

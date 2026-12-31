@@ -5,7 +5,7 @@ const CATEGORIES=[
  ['trial','Balanță și comparații de închidere'],['journal','Registru-jurnal / fișe de cont'],['inventory','Inventarierea activelor și datoriilor'],['confirmations','Confirmări de solduri'],['depreciation','Amortizări'],['adjustments','Regularizări și închiderea conturilor'],['statements','Situații financiare și anexe'],['declarations','Declarații și recipise aplicabile'],['other','Alte verificări și explicații ale contabilului']
 ];
 const LABEL={sealed:'Sigilată',reopened:'Redeschisă',missing:'Nesigilată',draft:'Ciornă',prepared:'Pregătire revizuită',pending:'De verificat',reviewed:'Revizuit',exception:'Excepție',not_applicable:'Declarat neaplicabil'};
-const title={month:'Sigiliu de lucru lunar',annual:'Dosar anual de pregătire',pack:'Pachet anual de dovezi'};
+const title={month:'Blochează luna',annual:'Dosarul anului',pack:'Descarcă dosarul anului'};
 const section=(t,b)=>'<section class="panel close-module"><div class="panelhead"><h2>'+esc(t)+'</h2></div><div class="section">'+b+'</div></section>';
 const date=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Bucharest'}).slice(0,10);
 const options=(items,value,prompt='Alege…')=>'<option value="">'+esc(prompt)+'</option>'+items.map(([id,label])=>'<option value="'+esc(id)+'"'+(id===value?' selected':'')+'>'+esc(label)+'</option>').join('');

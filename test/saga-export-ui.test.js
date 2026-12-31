@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {renderSagaExportWorkspace} from '../src/saga-export-ui.js';
 import {receiptStage,receiptTitle} from '../src/saga-receipt-ui.js';
-test('SAGA workspace puts connection first with one company scope and explicit independent modes',()=>{
+test('SAGA workspace puts the work first and the optional connection last, with one company scope and explicit independent modes',()=>{
  const html=renderSagaExportWorkspace({
   hero:(a,b)=>'<h1>'+b+'</h1>',
   button:(action,label)=>'<button data-act="'+action+'">'+label+'</button>',
@@ -13,7 +13,7 @@ test('SAGA workspace puts connection first with one company scope and explicit i
   saga:{state:'ready',connected:true},
   exports:[{id:'one',client_id:'firm-a',client_name:'Firm A',created_at:'2026-12-31',document_ids:'["1","2"]',saga_state:'not_sent'}]
  });
- assert(html.indexOf('CONEXIUNE SAGA WEB')<html.indexOf('id="saga-scope-form"'));
+ assert(html.indexOf('CONEXIUNE SAGA WEB')>html.indexOf('data-saga-panel="history"'));
  assert(html.includes('Cheie configurată'));
  assert(html.includes('data-act="connection-service:saga"'));
  assert.equal((html.match(/<select /g)||[]).length,1);

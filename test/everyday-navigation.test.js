@@ -23,8 +23,8 @@ test('everyday navigation never displays all tools: seven top destinations, with
 test('advanced catalogue groups stay closed without query and results open only on explicit search',()=>{
  const listeners={},input={value:'',addEventListener:(event,cb)=>listeners[event]=cb,removeEventListener(){}},out={innerHTML:''},result={textContent:''};
  mountAllTools({querySelector:selector=>({'#all-tools-search':input,'#all-tools-groups':out,'#all-tools-results':result}[selector])},()=> '');
- assert.equal((out.innerHTML.match(/<details /g)||[]).length,13);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="preset-shortcut" /g)||[]).length,132);
- input.value='SAF-T';listeners.input();assert(out.innerHTML.includes(' open>'));assert(out.innerHTML.includes('nav:saft-source'));assert(!out.innerHTML.includes('nav:clients'));
+ assert.equal((out.innerHTML.match(/<details /g)||[]).length,12);assert(!out.innerHTML.includes(' open>'));assert.equal((out.innerHTML.match(/class="tool-row" /g)||[]).length,132);
+ input.value='SAF-T';listeners.input();assert(!out.innerHTML.includes('<details'),'results are one plain list');assert(out.innerHTML.includes('nav:saft-source'));assert(!out.innerHTML.includes('nav:clients'));
 });
 
 test('compact pilot warning remains visible and retains the exact limits and restricted services',async()=>{

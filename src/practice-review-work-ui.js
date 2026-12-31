@@ -27,7 +27,7 @@ function draft(budget,r,period,hash){
  return budget?{project_id:r.project_id,project_revision:r.project_revision,currency:r.currency,planned_minutes:r.planned_minutes,estimated_fee:r.estimated_fee==null?'':fmt(r.estimated_fee),planned_cost:fmt(r.planned_cost),log_ids:r.logs.map(l=>l.id),log_revisions:r.logs.map(l=>l.revision),costs:r.costs.map(c=>({label:c.label,amount:fmt(c.amount),document_id:c.document_id||''}))}:{period:r.period,source_hash:hash,criteria:r.criteria.map(c=>({key:c.key,answer:c.answer,reason:c.reason,document_id:c.document_id||''}))};
 }
 export function mountPracticeReviewWork(root,{api,clients,notify,mode,initial={}}){
- const budget=mode==='budget',title=budget?'Buget și timp pe proiect':'Revizuire lunară de calitate';
+ const budget=mode==='budget',title=budget?'Bugetul unui proiect':'Verificarea lunii de un coleg';
  const intro=budget?'Comparație privată între plan, minute de lucru selectate explicit și costuri declarate manual în aceeași monedă. Onorariul estimat este separat; nu calculăm venit, profit, salarizare sau facturare.':'Consemnare privată a verificărilor manuale, cu captură a stărilor locale. Nu este închidere contabilă, certificare fiscală, acceptare ANAF sau confirmare a tuturor obligațiilor. Nu modifică documente, sarcini, declarații sau mesaje.';
  let disposed=false,epoch=0,client=clients.some(c=>c.id===initial.client)?initial.client:'',period=validPeriod(initial.period)&&initial.period<=accountingDay().slice(0,7)?initial.period:accountingDay().slice(0,7),data=null,editor=null,history=null,loading=false,err='',busy=false;const endpoint='/practice-review-work',alive=()=>!disposed&&root.isConnected;
  const firms=[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])];

@@ -5,8 +5,8 @@ import {replacedSQL} from './document-corrections.js';
 const PAGE=300;
 export async function handleMonthPath(req,env,u,h){
  const url=new URL(req.url);if(url.pathname!=='/api/month-path')return null;h.accountant(u);if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
- const period=url.searchParams.get('period'),after=url.searchParams.get('after')||'';h.ok(validPeriod(period)&&after.length<=100,'Alege luna.');
- const rows=await h.all(env,`WITH c AS (SELECT id,workspace_id FROM clients WHERE workspace_id=?1 AND id>?2 ORDER BY id LIMIT ${PAGE+1}),
+ const period=url.searchParams.get('period'),after=url.searchParams.get('after')||'',only=url.searchParams.get('client')||'';h.ok(validPeriod(period)&&after.length<=100&&only.length<=100,'Alege luna.');
+ const rows=await h.all(env,`WITH c AS (SELECT id,workspace_id FROM clients WHERE workspace_id=?1 AND id>?2 AND (?5='' OR id=?5) ORDER BY id LIMIT ${PAGE+1}),
  docs AS (SELECT d.client_id,count(*) docs,sum(d.status='review') review,min(CASE WHEN d.status='review' THEN d.created_at||'|'||d.id END) first_review,
   sum(d.status='approved' AND d.kind='invoice') approved,sum(d.status='exported') exported
   FROM documents d JOIN c ON c.id=d.client_id AND c.workspace_id=d.workspace_id WHERE d.status<>'rejected' AND (${controlDocumentPeriod('d')})=?3 AND NOT ${replacedSQL('d')} GROUP BY d.client_id),
@@ -20,6 +20,6 @@ export async function handleMonthPath(req,env,u,h){
   FROM declaration_work r JOIN c ON c.id=r.client_id AND c.workspace_id=r.workspace_id WHERE r.work_month=?3 GROUP BY r.client_id)
  SELECT c.id,coalesce(docs,0) docs,coalesce(review,0) review,substr(first_review,instr(first_review,'|')+1) first_review,coalesce(approved,0) approved,coalesce(exported,0) exported,coalesce(asked,0) asked,
   coalesce(bank_rows,0) bank_rows,coalesce(bank_open,0) bank_open,substr(first_bank,instr(first_bank,'|')+1) first_bank,coalesce(decl,0) decl,coalesce(decl_open,0) decl_open,coalesce(decl_late,0) decl_late
- FROM c LEFT JOIN docs ON docs.client_id=c.id LEFT JOIN ask ON ask.client_id=c.id LEFT JOIN bank ON bank.client_id=c.id LEFT JOIN decl ON decl.client_id=c.id ORDER BY c.id`,u.workspace_id,after,period,accountingDay());
+ FROM c LEFT JOIN docs ON docs.client_id=c.id LEFT JOIN ask ON ask.client_id=c.id LEFT JOIN bank ON bank.client_id=c.id LEFT JOIN decl ON decl.client_id=c.id ORDER BY c.id`,u.workspace_id,after,period,accountingDay(),only);
  return h.json({rows:rows.slice(0,PAGE),next:rows.length>PAGE?rows[PAGE-1].id:null});
 }

@@ -90,7 +90,7 @@ test('actual Worker personal history: real actions, exact source and owner, date
 
 test('home shows a single history button while detailed history groups repeating document actions and hides generated filenames',()=>{
  const app=readFileSync(new URL('../src/app.js',import.meta.url),'utf8'),home=app.slice(app.indexOf('function workflowDash(){'),app.indexOf('function everydayView('));
- assert(home.includes("button('nav:accountant-activity','Activitatea mea'"));assert(home.includes('client-activity-home'));assert(!home.includes('personal-activity-home'));assert(home.indexOf('client-activity-home')<home.indexOf('Activitatea mea'));
+ assert(home.includes("button('nav:accountant-activity','Ce am lucrat'"));assert(home.includes('client-activity-home'));assert(!home.includes('personal-activity-home'));assert(home.indexOf('client-activity-home')<home.indexOf('Ce am lucrat'));
  const id=crypto.randomUUID(),docIds=Array.from({length:3},()=>crypto.randomUUID()),day=activityLocalDay();
  const events=[...docIds.map(doc=>['document.archived','Document arhivat',doc]),...docIds.slice(0,2).map(doc=>['document.approved','Document aprobat',doc])].map(([action,label,doc])=>({id:crypto.randomUUID(),client_id:id,client_name:'DIGITAL EDGE TEST',kind:'document',action,label,icon:'doc',created_at:day+' 08:00:00',source:{id:doc,name:crypto.randomUUID()+'.jpeg',period:null,state:'archived',document_kind:'receipt'}}));
  const data={day,today:day,timezone:'Europe/Bucharest',events,next:null,summary:{total:5,firms:1,approved:2,messages:0,tasks_done:0,not_shown:0}};

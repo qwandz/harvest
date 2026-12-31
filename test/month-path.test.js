@@ -22,6 +22,7 @@ test('the path counts one month of one cabinet, bank rows by their own date',{ti
   const get=(q,o)=>c.json('/month-path?'+q,o),r=Object.fromEntries((await get('period=2026-12',{cookie:owner})).rows.map(x=>[x.id,x]));
   assert.deepEqual([r[a].docs,r[a].review,r[a].first_review,r[a].approved,r[a].bank_rows,r[a].bank_open,r[a].first_bank],[2,1,'d1',1,2,1,'st']);assert.equal(r[b].docs+r[b].bank_rows+r[b].decl,0);
   const jan=(await get('period=2027-01',{cookie:owner})).rows.find(x=>x.id===a);assert.deepEqual([jan.docs,jan.bank_open],[0,1]);
+  assert.deepEqual((await get('period=2026-12&client='+a,{cookie:owner})).rows,[r[a]],'one firm gets the same row');assert.deepEqual((await get('period=2026-12&client=unknown',{cookie:owner})).rows,[]);
   await get('period=2026-13',{cookie:owner,code:400});await get('period=2026-12',{code:401});
  }finally{await c.close()}
 });

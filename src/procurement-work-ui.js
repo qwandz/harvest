@@ -7,7 +7,7 @@ export const procurementMoney=n=>exact(n,2);
 const q=(n,u)=>procurementQuantity(n)+(u?' '+u:'');
 const money=(n,c)=>procurementMoney(n)+(c?' '+c:'');
 const modes={
- quote:['Oferte furnizori','Compară prețuri declarate pentru același articol, aceeași cantitate, unitate și monedă. Nu cerem oferte furnizorilor.'],
+ quote:['Oferte de la furnizori','Compară prețuri declarate pentru același articol, aceeași cantitate, unitate și monedă. Nu cerem oferte furnizorilor.'],
  commitment:['Angajamente de achiziție','Notează intenții sau angajamente externe confirmate manual. Harvest nu lansează comenzi.'],
  receipt:['Recepții și diferențe','Înregistrează ce ai observat ca acceptat sau respins; nu este NIR și nu modifică stocul.'],
  match:['Verificare comandă · recepție · factură','Leagă explicit linii din facturi aprobate și verifică diferențele de cantitate și valoare netă. Nu certificăm factura sau plata.']

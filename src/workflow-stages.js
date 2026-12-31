@@ -31,7 +31,7 @@ export const WORKFLOW_STAGES={
   ],
   "space-payroll-prep": [
     [
-      "Referințe de personal",
+      "Angajați",
       "Alege identificatori pseudonimi.",
       "payroll-employees"
     ],
@@ -175,7 +175,7 @@ export const WORKFLOW_STAGES={
       "stock-work stock-counts stock-lots stock-replenishment stock-landed-cost"
     ],
     [
-      "Bunuri și vehicule",
+      "Bunuri și mașini",
       "Custodie, observații și proiecții interne.",
       "work-assets asset-lifecycle asset-inventory asset-custody vehicle-fuel asset-depreciation"
     ],

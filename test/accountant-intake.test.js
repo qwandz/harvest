@@ -14,7 +14,7 @@ test('dedicated desk shown in real accountant navigation; no-client state only a
  const options={icon:()=>'',addClientButton:'ADD FIRM',documentsButton:'DOCUMENTS'};
  const empty=accountantIntakePage('UPLOAD FORM',{...options,clientCount:0});
  assert.match(empty,/ADD FIRM/);assert.doesNotMatch(empty,/UPLOAD FORM/);assert.match(empty,/Nu ai nevoie de o invitație/);
- const page=accountantIntakePage('UPLOAD FORM',{...options,clientCount:2});assert.match(page,/Recepție acte la cabinet/);assert.match(page,/UPLOAD FORM/);assert.doesNotMatch(page,/ADD FIRM/);
+ const page=accountantIntakePage('UPLOAD FORM',{...options,clientCount:2});assert.match(page,/<h1>Fotografiază acte/);assert.match(page,/UPLOAD FORM/);assert.doesNotMatch(page,/ADD FIRM/);
 });
 test('partial batch shows failures without review shortcuts; completed batch safely escapes name and links actual originals',()=>{
  const x={sent:2,duplicates:1,unread:0,remaining:1,firm:'<Firm>',period:'2026-12',client:'firm-b',documents:[{id:'12345678-1234-4234-8234-123456789abc',name:'<receipt>'}]};

@@ -22,7 +22,7 @@ export function onboardingSteps(r){
  {id:'client',title:'Adaugă prima firmă',done:r.firms>0,detail:r.firms+' firme în cabinet. Adaugă manual sau importă un CSV propriu.',action:'nav:clients',button:'Clienți'},
  {id:'access',title:'Activează portalul unui client',done:r.activated_clients>0,detail:r.activated_clients+' firme cu cont activ · '+r.pending_clients+' firme cu invitații valabile. Linkurile se partajează manual; Harvest nu trimite emailuri.',action:r.firms?'nav:clients':'client-add',button:r.firms?'Invită din Clienți':'Adaugă firmă'},
  {id:'upload',title:'Primește sau încarcă primul document',done:r.documents>0,detail:r.documents+' documente în cabinet. '+(r.invalid_documents?r.invalid_documents+' au date indisponibile; originalele rămân păstrate.':'Încarcă numai documente pe care ai dreptul să le gestionezi.'),action:'upload',button:'Adaugă document'},
- {id:'month',title:'Pregătește închiderea lunară',done:r.planned_clients>0,detail:r.planned_clients+' firme cu sarcini neanulate în '+r.period+'. Alege profilul și verifică termenele manual.',action:'nav:work',button:'Închidere lunară'},
+ {id:'month',title:'Pregătește închiderea lunară',done:r.planned_clients>0,detail:r.planned_clients+' firme cu sarcini neanulate în '+r.period+'. Alege profilul și verifică termenele manual.',action:'nav:work',button:'Sarcinile lunii'},
  {id:'review',title:'Verifică primul original',done:r.verified_documents>0,detail:r.verified_documents+' documente aprobate sau exportate cu date disponibile. Verificarea este responsabilitatea contabilului.',action:'nav:documents',button:'Documente'}
  ];
 }

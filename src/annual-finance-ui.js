@@ -4,7 +4,7 @@ const kinds={'opening-items-migration':'opening','annual-centre-budget':'budget'
 const currencies=['RON','EUR','USD','GBP','CHF','CAD','AUD','NZD','PLN','CZK','SEK','NOK','DKK','HUF','BGN'];
 const states={pending:'În lucru',reviewed:'Revizuită intern',cancelled:'Anulată'};
 const sides={receivable:'De încasat',payable:'De plătit'},categories={activity:'Activitate declarată',transfer:'Transfer declarat',financing:'Finanțare declarată',personal:'Personal declarat',unclassified:'Neclasificat'},channels={cash:'Numerar',bank:'Bancă',other:'Alt canal'},directions={receipt:'Încasare',payment:'Plată'},statusNames={missing_control:'Lipsește controlul',zero_control:'Control zero, fără poziții',missing_items:'Lipsesc pozițiile',match:'Concordanță',difference:'Diferență'};
-const titles={opening:'Solduri deschise la migrare',budget:'Buget pe mai multe luni · centru / proiect',pfa:'Încasări și plăți clasificate · PFA'};
+const titles={opening:'Solduri deschise la migrare',budget:'Buget pe an',pfa:'Încasări și plăți clasificate · PFA'};
 const intros={opening:'Compară pozițiile deschise declarate din exportul vechi cu totaluri independente pe partener, sens și monedă. Nu importă facturi în contabilitate.',budget:'Planifică veniturile și cheltuielile pe 2–12 luni și compară cu valori actuale declarate. Nu generează note contabile.',pfa:'Pregătește dovezi interne clasificate pentru operațiuni în numerar, bancă și alte canale. Nu reprezintă registru statutar, venit impozabil ori cheltuială deductibilă.'};
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=n=>typeof n==='number'?(n<0?'−':'')+Math.floor(Math.abs(n)/100)+','+String(Math.abs(n)%100).padStart(2,'0'):'—';
