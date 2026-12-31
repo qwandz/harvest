@@ -21,16 +21,11 @@
 .ux-firm-context{border-left:1px solid var(--ux-line);padding-left:10px}
 .ux-firm-context span{overflow-wrap:anywhere}
 .ux-journey-group{margin-left:auto;color:#526959;font-size:.73rem;font-weight:750;letter-spacing:.02em}
-.ux-journey-next{display:flex;align-items:center;gap:10px;position:relative;min-width:0;border:1px solid var(--ux-line);background:var(--ux-paper);border-radius:10px;padding:9px 12px}
-.ux-journey-dot{width:8px;height:8px;flex:0 0 8px;background:#427446;border-radius:50%}
-.ux-journey-next>p{flex:1;min-width:0;color:var(--ux-muted);font-size:.83rem;margin:0;line-height:1.4}
-.ux-journey-next>p strong{color:var(--ux-ink)}
 .ux-journey-details{flex:none;position:static}
 .ux-journey-details>summary{cursor:pointer;min-height:35px;display:flex;align-items:center;gap:6px;color:var(--ux-primary);font-size:.78rem;font-weight:800;white-space:nowrap;list-style:none}
 .ux-journey-details>summary::-webkit-details-marker{display:none}
 .ux-journey-details>summary::after{content:"+";font-size:1rem;line-height:1}
 .ux-journey-details[open]>summary::after{content:"−"}
-.ux-journey-next:has(.ux-journey-details[open]){flex-wrap:wrap}
 .ux-journey-details[open]{flex:1 1 100%}
 .ux-journey-help{display:grid;gap:9px;padding:12px 0 0;border-top:1px solid var(--ux-line)}
 .ux-journey-help ol{display:grid;gap:8px;margin:0;padding-left:22px}
@@ -42,7 +37,6 @@
 @supports selector(:has(*)){
  /* Native multi-step studios own the workflow. Keep breadcrumb/context but
     avoid showing a redundant generic guide once these mount. */
- .module-page:has(.commerce-workflow-guide) .ux-journey-next,.module-page:has([data-ux-workflow-guide]) .ux-journey-next{display:none}
 }
 .ux-welcome{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:17px 21px;border:1px solid var(--ux-line);border-radius:16px;background:#f3f7ee}
 .ux-welcome h1{font-size:clamp(27px,3vw,38px);margin:3px 0 6px}
@@ -125,10 +119,7 @@
  .shell .main{padding-top:9px}
  .shell .topbar{min-height:48px;margin-bottom:8px}
  .ux-journey-context{gap:7px}.ux-journey-group{display:none}
- .ux-journey-next{align-items:flex-start;gap:7px;padding:8px 10px}
- .ux-journey-dot{margin-top:5px}
- .ux-journey-next>p{font-size:.78rem;max-width:none}
- .ux-journey-details>summary{min-height:34px;font-size:.75rem;white-space:normal;max-width:72px;text-align:right}
+ .ux-journey-details>summary{min-height:44px}
  .ux-journey-details[open]>summary{max-width:none}
  .ux-welcome{padding:13px 15px}
  .ux-welcome .ux-home-date{padding:3px 7px;font-size:.73rem;border:0;background:none}
@@ -234,4 +225,5 @@
 .ux-core-disclosure>summary{font-size:.92rem!important}.ux-primary-next+.panel{margin-top:12px}
 
 /* One guide per screen: a module with its own numbered steps does not need the general hint above it. */
-.module-page:has(.commerce-workflow-guide,.finance-workflow,.prep-flow,.practice-flow-guide,[data-ux-workflow-guide]) .ux-journey-next{display:none}
+
+.ux-journey-details>summary{justify-content:flex-start}.ux-journey-help{background:var(--ux-paper);border:1px solid var(--ux-line);border-radius:12px;padding:14px}

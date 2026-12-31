@@ -10,7 +10,7 @@ test('each actual dashboard tool and action has actionable route guidance and a 
  assert.deepEqual(new Set(JOURNEY_CATALOG.keys()),expected);assert.deepEqual(new Set(Object.keys(ROUTE_GUIDANCE)),expected);assert.equal(routeAudit().length,132);
  for(const [id,g] of Object.entries(ROUTE_GUIDANCE)){
   assert(g.start.length>20&&g.finish.length>20,id);assert(JOURNEY_CATALOG.has(g.next),id);assert.notEqual(id,g.next);
-  assert.match(journeyGuide(id,()=>'<svg/>',{back:'home',backLabel:'Acasă'}),/Acum:.*Pașii de lucru/);
+  assert.match(journeyGuide(id,()=>'<svg/>',{back:'home',backLabel:'Acasă'}),/Cum lucrez aici\?.*Începe aici.*Verifică înainte de finalizare/);
   assert(!g.start.includes('automat aprobat'));
  }
  assert.equal(journeyGuide('unknown'), '');

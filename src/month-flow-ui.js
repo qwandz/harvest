@@ -49,7 +49,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
    for(const g of groups.slice(0,40)){
     const h=hint[g.seller],f=make('form',undefined,'mf-rule'),add=(label,el)=>{const l=make('label',label);l.append(el);f.append(l);return el},sel=(label,opts)=>{const s=make('select');for(const [v,t] of opts){const o=make('option',t);o.value=v;s.append(o)}return add(label,s)};
     const acc=add('Cont',make('input'));acc.required=true;acc.inputMode='decimal';acc.pattern='[0-9][0-9.]{1,24}';acc.value=!g.own&&h?h.account:'';acc.placeholder=g.own?'704':'628';
-    const ded=sel('Deducere TVA',[['','Integrală'],['N50','50%'],['I','Fără']]),rev=sel('Taxare inversă',[['no','Nu'],['yes','Da']]),cash=sel('TVA la încasare',[['no','Nu'],['yes','Da']]),save=make('button','Salvează','btn');f.append(save);
+    const ded=sel('Deducere TVA',[['','Integrală'],['N50','50%'],['I','Fără']]),rev=sel('Taxare inversă',[['no','Nu'],['yes','Da']]),cash=sel('TVA la încasare',[['no','Nu'],['yes','Da']]),save=make('button','Salvează regula','btn secondary small');f.append(save);
     f.onsubmit=e=>{e.preventDefault();void run(save,async()=>{await post('/month-flow/rules',{supplier_cui:g.seller,account:acc.value.trim(),deduction:ded.value,reverse:rev.value,cash_vat:cash.value,clients:[...g.firms.keys()],confirm:true});notify('Regula este salvată pentru '+count(g.firms.size,'firmă','firme')+'.')})};
     const names=[...g.firms.values()];box.append(row(g.name,'CUI '+g.seller+' · '+count(g.n,'factură','facturi')+' · '+names.slice(0,3).join(', ')+(names.length>3?' și încă '+(names.length-3):'')+(!g.own&&h?' · contul '+h.account+' este folosit deja la '+count(h.firms,'firmă','firme'):''),make('span'),f));
    }
