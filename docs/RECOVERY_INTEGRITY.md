@@ -37,3 +37,6 @@ Testul nativ `test/recovery-manifest-three-family.test.js` verifică trei famili
 
 ## Limite
 Ambele copii sunt în același cont Cloudflare: pierderea contului le afectează pe amândouă. Baza de date nu are copie în afara Time Travel. Procedura nu a fost rulată pe producție.
+
+## Repetiție pe Cloudflare real
+GitHub → Actions → „Repetiție de restaurare” → Run workflow, cu confirmare. Creează o bază și două spații `harvest-rehearsal-…`, numai pentru acea rulare, cu două firme sintetice. Șterge toate originalele, strică baza, revine cu Time Travel, reface originalele din copie și compară conținutul fiecărui tabel, octeții și drepturile. La final șterge numai resursele create de rulare; dacă rămâne ceva, afișează numele. Nu citește și nu folosește baza sau fișierele de producție.
