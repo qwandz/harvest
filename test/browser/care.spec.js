@@ -15,7 +15,9 @@ test('owner finds a missing original, restores the identical file and sees held 
    await page.getByText('nu este identic').waitFor();
    await page.locator('[data-restore]:not([disabled])').setInputFiles({name:'z.png',mimeType:'image/png',buffer:Buffer.from(b.seed.png(1))});
    await page.getByText('Niciun incident deschis.').waitFor();
-  }else{await page.locator('[data-personal] [data-close]').waitFor();await b.noOverflow(page);await b.shot(page,'care-desktop')}
+  }else{await page.locator('[data-personal] [data-close]').waitFor();
+   const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Inventar pentru jurist'}).click()]);assert.equal(file.suggestedFilename(),'inventar-date-personale.html');
+   await b.noOverflow(page);await b.shot(page,'care-desktop')}
  }
  assert.deepEqual(b.errors,[]);
 });
