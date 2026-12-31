@@ -31,5 +31,8 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8160],['phone',SIZES.pho
  await d300.getByRole('button',{name:'Am depus'}).waitFor();await b.noOverflow(page);await b.shot(page,'declarations-file-'+name);
  const xml=await page.request.get(b.origin+await d300.getByRole('link',{name:'Descarcă fișierul'}).getAttribute('href'));assert.match(await xml.text(),/<declaratie300 /);
  await d300.getByLabel('Index de încărcare').fill('123456789');await d300.getByRole('button',{name:'Am depus'}).click();
- await d300.getByRole('button',{name:'Adaugă recipisa'}).waitFor();assert.deepEqual(b.errors,[]);
+ await d300.getByRole('button',{name:'Adaugă recipisa'}).waitFor();// A year ANAF has not confirmed is said plainly, and a file from the accounting program is still accepted.
+ await page.locator('.mf-pick').getByLabel('Luna',{exact:true}).fill('2027-01');const next=page.locator('.mf-decl',{hasText:'D300'});await next.getByRole('button',{name:'Completează automat'}).click();
+ await next.getByText(/nu a confirmat încă formularul D300 pentru 2027/).waitFor();await next.getByLabel('Fișier D300').waitFor();
+ assert.deepEqual(b.errors,[]);
 });

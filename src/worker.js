@@ -1,3 +1,4 @@
+import {currentLaws} from './law-watch.js';
 import {handleDossier} from './routes-dossier.js';
 import {handleExports,createExport} from './routes-exports.js';
 import {handleSync} from './routes-sync.js';
@@ -162,7 +163,7 @@ import {getFiscalNews,getGrantPage,getGrantCatalog,GRANT_CATEGORIES} from './pub
 import {PILOT,isPilot,pilotRestrictedPath,validPlanId} from './plans.js';
 import {parseBankCSV,parseBankCamt,bankTotals,matchBankInvoice,bankReferenceMatch,bankReviewCSV,BANK_BYTES} from './bank.js';
 import {ANAF_BASE,ANAF_AGENT,exchangeAnaf,readAnafMessages} from './integrations.js';
-import {validPeriod,validDueDate,workflowTemplate} from './workflow.js';
+import {accountingDay,validPeriod,validDueDate,workflowTemplate} from './workflow.js';
 import {parseUBL,decodeInvoiceZip,blankDocument,extractText,validateInvoice,duplicateKey,cui} from './documents.js';
 import {lookupCompany} from './anaf-registry.js';
 const enc=new TextEncoder(), dec=new TextDecoder(), now=()=>Math.floor(Date.now()/1000), uuid=()=>crypto.randomUUID();
@@ -649,7 +650,7 @@ async function route(req,env){
  const newsTasks=await handleNewsTasks(req,env,u,{...helpers,audit});if(newsTasks)return newsTasks;
  const fiscalRules=await handleFiscalRules(req,env,u,{...helpers,audit});if(fiscalRules)return fiscalRules;
  if(p==='/api/form-status'&&m==='GET'){accountant(u);return json(await formStatus(env,helpers));}
- if(p==='/api/fiscal-news'&&m==='GET'){accountant(u);return json(await getFiscalNews(env.DB));}
+ if(p==='/api/fiscal-news'&&m==='GET'){accountant(u);return json({...await getFiscalNews(env.DB),laws:currentLaws(accountingDay())});}
  if(p==='/api/grant-catalog'&&m==='GET'){accountant(u);const category=url.searchParams.get('category')||'all',page=Number(url.searchParams.get('page')||1);ok(GRANT_CATEGORIES.some(c=>c.id===category)&&Number.isInteger(page)&&page>=1&&page<=100,'Filtru sau pagină invalidă.');return json(await getGrantCatalog(env.DB,{category,page}));}
  if(p==='/api/grants'&&m==='GET'){accountant(u);const category=url.searchParams.get('category')||'all',page=Number(url.searchParams.get('page')||1);ok(GRANT_CATEGORIES.some(c=>c.id===category)&&Number.isInteger(page)&&page>=1&&page<=100,'Filtru sau pagină invalidă.');return json(await getGrantPage(env.DB,{category,page}));}
  if(p==='/api/bnr/rates'&&m==='GET'){accountant(u);return json(await getBnrRates(env.DB));}
