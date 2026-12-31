@@ -7,6 +7,23 @@ async function copyOne(env,key){
  await env.COPIES.put(key,o.body,{httpMetadata:o.httpMetadata,...(o.checksums?.md5?{md5:o.checksums.md5}:{})});
  const c=await env.COPIES.head(key);if(c?.size!==o.size)throw Error('copy not confirmed');return o.size;
 }
+/** Right after an upload. Whatever fails here is picked up by the scheduled run. */
+export async function copyUpload(env,h,id){
+ if(!env.COPIES)return false;
+ try{
+  const d=await h.first(env,'SELECT object_key,workspace_id FROM documents WHERE id=?',id);if(!d)return false;
+  const size=await copyOne(env,d.object_key);if(size===null)return false;const now=h.now();
+  // Deleted while it was being copied: the copy must not outlive the original.
+  const row=await h.first(env,"INSERT INTO original_copies(object_key,workspace_id,state,size,copied_at,checked_at) SELECT ?1,?2,'copied',?3,?4,?4 WHERE EXISTS(SELECT 1 FROM documents WHERE object_key=?1 UNION ALL SELECT 1 FROM archived_documents WHERE object_key=?1) ON CONFLICT(object_key) DO UPDATE SET state='copied',size=excluded.size,copied_at=excluded.copied_at,checked_at=excluded.checked_at RETURNING object_key",d.object_key,d.workspace_id,size,now);
+  if(!row)await env.COPIES.delete(d.object_key);return !!row;
+ }catch{return false}
+}
+/** Papers received over the accepted 15 minutes ago, plus one more run, and still without a second copy. */
+export const COPY_LIMIT=15*60,COPY_LATE=2*COPY_LIMIT;
+export async function lateCopies(env,h,w){
+ if(!env.COPIES)return 0;
+ return (await h.first(env,"SELECT count(*) n FROM documents d WHERE d.workspace_id=? AND d.created_at<datetime(?,'unixepoch') AND NOT EXISTS(SELECT 1 FROM original_copies c WHERE c.object_key=d.object_key AND c.state='copied')",w,h.now()-COPY_LATE)).n;
+}
 export async function runOriginalCopies(env,h){
  if(!env.COPIES)return null;
  const now=h.now(),out={copied:0,missing:0,failed:0,checked:0,removed:0};
@@ -35,5 +52,5 @@ export async function dropCopy(env,h,key){
 export async function copyStatus(env,h,w){
  if(!env.COPIES)return {enabled:false};
  const r=await h.first(env,"SELECT (SELECT count(*) FROM documents WHERE workspace_id=?1) total,(SELECT count(*) FROM documents d JOIN original_copies c ON c.object_key=d.object_key AND c.state='copied' WHERE d.workspace_id=?1) copied,(SELECT max(copied_at) FROM original_copies WHERE workspace_id=?1 AND state='copied') last",w);
- return {enabled:true,...r};
+ return {enabled:true,late:await lateCopies(env,h,w),...r};
 }

@@ -20,7 +20,7 @@ Testul nativ `test/recovery-manifest-three-family.test.js` verifică trei famili
 
 ## A doua copie a originalelor
 - Bucket privat `harvest-documents-copy`, jurisdicție UE, creat la publicare. Aceleași controale ca la bucketul principal; publicarea se oprește dacă are acces public.
-- Rulare la 15 minute (la 5 minute noaptea), 15 fișiere pe rulare. Intră documentele, arhiva, exporturile și rapoartele. Carantina de email nu se copiază.
+- Un act încărcat se copiază imediat. Rularea la 15 minute (la 5 minute noaptea) reia ce a rămas și copiază importurile ANAF, 15 fișiere pe rulare. Intră documentele, arhiva, exporturile și rapoartele. Carantina de email nu se copiază.
 - Suma de control MD5 a originalului este verificată de stocare la scriere. La recuperare se compară SHA-256 cu amprenta de la primire.
 - O copie veche de 7 zile este reverificată. Ștergerea definitivă cerută de cabinet elimină și copia. O copie al cărei document a dispărut din bază se păstrează 30 de zile.
 

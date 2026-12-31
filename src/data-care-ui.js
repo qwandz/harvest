@@ -7,7 +7,7 @@ export function incidentsHTML(rows){
 }
 export function copyText(c){
  if(!c?.enabled)return 'A doua copie a originalelor nu este pornită.';
- return 'A doua copie: '+c.copied+' din '+c.total+' documente'+(c.last?' · ultima la '+new Date(c.last*1000).toLocaleString('ro-RO',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Bucharest'}):'')+'. Documentele noi intră în copie în cel mult un sfert de oră.';
+ return 'A doua copie: '+c.copied+' din '+c.total+' documente'+(c.last?' · ultima la '+new Date(c.last*1000).toLocaleString('ro-RO',{dateStyle:'medium',timeStyle:'short',timeZone:'Europe/Bucharest'}):'')+(c.late?'. Atenție: '+(c.late===1?'un document așteaptă':c.late+' documente așteaptă')+' copia de peste 30 de minute.':'. Documentele noi se copiază imediat după încărcare; o verificare la 15 minute reia ce a rămas.');
 }
 export function mountDataCare(el,{api,clients,notify,initialClient=''}){
  let live=true;const opts=clients.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===initialClient?' selected':'')+'>'+esc(c.name)+' · '+esc(c.cui)+'</option>').join('');

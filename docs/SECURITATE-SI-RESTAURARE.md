@@ -33,6 +33,8 @@ Furnizor de găzduire: Cloudflare (Worker, D1, R2). Jurnalul de erori păstreaz�
 ## Restaurare
 `test/restore-drill.test.js` copiază baza și fișierele a două firme, distruge originalul, redeschide copia și verifică numărul rândurilor, legăturile, amprenta fiecărui original și drepturile. În mediul de test verificarea a durat câteva secunde; durata reală depinde de volum.
 
-În producție: D1 are restaurare la un moment anterior (Time Travel, perioada depinde de planul Cloudflare). **R2 nu păstrează versiuni**: fără o copie separată a bucket-ului `FILES`, un original șters nu se poate recupera. Cabinetul trebuie să stabilească pierderea maximă acceptată și să programeze copia.
+În producție: D1 are restaurare la un moment anterior (Time Travel, perioada depinde de planul Cloudflare). Originalele au o a doua copie privată în UE, în `harvest-documents-copy`.
+
+**Pierderea maximă acceptată: 15 minute de acte încărcate.** Stabilită de titularul Harvest la 31 decembrie 2026. Fiecare act se copiază imediat după încărcare; rularea de la 15 minute reia ce a eșuat, câte 15 fișiere. Facturile importate din ANAF în bloc intră în copie numai prin aceste rulări, deci un import mare poate depăși limita. Dacă un document așteaptă copia de peste 30 de minute, contabilul primește o notificare urgentă.
 
 După orice restaurare: **Originale și date personale → Verifică originalele**, pentru fiecare firmă.

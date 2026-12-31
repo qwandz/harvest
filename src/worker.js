@@ -8,7 +8,7 @@ import {runAnafAuto,AUTO_DAYS} from './anaf-auto-sync.js';
 import {handleNewsTasks} from './news-tasks.js';
 import {handleFiscalRules} from './fiscal-rules.js';
 import {runPlatformJobs,formStatus} from './platform-jobs.js';
-import {runOriginalCopies} from './original-copies.js';
+import {runOriginalCopies,copyUpload} from './original-copies.js';
 import {handleMfaReset} from './mfa-reset.js';
 import {handleAnafLinkPublic,handleAnafLinkCallback} from './anaf-delegation.js';
 import {handlePlatform,recordFailure,recordUsage} from './platform-admin.js';
@@ -207,7 +207,13 @@ async function signupRate(req,env){
  const r=await first(env,'INSERT INTO login_attempts(key,count,window) VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN window=excluded.window THEN count+1 ELSE 1 END,window=excluded.window RETURNING count',key,day);
  if(r.count>PILOT.signupPerDay)throw err(429,'Prea multe încercări de înregistrare. Reîncearcă mâine.');
 }
-async function addDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId=null,anafUploadId=null,intakePeriod=null,mail=null,anafPin=null,anafDirection=null,anafMember=null}){
+async function addDoc(env,u,c,file){
+ const r=await storeDoc(env,u,c,file);
+ // Bulk ANAF imports leave the copy to the scheduled run, so one import never exceeds the request budget.
+ if(!r.duplicate&&file.source!=='anaf')env.later?.(copyUpload(env,{first,now},r.id));
+ return r;
+}
+async function storeDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anafId=null,anafUploadId=null,intakePeriod=null,mail=null,anafPin=null,anafDirection=null,anafMember=null}){
  const bankCSV=kind==='bank'&&/\.csv$/i.test(name),bankXML=kind==='bank'&&/\.xml$/i.test(name);if(bankCSV||bankXML)ok(bytes.length<=BANK_BYTES,'Extras CSV/XML: maxim 500 KB.');const mime=bankCSV?'text/csv':mimeOf(bytes);if(bankXML)ok(mime==='application/xml','Extras XML invalid.');const hash=await sha(bytes);
  if(mail)ok(mail.provenance.attachment_sha256===hash&&mail.provenance.part_mime===mime&&['application/pdf','image/jpeg','image/png','application/xml'].includes(mime)&&bytes.length<=5_242_880&&validPeriod(intakePeriod)&&(mime!=='application/xml'||kind==='invoice'),'Atașament sau proveniență nevalidă. XML necesită tipul factură.');
  const existing=mail?await first(env,'SELECT id,intake_period FROM documents WHERE workspace_id=? AND client_id=? AND sha256=?',u.workspace_id,c.id,hash):await first(env,'SELECT id,intake_period FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);
@@ -775,8 +781,8 @@ export default {
   catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/anaf/auto',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
  },
  async email(message,env){await receiveMailForward(message,env)},
- async fetch(req,env){
-  try{return await route(req,env)}
+ async fetch(req,env,ctx){
+  try{return await route(req,ctx?.waitUntil?{...env,later:p=>ctx.waitUntil(p)}:env)}
   catch(e){
    if(e.status)return json({error:e.message},e.status);
    const code=await recordFailure(env,req,e);console.error('Harvest request failed',code,e.name);

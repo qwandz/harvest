@@ -1,4 +1,5 @@
 import {accountingDay} from './workflow.js';
+import {lateCopies} from './original-copies.js';
 import {lawNotices} from './law-watch.js';
 import {alertSQL,trailSQL,alertWindow} from './daily-alerts.js';
 const plural=(n,one,many)=>n===1?'1 '+one:n+(n%100>=20||n%100===0&&n?' de ':' ')+many;
@@ -14,7 +15,7 @@ export function trailOf({due=[],clients=[],saga=[],failed=[],auto=null,forms=[]}
 export async function handleNotifications(req,env,u,h){
  if(new URL(req.url).pathname!=='/api/notifications')return null;h.accountant(u);if(req.method!=='GET')throw h.err(405,'Metodă nepermisă.');
  const w=u.workspace_id,{today,through}=alertWindow(new Date(),3);
- const [due,clients,auto,saga,failed,forms,firms]=await Promise.all([
+ const [due,clients,auto,saga,failed,forms,firms,late]=await Promise.all([
   h.all(env,alertSQL,w,w,w,w,null,through,today,today),
   h.all(env,`SELECT c.id,c.name,
    (SELECT count(*) FROM client_messages m WHERE m.workspace_id=c.workspace_id AND m.client_id=c.id AND m.author_role='client' AND m.seq>coalesce((SELECT last_seen_seq FROM client_message_reads r WHERE r.workspace_id=c.workspace_id AND r.client_id=c.id AND r.user_id=?1),0)) messages,
@@ -24,7 +25,8 @@ export async function handleNotifications(req,env,u,h){
   h.all(env,"SELECT e.id,e.saga_state,c.name FROM exports e JOIN clients c ON c.id=e.client_id AND c.workspace_id=e.workspace_id WHERE e.workspace_id=? AND e.saga_state IN ('rejected','unknown') ORDER BY e.created_at DESC LIMIT 20",w),
   h.all(env,"SELECT x.provider,count(*) n FROM integration_checks x JOIN clients c ON c.id=x.client_id AND c.workspace_id=x.workspace_id WHERE x.workspace_id=? AND x.state='failed' GROUP BY x.provider",w),
   h.all(env,'SELECT code,label,changed_at FROM anaf_form_watch WHERE changed_at IS NOT NULL ORDER BY code LIMIT 20'),
-  h.all(env,trailSQL,w,w,w,w,null,through,today)
+  h.all(env,trailSQL,w,w,w,w,null,through,today),
+  lateCopies(env,h,w)
  ]);
  const items=[];
  if(auto?.state==='reauthorize')items.push({id:'anaf-auth',group:'work',urgent:true,title:'Autorizarea ANAF a expirat',text:'Importul automat este oprit.',route:'anaf'});
@@ -33,6 +35,7 @@ export async function handleNotifications(req,env,u,h){
  for(const x of failed)items.push({id:'check:'+x.provider,group:'work',urgent:false,title:'Conexiune '+x.provider.toUpperCase(),text:plural(x.n,'firmă fără acces confirmat','firme fără acces confirmat'),route:'connections'});
  for(const x of clients)items.push({id:'client:'+x.id+':'+x.messages+':'+x.documents,count:x.messages||x.documents,group:'clients',urgent:false,title:x.name,text:[x.messages&&plural(x.messages,'mesaj nou','mesaje noi'),x.documents&&plural(x.documents,'document nou','documente noi')].filter(Boolean).join(' · '),route:x.messages?'hub':'documents',client:x.id});
  for(const x of forms)items.push({id:'form:'+x.code+':'+x.changed_at,group:'news',urgent:false,title:'ANAF a schimbat formularul '+x.code,text:x.label,route:'fiscal-news'});
+ if(late)items.push({id:'copies-late',group:'work',urgent:true,title:'Copia de siguranță întârzie',text:plural(late,'document așteaptă','documente așteaptă')+' a doua copie de peste 30 de minute',route:'recovery-integrity'});
  items.push(...lawNotices(accountingDay()));
  return h.json({today:accountingDay(),items,trail:trailOf({due:firms,clients,saga,failed,auto,forms}),more:Math.max(0,(due[0]?.total??0)-due.length)});
 }

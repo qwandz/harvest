@@ -1,6 +1,6 @@
 // The second copy: complete, private to the cabinet, gone after a definitive deletion, and enough to rebuild lost files.
 import test from 'node:test';import assert from 'node:assert/strict';import {createHash} from 'node:crypto';import {readFileSync} from 'node:fs';
-import worker from '../src/worker.js';import {runOriginalCopies,dropCopy} from '../src/original-copies.js';
+import worker from '../src/worker.js';import {runOriginalCopies,copyUpload,dropCopy} from '../src/original-copies.js';
 import {openCabinet,seedCabinet} from './support/cabinet.js';
 const sha=b=>createHash('sha256').update(Buffer.from(b)).digest('hex');
 const helper=(c,clock)=>{const sql=(e,s,...a)=>e.DB.prepare(s).bind(...a);return {all:async(...a)=>(await sql(...a).all()).results,first:(...a)=>sql(...a).first(),run:(...a)=>sql(...a).run(),now:()=>clock.t}};
@@ -30,6 +30,26 @@ test('copies are looked at again, a lost record keeps its copy for 30 days, a de
  assert.equal(await runOriginalCopies({...c.env,COPIES:undefined},h),null);
  // One unreadable file never blocks the rest.
  await c.DB.prepare('DELETE FROM original_copies').run();const real=c.FILES,r=await runOriginalCopies({...c.env,FILES:{get:k=>k===k1?Promise.reject(Error('x')):real.get(k)}},h);assert.deepEqual([r.failed,r.copied],[1,all-1]);
+});
+test('a batch of 60 papers is copied as it arrives, without waiting for the schedule',{timeout:120000},async t=>{
+ const c=await openCabinet();t.after(()=>c.close());const s=await seedCabinet(c),later=[],real=worker.fetch,before=(await keysOf(c.COPIES)).length;
+ worker.fetch=(req,env)=>real.call(worker,req,env,{waitUntil:p=>later.push(p)});t.after(()=>{worker.fetch=real});
+ for(let i=0;i<60;i++)await s.upload(s.client,s.clients[0].id,s.png(40+i),'bon-'+i+'.png','receipt');
+ assert.equal(later.length,60);assert((await Promise.all(later)).every(x=>x===true));assert.equal((await keysOf(c.COPIES)).length,before+60);
+});
+test('a failed copy never harms the upload, a deleted paper keeps none, and a late one is announced to the accountant',{timeout:120000},async t=>{
+ const c=await openCabinet();t.after(()=>c.close());const s=await seedCabinet(c),clock={t:Math.floor(Date.now()/1000)},h=helper(c,clock);
+ const {id,object_key}=await c.DB.prepare('SELECT id,object_key FROM documents LIMIT 1').first();
+ assert.equal(await copyUpload({...c.env,COPIES:{put:()=>Promise.reject(Error('x'))}},h,id),false);assert.equal(await copyUpload(c.env,h,'absent'),false);
+ const notice=async()=>(await c.json('/notifications',{cookie:s.owner})).items.find(i=>i.id==='copies-late');
+ assert.equal(await notice(),undefined,'a new paper is not late');
+ await c.DB.prepare("UPDATE documents SET created_at=datetime('now','-31 minutes') WHERE id=?").bind(id).run();
+ const n=await notice();assert(n.urgent&&n.route==='recovery-integrity'&&n.text.startsWith('1 document așteaptă'));assert.equal((await c.json('/originals',{cookie:s.owner})).copy.late,1);
+ assert.equal(await copyUpload(c.env,h,id),true);assert.equal(await notice(),undefined);
+ // The record disappears between reading the file and writing down the copy.
+ await c.COPIES.delete(object_key);await c.DB.prepare('DELETE FROM original_copies').run();let n2=0;
+ const gone={...h,first:(e,q,...a)=>h.first(e,q,...(n2++?['alta/cheie',...a.slice(1)]:a))};
+ assert.equal(await copyUpload(c.env,gone,id),false);assert.equal(await c.COPIES.head(object_key),null);
 });
 test('the copy bucket and its all-day schedule are part of the published configuration',()=>{
  const j=JSON.parse(readFileSync(new URL('../wrangler.jsonc',import.meta.url),'utf8'));assert.deepEqual(j.r2_buckets.map(b=>[b.binding,b.bucket_name,b.jurisdiction]),[['FILES','harvest-documents','eu'],['COPIES','harvest-documents-copy','eu']]);assert(j.triggers.crons.includes('*/15 5-23 * * *'));
