@@ -66,9 +66,22 @@ export async function handleMailInbox(req,env,u,h){
    FROM mail_intake_provenance p JOIN documents d ON d.id=p.document_id AND d.client_id=p.client_id AND d.workspace_id=p.workspace_id AND d.sha256=p.attachment_sha256
    JOIN clients c ON c.id=p.client_id AND c.workspace_id=p.workspace_id
    WHERE p.workspace_id=? AND p.client_id=? AND p.id>? AND ${ownerSQL} ORDER BY p.id LIMIT 26`,u.workspace_id,client,after,...ownerArgs);
-  await check(ownerGuard);return h.json({rows:rows.slice(0,L.page),next:rows.length>L.page?rows[L.page-1].id:null});
+  const repeats=await h.all(env,`SELECT r.document_id,r.source_type,r.verification,r.source_sha256,r.created_at,d.name FROM mail_intake_repeats r JOIN documents d ON d.id=r.document_id
+   WHERE r.workspace_id=? AND r.client_id=? AND ${ownerSQL} ORDER BY r.created_at DESC LIMIT 25`,u.workspace_id,client,...ownerArgs);
+  await check(ownerGuard);return h.json({rows:rows.slice(0,L.page),repeats,next:rows.length>L.page?rows[L.page-1].id:null});
  }
  h.ok(keys.length===0,'Parametri nevalizi.');
+ // What is already in a folder is shown as such in the queue, whichever route brought it.
+ if(p===base+'/known'&&m==='POST'){
+  const b=await readBoundedJSON(req,h.err,131072),hashes=b.hashes??[],graph=b.graph??[];
+  h.ok(Object.keys(b).every(k=>['hashes','graph'].includes(k))&&Array.isArray(hashes)&&Array.isArray(graph)&&hashes.length<=200&&graph.length<=60&&hashes.every(hash)&&graph.every(g=>g&&providerId(g.message_id)&&providerId(g.attachment_id)),'Listă de atașamente nevalidă.');
+  const found=hashes.length?await h.all(env,`SELECT d.sha256 AS key,d.id,d.client_id,d.intake_period AS period,c.name AS client FROM documents d JOIN clients c ON c.id=d.client_id WHERE d.workspace_id=? AND d.sha256 IN (SELECT value FROM json_each(?)) AND ${ownerSQL}`,u.workspace_id,JSON.stringify(hashes),...ownerArgs):[];
+  const link=graph.length?await h.first(env,'SELECT id FROM mail_graph_connections WHERE workspace_id=? AND owner_id=?',u.workspace_id,u.id):null,refs=new Map();
+  if(link)for(const g of graph)refs.set(await h.sha(JSON.stringify(['mail_graph_v1',u.workspace_id,link.id,g.message_id,g.attachment_id])),g);
+  const seen=refs.size?await h.all(env,`SELECT x.source_sha256 AS key,d.id,d.client_id,d.intake_period AS period,c.name AS client FROM (SELECT workspace_id,document_id,source_sha256 FROM mail_intake_provenance UNION SELECT workspace_id,document_id,source_sha256 FROM mail_intake_repeats) x
+   JOIN documents d ON d.id=x.document_id JOIN clients c ON c.id=d.client_id WHERE x.workspace_id=? AND x.source_sha256 IN (SELECT value FROM json_each(?)) AND ${ownerSQL}`,u.workspace_id,JSON.stringify([...refs.keys()]),...ownerArgs):[];
+  await check(ownerGuard);return h.json({hashes:found,graph:seen.map(({key,...r})=>({...r,message_id:refs.get(key).message_id,attachment_id:refs.get(key).attachment_id}))});
+ }
  if(m!=='POST'||![base+'/file-eml',base+'/file-graph'].includes(p))throw h.err(405,'Metodă nepermisă.');
  await h.limit(req,env,'mail-filing-'+u.workspace_id);
  const scope=async b=>{h.ok(clientId(b.client_id)&&validKind(b.kind)&&validPeriod(b.period),'Selectează explicit firma, tipul și luna dosarului.');return h.checkClient(env,u,b.client_id)};
@@ -97,5 +110,6 @@ export async function handleMailInbox(req,env,u,h){
  const result=await h.fileMailDocument(env,u,c,{bytes,name,kind:b.kind,intakePeriod:b.period,sourceProvenance:provenance,guard_sql:g.sql,guard_args:g.args,guard});
  await check(guard);
  if(!result||!uuid(result.id)||typeof result.duplicate!=='boolean')throw h.err(409,'Rezultatul depunerii nu poate fi verificat.');
+ if(result.duplicate)await h.sql(env,`INSERT INTO mail_intake_repeats(id,workspace_id,client_id,document_id,source_type,verification,source_sha256,attachment_sha256,filed_by) SELECT ?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM mail_intake_provenance WHERE document_id=? AND source_sha256=?) AND ${ownerSQL} ON CONFLICT(document_id,source_sha256) DO NOTHING`,h.uuid(),u.workspace_id,c.id,result.id,provenance.source_type,provenance.verification,provenance.source_sha256,provenance.attachment_sha256,u.id,result.id,provenance.source_sha256,...ownerArgs).run();
  return h.json({id:result.id,duplicate:result.duplicate},result.duplicate?200:201);
 }
