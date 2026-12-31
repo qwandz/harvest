@@ -1,0 +1,19 @@
+.cam{width:100vw;max-width:none;height:100dvh;max-height:none;margin:0;padding:max(10px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom));border:0;background:#0f1f1b;color:#fff}
+.cam[open]{display:flex;flex-direction:column;gap:10px}
+.cam header{display:flex;align-items:center;gap:12px}
+.cam header>div{flex:1;min-width:0;display:grid;overflow-wrap:anywhere}
+.cam header strong{font-size:19px}
+.cam header img{width:46px;height:60px;object-fit:cover;border-radius:8px;border:2px solid #cfe5c6}
+.cam video{flex:1;min-height:0;width:100%;object-fit:contain;background:#000;border-radius:14px}
+.cam .cam-note{margin:0;text-align:center;color:#e6f0e1}
+.cam button{min-height:48px;padding:8px 14px;border-radius:12px;background:#28463c;color:#fff;font-weight:700}
+.cam button:disabled{opacity:.45}
+.cam [aria-pressed=true]{background:#cfe5c6;color:#12302a}
+.cam-kinds{display:flex;gap:8px;overflow-x:auto;flex-shrink:0}
+.cam-kinds button{flex:1 0 auto;white-space:nowrap}
+.cam footer{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.cam .cam-shoot{width:78px;height:78px;border-radius:50%;background:#fff;border:6px solid #8fb383}
+.cam .cam-done{background:#cfe5c6;color:#12302a}
+.cam button:focus-visible{outline:3px solid #ffd87a;outline-offset:2px}
+@media(max-width:730px){.accountant-intake .intake-steps,.intake-hero-icon,.intake-hero p,.intake-hero .eyebrow,.intake-phase .muted{display:none}.intake-hero{padding:12px 16px}.intake-hero h1{margin:0}.accountant-intake .capture-choice{min-height:120px}}
+.intake-phase>[data-act=intake-invite]{margin-top:12px}
