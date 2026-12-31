@@ -141,3 +141,4 @@
  #workflow-main .panel:not(.tool-scope)>button.btn:not(.block){width:auto;justify-self:start}
 }
 #workflow-main .tool-scope form>div:not(.work-toolbar){grid-column:1/-1;flex:1 0 100%}
+.client-alert-card b::first-letter{text-transform:uppercase}
