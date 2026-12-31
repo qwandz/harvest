@@ -93,3 +93,5 @@ body{background:#f7f6f0}
 }
 .client-portal-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
 @media(max-width:850px){#workflow-main .hc-context+:is(.hero,.page-title,.grant-workflow-header){margin-top:14px}}
+#workflow-main .bread .slash{color:#5a6b60}
+#workflow-main .mobile-brand .brand-accent{color:#567127}
