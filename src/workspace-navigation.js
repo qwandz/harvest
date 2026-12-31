@@ -88,7 +88,7 @@ export const WORKSPACE_SECTIONS=[
  ['marketplace-settlements','receipt','Deconturi marketplace','Importă un decont CSV explicit cu brut, comision, restituiri și alte costuri declarate.'],
  ['settlement-bank-compare','bank','Comparație decont–extras','Selectează poziții bancare existente eligibile și compară exact un decont, fără alocare.'],
  ['settlement-exception-review','check','Revizuire excepții decont','Consemnează decizii private și istoricul de verificare, fără confirmarea plății.'],
- ['retail-tender-review','receipt','Control încasări retail · Z','Compară numerar/card/altele declarate cu sursa Z standard aprobată, fără bon sau fiscalizare.']
+ ['retail-tender-review','receipt','Încasările lunii · Z, card, platforme','Compară rapoartele Z cu numerarul, POS-ul, banca și deconturile platformelor.']
  ]},
  {id:'space-finance-planning',title:'Planificare și control financiar',icon:'bank',tone:'blue',description:'Tranșe, scenarii de numerar, comparații valutare și confirmări de sold private.',items:[
  ['invoice-installments','calendar','Planuri de tranșe','Planifică date și sume exacte pentru facturi urmărite, fără alocări.'],

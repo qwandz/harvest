@@ -5,7 +5,7 @@ const STATE={future:'Neînceput',active:'În amortizare',done:'Amortizat integra
 /** One firm's fixed assets: accounting and tax value, sheet by sheet, and the comparison with its trial balance. */
 export function mountAssetBooks(root,{api,post,clients,notify=()=>{},client:initial='',month:current}){
  let client=clients.some(c=>c.id===initial)?initial:'',month=current,data=null,epoch=0,gone=false;
- const live=()=>!gone&&root.isConnected,box=make('section',undefined,'panel mf'),head=make('header',undefined,'panelhead'),body=make('div',undefined,'section'),pick=make('div',undefined,'flex wrap'),error=make('p',undefined,'error'),list=make('div');
+ const live=()=>!gone&&root.isConnected,box=make('section',undefined,'panel mf mf-tools'),head=make('header',undefined,'panelhead'),body=make('div',undefined,'section'),pick=make('div',undefined,'flex wrap'),error=make('p',undefined,'error'),list=make('div');
  error.setAttribute('role','alert');head.append(make('h2','Mijloace fixe'));body.append(pick,error,list);box.append(head,body);root.replaceChildren(box);
  const field=(label,node)=>{const l=make('label',label);l.append(node);return l};
  const choose=(options,value)=>{const s=make('select');for(const [v,t] of options){const o=make('option',t);o.value=v;s.append(o)}s.value=value;return s};
