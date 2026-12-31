@@ -227,3 +227,4 @@
 /* One guide per screen: a module with its own numbered steps does not need the general hint above it. */
 
 .ux-journey-details>summary{justify-content:flex-start}.ux-journey-help{background:var(--ux-paper);border:1px solid var(--ux-line);border-radius:12px;padding:14px}
+.shell .main .intel-header:has(>.eyebrow){display:block}
