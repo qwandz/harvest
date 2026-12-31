@@ -13,6 +13,7 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8247],['phone',SIZES.pho
   const dock=page.locator('.hc-dock [data-act="nav:'+route+'"]');
   if(phone&&await dock.count())await dock.click();else{if(phone)await page.locator('.hc-menu').click();await menu.locator('[data-act="nav:'+route+'"]').click()}
   await page.waitForFunction(r=>document.querySelector('#workflow-main')?.dataset.moduleView===r,route);await page.waitForLoadState('networkidle');
+  await page.waitForFunction(()=>[...document.querySelectorAll('#workflow-main h1')].some(h=>h.checkVisibility()));
   assert.deepEqual(await page.locator('#workflow-main h1').evaluateAll(x=>x.filter(h=>h.checkVisibility()).map(h=>h.textContent.trim())),[label]);
  }
  await look('flow-clients');

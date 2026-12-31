@@ -109,3 +109,5 @@
 /* The title says it; a small capital line above every title does not add anything. */
 #workflow-main :is(.hero,.everyday-welcome,.intel-header,.panelhead) .eyebrow{display:none}
 .client-send-form .capture-info select{min-height:44px;padding:0 12px;border:1px solid #a9bba4;border-radius:12px;background:#fff;color:#183f33;font-size:16px}
+#workflow-main p.muted:empty{display:none}
+#workflow-main .panel>:is(.section,.ux-doc-filters):first-child{padding-top:18px}

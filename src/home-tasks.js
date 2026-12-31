@@ -9,4 +9,4 @@ const TASKS=[
  ['nav:bank','bank','Bancă','Extrase, încasări și plăți','bank'],
  ['nav:hub','message','Mesaje','Discuțiile cu clienții','hub']
 ];
-export const homeTasks=(ic,next='')=>'<h1>Astăzi</h1>'+next+'<nav class="home-tasks" aria-label="Lucrările principale">'+TASKS.map(([act,icon,title,text,trail])=>'<button type="button" data-act="'+act+'" aria-label="'+title+'"'+(trail?' data-trail="'+trail+'"':'')+'><span class="home-task-icon">'+ic(icon)+'</span><strong>'+title+'</strong><small>'+text+'</small></button>').join('')+'</nav>';
+export const homeTasks=ic=>'<h1>Astăzi</h1><nav class="home-tasks" aria-label="Lucrările principale">'+TASKS.map(([act,icon,title,text,trail])=>'<button type="button" data-act="'+act+'" aria-label="'+title+'"'+(trail?' data-trail="'+trail+'"':'')+'><span class="home-task-icon">'+ic(icon)+'</span><strong>'+title+'</strong><small>'+text+'</small></button>').join('')+'</nav>';

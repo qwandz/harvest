@@ -12,7 +12,7 @@ export function accountantNav(page,ic,mobile=false){
 /** The whole menu, in the order the work happens. A phone already has the main ones at the bottom. */
 export const MENU=[
  ['',[primaryRoutes[0],primaryRoutes[1]]],
- ['Luna',[primaryRoutes[2],['bank','bank','Bancă'],primaryRoutes[3],['exports','upload','Trimite în SAGA']]],
+ ['Lucrul lunii',[primaryRoutes[2],['bank','bank','Bancă'],primaryRoutes[3],['exports','upload','Trimite în SAGA']]],
  ['Comunicare',[primaryRoutes[4],primaryRoutes[5]]],
  ['La zi',[['fiscal-news','doc','Noutăți fiscale'],['grant-finder','bank','Finanțări']]],
  ['Cabinet',[['connections','plug','Conexiuni'],['all-tools','search','Toate instrumentele']]]
@@ -24,11 +24,11 @@ export function accountantMenu(page,ic,mobile=false){
  return MENU.map(([title,rows])=>{const shown=mobile?rows.filter(r=>!main.has(r[0])):rows;return shown.length?'<div class="menu-group" role="group"'+(title?' aria-label="'+title+'"><div class="navlabel" aria-hidden="true">'+title+'</div>':'>')+shown.map(([route,icon,label])=>'<button type="button" data-trail="'+route+'" data-act="'+routeAction(route)+'" class="'+(mobile?'mobile-item':'nav')+(here===route?' active':'')+'"'+(here===route?' aria-current="'+(page===route?'page':'location')+'"':'')+'>'+ic(icon)+'<span>'+label+'</span></button>').join('')+'</div>':''}).join('');
 }
 export const navCommands=ic=>'<div class="hc-commands"><button type="button" data-hc-search aria-label="Caută un instrument" aria-haspopup="dialog">'+ic('search')+'<span>Caută</span></button><button type="button" class="hc-menu" data-act="menu" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Meniu">'+ic('menu')+'</button></div>';
-/** Shown only when the screen is limited to a firm or a month. */
+/** Shown only when the screen is limited to one firm. */
 export function scopeBar({firm,period}){
- if(!firm&&!period)return '';
+ if(!firm)return '';
  const month=/^\d{4}-\d{2}$/.test(period||'')?new Intl.DateTimeFormat('ro-RO',{timeZone:'UTC',month:'long',year:'numeric'}).format(new Date(period+'-01T00:00:00Z')):period;
- return '<section class="hc-context" aria-label="Pe ce lucrezi"><strong>'+esc(firm||'Toate firmele')+'</strong>'+(period?'<time datetime="'+esc(period)+'">'+esc(month)+'</time>':'')+'</section>';
+ return '<section class="hc-context" aria-label="Pe ce lucrezi"><strong>'+esc(firm)+'</strong>'+(period?'<time datetime="'+esc(period)+'">'+esc(month)+'</time>':'')+'</section>';
 }
 export function mountToolFinder(root){
  const trigger=root?.querySelector('[data-hc-search]');
