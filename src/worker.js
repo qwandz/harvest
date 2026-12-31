@@ -31,6 +31,7 @@ import {handleTrade} from './trade.js';
 import {handlePfaRegister} from './pfa-register.js';
 import {handleDailyTakings} from './daily-takings.js';
 import {handleMonthFlow} from './month-flow.js';
+import {handleMonthPath} from './month-path.js';
 import {handleDeclarationDesk} from './declaration-desk.js';
 import {handleNotifications} from './notifications.js';
 import {handleJournalBulkCorrection} from './journal-bulk-correction.js';
@@ -638,6 +639,7 @@ async function route(req,env){
  const declarationDesk=await handleDeclarationDesk(req,env,u,{...helpers,audit});if(declarationDesk)return declarationDesk;
  const notifications=await handleNotifications(req,env,u,helpers);if(notifications)return notifications;
  const paperRequests=await handlePaperRequests(req,env,u,helpers);if(paperRequests)return paperRequests;
+ const monthPath=await handleMonthPath(req,env,u,helpers);if(monthPath)return monthPath;
  const monthFlow=await handleMonthFlow(req,env,u,{...helpers,audit,createExport:async(env,u,c,period,items)=>{
   const versions=selectionMap(items);if(!versions)throw err(400,'Reîncarcă lista.');return createExport(env,u,c,period,period,versions);
  },exportPreview:async(env,u,c,period,ids)=>invoicePreview(await all(env,...invoiceQuery(u.workspace_id,c.id,period,ids)),c,[period,period],{sha,validateInvoice,cui})});if(monthFlow)return monthFlow;

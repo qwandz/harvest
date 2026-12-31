@@ -31,6 +31,12 @@ export function mountNotifications({api,owner,onOpen,bells,loadNews}){
   const unread=g=>all.filter(x=>x.public&&x.unread&&x.group===g).length,menu=menuCounts(trail,{'fiscal-news':unread('news'),'grant-finder':unread('funding')});
   for(const el of document.querySelectorAll('[data-trail]'))dot(el,menu.get(el.dataset.trail));
   for(const el of document.querySelectorAll('.mf-links [data-act]')){const [act,client]=el.dataset.act.split(':'),t=trail.find(x=>x.act===act&&x.client===client);if(t?.month)el.dataset.month=t.month;dot(el,t)}
+  // A stage already shows its own number; the trail adds only what the shown month does not say.
+  for(const [act,stage] of [['client-declarations','declaratii'],['client-docs','verificare']])for(const el of document.querySelectorAll('.mf-path [data-path$="|'+stage+'"]')){
+   const t=trail.find(x=>x.act===act&&x.client===el.dataset.path.split('|')[0]);if(t?.urgent)el.dataset.urgent='';
+   // Work from another month opens that month, or the whole folder when the month is not known.
+   if(t&&el.dataset.state!=='todo'){if(t.month)el.dataset.month=t.month;else delete el.dataset.month}
+   dot(el,el.dataset.state==='todo'?null:t)}
   const main=document.querySelector('.main'),view=main?.dataset.moduleView;main?.querySelector('.nt-path')?.remove();
   const here=['documents','declaration-queue','clients'].includes(view)?[...new Map(trail.filter(t=>t.act&&(view==='clients'||t.route===view)).map(t=>[t.client,t])).values()]:[];
   if(here.length){const strip=make('nav',undefined,'nt-path');strip.setAttribute('aria-label','Firmele care te așteaptă');strip.append(make('strong','Te așteaptă:'));
