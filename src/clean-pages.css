@@ -95,3 +95,7 @@ body{background:#f7f6f0}
 @media(max-width:850px){#workflow-main .hc-context+:is(.hero,.page-title,.grant-workflow-header){margin-top:14px}}
 #workflow-main .bread .slash{color:#5a6b60}
 #workflow-main .mobile-brand .brand-accent{color:#567127}
+.takeover-map:not(:empty){margin-top:10px;padding:12px;border:1px solid #d9e2dc;border-radius:12px;background:#f6f9f7}
+.takeover-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px;margin:8px 0}
+.takeover-map-grid select,.takeover-map-grid input{width:100%;min-width:0}
+.takeover-map-grid label{margin:0}
