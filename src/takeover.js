@@ -2,6 +2,7 @@ import {liveOwner} from './close-studio.js';
 import {readBoundedJSON} from './request-limits.js';
 import {parseBalances,minor} from './year-opening.js';
 import {validDueDate} from './workflow.js';
+import {validLayouts,program} from './takeover-columns.js';
 const LIMIT=1500,uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v);
 const cui=v=>v.toUpperCase().replace(/\s/g,'').replace(/^RO/,'');
 const date=v=>{const m=/^(\d{1,2})\.(\d{1,2})\.(20\d\d)$/.exec(v),d=m?m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0'):v;return validDueDate(d)?d:null};
@@ -47,7 +48,7 @@ export function checkTakeover(t){
 const shown=r=>{if(!r)return null;const {data,...x}=r,t=JSON.parse(data);return {...x,...checkTakeover(t)}};
 export async function handleTakeover(req,env,u,h){
  const url=new URL(req.url),base='/api/takeover',act=url.pathname===base?'':url.pathname.startsWith(base+'/')?url.pathname.slice(base.length+1):null;if(act===null)return null;await liveOwner(req,env,u,h);
- const cols='id,version,state,period,source,data,reason,created_at,decided_at',read=async client=>{const r=await h.all(env,'SELECT '+cols+' FROM takeovers WHERE workspace_id=? AND client_id=? ORDER BY version DESC LIMIT 50',u.workspace_id,client);return {version:r[0]?.version||0,current:shown(r.find(x=>x.state==='approved')||r.find(x=>x.state==='draft')),history:r.map(({data,...x})=>x)}};
+ const cols='id,version,state,period,source,data,reason,created_at,decided_at',read=async client=>{const r=await h.all(env,'SELECT '+cols+' FROM takeovers WHERE workspace_id=? AND client_id=? ORDER BY version DESC LIMIT 50',u.workspace_id,client);const l=await h.all(env,'SELECT program,part,version,columns FROM takeover_layouts t WHERE workspace_id=? AND version=(SELECT max(version) FROM takeover_layouts x WHERE x.workspace_id=t.workspace_id AND x.program=t.program AND x.part=t.part) ORDER BY program,part LIMIT 400',u.workspace_id);return {layouts:l.map(x=>({program:x.program,part:x.part,version:x.version,columns:JSON.parse(x.columns)})),version:r[0]?.version||0,current:shown(r.find(x=>x.state==='approved')||r.find(x=>x.state==='draft')),history:r.map(({data,...x})=>x)}};
  if(req.method==='GET'&&!act){const c=url.searchParams.get('client');h.ok(uuid(c),'Alege firma.');await h.checkClient(env,u,c);return h.json(await read(c))}
  if(req.method!=='POST'||!['','preview','approve','discard'].includes(act))throw h.err(405,'Metodă nepermisă.');
  await h.limit(req,env,'takeover-'+u.workspace_id);
@@ -59,11 +60,14 @@ export async function handleTakeover(req,env,u,h){
   try{await env.DB.batch([h.sql(env,"UPDATE takeovers SET state=?,reason=?,decided_at=CURRENT_TIMESTAMP WHERE id=? AND workspace_id=? AND client_id=? AND state='draft'",act==='approve'?'approved':'discarded',reason,b.id,u.workspace_id,b.client),h.audit(env,u,act==='approve'?'takeover.approved':'takeover.discarded',b.id,'')])}catch(e){conflict(e)}
   return h.json(await read(b.client));
  }
+ const layouts=validLayouts(b.layouts);h.ok(layouts,'Coloanele alese nu sunt valide.');
  let t,c;try{t=parseTakeover(b);c=checkTakeover(t)}catch(e){throw h.err(400,e.message)}
  if(act==='preview')return h.json(c);
- h.ok(b.confirm===true&&Number.isInteger(b.version),'Confirmă salvarea.');const id=h.uuid();
+ h.ok(b.confirm===true&&Number.isInteger(b.version),'Confirmă salvarea.');const id=h.uuid(),name=program(t.source),remember=[];
+ // The layout of this program is kept once; only a different choice adds a version.
+ for(const [part,cols] of Object.entries(layouts)){const old=await h.first(env,'SELECT version,columns FROM takeover_layouts WHERE workspace_id=? AND program=? AND part=? ORDER BY version DESC LIMIT 1',u.workspace_id,name,part),json=JSON.stringify(Object.fromEntries(Object.entries(cols).sort(([x],[y])=>x<y?-1:1)));if(old?.columns!==json)remember.push(h.sql(env,'INSERT INTO takeover_layouts(workspace_id,program,part,version,columns,actor) VALUES(?,?,?,?,?,?)',u.workspace_id,name,part,(old?.version||0)+1,json,u.id))}
  // A new draft replaces the old draft in the same transaction; the old one stays in history.
  try{await env.DB.batch([h.sql(env,"UPDATE takeovers SET state='discarded',reason='Înlocuită',decided_at=CURRENT_TIMESTAMP WHERE workspace_id=? AND client_id=? AND state='draft' AND version=?",u.workspace_id,b.client,b.version),
-  h.sql(env,'INSERT INTO takeovers(id,workspace_id,client_id,version,period,source,data,issues,actor) VALUES(?,?,?,?,?,?,?,?,?)',id,u.workspace_id,b.client,b.version+1,t.period,t.source,JSON.stringify(t),c.issues.length,u.id),h.audit(env,u,'takeover.saved',id,t.period)])}catch(e){conflict(e)}
+  h.sql(env,'INSERT INTO takeovers(id,workspace_id,client_id,version,period,source,data,issues,actor) VALUES(?,?,?,?,?,?,?,?,?)',id,u.workspace_id,b.client,b.version+1,t.period,t.source,JSON.stringify(t),c.issues.length,u.id),...remember,h.audit(env,u,'takeover.saved',id,t.period)])}catch(e){conflict(e)}
  return h.json(await read(b.client),201);
 }
