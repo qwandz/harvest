@@ -13,7 +13,7 @@ test('monthly readiness exposes the real priority and keeps all four exact desti
  assert.match(html,/id="readiness-filter"/);assert.match(html,/id="readiness-client" name="client"/);
  assert.match(html,/id="readiness-status"/);assert.match(html,/id="readiness-query" type="search"/);
  assert.match(html,/Termene depășite/);assert.match(html,/Firme de urmărit/);
- assert.match(html,/data-ready-open="archive" data-ready-client="firm-a" class="btn small"/);
+ assert.match(html,/data-ready-open="archive" data-ready-client="firm-a" class="btn secondary small"/);
  for(const route of ['archive','work','declaration-work','hub'])assert.equal((html.match(new RegExp('data-ready-open="'+route+'"','g'))||[]).length,1);
  assert.match(html,/&lt;script&gt;/);assert.doesNotMatch(html,/<script>/);
  const filtered=readinessHTML(data,{clients:[client],period:month,status:'reviewed'});

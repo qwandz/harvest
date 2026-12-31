@@ -16,9 +16,11 @@ export function mountPaperRequests(root,{api,post,period,live,onClose}){
   const list=make('div'),order=[...data.clients].sort((a,b)=>failed.has(b.id)-failed.has(a.id)||(b.account&&b.missing.length)-(a.account&&a.missing.length)||a.name.localeCompare(b.name,'ro'));
   for(const c of order){
    const row=make('div',undefined,'mf-row'),n=make('div'),box=make('div',undefined,'mf-links'),done=sent.get(c.id);
-   const info=done||(!c.account?'Nu are cont de client. Invit-o din fișa firmei.':[c.got.length&&'Primit: '+c.got.map(k=>PAPERS[k]).join(', '),c.asked.length&&'Cerut deja: '+c.asked.map(k=>PAPERS[k]).join(', '),!c.history&&'Fără istoric: alege tu'].filter(Boolean).join(' · ')||'Nimic primit în lună');
+   const info=done||(!c.account?'Trimite-i linkul, apoi îi poți cere acte.':[c.got.length&&'Primit: '+c.got.map(k=>PAPERS[k]).join(', '),c.asked.length&&'Cerut deja: '+c.asked.map(k=>PAPERS[k]).join(', '),!c.history&&'Fără istoric: alege tu'].filter(Boolean).join(' · ')||'Nimic primit în lună');
    n.append(make('strong',c.name),make('small',info));if(failed.has(c.id)){const e=make('small',failed.get(c.id),'error');e.setAttribute('role','alert');n.append(e)}
    if(c.account&&!done)for(const k of Object.keys(PAPERS)){if(c.asked.includes(k))continue;const l=make('label',PAPERS[k],'mf-chip'),i=make('input');i.type='checkbox';i.checked=pick.get(c.id).has(k);i.disabled=busy;i.setAttribute('aria-label',PAPERS[k]+' · '+c.name);i.onchange=()=>{pick.get(c.id)[i.checked?'add':'delete'](k);foot()};l.prepend(i);box.append(l)}
+   // The app opens the invitation; the request waits until the client has an account.
+   if(!c.account){const v=make('button','Invită clientul','btn secondary small');v.type='button';v.dataset.act='invite:'+c.id;v.setAttribute('aria-label','Invită clientul · '+c.name);box.append(v)}
    row.append(n,box);list.append(row);
   }
   const f=make('form'),d=make('input'),m=make('textarea'),dl=make('label','Până la'),ml=make('label','Adaugă un rând (opțional)'),prev=make('div',undefined,'mf-left'),ok=make('input'),ol=make('label',undefined,'flex'),send=make('button','','btn');
@@ -29,7 +31,7 @@ export function mountPaperRequests(root,{api,post,period,live,onClose}){
    for(const x of c){try{const kinds=[...pick.get(x.id)],r=await post('/paper-requests',{client_id:x.id,period,kinds,due_date:due,message:paperMessage(kinds,period,due,note),confirm:true});sent.set(x.id,r.requested.length?'Trimis: '+r.requested.map(k=>PAPERS[k]).join(', '):'Era cerut deja');pick.set(x.id,new Set())}catch(e){failed.set(x.id,'Netrimis: '+(e instanceof TypeError?'conexiunea s-a întrerupt.':e.message))}if(!same())return}
    busy=false;draw();root.querySelector('[data-result]')?.focus()};
   f.append(dl,ml,prev,ol,send);const result=make('p',sent.size||failed.size?'Trimis la '+firmsText(sent.size)+(failed.size?'. Netrimis la '+firmsText(failed.size)+': au rămas bifate.':'.'):'');result.dataset.result='';result.tabIndex=-1;result.setAttribute('role','status');
-  root.replaceChildren(head,result,list,f);foot();
+  root.replaceChildren(head,result,list);if(data.clients.some(c=>c.account)){root.append(f);foot()}
  }
  root.classList.add('mf-body','mf-papers');draw();void load();
 }

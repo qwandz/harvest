@@ -23,11 +23,17 @@
       "binding": "FILES",
       "bucket_name": "harvest-documents",
       "jurisdiction": "eu"
+    },
+    {
+      "binding": "COPIES",
+      "bucket_name": "harvest-documents-copy",
+      "jurisdiction": "eu"
     }
   ],
   "triggers": {
     "crons": [
-      "*/5 0-4 * * *"
+      "*/5 0-4 * * *",
+      "*/15 5-23 * * *"
     ]
   },
   "vars": {

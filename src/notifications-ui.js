@@ -1,4 +1,5 @@
 import './notifications.css';
+import {nextVerb} from './next-verb.js';
 import {currentBriefingItems,getBriefingRead,markBriefingRead} from './briefing-ui.js';
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const TABS=[['all','Toate'],['work','De rezolvat'],['clients','Clienți'],['news','Fiscal'],['funding','Finanțări']];
@@ -23,8 +24,6 @@ function dot(el,o){
  if(!d){d=make('span',undefined,'nt-dot');d.setAttribute('aria-hidden','true');el.append(d)}
  const text=o.n>99?'99+':String(o.n);if(d.textContent!==text)d.textContent=text;d.toggleAttribute('data-urgent',!!o.urgent);el.setAttribute('aria-label',el.dataset.label+' · '+o.n+' de văzut');
 }
-/** The button says what happens next, not just that something opens. */
-export const nextVerb=i=>({filing:'Deschide declarația',task:'Vezi sarcina',obligation:'Vezi plata',notice:'Vezi notificarea'})[i.kind]||({hub:'Răspunde',documents:'Verifică actele',exports:'Verifică lotul',anaf:'Reautorizează ANAF',connections:'Verifică accesul'})[i.route]||'Deschide';
 export function mountNotifications({api,owner,onOpen,bells,loadNews}){
  let trail=[],loadedAt=0,refreshing=false,work=[],more=0,calls=[],news=null,failed=[],tab='all',dialog=null,stopped=false,timer=null;const seenKey='harvest-notified:'+owner;
  const list=()=>mergeNotifications({work,news,calls,read:getBriefingRead(owner)});

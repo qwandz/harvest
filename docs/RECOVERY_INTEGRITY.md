@@ -17,3 +17,23 @@ Testul nativ `test/recovery-manifest-three-family.test.js` verifică trei famili
 - [Restic](https://github.com/restic/restic) BSD-2-Clause — concepte de manifest/check/restore izolat; [Paperless-ngx](https://github.com/paperless-ngx/paperless-ngx/blob/dev/docs/administration.md) GPLv3 — concepte restore și credențiale separate. Nicio dependență sau cod preluat.
 
 Înainte de utilizare cu date reale: plan de backup/restore D1+R2, verificare efectivă a bytes-ilor și retenției, copie autorizată independentă, test de restaurare completă, rotația secretelor și revocarea sesiunilor, GDPR și proceduri incidente. Acestea nu sunt înlocuite de un inventar de metadate.
+
+## A doua copie a originalelor
+- Bucket privat `harvest-documents-copy`, jurisdicție UE, creat la publicare. Aceleași controale ca la bucketul principal; publicarea se oprește dacă are acces public.
+- Rulare la 15 minute (la 5 minute noaptea), 15 fișiere pe rulare. Intră documentele, arhiva, exporturile și rapoartele. Carantina de email nu se copiază.
+- Suma de control MD5 a originalului este verificată de stocare la scriere. La recuperare se compară SHA-256 cu amprenta de la primire.
+- O copie veche de 7 zile este reverificată. Ștergerea definitivă cerută de cabinet elimină și copia. O copie al cărei document a dispărut din bază se păstrează 30 de zile.
+
+## Ce faci dacă lipsesc originale
+1. Protecția datelor → alege firma → „Verifică originalele”.
+2. La fiecare incident apasă „Recuperează din copie”. Se acceptă numai fișierul identic cu cel primit.
+3. Dacă și copia lipsește, încarcă fișierul original al firmei.
+
+## Ce faci dacă baza de date este afectată
+1. Oprește lucrul în Harvest și notează ora la care datele erau corecte.
+2. Administratorul contului Cloudflare verifică punctul disponibil: `npx wrangler d1 time-travel info harvest-db --timestamp=<ora>`.
+3. Restaurarea suprascrie baza curentă: `npx wrangler d1 time-travel restore harvest-db --timestamp=<ora>`. Păstrează semnul de carte afișat, pentru revenire.
+4. Verifică numărul firmelor și al documentelor, apoi rulează „Verifică originalele” la fiecare firmă. Copiile actelor primite după ora aleasă rămân 30 de zile în al doilea bucket.
+
+## Limite
+Ambele copii sunt în același cont Cloudflare: pierderea contului le afectează pe amândouă. Baza de date nu are copie în afara Time Travel. Procedura nu a fost rulată pe producție.

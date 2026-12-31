@@ -2,7 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes, generateKeyPairSync } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
-const DB_NAME='harvest-db', BUCKET='harvest-documents', WORKER='harvest';
+const DB_NAME='harvest-db', BUCKET='harvest-documents',COPY_BUCKET='harvest-documents-copy', WORKER='harvest';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const EU={'cf-r2-jurisdiction':'eu'};
 export async function resolveAccountId({accountId,token,fetcher=fetch}){
@@ -32,14 +32,17 @@ export async function provision(call,config){
  let db=matches[0];
  if(!db)db=await call('/d1/database',{method:'POST',body:{name:DB_NAME,jurisdiction:'eu'}});
  if(db.name!==DB_NAME||db.jurisdiction!=='eu'||!UUID.test(db.uuid??''))throw Error('D1 nu are jurisdicție UE confirmată. Nu se reutilizează și nu se modifică baza existentă.');
- let bucket=await call('/r2/buckets/'+BUCKET,{headers:EU,allow404:true});
- if(!bucket)bucket=await call('/r2/buckets',{method:'POST',headers:EU,body:{name:BUCKET,storageClass:'Standard'}});
- if(bucket.name!==BUCKET||bucket.jurisdiction!=='eu'||bucket.storage_class!=='Standard')throw Error('Bucket R2 UE Standard nu este confirmat. Oprire.');
+ // The documents and their second copy follow the same rules: EU, Standard, never public.
+ for(const name of [BUCKET,COPY_BUCKET]){
+ let bucket=await call('/r2/buckets/'+name,{headers:EU,allow404:true});
+ if(!bucket)bucket=await call('/r2/buckets',{method:'POST',headers:EU,body:{name,storageClass:'Standard'}});
+ if(bucket.name!==name||bucket.jurisdiction!=='eu'||bucket.storage_class!=='Standard')throw Error('Bucket R2 UE Standard nu este confirmat. Oprire.');
  // Do not disable unrelated routes automatically; refuse any bucket with public access.
- const managed=await call('/r2/buckets/'+BUCKET+'/domains/managed',{headers:EU});
- const custom=await call('/r2/buckets/'+BUCKET+'/domains/custom',{headers:EU});
+ const managed=await call('/r2/buckets/'+name+'/domains/managed',{headers:EU});
+ const custom=await call('/r2/buckets/'+name+'/domains/custom',{headers:EU});
  const domains=Array.isArray(custom)?custom:custom?.domains;
  if(managed?.enabled!==false||!Array.isArray(domains)||domains.length!==0)throw Error('Bucket-ul R2 nu este confirmat privat. Verificați setările fără a șterge date.');
+ }
  // A same-name Worker may belong to another application. Only update a matching Harvest Worker.
  const existing=await call('/workers/scripts/'+WORKER+'/settings',{allow404:true});
  if(existing){const bindings=existing.bindings??[];const d=bindings.find(b=>b.name==='DB'&&b.type==='d1');const f=bindings.find(b=>b.name==='FILES'&&b.type==='r2_bucket');if((d?.id??d?.database_id)!==db.uuid||f?.bucket_name!==BUCKET)throw Error('Există un Worker harvest cu alte resurse. Nu va fi suprascris.')}

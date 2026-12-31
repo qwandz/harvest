@@ -1,5 +1,6 @@
 // Owner-only lifecycle for independent manual uploads. Archived originals
 // stay at the canonical R2 key. Permanent removal is staged and retryable.
+import {dropCopy} from './original-copies.js';
 import {controlDocumentPeriod} from './control-centre.js';
 import {validPeriod} from './workflow.js';
 import {canonicalRecoveryObjectKey} from './recovery-integrity-model.js';
@@ -133,7 +134,7 @@ export async function handleDocumentLifecycle(req,env,u,h){
   operationTime=h.now();await owner();
   // Staged state is durable before R2 removal, so failure is explicitly
   // retryable and restore/download cannot race with irreversible deletion.
-  try{if(item)await env.FILES.delete(key);if(await env.FILES.get(key))throw Error('still present');}
+  try{if(item)await env.FILES.delete(key);if(await env.FILES.get(key))throw Error('still present');await dropCopy(env,h,key);}
   catch{throw h.err(503,'Ștergerea originalului nu a putut fi confirmată. Actul este marcat „Ștergere în curs”; reîncearcă explicit din arhivă.');}
   try{operationTime=h.now();const auditId=h.uuid();await env.DB.batch([
     h.sql(env,"INSERT INTO document_purge_tombstones(id,workspace_id,client_id,actor) SELECT id,workspace_id,client_id,? FROM archived_documents WHERE id=? AND workspace_id=? AND archive_revision=? AND lifecycle_state='deleting' AND "+actorGuard+' ON CONFLICT(id) DO NOTHING',u.id,id,u.workspace_id,b.revision,...actorArgs()),

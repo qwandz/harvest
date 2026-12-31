@@ -5,6 +5,7 @@ import {handleNewsTasks} from './news-tasks.js';
 import {handleFiscalRules} from './fiscal-rules.js';
 import {correctionArea,correctionOf,replacedDocument,linkReplacement} from './document-corrections.js';
 import {runPlatformJobs,formStatus} from './platform-jobs.js';
+import {runOriginalCopies} from './original-copies.js';
 import {handleMfaReset} from './mfa-reset.js';
 import {handleAnafLinkOwner,handleAnafLinkPublic,handleAnafLinkCallback} from './anaf-delegation.js';
 import {handlePlatform,recordFailure,recordUsage} from './platform-admin.js';
@@ -1022,6 +1023,10 @@ async function route(req,env){
 }
 export default {
  async scheduled(event,env){
+  // The second copy of new originals comes first and runs all day; everything else belongs to the night.
+  try{const r=await runOriginalCopies(env,{all,first,run,now});if(r?.failed)throw Error('copies failed')}
+  catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/originals/copies',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}
+  if(event?.cron==='*/15 5-23 * * *')return;
   // Public sources first: they are shared by all cabinets and take one tick each.
   try{if(await runPlatformJobs(env,{all,first,sql,run,now}))return}
   catch(e){const code=await recordFailure(env,new Request('https://harvest.invalid/api/platform/jobs',{method:'POST'}),e);console.error('Harvest scheduled run failed',code,e.name)}

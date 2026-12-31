@@ -267,3 +267,15 @@
 @media(max-width:830px){.harvest-dashboard-hero{max-width:680px;margin:0 auto;width:100%}}
 @media(max-width:500px){.harvest-dashboard-hero figcaption{font-size:11px;margin-top:3px}.signup-plan-option{min-height:66px}.signup-january-offer{padding:10px}.signup-january-offer p{font-size:11px}}
 @media(prefers-reduced-motion:reduce){.harvest-dashboard-hero{animation:none}}
+.market-example-steps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.market-example-steps li{display:grid;grid-template-columns:1.2fr 1fr;gap:28px;align-items:center;background:#fffefa;border:1px solid #d9e3d4;border-radius:18px;padding:22px 26px}
+.market-example-steps h3{font-size:21px;margin:10px 0 4px}.market-example-steps p{margin:0}
+.market-example-steps dl{margin:0;background:#eef4e8;border-radius:14px;padding:6px 18px}
+.market-example-steps dl div{display:flex;justify-content:space-between;gap:16px;padding:10px 0}.market-example-steps dl div+div{border-top:1px solid #d3e0ca}
+.market-example-steps dt{color:#4d6352}.market-example-steps dd{margin:0;font-weight:750;text-align:right}
+.market-compat ul{list-style:none;margin:0;padding:0;border-top:1px solid #cfdcc8}
+.market-compat li{display:grid;grid-template-columns:1.1fr 1.6fr 220px;gap:22px;align-items:center;padding:16px 4px;border-bottom:1px solid #cfdcc8}
+.market-compat li b,.market-compat li small{display:block}.market-compat li small{color:#4d6352;margin-top:2px}.market-compat li p{margin:0}
+.market-stage{font-size:13px;font-weight:750;color:#1c4a35;background:#e3eedb;border-radius:99px;padding:6px 12px;white-space:nowrap}.market-limits{margin-top:22px}
+@media(max-width:830px){.market-example-steps li,.market-compat li{grid-template-columns:1fr;gap:12px}.market-example-steps li{padding:18px}.market-stage{justify-self:start}}
+.market-compat .market-stage{justify-self:start}
