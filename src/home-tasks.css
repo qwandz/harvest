@@ -1,0 +1,24 @@
+.home-tasks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 14px}
+.home-tasks button{position:relative;display:grid;align-content:start;gap:4px;min-width:0;min-height:138px;padding:18px;text-align:left;border-radius:20px;border:1px solid #cfdccb;background:#fffef9;color:#183f33;overflow-wrap:anywhere;transition:transform .16s,box-shadow .16s}
+.home-tasks button:hover{transform:translateY(-2px);box-shadow:0 8px 20px #243b221f}
+.home-tasks button:focus-visible{outline:3px solid #2f6b4f;outline-offset:3px}
+.home-tasks strong{font-size:18px;line-height:1.2}
+.home-tasks small{font-size:13.5px;line-height:1.35;color:#4b6459}
+.home-task-icon{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:13px;background:#e4efdf;color:#194b3b}
+.home-task-icon svg{width:24px;height:24px}
+.home-tasks button:first-child{grid-column:span 2;align-content:center;background:#194b3b;border-color:#194b3b;color:#fff}
+.home-tasks button:first-child strong{font-size:26px}
+.home-tasks button:first-child small{font-size:15px;color:#d5e6cf}
+.home-tasks button:first-child .home-task-icon{width:58px;height:58px;border-radius:17px;background:#cfe6a8}
+.home-tasks button:first-child svg{width:32px;height:32px}
+.home-tasks .nt-dot{position:absolute;top:16px;right:16px;margin:0;min-width:28px;height:28px;font-size:14px}
+/* The next step is one quiet line under the tasks, not the front page itself. */
+#next-step{padding:10px 14px;margin:0 0 26px;background:#edf3e6;color:#183f33;border:1px solid #cfdccb;border-radius:14px}
+#next-step[data-urgent]{background:#fff4ec;border-color:#e3b79f}
+#next-step>div{display:block;flex:1 1 200px;line-height:1.4}
+#next-step>div>*{display:inline;margin-right:7px;font-size:14.5px}
+#next-step small{color:#35604f}#next-step[data-urgent] small{color:#8d271b}
+#next-step .btn,#next-step .btn:not(.secondary){min-height:44px;padding:8px 14px;background:transparent;color:#194b3b;border:1px solid #8fae98}
+@media(max-width:1100px){.home-tasks{grid-template-columns:repeat(3,minmax(0,1fr))}.home-tasks button:first-child{grid-column:1/-1}}
+@media(max-width:640px){.home-tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tasks button{min-height:124px;padding:14px}.home-tasks button:first-child{grid-template-columns:auto minmax(0,1fr);column-gap:14px;min-height:112px}.home-tasks button:first-child .home-task-icon{grid-row:span 2;margin:0}.home-tasks button:first-child strong{font-size:23px;align-self:end}.home-tasks strong{font-size:16.5px}}
+@media(prefers-reduced-motion:reduce){.home-tasks button{transition:none}.home-tasks button:hover{transform:none}}
