@@ -1,0 +1,97 @@
+/* One look for every tool screen. Loaded last on purpose: older module styles stay underneath, this decides what people see.
+   Order on a page: back link, plain title, slim steps, then white cards with the work. */
+body{background:#f7f6f0}
+#workflow-main{--cp-ink:#183f33;--cp-muted:#4b6459;--cp-line:#d8e2d4;--cp-card:#fffefa;--cp-soft:#eef4e9;--cp-act:#194b3b;color:var(--cp-ink);background:none}
+
+/* Title */
+#workflow-main>.page-title{margin:4px 0 16px;font-size:clamp(25px,2.4vw,32px);color:var(--cp-ink);overflow-wrap:anywhere}
+#workflow-main:has(h1:not(.page-title))>.page-title{display:none}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head){display:flex;flex-flow:row wrap;align-items:center;justify-content:space-between;gap:12px 20px;width:auto;min-height:0;margin:4px 0 16px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--cp-ink);overflow:visible}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head)::before,
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head)::after{content:none}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head)>div:first-child{flex:1 1 320px;min-width:0;padding:0}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head) :is(h1,h2){margin:0;padding:0;color:var(--cp-ink);font-size:clamp(25px,2.4vw,32px);line-height:1.15;max-width:none;font-family:"Fraunces Variable",Georgia,serif;font-weight:650;letter-spacing:-.02em}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head) :is(p,small,.muted,.mini){margin:6px 0 0;color:var(--cp-muted);font-size:14.5px;line-height:1.5;max-width:68ch;opacity:1}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.harvest-ai-hero,.briefing-masthead,.everyday-welcome,.connection-studio-head) :is(.eyebrow,.kicker){display:none}
+#workflow-main :is(.hero,.intel-header,.close-hero,.grant-workflow-header,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.briefing-masthead) .btn.secondary{background:var(--cp-card);color:var(--cp-ink);border:1px solid #9fb39a}
+
+/* The page title already says it: a module title of its own stays for screen readers only. */
+#workflow-main:not(:has(h1:not(.page-title))) :is(.hero,.intel-header,.close-hero,.fp-hero,.cr-hero,.cp-hero,.intake-hero,.fd-hero,.responsibility-intro,.connection-studio-head) h2:first-of-type{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#workflow-main .briefing-masthead :is(.briefing-masthead-eyebrow,p,small){color:var(--cp-muted)}
+#workflow-main .briefing-masthead-main{flex:1 1 100%}
+#workflow-main .grant-workflow-nav{display:flex;flex-wrap:wrap;gap:8px;width:100%;margin:0}
+#workflow-main .grant-workflow-nav .grant-mode-card{flex:1 1 140px;min-height:50px;padding:8px 14px;border:1px solid var(--cp-line);border-radius:12px;background:var(--cp-card);color:var(--cp-ink)}
+#workflow-main .grant-workflow-nav .grant-mode-card.active{background:var(--cp-act);color:#fff}
+#workflow-main .grant-workflow-nav .grant-mode-card strong{color:inherit;font-size:14px}
+#workflow-main .grant-workflow-nav .everyday-icon{display:none}
+#workflow-main .harvest-ai-hero .control-next{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#workflow-main .bnr-ticker{margin:4px 0 10px}
+
+/* Back and help share one quiet line */
+#workflow-main .ux-journey-bar{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px;margin:0 0 6px;padding:0;border:0;background:none}
+#workflow-main .ux-journey-context{display:flex;align-items:center;gap:10px;flex:0 1 auto;min-width:0}
+#workflow-main .ux-journey-group{display:none}
+#workflow-main .ux-journey-details{margin-left:auto;border:0;background:none;padding:0}
+#workflow-main .ux-journey-details>summary{min-height:44px;display:flex;align-items:center;font-size:13.5px;font-weight:650;color:var(--cp-muted);cursor:pointer}
+#workflow-main .ux-journey-details[open]{flex:1 0 100%;padding:4px 16px 14px;margin:0 0 12px;border:1px solid var(--cp-line);border-radius:16px;background:var(--cp-card)}
+
+/* Steps: one slim row, the same on every screen */
+#workflow-main :is(.finance-workflow,.commerce-workflow-guide,.practice-flow-guide,.prep-flow){margin:0 0 14px;padding:0;border:0;background:none;box-shadow:none}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps,.migration-workflow-steps,.harvest-ai-pills){display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;padding:0;list-style:none;border:0;background:none;box-shadow:none}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps,.migration-workflow-steps)>li,#workflow-main .harvest-ai-pills>span{display:flex;flex-direction:row;align-items:center;gap:7px;flex:0 1 auto;width:auto;min-width:0;min-height:30px;margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:var(--cp-muted);font-size:13.5px;font-weight:600;text-align:left;opacity:1}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li::before,#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li::after{content:none}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li>:is(span,strong){color:inherit;font:inherit;margin:0;padding:0;background:none}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li>span:first-child{flex:none;display:grid;place-items:center;width:24px;height:24px;border:1px solid #9fb39a;border-radius:50%;font-size:12.5px;font-weight:750}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps,.migration-workflow-steps)>li[aria-current],#workflow-main .harvest-ai-pills>[aria-current]{color:var(--cp-ink);font-weight:800}
+#workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li[aria-current]>span:first-child{background:var(--cp-act);border-color:var(--cp-act);color:#fff}
+/* The step text repeats the form right below it; it stays only where it carries something to press. */
+#workflow-main :is(.finance-workflow-next,.commerce-workflow-label,.practice-flow-next,.prep-flow-next):not(:has(button,a,input,select)){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
+
+/* Cards, folds, notes */
+#workflow-main .panel,#workflow-main :is(.card,.workflow-inner-disclosure.panel){border:1px solid var(--cp-line);border-radius:18px;background:var(--cp-card);box-shadow:none}
+#workflow-main .notice:not(.warn){padding:0 0 0 12px;border:0;border-left:3px solid #c3d5b8;border-radius:0;background:none;color:var(--cp-muted);font-size:13.5px;line-height:1.5}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities){border:1px solid var(--cp-line);border-radius:14px;background:var(--cp-card);padding:0 14px;margin:12px 0;box-shadow:none}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)[open]{padding-bottom:14px}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)>summary{display:flex;align-items:center;gap:9px;min-height:48px;padding:0;margin:0;color:var(--cp-ink);font-size:14.5px;font-weight:700;cursor:pointer;list-style:none}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)>summary::-webkit-details-marker{display:none}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)>summary svg{width:18px;height:18px;flex:none}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)>summary::after{content:"";flex:none;width:8px;height:8px;margin-left:auto;border:solid var(--cp-muted);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px)}
+#workflow-main details:is(.module-optional,.workflow-related,.workflow-inner-disclosure,.workflow-detail-disclosure,.control-optional,.practice-flow-detail,.work-flow-details,.finance-scope,.workflow-disclosure,.trade-activities)[open]>summary::after{transform:rotate(225deg)}
+#workflow-main .workflow-related-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:8px}
+#workflow-main .workflow-related-card{display:flex;align-items:center;gap:10px;width:100%;min-height:50px;padding:10px 14px;border:1px solid var(--cp-line);border-radius:12px;background:#fff;color:var(--cp-ink);text-align:left}
+#workflow-main .workflow-related-card>span:first-of-type{flex:1;min-width:0}
+
+/* Controls */
+:is(#workflow-main,.clientwrap,.dashboard-modalback) .flex{flex-wrap:wrap}
+:is(#workflow-main,.clientwrap,.dashboard-modalback) .btn{max-width:100%;white-space:normal;text-align:center;overflow-wrap:break-word}
+#workflow-main .flex>.btn{flex-shrink:0}
+#workflow-main .btn:not(.small){min-height:46px;border-radius:12px;font-size:14.5px}
+#workflow-main .btn:not(.secondary,.danger,.saga):not(:disabled){background:var(--cp-act)!important;border-color:var(--cp-act)!important;color:#fff!important}
+#workflow-main :is(input:not([type=checkbox],[type=radio],[type=hidden],[type=file],[type=range]),select){min-height:48px;border:1px solid #a9bba4;border-radius:12px;background-color:#fff;color:var(--cp-ink);font-size:16px;max-width:100%}
+#workflow-main input[type=file],.clientwrap input[type=file],.dashboard-modalback input[type=file]{max-width:100%;font-size:14px;color:#4b6459}
+#workflow-main input[type=file]::file-selector-button,.clientwrap input[type=file]::file-selector-button,.dashboard-modalback input[type=file]::file-selector-button{min-height:44px;margin-right:12px;padding:0 16px;border:1px solid #9fb39a;border-radius:12px;background:#eef4e9;color:#183f33;font:inherit;font-weight:750;cursor:pointer}
+
+@media(max-width:850px){
+ /* The two bars at the top become one light one */
+ #workflow-main .topbar{margin-bottom:4px;padding-bottom:4px;border:0}
+ #workflow-main .hc-context{margin:0 0 8px;padding:0 0 0 4px;border:0;background:none}
+ #workflow-main .hc-commands .hc-links{display:none}
+ #workflow-main .panel .section,#workflow-main .panelhead{padding-inline:16px}
+ #workflow-main .panelhead{flex-wrap:wrap;gap:10px}
+ /* On a phone the current step is named, the others are a number */
+ #workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li:not([aria-current])>:not(:first-child){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+ #workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps){gap:6px 10px}
+ #workflow-main :is(.hero,.intel-header,.close-hero,.fp-hero,.cr-hero,.cp-hero,.intel-actions):has(>.btn+.btn),#workflow-main :is(.hero,.intel-header) :is(.flex,.intel-actions):has(>.btn+.btn){display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;width:100%}
+ #workflow-main :is(.hero,.intel-header):has(>.btn+.btn)>div:first-child{grid-column:1/-1}
+ /* Groups of buttons read as a list a thumb can hit */
+ #workflow-main :is(details,.panel) .flex:has(>.btn:not(.small)+.btn:not(.small)){display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+ #workflow-main form:not(.ha-form) .btn[type=submit]:not(.small),#workflow-main form:not(.ha-form)>.btn:not(.small){width:100%}
+ #workflow-main .client-directory-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+ #workflow-main .client-directory-actions .btn{width:100%;min-width:0}
+ nav.mobile-nav.hc-dock{display:flex;gap:0}
+ nav.mobile-nav.hc-dock button{flex:1 1 auto}
+}
+.client-portal-nav{grid-template-columns:repeat(5,minmax(0,1fr))}
+@media(max-width:850px){#workflow-main .hc-context+:is(.hero,.page-title,.grant-workflow-header){margin-top:14px}}
+#workflow-main .bread .slash{color:#5a6b60}
+#workflow-main .mobile-brand .brand-accent{color:#567127}

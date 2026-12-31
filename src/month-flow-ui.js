@@ -35,10 +35,11 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
   if(!busy)redrawClients();
  }
  // Coming back from a stage puts the same firm, month and place on the screen again.
+ const onPath=path=>[...root.querySelectorAll('.mf-path button')].find(x=>x.dataset.path===path);
  function settle(){
   if(!resume||loading||pathState==='wait'||!live())return;const r=resume;resume=null;onResumed?.();if(r.period!==period)return;
-  const b=[...root.querySelectorAll('.mf-path button')].find(x=>x.dataset.path===r.path);if(!b)return;
-  requestAnimationFrame(()=>{if(!b.isConnected)return;b.focus({preventScroll:true});window.scrollBy(0,b.getBoundingClientRect().top-r.top)});
+  // The list may be redrawn before the next frame, so the row is looked up only then.
+  requestAnimationFrame(()=>{const b=onPath(r.path);if(!b)return;b.focus({preventScroll:true});window.scrollBy(0,b.getBoundingClientRect().top-r.top)});
  }
  const row=(title,small,...rest)=>{const r=make('div',undefined,'mf-row'),t=make('div');t.append(make('strong',title),make('small',small));r.append(t,...rest);return r};
  const run=async(b,fn)=>{if(busy)return;busy=true;b.disabled=true;b.setAttribute('aria-busy','true');try{await fn(b)}catch(e){if(live())notify(e.message)}finally{busy=false;if(live())await load(true)}};
@@ -89,7 +90,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
   STEPS.forEach(([id,title,sub],i)=>{const n=id==='teach'?teachGroups(items).length:only(id).length,b=btn('','');b.setAttribute('aria-pressed',step===id);b.append(make('b',(i+1)+'. '+title),make('strong',loading&&!items.length?'…':String(n)),make('small',sub));b.onclick=()=>{step=id;draw();root.querySelector('.mf-steps [aria-pressed=true]')?.focus({preventScroll:true})};steps.append(b)});
   const box=make('div',undefined,'mf-body');box.dataset.step=step;if(step&&only(step).length)panels[step](box);else if(!loading&&!error){if(items.length||done.length)box.append(make('p',empty[done.length&&!items.length?'ready':step]));else box.hidden=true}else if(loading)box.hidden=!items.length;else if(error){const b=btn('Încearcă din nou');b.onclick=()=>load();box.append(b)}
   if(done.length){const d=make('section');d.append(make('h3','Loturi pregătite acum'));if(!sagaReady)d.append(make('p','În SAGA C: fă un backup, deschide firma, apoi Diverse → Import date, alege fișierul din folderul firmei și verifică înainte de validare.'));for(const x of done){const a=make('a','Descarcă XML','btn secondary small');if(x.id)a.href='/api/exports/'+x.id;d.append(row(x.firm,x.text,x.id?a:make('span')))}box.append(d)}
-  const papers=root.querySelector('.mf-papers');root.replaceChildren(head,steps,box,papers||clientList());onDraw?.();settle();
+  const papers=root.querySelector('.mf-papers'),held=root.contains(document.activeElement)&&document.activeElement.dataset.path;root.replaceChildren(head,steps,box,papers||clientList());if(held)onPath(held)?.focus({preventScroll:true});onDraw?.();settle();
  }
  function clientList(){
   const wrap=make('section',undefined,'mf-clients'),top=make('div',undefined,'mf-head'),l=make('label','Caută client'),q=make('input'),body=make('div');q.type='search';q.value=query;q.placeholder='Nume sau CUI';l.append(q);

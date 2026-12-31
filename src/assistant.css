@@ -1,12 +1,9 @@
-.ha-fab{position:fixed;right:22px;bottom:22px;z-index:14;display:inline-flex;align-items:center;gap:9px;min-height:52px;padding:10px 18px 10px 13px;border-radius:99px;background:#194b3b;color:#fff;font-weight:750;box-shadow:0 10px 28px #102a2640}
-.ha-fab:hover{background:#12392d}
-.ha-fab svg{width:22px;height:22px;color:#c9e59f}
-@media(max-width:850px){.ha-fab{right:14px;bottom:calc(84px + env(safe-area-inset-bottom));padding:0;width:52px;justify-content:center}.ha-fab span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
-@media(max-width:850px){#workflow-main,.clientwrap{padding-bottom:max(150px,calc(130px + env(safe-area-inset-bottom)))}}
-.ha-panel{width:min(520px,100vw)}
-.ha-panel header{gap:10px}
-.ha-panel header h2{flex:1}
-.ha-panel header .ha-new{font-size:13px;font-weight:700;padding:8px 12px;background:#eef3ea}
+.ha-page{display:flex;flex-direction:column;max-width:820px;height:calc(100dvh - 150px);min-height:420px;margin:0 auto;border:1px solid #dbe4d9;border-radius:20px;background:#fffef9;overflow:hidden}
+.ha-page header{display:flex;align-items:center;gap:10px;padding:18px 20px 10px}
+.ha-page header h1{flex:1;margin:0;font:650 26px/1.2 "Fraunces Variable",Georgia,serif;letter-spacing:-.02em}
+.ha-page .ha-new{font-size:13px;font-weight:700;min-height:44px;padding:8px 14px;border-radius:12px;background:#eef3ea;color:#183f33}
+.ha-page .nt-tabs{padding:0 20px 8px}
+@media(max-width:850px){.ha-page{height:calc(100dvh - 205px - env(safe-area-inset-bottom));min-height:380px;border-radius:16px}.ha-page header{padding:14px 16px 8px}.ha-page .nt-tabs{padding:0 16px 8px}.ha-talk{padding-inline:16px}.ha-form{padding-inline:16px}}
 .ha-body{flex:1;min-height:0;display:flex;flex-direction:column}
 .ha-talk{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:8px 20px 16px;display:flex;flex-direction:column;gap:12px}
 .ha-talk>*{flex-shrink:0}

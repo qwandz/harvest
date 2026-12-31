@@ -20,10 +20,11 @@ export function deskPreferences(owner,storage){
    prefs=clean;
   }};
 }
-export function mountPreferences(root,owner){
+export function mountPreferences(root,owner,editor=true){
  const bar=root.querySelector('.hc-context');
  if(!bar||!owner)return;
  const service=deskPreferences(owner),prefs=service.get();
+ bar.closest('main')?.classList.toggle('hc-compact',prefs.compact);if(!editor)return;
  const panel=document.createElement('section');
  panel.className='hc-preferences';
  panel.innerHTML='<div class="hc-pins"></div><details><summary>Personalizează</summary><form class="section"><p class="mini">Pe acest dispozitiv, numai pentru contul tău. Accesul și datele firmelor nu se schimbă.</p><label>Activitate<select name="profile"><option value="general">General</option><option value="taxi">Taxi · calendar Z și dosar taxi</option><option value="retail">Comerț · stocuri și calendar Z</option></select></label><label>Filtru inițial în Astăzi<select name="filter"></select></label><label><input type="checkbox" name="compact"> Rânduri compacte în listele de lucru</label><fieldset><legend>Instrumente favorite</legend></fieldset><button class="btn">Salvează preferințele</button></form></details><span class="mini" role="status"></span>';

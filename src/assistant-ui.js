@@ -1,4 +1,4 @@
-// Harvest AI: one panel over any screen. The conversation lives in this tab only and is gone after sign-out.
+// Harvest AI: one page in every menu. The conversation lives in this tab only and is gone after sign-out.
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,cls,on)=>{const b=make('button',text,cls);b.type='button';if(on)b.onclick=on;return b};
 const START={client:['Ce acte mai am de trimis?','Ce am de plată și până când?','Pot deduce TVA pentru mașina firmei?','Ce trebuie să conțină o factură?'],accountant:['Ce am de făcut azi?','Ce plafon e pentru scutirea de TVA?','Ce se schimbă la TVA la încasare din 2027?','Cum se calculează dobânda de întârziere?']};
@@ -14,8 +14,8 @@ export function richText(text,onSource){
 }
 const actOf=(l,role)=>role==='client'?({send:'client-screen:send',firm:'client-screen:firm',messages:'client-chat'})[l.go]:l.act?l.act+':'+l.client:l.route&&'nav:'+l.route;
 export function createAssistant({api,post,role,notify,onChange}){
- const talk=[];let dialog=null,busy=false,stopped=false,tab='chat',lessons=null,draft='';
- const client=role==='client',scroll=()=>{const b=dialog?.querySelector('.ha-talk');if(b)b.scrollTop=b.scrollHeight};
+ const talk=[];let host=null,busy=false,stopped=false,tab='chat',lessons=null,draft='';
+ const client=role==='client',scroll=()=>{const b=host?.querySelector('.ha-talk');if(b)b.scrollTop=b.scrollHeight};
  async function ask(question){
   question=question.trim();if(!question||busy||stopped)return;busy=true;draft='';
   const history=talk.filter(m=>!m.error).slice(-4).map(m=>({role:m.role,text:m.text.slice(0,900)}));talk.push({role:'user',text:question});draw();
@@ -31,7 +31,7 @@ export function createAssistant({api,post,role,notify,onChange}){
    if(s.url){let u;try{u=new URL(s.url)}catch{}if(u?.protocol==='https:'){const a=make('a','Deschide actul');a.href=u.href;a.target='_blank';a.rel='noopener noreferrer';d.append(a)}}box.append(d)}row.append(box)}
   if(m.stale)row.append(make('small','Există un răspuns mai vechi al cabinetului; reverifică-l în „Ce a învățat”.'));
   const foot=make('div',undefined,'ha-actions');
-  for(const l of m.links||[]){const act=actOf(l,role);if(!act)continue;const b=button(l.label,'btn secondary small');b.dataset.act=act;b.addEventListener('click',()=>dialog?.close());foot.append(b)}
+  for(const l of m.links||[]){const act=actOf(l,role);if(!act)continue;const b=button(l.label,'btn secondary small');b.dataset.act=act;foot.append(b)}
   if(client){if(m.sent)foot.append(make('span','Trimis contabilului. Răspunsul vine în Mesaje.','ha-done'));else foot.append(button('Întreabă contabilul','btn secondary small',async e=>{const b=e.currentTarget;b.disabled=true;try{await post('/assistant/forward',{question:m.question});m.sent=true;onChange?.()}catch(x){notify(x.message,true)}draw()}))}
   else foot.append(button(m.taught?'Învățat':'Corectează','btn secondary small',()=>{tab='teach';void openTeach({question:m.question,answer:m.taught?m.taught:m.text.replace(/\s*\[\d\]/g,''),audience:'cabinet'},m)}));
   row.append(foot);return row;
@@ -47,10 +47,10 @@ export function createAssistant({api,post,role,notify,onChange}){
  }
  async function load(){try{lessons=await api('/assistant/lessons')}catch(e){notify(e.message,true)}if(stopped)return;
   // Arriving data must not rebuild the panel under a finger or a half-written question.
-  if(tab==='chat'){const t=dialog?.querySelector('[data-tab=teach]');if(t)t.textContent=teachLabel()}else draw()}
+  if(tab==='chat'){const t=host?.querySelector('[data-tab=teach]');if(t)t.textContent=teachLabel()}else draw()}
  const teachLabel=()=>{const n=lessons?.lessons.filter(l=>l.state==='waiting').length;return 'Ce a învățat'+(n?' · '+n:'')};
  let edit=null,editFrom=null;
- async function openTeach(lesson,from=null){edit=lesson;editFrom=from;draw();if(!lessons)await load();dialog?.querySelector('[name=answer]')?.focus()}
+ async function openTeach(lesson,from=null){edit=lesson;editFrom=from;draw();if(!lessons)await load();host?.querySelector('[name=answer]')?.focus()}
  function teachForm(){
   const f=make('form',undefined,'ha-teach'),field=(label,el)=>{const l=make('label',label,'field');l.append(el);f.append(l);return el},wait=edit.state==='waiting';
   const q=field('Întrebarea',make('textarea'));q.name='question';q.rows=2;q.maxLength=600;q.required=true;q.value=edit.question||'';const a=field('Răspunsul corect',make('textarea'));a.name='answer';a.rows=5;a.maxLength=2000;a.required=true;a.value=edit.answer||'';
@@ -74,13 +74,13 @@ export function createAssistant({api,post,role,notify,onChange}){
  }
  async function retire(l){try{await post('/assistant/retire',{id:l.id});onChange?.();await load()}catch(e){notify(e.message,true)}}
  function draw(){
-  if(!dialog)return;const head=make('header'),x=button('×','',()=>dialog.close());x.setAttribute('aria-label','Închide Harvest AI');head.append(make('h2','Harvest AI'));if(talk.length&&tab==='chat')head.append(button('Conversație nouă','ha-new',()=>{talk.length=0;draw()}));head.append(x);
+  if(!host?.isConnected)return;const head=make('header'),dialog=host;head.append(make('h1','Harvest AI'));if(talk.length&&tab==='chat')head.append(button('Conversație nouă','ha-new',()=>{talk.length=0;draw()}));
   const body=make('div',undefined,'ha-body');dialog.replaceChildren(head);
   if(!client){const tabs=make('div',undefined,'nt-tabs');tabs.setAttribute('role','group');tabs.setAttribute('aria-label','Harvest AI');for(const [id,t] of [['chat','Întreabă'],['teach',teachLabel()]]){const b=button(t,'',()=>{tab=id;edit=null;draw();if(id==='teach')void load()});b.dataset.tab=id;b.setAttribute('aria-pressed',tab===id);tabs.append(b)}dialog.append(tabs)}
   dialog.append(body);tab==='chat'?chat(body):teach(body);if(tab==='chat')scroll();
  }
  return {
-  open(at='chat'){if(stopped)return;tab=client?'chat':at;edit=null;if(!dialog){dialog=make('dialog',undefined,'nt-panel ha-panel');dialog.setAttribute('aria-label','Harvest AI');dialog.onclose=()=>{dialog?.remove();dialog=null};dialog.onclick=e=>{if(e.target===dialog)dialog.close()};document.body.append(dialog);draw();dialog.showModal()}else draw();if(!client)void load()},
-  stop(){stopped=true;talk.length=0;dialog?.close()}
+  mount(slot,at='chat'){if(stopped)return;host=make('section',undefined,'ha-page');host.setAttribute('aria-label','Harvest AI');slot.replaceChildren(host);if(at==='teach'&&!client)tab='teach';draw();if(!client)void load()},
+  stop(){stopped=true;talk.length=0;host?.remove();host=null}
  };
 }

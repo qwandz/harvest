@@ -34,7 +34,7 @@ export const WORKSPACE_SECTIONS=[
  ['payroll-variable-evidence','receipt','Input salarial variabil · dovezi','Consemnează elemente declarate pseudonime și fotografie privată pe categorii, fără salariu sau taxă.'],
  ['payroll-handoff','doc','Dosar input salarial','Pregătește fotografia surselor și excepțiilor și confirmarea privată pentru predare; fără D112.']
  ]},
- {id:'space-clients',title:'Clienți și Harvest AI',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
+ {id:'space-clients',title:'Clienți',icon:'users',tone:'gold',description:'Portofoliu, import asistat și comunicare cu firmele.',items:[
  ['clients','users','Clienți','Portofoliu, firme noi și invitații pentru portal.'],
  ['prospect-intake','users','Relații și solicitări noi','Jurnal privat de prospecte și reveniri planificate, fără contact automat.'],
  ['activity-tariff-annex','receipt','Tarife după volum și anexe','Compară tarife declarate cu numărul documentelor eligibile stocate; estimare exactă privată, fără factură.'],
@@ -43,7 +43,7 @@ export const WORKSPACE_SECTIONS=[
  ['practice-fees','receipt','Onorarii și încasări declarate','Evidență privată a onorariilor cabinetului și încasărilor declarate, separat de facturile clientului.'],
  ['contract-renewal-decisions','calendar','Decizii de reînnoire contracte','Consemnează decizia internă pe contract existent și dată explicită, fără prelungire automată.'],
  ['practice-worklog','clock','Planul cabinetului și jurnalul de timp','Planuri private de servicii, onorarii estimate și timp declarat pe firmă și lună.'],
- ['harvest-ai','sync','Harvest AI','Importă liste de firme; confirmă mapările.'],
+ ['harvest-ai','upload','Importă firme','Aduce lista de firme dintr-un fișier; confirmi coloanele înainte.'],
  ['harvest-migration','sync','Preia o firmă','Solduri, parteneri, documente neachitate și mijloace fixe din alt program, verificate înainte de aprobare.'],
   ['opening-items-migration','receipt','Reconciliere poziții deschise la migrare','Verifică explicit pozițiile de deschidere pe partener, sens și monedă față de controalele declarate independent, fără postare.'],
  ['historical-ledger','receipt','Control balanțe istorice','Compară solduri inițiale, mișcări în partidă dublă și solduri finale declarate, pe cont, fără postare.'],

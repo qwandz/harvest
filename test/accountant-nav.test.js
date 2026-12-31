@@ -9,11 +9,11 @@ import {join} from 'node:path';
 import {accountantNav,scopeBar,primaryRoutes} from '../src/accountant-nav.js';
 import {filterTools,allToolsCount} from '../src/workspace-preset-ui.js';
 
-test('five direct destinations and the full tool directory remain available',()=>{
- assert.deepEqual(primaryRoutes.map(x=>x[0]),['home','clients','documents','declaration-queue','hub']);
+test('six direct destinations and the full tool directory remain available',()=>{
+ assert.deepEqual(primaryRoutes.map(x=>x[0]),['home','clients','assistant','documents','declaration-queue','hub']);
  for(const mobile of [true,false]){
   const html=accountantNav('declaration-work',()=>'',mobile);
-  assert.equal(html.match(/<button/g).length,5);
+  assert.equal(html.match(/<button/g).length,6);
   assert.equal(html.match(/aria-current/g).length,1);
   assert.match(html,/nav:hub/);
  }
@@ -46,7 +46,7 @@ test('Chromium checks accountant controls at 320, 390, 768, 1366 and 683 CSS pix
  mountToolFinder(root);
  const check=(condition,m)=>{if(!condition)throw Error(m)};
  const links=[...document.querySelectorAll(width<=850?'.hc-dock button':'.sidebar button')];
- check(links.length===5&&links.every(x=>x.clientWidth>0&&x.scrollWidth<=x.clientWidth+1),'labels');
+ check(links.length===6&&links.every(x=>x.clientWidth>0&&x.scrollWidth<=x.clientWidth+1),'labels');
  for(const el of document.querySelectorAll('.hc-context,.hc-dock,#today-board')){
   const rect=el.getBoundingClientRect();
   check(rect.right<=width+1&&rect.left>=-1&&el.scrollWidth<=el.clientWidth+1,'overflow '+el.className+' '+el.scrollWidth+'/'+el.clientWidth);

@@ -2,7 +2,7 @@ import {filterTools} from './workspace-preset-ui.js';
 import {routeAction} from './workspace-navigation.js';
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 export const primaryRoutes=[
- ['home','home','Astăzi'],['clients','users','Clienți'],['documents','doc','Documente'],
+ ['home','home','Astăzi'],['clients','users','Clienți'],['assistant','assistant','Harvest AI'],['documents','doc','Documente'],
  ['declaration-queue','clock','Declarații'],['hub','message','Mesaje']
 ];
 export function accountantNav(page,ic,mobile=false){
@@ -14,7 +14,7 @@ export function scopeBar({workspace,firm,period},ic){
  return '<section class="hc-context" aria-label="Context de lucru"><div class="hc-identity"><small>'+esc(workspace||'Cabinet')+'</small><strong>'+esc(scope)+'</strong></div>'+
   (period?'<time datetime="'+esc(period)+'">'+esc(period)+'</time>':'')+
   '<div class="hc-commands"><button type="button" data-hc-search aria-label="Caută un instrument" aria-haspopup="dialog">'+ic('search')+'<span>Caută</span></button>'+
-  '<button type="button" data-act="nav:connections" aria-label="Conexiuni">'+ic('plug')+'<span>Conexiuni</span></button>'+
+  '<button type="button" class="hc-links" data-act="nav:connections" aria-label="Conexiuni">'+ic('plug')+'<span>Conexiuni</span></button>'+
   '<button type="button" class="hc-menu" data-act="menu" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Mai multe instrumente">'+ic('menu')+'</button></div></section>';
 }
 export function mountToolFinder(root){

@@ -1,6 +1,6 @@
 # Harvest AI
 
-Un buton prezent pe fiecare ecran, pentru contabil și pentru client. Colaboratorii nu au acces.
+O pagină proprie în meniul principal, pentru contabil și pentru client. Colaboratorii nu au acces.
 
 ## Cum răspunde
 
