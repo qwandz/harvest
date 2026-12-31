@@ -16,16 +16,16 @@ export function mountBankCoverageControls(root,{api,post,clients=[],notify=()=>{
   root.replaceChildren();const wrap=E('div',null,{class:'bank-coverage-controls'});root.append(wrap);
   const stage=controls&&detail?2:data?1:0;
   wrap.insertAdjacentHTML('beforeend',financeFlow({steps:['Firma și intervalul',controls?'Alege extrasul':'Conturi așteptate',controls?'Compară soldurile':'Verifică acoperirea'],stage,heading:stage===0?'Selectează firma și intervalul':stage===2?'Consemnează soldurile din surse independente':controls?'Alege extrasul care necesită control':'Verifică intervalele așteptate și declară conturile lipsă',copy:stage===0?'Deschide doar datele firmei pentru perioada aleasă.':stage===2?'Introdu sumele independente; egalitatea aritmetică nu confirmă soldul bancar.':controls?'Deschide controlul unui extras pentru a vedea ce lipsește.':'Intervalele fără observații nu dovedesc că lipsesc tranzacții.'}));
-  const filter=P(wrap,controls?'Control aritmetic pe extras':'Conturile bancare ale firmei');
-  filter.append(E('p',controls?'Verificare privată pe un extras selectat: suma inițială declarată + încasări − plăți, comparată cu suma finală declarată independent. Nu este sold contabil sau confirmare bancară.':'Registru manual. Acoperirea arată doar intervalele dintre prima și ultima dată a tranzacțiilor stocate, nu dovedește existența tuturor zilelor sau tranzacțiilor. Monedele în afară de RON nu sunt acoperite de importul bancar actual.',{class:'notice'}));
+  const filter=P(wrap,controls?'Soldul extrasului':'Conturile bancare ale firmei');
+  filter.append(E('p',controls?'Sold inițial + încasări − plăți trebuie să dea soldul final.':'Notezi conturile firmei ca să vezi pentru care lipsesc extrase.',{class:'notice'}));
   const form=E('form',null,{class:'bank-control-fields'}),label=E('label','Firmă'),select=E('select',null,{name:'client',required:'required'});select.append(E('option','Selectează firma',{value:''}));for(const c of clients)select.append(E('option',c.name+(c.cui?' · '+c.cui:''),{value:c.id}));select.value=client;label.append(select);form.append(label,F('from','De la','date',dates.from,{required:'required'}),F('to','Până la','date',dates.to,{required:'required'}),B('Actualizează','submit'));filter.append(form);
   form.onsubmit=e=>{e.preventDefault();if(busy)return;client=select.value;dates={from:form.elements.from.value,to:form.elements.to.value};void load()};
   select.onchange=()=>{if(!busy){client=select.value;dates={from:form.elements.from.value,to:form.elements.to.value};void load()}};
   if(loading)filter.append(E('p','Se citesc datele private…',{role:'status'}));if(error)filter.append(E('p',error,{role:'alert',class:'error'}));if(!data)return;
-  const panel=P(wrap,controls?'Extrase și controale existente':'Acoperire observată pe cont');
-  panel.append(E('p','Limite explicite: '+data.limits.accounts+' conturi, '+data.limits.statements+' extrase în perioada selectată. Dacă limita este depășită, restrânge intervalul.',{class:'mini'}));
+  const panel=P(wrap,controls?'Extrase și controale existente':'Extrase pe fiecare cont');
+  panel.append(E('p','Cel mult '+data.limits.accounts+' conturi și '+data.limits.statements+' extrase. Pentru mai multe, alege o perioadă mai scurtă.',{class:'mini'}));
   if(!controls){
-   const add=B('Declară cont așteptat');add.classList.add('finance-primary-action');add.onclick=()=>{if(!busy){editor={};draw()}};panel.append(add);
+   const add=B('Adaugă un cont');add.classList.add('finance-primary-action');add.onclick=()=>{if(!busy){editor={};draw()}};panel.append(add);
    for(const a of data.accounts){
     const row=E('article',null,{class:'bank-control-record'});row.append(E('h3',a.account_key+' · '+a.currency),E('p','Așteptat: '+a.expected_from+' – '+(a.expected_to||'Fără termen declarat')+' · Revizie '+a.version));
     if(!a.active)row.append(E('p','În afara perioadei așteptate.'));
@@ -33,7 +33,7 @@ export function mountBankCoverageControls(root,{api,post,clients=[],notify=()=>{
     else {const c=a.coverage;row.append(E('p',a.statement_count+' extrase cu interval intersectat · '+c.observed_days+' zile în intervale observate.'));row.append(E('p',c.gaps.length?'Fără interval observat: '+c.gaps.map(range).join('; '):'Fără goluri între intervalele observate; completitudinea rămâne neconfirmată.',{class:c.gaps.length?'notice':'mini'}));row.append(E('p',c.overlaps.length?'Suprapuneri: '+c.overlaps.map(range).join('; '):'Nu sunt suprapuneri între intervalele observate.',{class:c.overlaps.length?'notice':'mini'}));if(c.invalid)row.append(E('p',c.invalid+' metadate de date nevalide.',{class:'notice'}))}
     const edit=B('Corectează perioada');edit.onclick=()=>{if(!busy){editor=a;draw()}};row.append(edit);panel.append(row);
    }
-   if(!data.accounts.length)panel.append(E('p','Nu sunt conturi declarate.'));
+   if(!data.accounts.length)panel.append(E('p','Niciun cont adăugat.'));
    if(data.unregistered.length){const unknown=P(wrap,'Extrase fără cont RON așteptat');for(const x of data.unregistered)unknown.append(E('p',x.account+' · '+x.date_from+' – '+x.date_to))}
    if(data.outside_expected.length){const outside=P(wrap,'Extrase cu date în afara intervalului așteptat');for(const x of data.outside_expected)outside.append(E('p',x.account+' · '+x.date_from+' – '+x.date_to))}
    if(editor){const a=editor,p=P(wrap,a.id?'Corectează intervalul':'Cont așteptat nou'),f=E('form',null,{class:'bank-control-fields'});wrap.insertBefore(p,panel);

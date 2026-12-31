@@ -28,7 +28,7 @@ test('invoice evidence explicitly distinguishes selection, withheld calculations
  assert.match(exceeded,/Pasul 2 din 3/);assert.match(exceeded,/Lista și subtotalurile sunt indisponibile/);assert.doesNotMatch(exceeded,/data-evidence-csv/);
  const ready=invoiceEvidenceHTML([firm],filters,{client:firm,from,to,period,partial:false,matched:0,included:[],excluded:[],invalid_dates:0,totals:[]},false,'');
  assert.match(ready,/Pasul 3 din 3/);assert.match(ready,/Documente incluse \(0\)/);assert.match(ready,/data-evidence-csv disabled/);
- assert.match(ready,/Nu este jurnal TVA oficial/);
+ assert.match(ready,/Nu este jurnal de TVA/);
 });
 test('deferred plan and draft ledger have an explicit context gate and retain their private scope',()=>{
  const deferred=deferredHTML([firm],{filters:{client:'',period},data:null,editor:null});

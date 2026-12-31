@@ -10,7 +10,7 @@ test('fee input distinguishes unplanned from explicit zero and converts exact mi
 test('private practice UI escapes content, shows true differences, distinguishes plans, and bounds exports',()=>{
  const clients=[{id:'c',name:'<Client>',cui:'123'}],filters={client:'c',period:d.period};
  const html=practiceHTML(clients,{filters,data:d,editor:{kind:'plan',item:p}});
- assert.match(html,/&lt;Scope&gt;/);assert.match(html,/&lt;private note&gt;/);assert.doesNotMatch(html,/<private note>/);assert.match(html,/−0 h 30 min/);assert.match(html,/Nu sunt contracte, facturi fiscale/);
+ assert.match(html,/&lt;Scope&gt;/);assert.match(html,/&lt;private note&gt;/);assert.doesNotMatch(html,/<private note>/);assert.match(html,/−0 h 30 min/);assert.match(html,/Nu se emit facturi/);
  const noPlan={...d,rows:[{...r,plan:null,remaining_minutes:null}]};assert.match(practiceHTML(clients,{filters,data:noPlan,editor:{kind:'plan',item:{}}}),/Preia manual modelul/);
  assert.match(practiceHTML(clients,{filters,data:{...d,over_limit:true}}),/Nu prezentăm totaluri parțiale/);
  const sum=practiceSummaryCSV(d);assert.match(sum,/'=HYPERLINK/);assert.match(sum,/"-30"/);assert.match(sum,/"10025";"RON"/);assert.doesNotMatch(sum,/Scope|private note/);

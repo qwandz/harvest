@@ -45,7 +45,7 @@ body{background:#f7f6f0}
 #workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps,.migration-workflow-steps)>li[aria-current],#workflow-main .harvest-ai-pills>[aria-current]{color:var(--cp-ink);font-weight:800}
 #workflow-main :is(.finance-workflow-steps,.commerce-workflow-steps,.practice-flow-steps,.prep-flow-steps)>li[aria-current]>span:first-child{background:var(--cp-act);border-color:var(--cp-act);color:#fff}
 /* The step text repeats the form right below it; it stays only where it carries something to press. */
-#workflow-main :is(.finance-workflow-next,.commerce-workflow-label,.practice-flow-next,.prep-flow-next):not(:has(button,a,input,select)){position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);border:0}
+#workflow-main :is(.finance-workflow-next,.commerce-workflow-label,.practice-flow-next,.prep-flow-next):not(:has(button,a,input,select)){display:none}
 
 /* Cards, folds, notes */
 #workflow-main .panel,#workflow-main :is(.card,.workflow-inner-disclosure.panel){border:1px solid var(--cp-line);border-radius:18px;background:var(--cp-card);box-shadow:none}

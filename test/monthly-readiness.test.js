@@ -11,7 +11,7 @@ test('monthly readiness reports observed cabinet work; safe CSV and HTML',()=>{
  const rows=readinessRows([base,{...base,id:'2',name:'B',decl_evidence_issue:1},{...base,id:'3',name:'C',task_overdue:1,task_next:'2020-01-01',decl_next:'2020-02-01'},{...base,id:'4',name:'D',decl_total:0}]);
  assert.deepEqual(rows.map(r=>r.priority),['correction','overdue','unplanned','reviewed']);
  assert.equal(rows[1].next_date,'2020-01-01');assert.equal(filterReadiness(rows,'all','1234').length,4);
- const html=readinessHTML({period:'2026-12',today:'2026-12-27',rows},{period:'2026-12'});assert.match(html,/nu certificare de conformitate/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x>/);assert.match(readinessCSV(rows,'2026-12'),/"'=<img src=x>"/);
+ const html=readinessHTML({period:'2026-12',today:'2026-12-27',rows},{period:'2026-12'});assert.match(html,/poate avea totuși obligații neînregistrate/);assert.match(html,/&lt;img/);assert.doesNotMatch(html,/<img src=x>/);assert.match(readinessCSV(rows,'2026-12'),/"'=<img src=x>"/);
 });
 test('readiness SQL combines selected month facts, scopes cabinet and detects corrupt data',async()=>{
  const db=new DatabaseSync(':memory:');for(const n of readdirSync(new URL('../migrations/',import.meta.url)).sort())db.exec(readFileSync(new URL('../migrations/'+n,import.meta.url),'utf8'));

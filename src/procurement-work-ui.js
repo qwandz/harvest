@@ -7,10 +7,10 @@ export const procurementMoney=n=>exact(n,2);
 const q=(n,u)=>procurementQuantity(n)+(u?' '+u:'');
 const money=(n,c)=>procurementMoney(n)+(c?' '+c:'');
 const modes={
- quote:['Oferte de la furnizori','Compară prețuri declarate pentru același articol, aceeași cantitate, unitate și monedă. Nu cerem oferte furnizorilor.'],
- commitment:['Angajamente de achiziție','Notează intenții sau angajamente externe confirmate manual. Harvest nu lansează comenzi.'],
+ quote:['Oferte de la furnizori','Compari prețuri pentru același produs și aceeași cantitate.'],
+ commitment:['Cumpărări planificate','Notează intenții sau angajamente externe confirmate manual. Harvest nu lansează comenzi.'],
  receipt:['Recepții și diferențe','Înregistrează ce ai observat ca acceptat sau respins; nu este NIR și nu modifică stocul.'],
- match:['Verificare comandă · recepție · factură','Leagă explicit linii din facturi aprobate și verifică diferențele de cantitate și valoare netă. Nu certificăm factura sau plata.']
+ match:['Verificare comandă · recepție · factură','Verifici dacă factura se potrivește cu ce ai comandat și primit. Nu confirmă că factura este corectă sau plătită.']
 };
 const btn=(act,label,disabled=false)=>'<button type="button" class="btn secondary small" data-proc-act="'+esc(act)+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
 const field=(name,label,value='',type='text',attrs='')=>'<div class="field"><label>'+esc(label)+'<input name="'+esc(name)+'" type="'+esc(type)+'" value="'+esc(value)+'" '+attrs+'></label></div>';
@@ -39,7 +39,7 @@ function compareHTML(data,product){
 }
 export function procurementHTML(clients,st){
  const mode=modes[st.mode]||modes.quote,d=st.data;
- let html=panel(mode[0],'<p class="notice">'+esc(mode[1])+'</p><form data-proc-form="filter">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+'<div class="proc-actions"><button class="btn" '+(st.loading?'disabled':'')+'>Actualizează evidența</button></div></form><p class="mini">Date private de lucru, fără transmitere, plăți, rezervare sau postare contabilă.</p>');
+ let html=panel(mode[0],'<p class="notice">'+esc(mode[1])+'</p><form data-proc-form="filter">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+'<div class="proc-actions"><button class="btn" '+(st.loading?'disabled':'')+'>Actualizează</button></div></form><p class="mini">Lista rămâne la tine. Furnizorul nu primește nimic.</p>');
  if(st.loading)return '<div class="procurement-work">'+html+panel('Se încarcă…','<p role="status">Se citesc datele firmei.</p>')+'</div>';
  if(st.error)html+=panel('Date indisponibile','<p role="alert" class="error">'+esc(st.error)+'</p>');
  if(!d)return '<div class="procurement-work">'+html+'</div>';
@@ -47,7 +47,7 @@ export function procurementHTML(clients,st){
  if(st.mode==='quote'){
  html+=panel('Comparație oferte', '<div class="proc-actions">'+btn('new-offer','Ofertă nouă',!d.products.length)+'</div><p class="mini">Ofertele sunt comparabile numai în grupurile cu același articol, cantitate, unitate și monedă; ordonarea după net nu recomandă un furnizor.</p>'+select('product-filter','Filtrează articol',[['','Toate articolele'],...products(d).slice(1)],st.product)+'<div>'+compareHTML(d,st.product)+'</div>');
  }else{
- html+=panel('Angajamente urmărite',(st.mode==='commitment'?'<div class="proc-actions">'+btn('new-commitment','Angajament nou',!d.products.length)+'</div>':'')+rows(d.commitments,(c)=>commitCard(c,d.commitments.indexOf(c),st.mode),'Nu există angajamente în evidență.'));
+ html+=panel('Angajamente urmărite',(st.mode==='commitment'?'<div class="proc-actions">'+btn('new-commitment','Angajament nou',!d.products.length)+'</div>':'')+rows(d.commitments,(c)=>commitCard(c,d.commitments.indexOf(c),st.mode),'Nicio cumpărare planificată.'));
  }
  if(ed?.type==='offer'||ed?.type==='commitment'){
  const isOffer=ed.type==='offer',chosen=ed.offer;

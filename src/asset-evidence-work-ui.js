@@ -8,7 +8,7 @@ const button=(act,label,disabled=false)=>'<button class="btn secondary small" ty
 const field=(name,label,value='',type='text',attrs='')=>'<div class="field"><label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(value)+'" '+attrs+'></label></div>';
 const select=(name,label,choices,value='',required=true)=>'<div class="field"><label>'+esc(label)+'<select name="'+esc(name)+'" '+(required?'required':'')+'>'+choices.map(([k,v])=>'<option value="'+esc(k)+'"'+(String(k)===String(value)?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select></label></div>';
 const panel=(title,content)=>'<section class="panel"><header class="panelhead"><h2>'+esc(title)+'</h2></header><div class="section">'+content+'</div></section>';
-const typeLabels={custody:['Predări și responsabilități bunuri','Istoric declarat al locului și responsabilității. Nu modifică fișa bunului, dreptul de proprietate sau custodia juridică. Folosește etichete de rol, nu date personale.'],vehicle:['Kilometraj și combustibil','Observații interne de kilometraj și litri consumați declarați. Nu este foaie de parcurs, calcul fiscal, dovadă de deductibilitate sau plată.']};
+const typeLabels={custody:['Predări și responsabilități bunuri','Cine are fiecare bun și de când. Folosește funcții, nu nume.'],vehicle:['Kilometraj și combustibil','Kilometri și litri, pe fiecare mașină. Nu înlocuiește foaia de parcurs.']};
 const form=(type,content,confirmation)=>'<form data-ae-form="'+esc(type)+'">'+content+'<label class="ae-confirm"><input type="checkbox" name="confirm" required>'+esc(confirmation)+'</label><p class="error" data-ae-error role="alert"></p><div class="ae-actions"><button class="btn">Salvează observația</button>'+button('close','Renunță')+'</div></form>';
 const itemName=a=>a.code+' · '+a.name+(a.archived_at?' · Arhivat':'');
 function history(d,mode){
@@ -24,7 +24,7 @@ export function assetEvidenceHTML(clients,st){
  let html=panel(labels[0],'<p class="notice">'+esc(labels[1])+'</p><form data-ae-form="filter"><div class="ae-fields">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+(d?select('asset','Bun',[['','Alege bunul'],...d.assets.map(a=>[a.id,itemName(a)])],st.asset,false):'')+'</div><button class="btn" '+(st.loading?'disabled':'')+'>Actualizează</button></form>');
  if(st.loading)html+=panel('Se încarcă…','<p role="status">Se citește istoricul privat.</p>');
  if(st.error)html+=panel('Date indisponibile','<p class="error" role="alert">'+esc(st.error)+'</p>');
- if(!d||!d.asset)return '<div class="asset-evidence-work">'+html+(d&&!d.assets.length?panel('Nu există bunuri eligibile', '<p class="mini">Adaugă mai întâi bunul în registrul Bunuri și vehicule.</p>'):'')+'</div>';
+ if(!d||!d.asset)return '<div class="asset-evidence-work">'+html+(d&&!d.assets.length?panel('Firma nu are mașini adăugate', '<p class="mini">Adaugă întâi mașina la „Bunuri și mașini”.</p>'):'')+'</div>';
  const a=d.asset,s=d.summary,writable=!a.archived_at&&d.entries.length<d.limit;
  let summary='<h3>'+esc(itemName(a))+'</h3><p class="mini">Loc în fișa bunului: '+esc(a.location||'Nedeclarat')+' · Istoricul de mai jos nu actualizează fișa.</p>';
  if(mode==='custody')summary+='<div class="ae-grid"><article class="ae-card"><b>Ultima stare declarată</b><p>'+esc(s.location||'Nedeclarată')+'</p><p>'+esc(s.custody||'Rol nedeclarat')+'</p><p class="mini">'+esc(s.date||'Fără predări active')+'</p></article></div>';

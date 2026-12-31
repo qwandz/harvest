@@ -12,7 +12,7 @@ export function vectorHTML({facts,reviews,events}){
 }
 export function mountTaxVector(root,client,api){
  let epoch=0;
- root.innerHTML='<details class="wf-review-card"><summary>Vector fiscal și evenimente · '+esc(client.name)+'</summary><div class="section"><label>Luna analizată <input type="month" value="'+accountingDay().slice(0,7)+'"></label><p role="status"></p><div data-vector-content></div></div></details>';
+ root.innerHTML='<details class="wf-review-card"><summary>Declarațiile firmei · '+esc(client.name)+'</summary><div class="section"><label>Luna analizată <input type="month" value="'+accountingDay().slice(0,7)+'"></label><p role="status"></p><div data-vector-content></div></div></details>';
  const month=root.querySelector('input'),box=root.querySelector('[data-vector-content]'),status=root.querySelector('[role=status]');
  const live=n=>n===epoch&&root.isConnected;
  async function load(message=''){

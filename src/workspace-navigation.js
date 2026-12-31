@@ -27,7 +27,7 @@ export const WORKSPACE_SECTIONS=[
  ['archive','search','Arhivă','Găsești un act vechi sau descarci dosarul unei firme.'],
  ['!reminders-open','clock','Calendarul termenelor','Termenele salvate de tine.']
  ]},
- {id:'space-payroll-prep',title:'Pregătirea salarizării',icon:'users',tone:'lavender',description:'Referințe pseudonime, minute declarate, justificări de absență și dosare de predare de lucru. Fără calcul salarial.',items:[
+ {id:'space-payroll-prep',title:'Pregătirea salarizării',icon:'users',tone:'lavender',description:'Pontaj, absențe și sporuri de trimis la salarizare.',items:[
  ['payroll-employees','users','Angajați','Coduri de angajați și date din contract, fără CNP.'],
  ['payroll-monthly-time','clock','Pontaj','Ore lucrate și absențe, pe lună.'],
  ['payroll-absence-evidence','check','Verifică absențele','Absențele declarate față de pontaj.'],
@@ -80,7 +80,7 @@ export const WORKSPACE_SECTIONS=[
  ['management','receipt','Rapoarte','Situația firmei pe perioadă, cu descărcare.'],
  ['invoice-evidence','doc','Lista facturilor','Cumpărări și vânzări, cu net, TVA și total.']
  ]},
- {id:'space-commerce-control',title:'Deconturi retail și online',icon:'receipt',tone:'mint',description:'Borderouri, deconturi, comparații bancare și verificare numerar/card fără alocare sau fiscalizare.',items:[
+ {id:'space-commerce-control',title:'Deconturi retail și online',icon:'receipt',tone:'mint',description:'Ramburs, platforme online și încasări în magazin.',items:[
  ['sales-delivery-match','check','Comandă, livrare, factură','Verifici dacă cele trei se potrivesc.'],
  ['sales-pickpack','check','Pregătirea coletelor','Cantități pregătite față de comandă.'],
  ['sales-rma','doc','Retururi','Ce s-a întors și în ce stare.'],

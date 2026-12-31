@@ -20,7 +20,7 @@ test('SAGA workspace puts the work first and the optional connection last, with 
  assert.match(html,/data-saga-panel="receipts" hidden/);
  assert.match(html,/data-saga-panel="invoices">/);
  assert.match(html,/type="hidden" name="client_id" id="client_id" value="firm-a"/);
- assert.match(html,/Se aplică luna dosarului/);
+ assert.match(html,/Cel mult 100 de facturi în lei/);
  assert(html.includes('data-act="saga-send:one"'));
  assert(html.includes('href="/api/exports/one"'));
  assert(html.includes('data-act="z-summary"'));

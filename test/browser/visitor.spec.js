@@ -17,6 +17,6 @@ for(const [name,size,port] of [['desktop',SIZES.desktop,8225],['phone',SIZES.pho
  // Back in the cabinet the same button now sends the first request, and the client sees it.
  await page.goto(b.origin+'/#cabinet');await page.reload();await page.locator('.home-tasks').getByText('Cere acte',{exact:true}).click();await page.getByLabel('Bonuri · Prima Firma SRL',{exact:true}).check();await page.getByLabel('Confirm firmele și mesajul').check();await b.noOverflow(page);await b.shot(page,'first-request-'+name);
  await page.getByRole('button',{name:'Trimite la 1 firmă'}).click();await page.getByText('Trimis la 1 firmă.').waitFor();
- await client.reload();await client.getByText('Contabilul așteaptă un act').waitFor();await client.getByText(/^Bonuri/).first().waitFor();await b.noOverflow(client);await b.shot(client,'client-request-'+name);
+ await client.reload();const owed=client.locator('[data-act^="client-month:"]'),now=client.getByText('Contabilul așteaptă un act');await owed.or(now).first().waitFor();if(!await now.count()){await b.shot(client,'client-other-month-'+name);await owed.first().click()}await now.waitFor();await client.getByText(/^Bonuri/).first().waitFor();await b.noOverflow(client);await b.shot(client,'client-request-'+name);
  const asked=await b.cabinet.DB.prepare("SELECT count(*) n FROM workflow_tasks t JOIN clients c ON c.id=t.client_id WHERE c.name='Prima Firma SRL' AND t.kind='receipt'").first();assert.equal(asked.n,1);assert.deepEqual(b.errors,[]);
 });

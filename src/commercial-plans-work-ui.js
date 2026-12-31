@@ -3,7 +3,7 @@ import {COMMERCIAL_PLAN_CURRENCIES} from './commercial-plans-work.js';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const exact=(n,d)=>Number.isSafeInteger(n)?Math.floor(n/10**d)+','+String(n%10**d).padStart(d,'0'):'—';
 const money=(n,c)=>exact(n,2)+' '+c,qty=(n,u)=>exact(n,3)+' '+u;
-const labels={orders:['Comenzi clienți · evidență privată','Evidență manuală, pe un articol per fișă, a comenzilor declarate și a cantităților îndeplinite. Nu rezervă stoc, nu livrează, nu facturează și nu transmite comenzi.'],prices:['Prețuri speciale și simulări','Prețuri declarate pe partener, articol, monedă și perioadă. Simulările nu modifică niciun catalog, document sau ciornă și nu calculează TVA.']};
+const labels={orders:['Comenzi clienți · evidență privată','Comenzile primite și cât s-a livrat din ele. Stocul nu se rezervă.'],prices:['Prețuri speciale și simulări','Prețuri speciale pentru fiecare partener și o simulare a reducerii.']};
 const panel=(title,x)=>'<section class="panel"><header class="panelhead"><h2>'+esc(title)+'</h2></header><div class="section">'+x+'</div></section>';
 const btn=(act,label,disabled=false)=>'<button type="button" class="btn '+(['new','fulfill','simulate'].includes(act)?'cp-primary':'secondary small')+'" data-commercial-plan-act="'+esc(act)+'" '+(disabled?'disabled':'')+'>'+esc(label)+'</button>';
 const field=(name,label,v='',type='text',attrs='')=>'<div class="field"><label>'+esc(label)+'<input name="'+esc(name)+'" type="'+type+'" value="'+esc(v)+'" '+attrs+'></label></div>';
@@ -40,7 +40,7 @@ function details(st){
 export function commercialPlansHTML(clients,st){
  const [title,intro]=labels[st.mode]||labels.orders,d=st.data,order=st.mode==='orders';
  let html='<section class="cp-hero"><span class="cp-kicker">PLANIFICARE COMERCIALĂ · PRIVAT</span><h2>'+esc(title)+'</h2><p>'+esc(intro)+'</p></section>'+
- panel('1 · Alege firma','<form data-commercial-plan-form="filter">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+'<button class="btn" '+(st.loading?'disabled':'')+'>Actualizează evidența</button></form>');
+ panel('Alege firma','<form data-commercial-plan-form="filter">'+select('client','Firmă',[['','Alege firma'],...clients.map(c=>[c.id,c.name+(c.cui?' · '+c.cui:'')])],st.client)+'<button class="btn" '+(st.loading?'disabled':'')+'>Actualizează</button></form>');
  if(st.loading)html+=panel('Se încarcă…','<p role="status">Se citesc planurile private.</p>');
  if(st.error)html+=panel('Date indisponibile','<p role="alert" class="error">'+esc(st.error)+'</p>');
  if(!d)return '<div class="commercial-plans-work">'+html+'</div>';
@@ -49,7 +49,7 @@ export function commercialPlansHTML(clients,st){
  if(st.editor?.type==='create')html+=editCreate(d,st.mode);
  if(d.detail)html+=details(st);
  const grid=items=>'<div class="cp-grid">'+items.map(({p,i})=>card(p,i,st.mode,d.today)).join('')+'</div>';
- html+=panel('3 · Planuri declarate','<p class="cp-help">'+active.length+' active · '+archived.length+' arhivate · '+d.plans.length+' / '+d.limits.plans+' fișe</p>'+(active.length?grid(active):'<p class="empty">Nu există planuri active.</p>')+(archived.length?'<details class="cp-fold"><summary>Planuri arhivate · '+archived.length+'</summary>'+grid(archived)+'</details>':''));
+ html+=panel('Salvate','<p class="cp-help">'+active.length+' active · '+archived.length+' arhivate · '+d.plans.length+' / '+d.limits.plans+' fișe</p>'+(active.length?grid(active):'<p class="empty">Nu există planuri active.</p>')+(archived.length?'<details class="cp-fold"><summary>Planuri arhivate · '+archived.length+'</summary>'+grid(archived)+'</details>':''));
  return '<div class="commercial-plans-work">'+html+'</div>';
 }
 export function mountCommercialPlansWork(root,{api,post,clients=[],notify=()=>{},mode='orders'}){
