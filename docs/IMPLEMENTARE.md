@@ -67,6 +67,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 - [#147](https://github.com/qwandz/harvest/pull/147) · Chrome a verificat 320, 390, 683, 768 și 1366 px. Testele rulează succesiv pentru focus independent.
 - G02–03 · test/portal-retry.test.js. 12 originale, două eșecuri, dublu clic, schimbare de lună și o dublură. Rezultatul pe lot se păstrează în memorie, cu liste separate și fără a marca documentele drept verificate.
 - G05 · test/client-portal-audit-native.test.js. Același PNG la cabinet și prin portal, cu operator vizibil doar contabilului, original unic pe firmă.
+- J01 · migrations/0147_firm_books.sql, src/firm-books.js, test/firm-books.test.js, test/browser/books.spec.js. În „Rapoarte interne”, contabilul alege pe firmă programul oficial și luna de început; istoricul nu se șterge. Fiecare cheltuială are sursă și dată; ciorna făcută din document apare sub el și nu se adună. Importurile istorice arată sursa și data. Limită: totalul e orientativ și nu separă stocurile sau mijloacele fixe; storno și valuta sunt listate separat.
 - F02 · test/current-read.test.js, test/browser/switch.spec.js. Pe toate ecranele care se încarcă la schimbarea firmei (34), răspunsul întârziat al firmei B nu ajunge pe ecranul firmei A. Testul a fost verificat și cu protecțiile stricate intenționat. A găsit și corectat trei erori: urmărirea facturilor, banca și siguranța datelor. Celelalte ecrane încarcă numai la apăsarea butonului. Selecțiile de lot se golesc la încărcarea unui alt fișier.
 - F03–07 · În Astăzi, tabel adaptiv cu termen, responsabil, acțiune și detaliu lateral. Testul Chrome deschide rândul 20 și verifică poziția și focusul la revenire. Verificarea celorlalte pagini rămâne deschisă.
 - F09 · test/desk-preferences.test.js. Densitate, până la patru favorite, filtru inițial și profiluri taxi/retail per cont pe dispozitiv. Fără date despre clienți și fără modificări de acces.
@@ -253,7 +254,7 @@ Bifa indică implementare verificată prin teste în depozit. Verificarea în pr
 
 ## J · Contabilitate, rapoarte și migrare
 
-- [ ] **J01 P1** Decide pe firmă ce sistem ține registrul contabil de referință. Etichetează ciornele Harvest și importurile din SAGA cu sursă și dată. O ciornă și documentul ei nu dublează cheltuiala în raport.
+- [x] **J01 P1** Decide pe firmă ce sistem ține registrul contabil de referință. Etichetează ciornele Harvest și importurile din SAGA cu sursă și dată. O ciornă și documentul ei nu dublează cheltuiala în raport.
 - [x] **J02 P1** La onboarding importă întâi o previzualizare. Recunoaște CUI cu sau fără RO, zerouri relevante, forme juridice, diacritice și duplicate. Fiecare rând respins are explicație. Reimportul aceluiași fișier nu creează clienți noi.
 - [x] **J03 P1** La preluarea unui cabinet salvează balanța inițială, soldurile pe partener, operațiunile deschise, activele și ultima perioadă închisă. Compară totalurile cu sistemul precedent și păstrează lotul reversibil până la aprobare.
 - [x] **J04 P1** Pentru note contabile verifică egalitatea debit–credit, conturile active, documentul suport și perioada deschisă. Corecția unei operațiuni confirmate păstrează traseul anterior. Testează diferența de un ban.
