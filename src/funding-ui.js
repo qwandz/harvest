@@ -137,7 +137,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
   }
   const drop=make('div');if(c.state==='preparing'||c.state==='submitted')drop.append(button('Renunță la dosar',async()=>{if(!confirm('Renunți la acest dosar? Rămâne în istoric.'))return;try{if(await save(c,{state:'dropped'},'Dosarul a fost închis.')){open='';draw();top()}}catch(x){err.replaceChildren(fail(x))}},'btn secondary small'));
   const doc=make('div');drawDocument(doc,c,p,closed);
-  const call=make('section',undefined,'fu-part');call.append(make('h2','Întâi sună'),make('p',p.steps[0].text),contactLine(p.contact));
+  const call=make('section',undefined,'fu-part');call.append(make('h2','Întâi întreabă'),make('p',p.steps[0].text),contactLine(p.contact));
   const progressBox=make('div',undefined,'fu-progress');progressBox.append(said,bar);
   box.replaceChildren(back('Finanțări · '+f.name,()=>{open='';draw();top()}),head,facts,progressBox,err,...(p.lead?[make('p','Apel găsit automat. Citește ghidul înainte să strângi actele: lista de mai jos este cea obișnuită, nu cea oficială.','notice')]:[]),...(p.demand?[make('p',p.demand,'mini')]:[]),call,part(1,'De la firmă',mine,links),part(2,'De la tine',ours),part(3,p.document.title,doc),part(4,'Verifică înainte să depui',conf),part(5,'Depune dosarul',file),drop,make('p','Condițiile au fost citite pe pagina oficială la '+dmy(p.checked)+'. Decizia aparține instituției sau băncii.','mini'));
  }

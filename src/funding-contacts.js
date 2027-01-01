@@ -19,7 +19,7 @@ export function contactFor(p){
 export function stepsFor(p,document=''){
  const list=x=>x.map(i=>i[1]),c=contactFor(p);
  return [
-  {title:'Sună și confirmă',text:'Întreabă dacă mai sunt bani, dacă firma se încadrează și dacă ghidul s-a schimbat.',contact:c},
+  {title:c.phone?'Sună și confirmă':'Întreabă și confirmă',text:'Întreabă dacă mai sunt bani, dacă firma se încadrează și dacă ghidul s-a schimbat.',contact:c},
   {title:'Strânge actele de la firmă',items:list(p.firm)},
   {title:'Pregătește actele tale',items:list(p.cabinet)},
   ...(document?[{title:'Scrie documentul: '+document,text:'Răspunzi la câteva întrebări, iar Harvest AI scrie ciorna.'}]:[]),

@@ -48,3 +48,4 @@
 .fu .fu-why{font-size:14px;color:#1f6b4a}.fu .fu-demand{font-size:14px;color:#8a4b12}
 .fu-steps{display:grid;gap:12px;margin:12px 0 0;padding-left:22px}.fu-steps p{margin:4px 0}.fu-steps ul{margin:4px 0;padding-left:18px}
 .fu-contact{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;overflow-wrap:anywhere}.fu-contact a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.fu-contact small{flex-basis:100%}
+.fu-grid{align-items:start}

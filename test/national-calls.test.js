@@ -39,7 +39,7 @@ test('the daily round finds a call, matches firms, alerts once and shows a colle
   clock+=86400;await scanAllFirms(env,h);let n=await fresh();assert.equal(n.length,1);assert.match(n[0].title,/DEMO CLIENT SRL · 1 finanțare nouă/);assert.match(n[0].text,/de verificat/);assert.equal(n[0].client,firm);
   clock+=86400;await scanAllFirms(env,h);assert.equal((await fresh())[0].id,n[0].id,'the same match is not a new alert');
   assert.equal((await json('/notifications',{cookie:s.foreign})).items.filter(i=>i.id.startsWith('fund')).length,0);
-  d=await json('/funding?client='+firm,{cookie:s.owner});assert.deepEqual([d.leads,d.fresh],[['ro:PRC/1059'],['ro:PRC/1059']]);const p=d.programmes.find(x=>x.id==='ro:PRC/1059');assert.equal(p.steps[0].title,'Sună și confirmă');assert(p.why.includes('Sibiu'));
+  d=await json('/funding?client='+firm,{cookie:s.owner});assert.deepEqual([d.leads,d.fresh],[['ro:PRC/1059'],['ro:PRC/1059']]);const p=d.programmes.find(x=>x.id==='ro:PRC/1059');assert.equal(p.steps[0].title,'Întreabă și confirmă');assert(p.why.includes('Sibiu'));
   assert.equal((await fresh()).length,0,'opened, so no longer news');clock+=86400;await scanAllFirms(env,h);assert.equal((await fresh()).length,0);
   const list=await json('/funding',{cookie:s.owner});assert.equal(list.catalogue.find(x=>x.id==='ro:PRC/1059').firms,1);
   // A call that left the list stops matching, but a file already started stays open.
