@@ -6,6 +6,7 @@ test('portal text becomes plain text',()=>{assert.equal(plainText('<p>A&nbsp;&am
 test('only open calls that speak of firms are kept',()=>{
  const t='2027-01-01';assert.deepEqual(readCall(rec(1,'Good',SME),t),{id:'1',title:'Good',project:'P1',body:SME,closes:'2099-03-01'});
  for(const r of [rec(2,'Old',SME,'2026-12-31'),rec(3,'Scholarship for SMEs',SME),rec(4,'Research',"Universities only."),rec(5,'Grants',SME+' Applicants must be registered in Estonia.'),rec('x','Bad id',SME),rec(6,'FR',SME,'2099-01-01',{language:['fr']}),{},null])assert.equal(readCall(r,t),null);
+ assert.equal(readCall(rec(8,'People',SME+' Contact person: Ana Exemplu (Universitatea X), ana@exemplu.invalid, +40 700 000 000. Write to Dr. Ion Exemplu or help@exemplu.invalid'),t).body,SME+' Write to or');
  assert(readCall(rec(7,'Many',SME+' SMEs established in Slovenia, Croatia, Romania.'),t));
 });
 test('the daily pull adds, updates and removes; a broken portal removes nothing',{timeout:60000},async()=>{

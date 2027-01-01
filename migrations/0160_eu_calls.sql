@@ -3,7 +3,7 @@ CREATE TABLE eu_calls(
  id TEXT PRIMARY KEY CHECK(length(id) BETWEEN 1 AND 12 AND id NOT GLOB '*[^0-9]*'),
  title TEXT NOT NULL,
  project TEXT NOT NULL DEFAULT '',
- body TEXT NOT NULL,
+ announcement TEXT NOT NULL,
  closes TEXT NOT NULL,
  explained TEXT,
  seen_at INTEGER NOT NULL
