@@ -134,3 +134,4 @@ nav.mobile-nav.hc-dock .nt-dot{position:absolute;top:2px;left:calc(50% + 6px);ma
 .mf-clients .mf-row>div:first-child>small:empty{display:none}
 #back-flow{margin:10px 0}
 @media(max-width:430px){.mf-path button{font-size:11.5px;letter-spacing:-.02em}}
+@media(max-width:850px){.nt-bell{padding:8px 10px}.nt-bell [data-count]:not(:empty){position:absolute;top:-3px;right:-3px;min-width:19px;padding:0 5px;font-size:11px;line-height:19px}}

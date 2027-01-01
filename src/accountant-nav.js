@@ -23,7 +23,9 @@ export function accountantMenu(page,ic,mobile=false){
  const here=menuPage(page),main=new Set(primaryRoutes.map(r=>r[0]));
  return MENU.map(([title,rows])=>{const shown=mobile?rows.filter(r=>!main.has(r[0])):rows;return shown.length?'<div class="menu-group" role="group"'+(title?' aria-label="'+title+'"><div class="navlabel" aria-hidden="true">'+title+'</div>':'>')+shown.map(([route,icon,label])=>'<button type="button" data-trail="'+route+'" data-act="'+routeAction(route)+'" class="'+(mobile?'mobile-item':'nav')+(here===route?' active':'')+'"'+(here===route?' aria-current="'+(page===route?'page':'location')+'"':'')+'>'+ic(icon)+'<span>'+label+'</span></button>').join('')+'</div>':''}).join('');
 }
-export const navCommands=ic=>'<div class="hc-commands"><button type="button" data-hc-search aria-label="Caută un instrument" aria-haspopup="dialog">'+ic('search')+'<span>Caută</span></button><button type="button" class="hc-menu" data-act="menu" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Meniu">'+ic('menu')+'</button></div>';
+/** One tap from every screen. The dot says whether ANAF still waits for somebody. */
+const plug=(ic,page,anaf)=>{const tone=!anaf?'':anaf.connected&&anaf.callbackMatches!==false?'good':'wait',on=page==='connections';return '<button type="button" class="hc-plug'+(on?' active':'')+'" data-act="nav:connections"'+(on?' aria-current="page"':'')+' aria-label="Conexiuni'+(tone==='good'?', ANAF conectat':tone?', ANAF neconectat':'')+'">'+ic('plug')+'<span>Conexiuni</span>'+(tone?'<i data-tone="'+tone+'"></i>':'')+'</button>'};
+export const navCommands=(ic,page='',anaf=null)=>'<div class="hc-commands">'+plug(ic,page,anaf)+'<button type="button" data-hc-search aria-label="Caută un instrument" aria-haspopup="dialog">'+ic('search')+'<span>Caută</span></button><button type="button" class="hc-menu" data-act="menu" aria-expanded="false" aria-controls="mobile-drawer" aria-label="Meniu">'+ic('menu')+'</button></div>';
 /** Shown only when the screen is limited to one firm. */
 export function scopeBar({firm,period}){
  if(!firm)return '';

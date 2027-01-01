@@ -48,11 +48,13 @@ function focusWizardStages(body,focus){
   const n=i+1,b=el.querySelector('.wizard-step-body'),head=el.querySelector('.wizard-step-head');
   if(!b||!head)return;
   el.classList.toggle('wizard-current',n===focus);
-  if(n===focus){el.setAttribute('aria-current','step');head.append(make('span','Pasul curent','wizard-step-state'));return;}
+  if(n===focus){el.setAttribute('aria-current','step');return;}
   const state=el.dataset.state,details=make('details',undefined,'wizard-step-disclosure');
   const label=state==='done'?'Finalizat · gestionează setările':n>focus?'Pas ulterior · vezi condițiile':'Vezi sau schimbă opțiunea';
   const summary=make('summary',label);details.append(summary);
   while(b.firstChild)details.append(b.firstChild);b.append(details);
+  // What is finished moves below what is left to do.
+  if(state==='done'&&n<focus)body.append(el);
  });
 }
 export function validateAuthorizationUrl(raw,origin){
@@ -85,7 +87,7 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
  }
  function portfolio(){const el=make('details',undefined,'wizard-portfolio');el.append(make('summary','Verificări pe portofoliu ('+clients.length+')'));const list=make('div',undefined,'wizard-portfolio-list');for(const c of clients){const row=make('div',undefined,'wizard-portfolio-row'),r=records.find(x=>x.provider===provider&&x.client_id===c.id),b=button(c.name+' · '+c.cui,()=>{if(!working){selected=c.id;onClient(selected);paint();body.querySelector('.wizard-test-step')?.scrollIntoView({block:'nearest'})}},'btn secondary small');row.append(b,pill(r?.state==='verified'?'Verificat':r?.state==='failed'?'Neconfirmat':'Netestat',r?.state==='verified'?'good':r?.state==='failed'?'failed':'neutral'));list.append(row)}el.append(list);return el}
  function paint(){
-  if(!live())return;header.replaceChildren();body.replaceChildren();renderFeedback();const title=make('div');title.append(make('span','CONECTAREA CABINETULUI','eyebrow'),make('h2',provider==='anaf'?'ANAF · e-Factura':'SAGA · conectare'),make('p',provider==='anaf'?'Un singur profil de aplicație și certificat pentru cabinet. Verifici apoi firmele pe CUI.':'O cheie WEB pentru firmele autorizate. Desktop funcționează prin fișiere, fără cheie.','muted'));header.append(title,pill(state().text,state().tone));
+  if(!live())return;header.replaceChildren();body.replaceChildren();renderFeedback();const title=make('div');title.append(make('span','CONECTAREA CABINETULUI','eyebrow'),make('h2',provider==='anaf'?'ANAF · e-Factura':'SAGA · conectare'),make('p',provider==='anaf'?'Facturile din SPV, direct în Harvest.':'O cheie WEB pentru firmele autorizate. Desktop funcționează prin fișiere, fără cheie.','muted'));header.append(title,pill(state().text,state().tone));
   if(pilot){body.append(note('Cont pilot: nu introduce chei, certificat, parole sau informații reale. Conectarea la servicii reale este blocată.'));stopAccess?.();const access=make('section');body.append(access);stopAccess=mountAccessRequest(access,{api,post,notify:text=>report(text)})}
   if(provider==='anaf'){
    const ready=!pilot&&fresh&&status.encryptionReady===true,configured=status.configured===true,callback=status.callback||location.origin+'/api/anaf/callback',authorized=configured&&status.connected===true&&status.callbackMatches!==false;
@@ -100,16 +102,17 @@ export function mountCabinetConnectionWizard(root,{provider,api,post,clients=[],
    }else{setup.body.append(pill(status.source==='server'?'Profil gestionat de Harvest':'Client ID și Secret salvate','good'),make('p','Nu trebuie să introduci din nou credențialele. Cheia secretă nu se afișează.','mini'),button('Schimbă profilul',()=>{edit=true;paint()}))}
    if(configured&&status.source==='panel'&&!pilot&&fresh)setup.body.append(button('Șterge profilul din Harvest',()=>void act(async()=>{if(!window.confirm('Ștergi profilul și autorizarea ANAF din cabinet? Revocarea în portal este separată.'))return;await safePost('/anaf/config/remove',{});edit=false;await refresh();report('Profilul local a fost eliminat.')}),'btn secondary small'));
    body.append(setup.el);
-   const auth=section(2,'Autorizează ANAF cu certificatul contabilului','Conectează-te o singură dată; mandatul pentru fiecare firmă rămâne cel acordat în SPV.',authorized?'done':configured?'active':'pending');
+   const auth=section(2,'Conectează certificatul','O singură dată pentru tot cabinetul.',authorized?'done':configured?'active':'pending');
    auth.el.classList.add('wizard-auth-step');
    const diagnosis=describeAnafAttempt(status.lastAuthorizationAttempt);
    if(diagnosis){const detail=make('div',undefined,'wizard-check');detail.append(pill(diagnosis.title,diagnosis.failed?'failed':authorized?'good':'pending'),make('p',diagnosis.message));if(diagnosis.when)detail.append(make('small',diagnosis.when));auth.body.append(detail);}
    else if(authResult==='error'&&!authorized)auth.body.append(note('Încercarea anterioară a eșuat fără un diagnostic disponibil. Reîncearcă o singură dată din această filă; noul rezultat va indica etapa exactă.'));
    if(authorized){auth.body.append(pill('Autorizație salvată în Harvest','good'),make('p','Autorizat la '+(status.lastAuthorized||'—')+' UTC. Verificarea firmelor este separată.','mini'))}
-   else auth.body.append(note('Folosește dispozitivul pe care ai certificatul calificat înrolat în SPV. ANAF îți va solicita autorizarea; PIN-ul rămâne în portal. După confirmare revii automat în Harvest.'));
-   const connect=button(authorized?'Reautorizează certificatul':'Conectează-te la ANAF',()=>void act(async()=>{if(!ready||!configured||status.callbackMatches===false)throw Error('Salvează profilul corect mai întâi.');const r=await safePost('/anaf/connect',{});if(live())onNavigate(validateAuthorizationUrl(r.url,location.origin))}),'btn');connect.disabled=!ready||!configured||status.callbackMatches===false;auth.body.append(connect);
-   if(authorized&&ready)auth.body.append(button('Deconectează autorizația locală',()=>void act(async()=>{if(!window.confirm('Deconectezi autorizația ANAF pentru cabinet?'))return;await safePost('/anaf/disconnect',{});await refresh();report('Autorizația locală a fost eliminată.')}),'btn secondary small'));
+   
+   const connect=button(authorized?'Reautorizează certificatul':'Conectează-te la ANAF',()=>void act(async()=>{if(!ready||!configured||status.callbackMatches===false)throw Error('Salvează profilul corect mai întâi.');const r=await safePost('/anaf/connect',{});if(live())onNavigate(validateAuthorizationUrl(r.url,location.origin))}),'btn secondary');connect.disabled=!ready||!configured||status.callbackMatches===false;
    if(configured&&!pilot&&fresh)auth.body.append(anafLinkPanel({status,ready:ready&&status.callbackMatches!==false,act,post:safePost,refresh,report,issued,setIssued:v=>{issued=v}}));
+   const here=make('section',undefined,'anaf-link-panel');here.append(make('h4','Certificatul este la mine, aici'),make('p','Introdu tokenul în acest calculator. PIN-ul îl scrii doar pe pagina ANAF.','mini'),connect);auth.body.append(here);
+   if(authorized&&ready)auth.body.append(button('Deconectează autorizația locală',()=>void act(async()=>{if(!window.confirm('Deconectezi autorizația ANAF pentru cabinet?'))return;await safePost('/anaf/disconnect',{});await refresh();report('Autorizația locală a fost eliminată.')}),'btn secondary small'));
    body.append(auth.el);
    const test=pickCompany(3,'Verifică accesul fiecărei firme','O singură citire a listei e-Factura din ultima zi; fără descărcare, salvare ori depunere.',ready&&authorized);test.el.classList.add('wizard-test-step');
    if(test.form){const q=checkbox('Confirm că am mandatul firmei alese și autorizez testul de citire.');test.form.append(q.label);submit(test.form,'Testează accesul ANAF',async()=>{const c=getClient();if(!c||!q.box.checked)throw Error('Alege firma și confirmă mandatul.');const r=await safePost('/anaf/check',{client_id:c.id});await refresh();report(r.message,r.state!=='verified')})}
