@@ -4,6 +4,9 @@ Verificat automat în zilele lucrătoare, numai din surse oficiale. Un proiect d
 
 | Verificat | Act | În vigoare | Pe cine privește | Efect în Harvest | Stare |
 |---|---|---|---|---|---|
+| 2027-01-01 | [OUG 8/2026, art. 7](https://static.anaf.ro/static/10/Anaf/legislatie/OUG_8_2026.pdf), procedura [OMF 987/2026](https://static.anaf.ro/static/10/Anaf/legislatie/OMF_987_2026.pdf) | 25 februarie 2026; [deciziile se comunică în SPV](https://mfinante.gov.ro/ro/despre-minister/-/asset_publisher/uwgr/content/id/21030198) din decembrie 2026 | Firme cu impozit pe profit sau micro, pentru anul 2025 | Bonificație de 3%, acordată din oficiu și compensată cu obligațiile fiscale. Harvest nu o calculează | Anunțat în aplicație |
+| 2027-01-01 | [Legea 162/2026, comunicatul Ministerului Finanțelor](https://mfinante.gov.ro/ro/despre-minister/-/asset_publisher/uwgr/content/id/21040093) | 1–15 ianuarie 2027 | Cumpărători de motorină | Reducerea accizei scade de la 10% la 5%. Se reevaluează la două săptămâni; fără calcul în Harvest | Informativ |
+| 2027-01-01 | Paginile ANAF pentru D100, D112, D205, D300, D390, D394 și D406 | – | Toate firmele | Toate fișierele folosite de Harvest pentru D100, D112, D300 și D394 sunt încă publicate; niciun fișier pentru 2027. Codurile au aceleași ediții | Fără modificare de cod |
 | 2026-12-31 | [OUG 54/2026, art. 60](https://static.anaf.ro/static/10/Anaf/legislatie/OUG_54_2026.pdf) | 1 ianuarie – 31 decembrie 2027 | Salariați cu normă întreagă, la funcția de bază, cu salariul de bază egal cu minimul brut | 200 lei/lună (ianuarie–iunie) și 100 lei/lună (iulie–decembrie) fără impozit și contribuții, dacă venitul brut nu depășește 4.600, respectiv 4.800 lei. Controlul salarial din Harvest acoperă numai contractul secundar, deci formula nu se schimbă | Anunțat în aplicație |
 | 2026-12-31 | [OUG 54/2026, art. 12 pct. 3–5](https://static.anaf.ro/static/10/Anaf/legislatie/OUG_54_2026.pdf) | 19 decembrie 2026; art. 69 nu fixează alt termen pentru aceste puncte | Firme obligate să transmită facturi prin RO e-Factura | Caz nou de inactivitate: a emis facturi, dar nu a transmis niciuna în ultimele 3 luni consecutive; declararea se face după 5 zile de la notificare | Anunțat în aplicație |
 | 2026-12-31 | [OUG 54/2026, art. 12 pct. 1–2](https://static.anaf.ro/static/10/Anaf/legislatie/OUG_54_2026.pdf) | 1 ianuarie 2027; afișarea în SPV de la 1 iulie 2027 | Toți contribuabilii | Clasă de risc fiscal stabilită periodic de ANAF. Fără calcul în Harvest | Informativ |
@@ -17,7 +20,7 @@ Verificat automat în zilele lucrătoare, numai din surse oficiale. Un proiect d
 
 - Ianuarie 2027: cote, plafoane, formulare și termene. Regulile din aplicație sunt verificate numai până la 29 decembrie 2026.
 - D300 pentru ianuarie 2027 (termen 25 februarie 2027): validatorul ANAF curent, J12.0.1, nu respinge anul 2027, dar ANAF a publicat în februarie 2025 și 2026 câte o versiune nouă. Perioadele 2027 rămân închise în generator până la confirmarea formularului; după publicare se actualizează `src/fiscal-coverage.js`, `src/anaf-releases.js` și testele. De verificat zilnic din 20 ianuarie.
-- Surse fără răspuns la 31 decembrie 2026: portalul legislativ, Ministerul Finanțelor, Monitorul Oficial, AFIR, oportunitati-ue.gov.ro, Ministerul Muncii. Pot exista modificări neobservate.
+- La 1 ianuarie 2027, portalul legislativ nu a răspuns, iar oportunitati-ue.gov.ro refuză citirea automată. Sumarul Monitorului Oficial nu a fost citit act cu act. Pot exista modificări neobservate.
 
 ## Cum apare o lege în aplicație
 

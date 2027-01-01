@@ -8,7 +8,7 @@ test('every law shown to accountants has an official source and an entry in the 
 test('a law leaves the list after its last day and says when it applies',()=>{
  const laws=[{id:'a',from:'2027-01-01',until:'2027-03-31'}];assert.equal(currentLaws('2027-03-31',laws).length,1);assert.equal(currentLaws('2027-04-01',laws).length,0);
  assert.equal(lawState(laws[0],'2026-12-31'),'Din 01.01.2027');assert.equal(lawState(laws[0],'2027-01-01'),'În vigoare din 01.01.2027');
- const n=lawNotices('2026-12-31');assert.equal(n.length,4);assert(n.every(x=>x.public&&!x.url&&x.route==='fiscal-news'&&x.id.startsWith('law:')));
+ const n=lawNotices('2026-12-31');assert.equal(n.length,5);assert(n.every(x=>x.public&&!x.url&&x.route==='fiscal-news'&&x.id.startsWith('law:')));
 });
 test('the news page shows the laws above the headlines, only under fiscal news, with text escaped',()=>{
  const data={items:[],sources:[],laws:[{...LAWS[0],title:'<b>x</b>'}]},now=new Date('2026-12-31T10:00:00Z');const h=briefingHTML(data,new Set(),{now});
