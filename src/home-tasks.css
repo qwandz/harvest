@@ -22,3 +22,7 @@
 @media(max-width:1100px){.home-tasks{grid-template-columns:repeat(3,minmax(0,1fr))}.home-tasks button:first-child{grid-column:1/-1}}
 @media(max-width:640px){.home-tasks{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.home-tasks button{min-height:124px;padding:14px}.home-tasks button:first-child{grid-template-columns:auto minmax(0,1fr);column-gap:14px;min-height:112px}.home-tasks button:first-child .home-task-icon{grid-row:span 2;margin:0}.home-tasks button:first-child strong{font-size:23px;align-self:end}.home-tasks strong{font-size:16.5px}}
 @media(prefers-reduced-motion:reduce){.home-tasks button{transition:none}.home-tasks button:hover{transform:none}}
+
+#home-hello{margin:0 0 16px}
+#home-hello h1{margin:0;overflow-wrap:anywhere}
+#home-hello p{margin:4px 0 0;font-size:16px;color:#4b6459}
