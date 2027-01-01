@@ -26,7 +26,7 @@ test('daily screens: readable text, contrast and no overflow at 320, 390, 768, 1
   await Promise.all([{width:320,height:640},{width:390,height:844},{width:768,height:1024},{width:1366,height:768},{width:683,height:384}].map(async size=>{
    const page=await b.page(role,size);
    for(const route of routes){
-    await page.goto('about:blank');await page.goto(b.origin+'/#view='+route);await page.locator('main :is(h1,h2):visible').first().waitFor();await page.locator('.module-loading').waitFor({state:'detached'});await page.waitForLoadState('networkidle');
+    await page.goto('about:blank');await page.goto(b.origin+'/#view='+route);await page.locator('main :is(h1,h2):visible').first().waitFor();await page.waitForFunction(()=>!document.querySelector('.module-loading'));await page.waitForLoadState('networkidle');
     try{await b.noOverflow(page)}catch(e){problems.push(size.width+' '+e.message)}
     problems.push(...(await page.evaluate(audit)).map(x=>role+' '+route+' '+size.width+' '+x));
    }

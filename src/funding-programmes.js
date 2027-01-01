@@ -28,7 +28,9 @@ export const QUESTIONS=Object.freeze({
  age:{text:'De cât timp este înființată firma?',options:[['m0','Sub 6 luni'],['m6','6–12 luni'],['y1','1–3 ani'],['y3','3–5 ani'],['y5','Peste 5 ani']]},
  cyber:{text:'Vinde software sau aparate care se conectează la internet, făcute de ea?',options:YESNO},
  audit:{text:'Vrea un audit despre cum folosește energia și ce poate îmbunătăți?',options:YESNO},
- abroad:{text:'Vrea un schimb de experiență cu un antreprenor din altă țară?',options:YESNO}
+ abroad:{text:'Vrea un schimb de experiență cu un antreprenor din altă țară?',options:YESNO},
+ delta:{text:'Vrea o investiție în zona Deltei Dunării?',hint:'Municipiul Tulcea, Babadag, Isaccea, Măcin, Sulina și comunele din zona ITI, plus Mihai Viteazu, Istria, Săcele și Corbu din Constanța.',options:YESNO},
+ profit:{text:'Anul trecut a avut profit din activitatea de bază (profit din exploatare)?',options:YESNO}
 });
 const BUSINESS=['srl','sa','pfa','ii','if'],SME=['micro','small','medium'];
 const AGENCY='Agenția județeană pentru ocuparea forței de muncă (AJOFM), în București AMOFM';
@@ -108,11 +110,28 @@ export const PROGRAMMES=Object.freeze([
  P({id:'nv-132a2',kind:'investment',name:'Investiții inițiale în parcurile de specializare inteligentă',benefit:'Grant regional; procentul și plafonul sunt în ghidul apelului',who:'IMM-uri din Nord-Vest cu contract de concesiune pentru o parcelă din parc.',closes:'2027-05-31T10:00:00+03:00',rules:[{region:['nord-vest']},{fact:'form',in:['srl','sa']},{fact:'size',in:SME},{fact:'trouble',in:['no']},{fact:'park',in:['yes']}],
   confirm:['Ghidul apelului PRNV/2024/132.A.2/1 a fost citit până la capăt'],firm:[['concesiune','Contractul de concesiune a parcelei'],['oferte','Ofertele pentru echipamente și lucrări']],cabinet:[['bilant','Situațiile financiare depuse'],['fiscal','Certificatul de atestare fiscală'],['plan','Planul de afaceri'],['anexe','Anexele ghidului, completate']],where:'MySMIS, către ADR Nord-Vest',how:'Cererea de finanțare se depune electronic, cu semnătură calificată.',limit:'31 mai 2027, ora 10:00.',source:{label:'ADR Nord-Vest · apel 132.A.2',url:'https://regionordvest.ro/apel-prnv-2024-132-a-2-1-sprijinirea-dezvoltarii-unor-investitii-initiale-ale-unor-imm-uri-in-cadrul-parcurilor-de-specializare-inteligenta/'}}),
  P({id:'nv-114',kind:'investment',name:'Inovare și transfer tehnologic, în parteneriat',benefit:'Grant regional; procentul și plafonul sunt în ghidul apelului',who:'Parteneriate între o organizație de cercetare și IMM-uri, în Nord-Vest.',closes:'2027-01-18T10:00:00+02:00',rules:[{region:['nord-vest']},{fact:'form',in:['srl','sa']},{fact:'size',in:SME},{fact:'trouble',in:['no']},{fact:'research',in:['yes']}],
-  confirm:['Ghidul apelului PRNV/2026/114/1 a fost citit până la capăt','Rolul firmei în parteneriat este scris în acord'],firm:[['parteneriat','Acordul de parteneriat cu organizația de cercetare']],cabinet:[['bilant','Situațiile financiare depuse'],['fiscal','Certificatul de atestare fiscală'],['plan','Planul de afaceri'],['anexe','Anexele ghidului, completate']],where:'MySMIS, către ADR Nord-Vest',how:'Cererea de finanțare se depune electronic, cu semnătură calificată.',limit:'18 ianuarie 2027, ora 10:00.',source:{label:'ADR Nord-Vest · apel 114',url:'https://regionordvest.ro/apel-prnv-2026-114-1-sprijin-pentru-ecosistemul-de-inovare-si-transfer-tehnologic/'}})
+  confirm:['Ghidul apelului PRNV/2026/114/1 a fost citit până la capăt','Rolul firmei în parteneriat este scris în acord'],firm:[['parteneriat','Acordul de parteneriat cu organizația de cercetare']],cabinet:[['bilant','Situațiile financiare depuse'],['fiscal','Certificatul de atestare fiscală'],['plan','Planul de afaceri'],['anexe','Anexele ghidului, completate']],where:'MySMIS, către ADR Nord-Vest',how:'Cererea de finanțare se depune electronic, cu semnătură calificată.',limit:'18 ianuarie 2027, ora 10:00.',source:{label:'ADR Nord-Vest · apel 114',url:'https://regionordvest.ro/apel-prnv-2026-114-1-sprijin-pentru-ecosistemul-de-inovare-si-transfer-tehnologic/'}}),
+ P({id:'se-delta-micro',kind:'investment',name:'Microîntreprinderi din Delta Dunării',benefit:'Grant de 20.000–200.000 euro, 90% din cheltuielile eligibile',who:'Microîntreprinderi cu sediu sau punct de lucru în zona ITI Delta Dunării, pentru utilaje, spații de producție sau servicii, digitalizare și energie.',closes:'2027-01-29T14:00:00+02:00',rules:[{fact:'county',in:['Tulcea','Constanța']},{fact:'form',in:['srl','sa','ong']},{fact:'size',in:['micro']},{fact:'trouble',in:['no']},{fact:'delta',in:['yes']},{fact:'staff',in:['yes']},{fact:'profit',in:['yes']},{fact:'age',in:['y1','y3','y5']}],
+  confirm:['Situațiile financiare pe 2026 sunt aprobate de asociați: cererile depuse după 31 decembrie 2026 le cer','Localitatea este pe lista ITI Delta Dunării din ghid','Codul CAEN al investiției este în Anexa 5 a ghidului; agricultura primară și transportul sunt excluse','Firma a lucrat un an fiscal întreg înainte de depunere','Firma are un drept asupra spațiului sau terenului care acoperă și cei 3 ani de după proiect','Cu acest grant, ajutoarele de minimis din ultimii 3 ani nu trec de 300.000 euro','Firma are bani pentru cei 10% ai ei, pentru cheltuielile neeligibile și până la rambursare','Investiția nu a început','Firma nu are datorii restante la bugetul de stat sau local'],
+  firm:[['ci','Actul de identitate al reprezentantului legal'],['oferte','Cel puțin două oferte de preț pentru fiecare cheltuială'],['spatiu','Actul pentru spațiu sau teren'],['reges','Extrasul din REGES, scos cu cel mult 5 zile lucrătoare înainte'],['lucrari','Pentru lucrări: devizul general, certificatul de urbanism sau autorizația și documentul de mediu, după caz']],
+  cabinet:[['bilant','Situațiile financiare pe 2026, aprobate: formularele 10, 20, 30 și 40'],['iti','Avizul ADI ITI Delta Dunării pentru proiect'],['unica','Declarația unică (Anexa 3)'],['imm','Declarația IMM (Anexa 15)'],['buget','Bugetul (Anexa 10), lista de cheltuieli (Model B) și justificarea costurilor (Model D)'],['plan','Planul de afaceri pe modelul din Anexa 18 și macheta financiară din Anexa 19'],['tva','Declarațiile privind TVA (Anexele 14 și 14.1)'],['real','Declarația privind beneficiarul real (Anexa 20)'],['post','Fișele de post pentru locurile de muncă noi']],
+  where:'MySMIS2021, către ADR Sud-Est',how:'Cererea de finanțare se depune electronic, în română, cu semnătură electronică. Se aleg proiectele cu cel mai mare punctaj; minimum este 50 de puncte.',limit:'29 ianuarie 2027, ora 14:00.',source:{label:'ADR Sud-Est · apelul PRSE/1.6/A.1/ITI/1/2026',url:'https://regiosudest.ro/ghiduri/prioritatea-1/apeluri-active/stimularea-activitatilor-inovatoare-si-cresterea-competitivitatii-microintreprinderilor-prin-programul-regional-sud-est-2021-2027-pentru-arealul-iti-delta-dunarii'}})
 ]);
 const BI={label:'ADR București-Ilfov · calendarul apelurilor',url:'https://regiobucuresti-ilfov.ro/calendar-apeluri'};
 /** Announced, not open. Shown apart, so nobody prepares a file for a call that has no final guide. */
+const SE={label:'ADR Sud-Est · calendarul apelurilor',url:'https://regiosudest.ro/ghiduri/calendar-lansari-apeluri'},DELTA={county:['Tulcea','Constanța']};
+const NE={label:'ADR Nord-Est · calendarul apelurilor',url:'https://regionordest.ro/calendar-orientativ-lansari-apeluri-proiecte/'};
 export const SOON=Object.freeze([
+ {name:'TechUp România, tehnologii avansate',opens:'sesiunea nu este anunțată',note:'Proiecte de 5–50 de milioane de lei, cu cercetare de cel puțin 2 milioane și producție sau servicii de cel puțin 3 milioane. Nu începe investiția înainte de cerere.',until:'2027-12-31',region:[],when:{form:['srl','sa'],project:['yes'],deep:['yes']},source:{label:'HG 643/2026',url:'https://mfinante.gov.ro/hg-643/2026'}},
+ {name:'Cercetare în colaborare cu IMM, apelul 2',opens:'februarie 2027',note:'Împreună cu o universitate sau o organizație de cercetare.',until:'2027-03-31',region:['nord-est'],source:NE},
+ {name:'IMM din Delta Dunării, inovare și competitivitate',opens:'februarie 2027',note:'Apel scurt: închiderea este estimată pentru martie.',until:'2027-03-31',region:['sud-est'],when:DELTA,source:SE},
+ {name:'Digitalizarea IMM din Delta Dunării',opens:'februarie 2027',until:'2027-05-31',region:['sud-est'],when:DELTA,source:SE},
+ {name:'Digitalizarea IMM din Sud-Est',opens:'februarie 2027',until:'2027-05-31',region:['sud-est'],source:SE},
+ {name:'Împrumut combinat cu grant, pentru IMM',opens:'februarie 2027',note:'Până la epuizarea banilor. Microîntreprinderile, numai din mediul urban.',until:'2027-12-31',region:['sud-est'],source:SE},
+ {name:'Proof of Concept',opens:'februarie 2027',until:'2027-05-31',region:['sud-est'],source:SE},
+ {name:'Cercetare și inovare în firme',opens:'martie 2027',until:'2027-09-30',region:['sud-est'],source:SE},
+ {name:'Firme care dezvoltă tehnologii strategice (STEP)',opens:'martie 2027',note:'Înainte se trimite o fișă de proiect, la preselecție.',until:'2027-09-30',region:['sud-est'],source:SE},
+ {name:'Firme dintr-un incubator de afaceri',opens:'martie 2027',note:'Numai cu contract de incubare.',until:'2027-09-30',region:['sud-est'],source:SE},
  {name:'RESIST II, inovare în transport și auto',opens:'mai 2027',until:'2027-07-13',region:[],when:{project:['yes'],domain:['transport'],size:SME},source:portal('14062','RESIST II')},
  {name:'Proof of Concept pentru un model inovativ',opens:'ianuarie 2027',until:'2027-03-31',region:['bucuresti-ilfov'],source:BI},
  {name:'Clustere de inovare în beneficiul IMM',opens:'ianuarie 2027',until:'2027-03-31',region:['bucuresti-ilfov'],source:BI},
@@ -135,9 +154,9 @@ export const NETWORK=Object.freeze([
  N('ADR Nord-Vest','Programul regional','nord-vest','https://regionordvest.ro/apeluri-de-proiecte/',true),
  N('ADR București-Ilfov','Programul regional','bucuresti-ilfov','https://regiobucuresti-ilfov.ro/calendar-apeluri',true),
  N('ADR Sud-Muntenia','Programul regional','sud-muntenia','https://2021-2027.adrmuntenia.ro/apeluri-de-proiecte',true),
- N('ADR Sud-Est','Programul regional','sud-est','https://www.adrse.ro/',true),
+ N('ADR Sud-Est','Programul regional','sud-est','https://regiosudest.ro/ghiduri',true),
  N('ADR Centru','Programul regional','centru','https://regio.adrcentru.ro/',false),
- N('ADR Nord-Est','Programul regional','nord-est','https://www.regionordest.ro/',false),
+ N('ADR Nord-Est','Programul regional','nord-est','https://regionordest.ro/apeluri-de-proiecte/',true),
  N('ADR Sud-Vest Oltenia','Programul regional','sud-vest','https://pr2021-2027.adroltenia.ro/',false),
  N('ADR Vest','Programul regional','vest','https://adrvest.ro/',false)
 ]);
@@ -171,7 +190,7 @@ export function matchFirm(facts,now=Date.now()){
  for(const p of PROGRAMMES){const m=matchProgramme(p,facts,now);if(m.state==='yes')yes.push(p.id);else if(m.state==='ask')ask.push({id:p.id,ask:m.ask});else hidden++}
  // The answer that decides most programmes is asked first.
  const weight={};for(const a of ask)weight[a.ask]=(weight[a.ask]||0)+1;const order=Object.keys(QUESTIONS);
- return {yes,ask,hidden,questions:Object.keys(weight).sort((a,b)=>weight[b]-weight[a]||order.indexOf(a)-order.indexOf(b)),soon:SOON.filter(s=>s.until>=today&&(s.when?facts.trouble!=='yes'&&Object.entries(s.when).every(([k,v])=>v.includes(facts[k])):s.region.includes(region)))};
+ return {yes,ask,hidden,questions:Object.keys(weight).sort((a,b)=>weight[b]-weight[a]||order.indexOf(a)-order.indexOf(b)),soon:SOON.filter(s=>s.until>=today&&facts.trouble!=='yes'&&(!s.region.length||facts.size!=='large'&&s.region.includes(region))&&Object.entries(s.when||{}).every(([k,v])=>v.includes(facts[k])))};
 }
 /** Advice that follows from the answers; nothing here is a promise. */
 export function adviceFor(facts,ids){

@@ -78,7 +78,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
   out.push(s);
   if(data.advice.length){const a=make('section',undefined,'fu-advice'),u=make('ul');a.append(make('h2','Recomandări pentru firmă'));for(const t of data.advice)u.append(make('li',t));a.append(u);out.push(a)}
   out.push(...euCalls());
-  if(data.soon.length){const d=make('div');for(const x of data.soon){const r=make('div',undefined,'fu-row'),t=make('div');t.append(make('strong',x.name),make('small','Estimat: '+x.opens));r.append(t,link('Calendarul oficial',x.source.url));d.append(r)}out.push(fold2('Se deschid în curând · '+data.soon.length,d))}
+  if(data.soon.length){const d=make('div');for(const x of data.soon){const r=make('div',undefined,'fu-row'),t=make('div');t.append(make('strong',x.name),make('small',(/\d/.test(x.opens)?'Estimat: ':'Deschidere: ')+x.opens));if(x.note)t.append(make('small',x.note));r.append(t,link('Pagina oficială',x.source.url));d.append(r)}out.push(fold2('Se deschid în curând · '+data.soon.length,d))}
   const given=make('div',undefined,'fu-given');for(const k of Object.keys(data.options).filter(k=>data.facts[k]))given.append(ask(k,data.from[k]==='profile'?'Luat din datele firmei':''));
   if(given.children.length)out.push(fold2('Schimbă răspunsurile',given));
   const closed=data.cases.filter(c=>!active.includes(c));if(closed.length){const d=make('div');for(const c of closed){const r=make('div',undefined,'fu-row'),t=make('div');t.append(make('strong',by.get(c.programme)?.name||c.programme),make('small',STATE[c.state]+(c.reference?' · nr. '+c.reference:'')));r.append(t);d.append(r)}out.push(fold2('Dosare închise · '+closed.length,d))}

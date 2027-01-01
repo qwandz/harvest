@@ -8,16 +8,22 @@ import {openCabinet,PASSWORD,SECRET} from './support/cabinet.js';
 const at=Date.parse('2027-01-02T09:00:00Z'),all={form:'srl',county:'Cluj',size:'micro',trouble:'no',hiring:'yes',staff:'yes',credit:'yes',equity:'yes',fleet:'yes',digital:'yes',park:'yes',research:'yes',project:'yes',domain:'build',deep:'yes',partner:'yes',women:'yes',age:'y3',cyber:'yes',audit:'yes',abroad:'yes'},p=id=>PROGRAMMES.find(x=>x.id===id);
 test('the programme list is complete, sourced and free of double ids',()=>{
  assert.equal(new Set(PROGRAMMES.map(x=>x.id)).size,PROGRAMMES.length);assert.equal(Object.keys(COUNTIES).length,42);
- for(const x of PROGRAMMES){assert.match(x.source.url,/^https:\/\/(www\.anofm\.ro|www\.fngcimm\.ro|regionordvest\.ro|ec\.europa\.eu|www\.erasmus-entrepreneurs\.eu)\//);assert.match(x.checked,/^20\d\d-\d\d-\d\d$/);assert(x.firm.length&&x.cabinet.length&&x.confirm.length&&x.where&&x.how&&x.limit&&planFor(x.kind),x.id);assert(x.rules.every(r=>r.region||QUESTIONS[r.fact]&&r.in.every(v=>QUESTIONS[r.fact].options.some(o=>o[0]===v))),x.id)}
+ for(const x of PROGRAMMES){assert.match(x.source.url,/^https:\/\/(www\.anofm\.ro|www\.fngcimm\.ro|regionordvest\.ro|regiosudest\.ro|ec\.europa\.eu|www\.erasmus-entrepreneurs\.eu)\//);assert.match(x.checked,/^20\d\d-\d\d-\d\d$/);assert(x.firm.length&&x.cabinet.length&&x.confirm.length&&x.where&&x.how&&x.limit&&planFor(x.kind),x.id);assert(x.rules.every(r=>r.region||QUESTIONS[r.fact]&&r.in.every(v=>QUESTIONS[r.fact].options.some(o=>o[0]===v))),x.id)}
  for(const x of [...NETWORK.map(n=>n.url),...SOON.map(s=>s.source.url)])assert.match(x,/^https:\/\//);
 });
 test('a programme shows only when every known condition is met; a missing answer is asked, never assumed',()=>{
- const missing=PROGRAMMES.map(x=>x.id).filter(id=>!matchFirm(all,at).yes.includes(id));assert.deepEqual(missing,['eu-mat4eu','eu-farm360','eu-nascha','fng-centru']);
+ const missing=PROGRAMMES.map(x=>x.id).filter(id=>!matchFirm(all,at).yes.includes(id));assert.deepEqual(missing,['eu-mat4eu','eu-farm360','eu-nascha','fng-centru','se-delta-micro']);
  assert.deepEqual(matchFirm({},at).yes,[]);assert.equal(matchFirm({trouble:'yes'},at).ask.length,0);
  assert.deepEqual(matchProgramme(p('anofm-someri'),{trouble:'no'},at),{state:'ask',ask:'hiring'});assert.equal(matchProgramme(p('fng-instant'),{...all,size:'large'},at).state,'no');
  assert.equal(matchProgramme(p('fng-garantis'),{...all,equity:'no'},at).state,'no');assert.equal(matchProgramme(p('fng-garantis'),{...all,form:'pfa',equity:'no'},at).state,'yes');
  assert.equal(matchProgramme(p('nv-114'),all,Date.parse('2027-01-18T08:00:00Z')).state,'closed');assert.equal(matchProgramme(p('nv-114'),all,Date.parse('2027-01-18T07:59:59Z')).state,'yes');
- assert.equal(matchFirm({county:'Ilfov'},at).soon.length,4);
+ assert.equal(matchFirm({county:'Ilfov'},at).soon.length,4);assert.equal(matchFirm({county:'Ilfov',trouble:'yes'},at).soon.length,0);
+ assert.deepEqual(matchFirm({county:'Iași'},at).soon.map(s=>s.name),['Cercetare în colaborare cu IMM, apelul 2']);
+ assert.equal(matchFirm({county:'Galați'},at).soon.length,6);assert.equal(matchFirm({county:'Tulcea'},at).soon.length,8);assert.equal(matchFirm({county:'Tulcea',size:'large'},at).soon.length,0);
+ const delta={form:'srl',county:'Tulcea',size:'micro',trouble:'no',delta:'yes',staff:'yes',profit:'yes',age:'y3'},d=(f,t=at)=>matchProgramme(p('se-delta-micro'),{...delta,...f},t).state;
+ assert.equal(d({}),'yes');assert.equal(d({county:'Constanța'}),'yes');for(const f of [{county:'Galați'},{size:'small'},{delta:'no'},{profit:'no'},{staff:'no'},{age:'m6'},{form:'pfa'}])assert.equal(d(f),'no',JSON.stringify(f));
+ assert.equal(d({profit:undefined}),'ask');assert.equal(d({},Date.parse('2027-01-29T12:00:00Z')),'closed');assert.equal(d({},Date.parse('2027-01-29T11:59:59Z')),'yes');
+ const tech={form:'srl',project:'yes',deep:'yes'},names=f=>matchFirm(f,at).soon.map(s=>s.name);assert(names(tech).includes('TechUp România, tehnologii avansate'));assert.deepEqual(names({...tech,deep:'no'}),[]);assert.deepEqual(names({...tech,form:'pfa'}),[]);
  assert.deepEqual(matchFirm({project:'yes',domain:'transport',size:'small'},at).soon.map(s=>s.name),['RESIST II, inovare în transport și auto']);
  assert(!matchFirm({...all,project:'no'},at).yes.some(id=>['eu-eic','eu-womentech','eu-eurostars','eu-amaltea'].includes(id)));assert(!matchFirm({...all,age:'y5'},at).yes.includes('eu-womentech'));assert(!matchFirm({...all,form:'pfa'},at).yes.includes('eu-eic'));assert.equal(matchFirm({county:'Ilfov'},Date.parse('2027-07-01T00:00:00Z')).soon.length,0);
 });
