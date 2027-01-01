@@ -29,7 +29,8 @@ const FUNDING=/\b(finantar|finantez|grant|subvent|fonduri|nerambursabil|ajutor d
 const OWN=/\b(am|avem|firma mea|contabilul meu|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|dosar|trimis|urgent)/;
 // Words present in most fiscal news say nothing about which one was asked for.
 const BROAD=/^(?:tva|impozit|tax|firm|contrib|declar|anaf|plat)/;
-export const newsFor=(laws,words)=>{const own=words.filter(w=>!BROAD.test(w));return !own.length?[]:laws.filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who+' '+l.from),hit=own.filter(x=>t.includes(x)).length;return hit>=Math.min(2,own.length)&&hit/own.length>=.6}).slice(0,2)};
+// The title must share a telling word: a notice that only mentions the taxpayer does not answer a question about the tax.
+export const newsFor=(laws,words)=>{const own=words.filter(w=>!BROAD.test(w));return !own.length?[]:laws.filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who+' '+l.from),hit=own.filter(x=>t.includes(x)).length;const telling=own.filter(x=>plain(l.title).includes(x));return telling.some(x=>x.length>=9)||telling.length>0&&hit>=Math.min(2,own.length)&&hit/own.length>=.6}).slice(0,2)};
 async function clientFacts(env,h,u,today){
  const w=u.workspace_id,c=u.client_id;
  const [tasks,docs,fix,due,decl,unread]=await Promise.all([
