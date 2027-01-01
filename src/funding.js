@@ -5,6 +5,7 @@ import {validDueDate,accountingDay} from './workflow.js';
 import {handleManagementReport} from './management-report.js';
 import {aliases,maskQuestion,speak,unsupported} from './assistant.js';
 import {PROGRAMMES,QUESTIONS,NETWORK,REGIONS,FUNDING_CHECKED,validFact,formFromName,countyFromAddress,matchFirm,adviceFor} from './funding-programmes.js';
+import {openEuCalls,explainEuCall} from './eu-calls.js';
 import {planFor,sectionPrompt,plainSection,WRITER} from './funding-plan.js';
 const uuid=v=>typeof v==='string'&&/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(v),programme=id=>PROGRAMMES.find(p=>p.id===id);
 const FORM={srl:'srl',pfa:'pfa',ii:'ii',if:'if',professional:'professional',ong:'ong',cult:'ong'},ACTIVE=['preparing','submitted'];
@@ -42,6 +43,8 @@ export async function fundingAnswer(env,h,w,firms){
  const fit=rows.map(r=>({r,n:of(r).yes.length})).filter(x=>x.n).sort((a,b)=>b.n-a.n);
  return {lines:[fit.length?'Firme cu finanțări potrivite după datele cunoscute: '+fit.slice(0,10).map(x=>x.r.name+' ('+x.n+')').join(', ')+'.':'Nicio firmă nu are încă toate răspunsurile pentru finanțări.','Programele urmărite de Harvest: '+PROGRAMMES.filter(p=>!p.closes||Date.parse(p.closes)>now).map(p=>p.name).join('; ')+'.'],links:[{label:'Finanțări',route:'grant-finder'}]};
 }
+/** New European calls are shown apart, as leads; only for firms that could take part at all. */
+const KNOWN=PROGRAMMES.map(p=>p.eu).filter(Boolean),couldJoin=f=>f.trouble!=='yes'&&f.project!=='no'&&f.size!=='large'&&(!f.form||['srl','sa'].includes(f.form));
 const text=(v,max)=>typeof v==='string'&&v.length<=max?v.trim():null;
 export async function handleFunding(req,env,u,h){
  const url=new URL(req.url),base='/api/funding',act=url.pathname===base?'':url.pathname.startsWith(base+'/')?url.pathname.slice(base.length+1):null;if(act===null)return null;
@@ -49,23 +52,26 @@ export async function handleFunding(req,env,u,h){
  const firmOf=async id=>{h.ok(uuid(id),'Alege firma.');const r=await h.first(env,FIRM+' AND c.id=?',w,id);if(!r)throw h.err(404,'Firmă inexistentă.');return {...r,facts_saved:r.facts,...knownFacts(r,JSON.parse(r.facts||'{}'))}};
  const show=async id=>{
   const f=await firmOf(id),m=matchFirm(f.facts,now);
-  const [cases,tasks,account]=await Promise.all([
+  const [cases,tasks,account,calls]=await Promise.all([
    h.all(env,'SELECT id,programme,state,done,project,figures,plan,submitted_on,reference,revision,updated_at FROM funding_cases WHERE workspace_id=? AND client_id=? ORDER BY updated_at DESC LIMIT 60',w,id),
    h.all(env,"SELECT id,template_key,status,due_date FROM workflow_tasks WHERE workspace_id=? AND client_id=? AND template_key LIKE 'funding:%' AND status<>'cancelled' ORDER BY created_at LIMIT 300",w,id),
-   h.first(env,"SELECT 1 yes FROM users WHERE workspace_id=? AND client_id=? AND role='client'",w,id)]);
+   h.first(env,"SELECT 1 yes FROM users WHERE workspace_id=? AND client_id=? AND role='client'",w,id),
+   couldJoin(f.facts)?openEuCalls(env,h,KNOWN):[]]);
   const list=cases.map(c=>({...c,done:JSON.parse(c.done),project:JSON.parse(c.project),figures:JSON.parse(c.figures),plan:JSON.parse(c.plan),asked:Object.fromEntries(tasks.filter(t=>t.template_key.startsWith('funding:'+c.id+':')).map(t=>[t.template_key.split(':')[2],{status:t.status,due:t.due_date}]))}));
   const wanted=new Set([...m.yes,...m.ask.map(a=>a.id),...list.map(c=>c.programme)]);
-  return {firm:{id:f.id,name:f.name,cui:f.cui,activity:f.activity||'',caen:f.caen||'',account:!!account},today,checked:FUNDING_CHECKED,facts:f.facts,from:f.from,revision:f.facts_revision,...m,advice:adviceFor(f.facts,m.yes),
+  return {firm:{id:f.id,name:f.name,cui:f.cui,activity:f.activity||'',caen:f.caen||'',account:!!account},today,checked:FUNDING_CHECKED,facts:f.facts,from:f.from,revision:f.facts_revision,...m,advice:adviceFor(f.facts,m.yes),calls,
    programmes:PROGRAMMES.filter(p=>wanted.has(p.id)).map(({rules,...p})=>({...p,document:{title:planFor(p.kind).title,questions:planFor(p.kind).questions,sections:planFor(p.kind).sections.map(([k,t])=>[k,t])}})),
    options:Object.fromEntries(Object.entries(QUESTIONS).map(([k,q])=>[k,q])),cases:list,network:NETWORK.map(n=>({...n,region:n.region?REGIONS[n.region]:''}))};
  };
  if(req.method==='GET'&&!act){
   const c=url.searchParams.get('client');if(c)return h.json(await show(c));
-  const [rows,open]=await Promise.all([h.all(env,FIRM+' ORDER BY c.name LIMIT 2000',w),h.all(env,"SELECT client_id,count(*) n FROM funding_cases WHERE workspace_id=? AND state='preparing' GROUP BY client_id",w)]),by=new Map(open.map(o=>[o.client_id,o.n]));
-  return h.json({firms:rows.map(r=>{const m=matchFirm(knownFacts(r,JSON.parse(r.facts||'{}')).facts,now);return {id:r.id,name:r.name,cui:r.cui,fit:m.yes.length,ask:m.ask.length,cases:by.get(r.id)||0}}),checked:FUNDING_CHECKED,network:NETWORK.map(n=>({...n,region:n.region?REGIONS[n.region]:''}))});
+  const [rows,open,calls]=await Promise.all([h.all(env,FIRM+' ORDER BY c.name LIMIT 2000',w),h.all(env,"SELECT client_id,count(*) n FROM funding_cases WHERE workspace_id=? AND state='preparing' GROUP BY client_id",w),openEuCalls(env,h,KNOWN)]),by=new Map(open.map(o=>[o.client_id,o.n]));
+  return h.json({firms:rows.map(r=>{const m=matchFirm(knownFacts(r,JSON.parse(r.facts||'{}')).facts,now);return {id:r.id,name:r.name,cui:r.cui,fit:m.yes.length,ask:m.ask.length,cases:by.get(r.id)||0}}),calls,checked:FUNDING_CHECKED,network:NETWORK.map(n=>({...n,region:n.region?REGIONS[n.region]:''}))});
  }
  if(req.method!=='POST')throw h.err(405,'Metodă nepermisă.');
- await h.limit(req,env,'funding-'+w,act==='draft'?120:undefined);const b=await readBoundedJSON(req,h.err,90000);
+ // Answers for a whole cabinet come quickly one after another; only the AI steps are scarce.
+ const ai=act==='draft'||act==='explain';await h.limit(req,env,'funding-'+(ai?'ai-':'')+w,ai?120:900);const b=await readBoundedJSON(req,h.err,90000);
+ if(act==='explain')return h.json({text:await explainEuCall(env,h,w,b.call)});
  if(act==='facts'){
   const f=await firmOf(b.client);h.ok(b.facts&&typeof b.facts==='object'&&!Array.isArray(b.facts)&&Object.entries(b.facts).every(([k,v])=>validFact(k,v))&&Number.isInteger(b.revision),'Răspuns invalid.');
   const saved=JSON.stringify({...JSON.parse(f.facts_saved||'{}'),...b.facts});

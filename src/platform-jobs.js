@@ -4,8 +4,9 @@ import {releases} from './anaf-releases.js';
 import {getFiscalNews} from './public-intelligence.js';
 import {readBoundedBytes} from './request-limits.js';
 import {refreshValidators} from './validator-versions.js';
+import {refreshEuCalls} from './eu-calls.js';
 const DAY=20*3600,HEADERS={'User-Agent':'HarvestConta/1.0'};
-export const JOB_LABELS=Object.freeze({news:'Noutăți fiscale',forms:'Versiuni formulare ANAF'});
+export const JOB_LABELS=Object.freeze({news:'Noutăți fiscale',forms:'Versiuni formulare ANAF','eu-calls':'Apeluri europene pentru firme'});
 const hex=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),x=>x.toString(16).padStart(2,'0')).join('');
 /** Links to form packages on one ANAF page, in a stable order. Layout and text changes are ignored. */
 export function pageArtifacts(html){
@@ -45,7 +46,7 @@ async function checkNews(env,h,fetcher){const r=await getFiscalNews(env.DB,{fetc
 export async function runPlatformJobs(env,h,{fetcher=fetch}={}){
  const now=h.now(),job=await h.first(env,"UPDATE platform_jobs SET started_at=?,outcome='running' WHERE name=(SELECT name FROM platform_jobs WHERE enabled=1 AND started_at<=? ORDER BY started_at,name LIMIT 1) AND started_at<=? RETURNING name",now,now-DAY,now-DAY);
  if(!job)return null;
- let r=null;try{r=job.name==='news'?await checkNews(env,h,fetcher):await checkForms(env,h,fetcher)}catch{}
+ let r=null;try{r=await {news:checkNews,forms:checkForms,'eu-calls':refreshEuCalls}[job.name](env,h,fetcher)}catch{}
  const outcome=!r||r.failed===r.total?'failed':r.failed?'partial':'ok';
  await h.run(env,'UPDATE platform_jobs SET finished_at=?,success_at=CASE WHEN ? THEN ? ELSE success_at END,outcome=?,requests=?,detail=? WHERE name=? AND started_at=?',h.now(),outcome==='failed'?0:1,h.now(),outcome,r?.total??0,r?(r.total-r.failed)+' din '+r.total+' surse citite':'Rularea nu s-a încheiat',job.name,now);
  return {name:job.name,outcome};

@@ -22,7 +22,19 @@ const HIRING={title:'Notă pentru angajare',questions:[
 const TRAINING={title:'Notă pentru formare profesională',questions:[
  Q('course','Ce curs și pentru ce posturi?','',2),Q('people','Câți angajați merg la curs și câți are firma în total?','',1),Q('cost','Cât costă cursul, în lei?','',1),Q('provider','Cine ține cursul?','furnizorul autorizat',1),Q('result','Ce știu să facă angajații după curs?','',2)],
  sections:[['firm','Firma','Prezintă firma în 3–4 propoziții.',[]],['need','Nevoia de formare','Explică de ce este nevoie de curs și pentru ce posturi.',['course','result']],['costs','Participanți și costuri','Prezintă participanții, furnizorul și costul. Nu calcula sume noi.',['people','cost','provider']]]};
-const TYPES={credit:BUSINESS,investment:BUSINESS,hiring:HIRING,training:TRAINING};
+const PROJECT={title:'Propunere de proiect',questions:[
+ Q('goal','Ce face nou proiectul?','de exemplu: un panou de fațadă care se montează fără schelă',3),Q('problem','Ce problemă rezolvă și cine o are?','',3),
+ Q('stage','În ce stadiu este?','de exemplu: prototip testat la un client, în 2026',2),Q('better','Prin ce este mai bun decât ce există?','',2),
+ Q('spend','Pe ce se cheltuiesc banii, cu sume aproximative, în euro?','oameni, materiale, servicii',3),Q('amount','Ce sumă cere, în euro?','',1),Q('own','Cât pune firma din banii ei, în euro?','',1),
+ Q('team','Cine lucrează la proiect?','numai rolurile, fără nume',2),Q('when','Care sunt pașii și cât durează?','',2),Q('clients','Cine cumpără rezultatul și în ce țări?','fără nume de persoane',2),Q('risk','Ce ar putea merge prost și ce faceți atunci?','',2)],
+ sections:[['summary','Pe scurt','Rezumă proiectul în 4–6 propoziții: problema, soluția nouă, stadiul, suma cerută.',['goal','problem','stage','amount']],
+ ['firm','Firma și echipa','Prezintă firma și rolurile din echipă.',['team']],
+ ['idea','Noutatea','Explică ce este nou și prin ce se deosebește de soluțiile de azi. Marchează cu [de completat] dovezile care lipsesc.',['goal','better','stage']],
+ ['impact','Impactul și piața','Arată cine are problema, cine cumpără și ce se schimbă.',['problem','clients']],
+ ['steps','Planul de lucru','Scrie etapele în ordine, cu durata declarată.',['when','stage']],
+ ['costs','Bugetul','Prezintă cheltuielile, suma cerută și partea firmei, ca listă. Nu calcula sume noi.',['spend','amount','own']],
+ ['risks','Riscurile','Scrie fiecare risc și măsura firmei.',['risk']]]};
+const TYPES={eu:PROJECT,credit:BUSINESS,investment:BUSINESS,hiring:HIRING,training:TRAINING};
 export const planFor=kind=>TYPES[kind];
 const say=(k,v)=>QUESTIONS[k].options.find(o=>o[0]===v)?.[1]??v;
 const money=c=>(c/100).toLocaleString('ro-RO',{minimumFractionDigits:2,maximumFractionDigits:2})+' lei';

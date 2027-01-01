@@ -8,7 +8,7 @@ import {Miniflare,convertV4MiniflareOptions} from 'miniflare';
 import worker from '../../src/worker.js';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
-const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm','.txt':'text/plain; charset=utf-8'};
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.webp':'image/webp','.wasm':'application/wasm','.txt':'text/plain; charset=utf-8'};
 export const PASSWORD='Synthetic-browser-42',SECRET='synthetic-bootstrap-secret-42';
 
 export async function openCabinet({origin='http://127.0.0.1:8127',env:extra={},beforeMigration,persist,migrate=true,bindings}={}){

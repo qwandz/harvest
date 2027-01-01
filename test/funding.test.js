@@ -5,19 +5,21 @@ import {PROGRAMMES,NETWORK,SOON,QUESTIONS,COUNTIES,matchProgramme,matchFirm,form
 import {planFor,plainSection} from '../src/funding-plan.js';
 import {docxFile} from '../src/docx-file.js';
 import {openCabinet,PASSWORD,SECRET} from './support/cabinet.js';
-const at=Date.parse('2027-01-02T09:00:00Z'),all={form:'srl',county:'Cluj',size:'micro',trouble:'no',hiring:'yes',staff:'yes',credit:'yes',equity:'yes',fleet:'yes',digital:'yes',park:'yes',research:'yes'},p=id=>PROGRAMMES.find(x=>x.id===id);
+const at=Date.parse('2027-01-02T09:00:00Z'),all={form:'srl',county:'Cluj',size:'micro',trouble:'no',hiring:'yes',staff:'yes',credit:'yes',equity:'yes',fleet:'yes',digital:'yes',park:'yes',research:'yes',project:'yes',domain:'build',deep:'yes',partner:'yes',women:'yes',age:'y3',cyber:'yes',audit:'yes',abroad:'yes'},p=id=>PROGRAMMES.find(x=>x.id===id);
 test('the programme list is complete, sourced and free of double ids',()=>{
  assert.equal(new Set(PROGRAMMES.map(x=>x.id)).size,PROGRAMMES.length);assert.equal(Object.keys(COUNTIES).length,42);
- for(const x of PROGRAMMES){assert.match(x.source.url,/^https:\/\/(www\.anofm\.ro|www\.fngcimm\.ro|regionordvest\.ro)\//);assert.match(x.checked,/^20\d\d-\d\d-\d\d$/);assert(x.firm.length&&x.cabinet.length&&x.confirm.length&&x.where&&x.how&&x.limit&&planFor(x.kind),x.id);assert(x.rules.every(r=>r.region||QUESTIONS[r.fact]&&r.in.every(v=>QUESTIONS[r.fact].options.some(o=>o[0]===v))),x.id)}
+ for(const x of PROGRAMMES){assert.match(x.source.url,/^https:\/\/(www\.anofm\.ro|www\.fngcimm\.ro|regionordvest\.ro|ec\.europa\.eu|www\.erasmus-entrepreneurs\.eu)\//);assert.match(x.checked,/^20\d\d-\d\d-\d\d$/);assert(x.firm.length&&x.cabinet.length&&x.confirm.length&&x.where&&x.how&&x.limit&&planFor(x.kind),x.id);assert(x.rules.every(r=>r.region||QUESTIONS[r.fact]&&r.in.every(v=>QUESTIONS[r.fact].options.some(o=>o[0]===v))),x.id)}
  for(const x of [...NETWORK.map(n=>n.url),...SOON.map(s=>s.source.url)])assert.match(x,/^https:\/\//);
 });
 test('a programme shows only when every known condition is met; a missing answer is asked, never assumed',()=>{
- assert.equal(matchFirm(all,at).yes.length,PROGRAMMES.length-1);assert(!matchFirm(all,at).yes.includes('fng-centru'));
+ const missing=PROGRAMMES.map(x=>x.id).filter(id=>!matchFirm(all,at).yes.includes(id));assert.deepEqual(missing,['eu-mat4eu','eu-farm360','eu-nascha','fng-centru']);
  assert.deepEqual(matchFirm({},at).yes,[]);assert.equal(matchFirm({trouble:'yes'},at).ask.length,0);
  assert.deepEqual(matchProgramme(p('anofm-someri'),{trouble:'no'},at),{state:'ask',ask:'hiring'});assert.equal(matchProgramme(p('fng-instant'),{...all,size:'large'},at).state,'no');
  assert.equal(matchProgramme(p('fng-garantis'),{...all,equity:'no'},at).state,'no');assert.equal(matchProgramme(p('fng-garantis'),{...all,form:'pfa',equity:'no'},at).state,'yes');
  assert.equal(matchProgramme(p('nv-114'),all,Date.parse('2027-01-18T08:00:00Z')).state,'closed');assert.equal(matchProgramme(p('nv-114'),all,Date.parse('2027-01-18T07:59:59Z')).state,'yes');
- assert.equal(matchFirm({county:'Ilfov'},at).soon.length,4);assert.equal(matchFirm({county:'Ilfov'},Date.parse('2027-07-01T00:00:00Z')).soon.length,0);
+ assert.equal(matchFirm({county:'Ilfov'},at).soon.length,4);
+ assert.deepEqual(matchFirm({project:'yes',domain:'transport',size:'small'},at).soon.map(s=>s.name),['RESIST II, inovare în transport și auto']);
+ assert(!matchFirm({...all,project:'no'},at).yes.some(id=>['eu-eic','eu-womentech','eu-eurostars','eu-amaltea'].includes(id)));assert(!matchFirm({...all,age:'y5'},at).yes.includes('eu-womentech'));assert(!matchFirm({...all,form:'pfa'},at).yes.includes('eu-eic'));assert.equal(matchFirm({county:'Ilfov'},Date.parse('2027-07-01T00:00:00Z')).soon.length,0);
 });
 test('form and county come from the data only when they are clear',()=>{
  assert.deepEqual(['X S.R.L.','ION P.F.A.','BETA S.A.','ION I.I.','SA FIE BINE','Atelier'].map(formFromName),['srl','pfa','sa','ii','','']);
@@ -54,6 +56,7 @@ test('firm page, file, client requests and drafts stay inside the cabinet',{time
   // The chat knows the same answers, and only the accountant gets them.
   reply='Firma F1 poate cere Garanția Instant IMM.';sent.length=0;r=await c.post('/assistant/ask',{question:'Ce finanțare poate lua DEMO SRL?'},owner);assert.match(r.answer,/DEMO SRL poate cere/);assert.equal(r.links[0].act,'client-funding');assert.match(JSON.stringify(sent),/Garanția Instant IMM/);assert.doesNotMatch(JSON.stringify(sent),/DEMO SRL/);
   sent.length=0;await c.post('/assistant/ask',{question:'Ce finanțare poate lua firma mea?'},client);assert.doesNotMatch(JSON.stringify(sent),/Instant IMM/);
+  let v=(await c.json('/funding?client='+firm,{cookie:owner})).revision;for(let i=0;i<60;i++)v=(await c.post('/funding/facts',{client:firm,facts:{age:i%2?'y1':'y3'},revision:v},owner)).revision;
   await save({state:'submitted'},400);await save({state:'submitted',submitted_on:'2026-12-31',reference:'12/2027'});await c.post('/funding/draft',{id,section:'summary'},owner);
   await save({state:'refused'});await c.post('/funding/draft',{id,section:'summary'},owner,409);await assert.rejects(c.DB.prepare("UPDATE funding_cases SET programme='zz'").run(),/funding_guard/);
   assert.equal((await c.json('/funding',{cookie:owner})).firms[0].cases,0);

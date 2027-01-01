@@ -15,17 +15,17 @@ test('daily jobs run once, record outages and stop only the form whose file chan
   return new Response('<a href="A.pdf">a</a>')};
  try{
   const s=await seedCabinet(cab),{json,post,DB}=cab,tick=()=>worker.scheduled({},cab.env),age=()=>DB.prepare('UPDATE platform_jobs SET started_at=started_at-86400').run(),status=()=>json('/form-status',{cookie:s.owner});
-  await tick();await tick();const once=calls;await tick();assert.equal(calls,once,'a second run the same day makes no request');
-  let jobs=(await json('/platform/jobs',{cookie:s.owner})).jobs;assert.deepEqual(jobs.map(j=>[j.name,j.outcome]),[['forms','ok'],['news','failed']]);
+  await tick();await tick();await tick();const once=calls;await tick();assert.equal(calls,once,'a second run the same day makes no request');
+  let jobs=(await json('/platform/jobs',{cookie:s.owner})).jobs;assert.deepEqual(jobs.map(j=>[j.name,j.outcome]),[['eu-calls','failed'],['forms','ok'],['news','failed']]);
   assert.deepEqual((await status()).changed,[]);
-  await age();size='101';await tick();await tick();
+  await age();size='101';await tick();await tick();await tick();
   const changed=(await status()).changed;assert.deepEqual([...new Set(changed.map(x=>x.code))],['D300']);assert.equal('observed' in changed[0],false);
-  await age();down=true;await tick();await tick();assert.equal((await status()).changed.length,changed.length,'an outage neither clears nor adds a change');
+  await age();down=true;await tick();await tick();await tick();assert.equal((await status()).changed.length,changed.length,'an outage neither clears nor adds a change');
   assert.equal((await json('/platform/jobs',{cookie:s.owner})).jobs.find(j=>j.name==='forms').outcome,'failed');
   const [x]=(await json('/platform/jobs',{cookie:s.owner})).changed;
   await post('/platform/form-reviewed',{url:x.url,observed:'100|x',confirm:true},s.owner,409);await post('/platform/form-reviewed',{url:x.url,observed:x.observed,confirm:true},s.foreign,403);
   await post('/platform/form-reviewed',{url:x.url,observed:x.observed,confirm:true},s.owner);assert.deepEqual((await status()).changed,[]);
-  await post('/platform/jobs',{name:'forms',enabled:false,confirm:true},s.owner);await post('/platform/jobs',{name:'news',enabled:false,confirm:true},s.owner);
+  await post('/platform/jobs',{name:'forms',enabled:false,confirm:true},s.owner);await post('/platform/jobs',{name:'news',enabled:false,confirm:true},s.owner);await post('/platform/jobs',{name:'eu-calls',enabled:false,confirm:true},s.owner);
   await age();down=false;const stopped=calls;await tick();assert.equal(calls,stopped);assert.equal((await status()).enabled,false);
   await cab.call('/form-status',{cookie:s.client,code:403});
  }finally{globalThis.fetch=real;await cab.close()}
