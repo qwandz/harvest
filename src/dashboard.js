@@ -16,6 +16,11 @@ export function workflowNext(s){
 }
 
 // Romanian account names are entered as family name followed by given names.
+/** Greeting and date by the clock in Romania, wherever the phone is. */
+export function dayGreeting(now=new Date()){
+ const part=o=>new Intl.DateTimeFormat('ro-RO',{timeZone:'Europe/Bucharest',...o}).format(now),hour=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Bucharest',hour:'2-digit',hourCycle:'h23'}).format(now)),date=part({weekday:'long',day:'numeric',month:'long',year:'numeric'});
+ return {hello:hour>=5&&hour<12?'Bună dimineața':hour>=12&&hour<18?'Bună ziua':'Bună seara',date:date[0].toUpperCase()+date.slice(1)};
+}
 export function greetingName(fullName){const parts=String(fullName||'').trim().split(/\s+/).filter(Boolean);return parts[1]||parts[0]||'contabil';}
 
 // A single next step, based on the actual document snapshot and saved task dates.

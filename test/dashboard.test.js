@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {dashboardSummary,workflowNext,greetingName} from '../src/dashboard.js';
+import {dashboardSummary,workflowNext,greetingName,dayGreeting} from '../src/dashboard.js';
 test('dashboard counts true workflow state, not unsupported exports',()=>{
  const s=dashboardSummary([{status:'review'},{status:'approved',kind:'invoice',data:{currency:'RON'}},{status:'approved',kind:'z',data:{currency:'RON'}},{status:'approved',kind:'invoice',data:{currency:'EUR'}},{status:'exported'},{status:'rejected'}],[{}]);
  assert.deepEqual({...s},{review:1,approved:3,exported:1,rejected:1,invalid:0,ready:1,total:6,clients:1,completed:4,completion:67,capped:false});
@@ -33,4 +33,10 @@ test('navigation groups retain every existing accountant module and modal action
  for(const r of leaf){assert.ok(routes.includes(r),r);if(r!=='home')assert.ok(workspaceSection(r),r);}
  for(const r of ['reminders-open','onboarding-open','team-manager','account-security'])assert.ok(WORKSPACE_SECTIONS.some(g=>g.items.some(([id])=>routeAction(id)===r)));
  for(const g of WORKSPACE_SECTIONS){assert.equal(workspaceSection(g.id),g);assert.ok(routes.includes(g.id));}
+});
+test('the greeting and the date follow the clock in Romania, in winter and in summer',()=>{
+ const at=t=>dayGreeting(new Date(t));
+ assert.deepEqual(at('2027-01-01T05:06:00Z'),{hello:'Bună dimineața',date:'Vineri, 1 ianuarie 2027'});
+ assert.deepEqual(['2027-01-01T02:59:00Z','2027-01-01T03:00:00Z','2027-01-01T09:59:00Z','2027-01-01T10:00:00Z','2027-01-01T15:59:00Z','2027-01-01T16:00:00Z','2027-07-01T09:00:00Z'].map(t=>at(t).hello),['Bună seara','Bună dimineața','Bună dimineața','Bună ziua','Bună ziua','Bună seara','Bună ziua']);
+ assert.equal(at('2027-01-01T22:30:00Z').date,'Sâmbătă, 2 ianuarie 2027');
 });
