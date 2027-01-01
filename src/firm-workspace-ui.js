@@ -44,7 +44,8 @@ export function firmWorkspaceHTML({firm,docs,tasks,period,periodLabel,month=peri
  action('client-bank:'+id,'bank','Bancă','Extrase și plăți')+
  action('','upload','Trimite în SAGA','Facturile aprobate','#view=exports&amp;firm='+esc(encodeURIComponent(firm.id)))+
  action('client-hub:'+id,'message','Mesaje','Discuția cu clientul')+
- action('client-work:'+id,'calendar','Sarcinile lunii','Cereri și termene')+'</div></section>'+
+ action('client-work:'+id,'calendar','Sarcinile lunii','Cereri și termene')+
+ action('client-funding:'+id,'bank','Finanțări','Ce poate cere firma')+'</div></section>'+
  '<details class="workflow-detail-disclosure firm-more"><summary>Conexiuni și programe'+(rows.length?' · '+rows.length:'')+'</summary><section class="ux-firm-connections"><header><p>'+(verified===1?'O conexiune are':verified+' conexiuni au')+' acces verificat pentru firmă.</p><a class="btn secondary" href="'+scoped(firm.id,'add')+'">'+ic('plus')+' Adaugă conexiune</a></header>'+(pilot?'<p class="mini">Cont pilot: serviciile reale nu sunt active.</p>':!connectionsKnown&&!rows.length?'<p class="ux-provider-empty" role="status">Starea conexiunilor nu este încă verificată.</p>':rows.length?'<div class="ux-provider-list">'+rows.map(provider).join('')+'</div>':'<p class="ux-provider-empty">Nicio conexiune pentru această firmă.</p>')+
  (cabinet.length?'<details class="ux-cabinet-access"><summary>Conexiuni la nivelul cabinetului · '+cabinet.length+'</summary><p class="mini">Conexiunile cabinetului nu confirmă accesul la această firmă.</p>'+cabinet.map(provider).join('')+'</details>':'')+'</section></details>'+
  '<details class="workflow-detail-disclosure firm-more"><summary>Cifrele firmei</summary><section class="ux-firm-summary" data-firm-summary="'+id+'" data-period="'+esc(period)+'" data-local-note="'+esc(note)+'">'+firmSummaryHTML(firm.id,local,{exact:false,periodLabel:periodLabel||period,note:note+' Se verifică situația completă…'})+'</section></details>'+

@@ -24,3 +24,7 @@ Verificat automat în zilele lucrătoare, numai din surse oficiale. Un proiect d
 Modificările care îi privesc pe contabili se adaugă în `src/law-watch.js`, cu sursa oficială, data de aplicare și data până la care rămân afișate. Apar în „Noutăți fiscale” și în notificări. Un proiect de act nu se adaugă.
 
 Codurile citate de Harvest AI se reconstruiesc cu `scripts/law-index.mjs` când ANAF publică o ediție nouă; pașii sunt în `docs/HARVEST-AI.md`.
+
+## Finanțări
+
+La fiecare verificare se recitesc și programele din `src/funding-programmes.js`; regulile sunt în `docs/FINANTARI.md`.

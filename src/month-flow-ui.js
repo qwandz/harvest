@@ -102,7 +102,7 @@ export function mountMonthFlow(root,{clients=[],owner='',api,post,notify,period,
    const shown=allClients||needle?rows:rows.slice(0,Math.max(8,Math.min(20,rows.filter(r=>r.todo||r.news).length)));body.replaceChildren();
    for(const r of shown){
     const acts=make('div',undefined,'mf-links');
-    for(const [act,label] of [['client-hub','Mesaje'],['client-intake','Încarcă']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
+    for(const [act,label] of [['client-hub','Mesaje'],['client-intake','Încarcă'],['client-funding','Finanțări']]){const b=btn(label,'btn secondary small');b.dataset.act=act+':'+r.id;b.setAttribute('aria-label',label+' · '+r.name);acts.append(b)}
     const line=row(r.name,pathState==='wait'?'Se citește…':pathState==='error'?'Starea lunii nu a putut fi citită. Reîncarcă pagina.':'',acts);if(pathState==='ready'&&paths.has(r.id))line.firstChild.append(stages(r));const open=make('a',r.name);open.href='#view=clients&firm='+encodeURIComponent(r.id);line.querySelector('strong').replaceChildren(open);if(r.news)line.firstChild.append(make('span',r.news,'mf-new'));body.append(line);
    }
    if(!rows.length)body.append(make('p','Niciun client găsit.'));
