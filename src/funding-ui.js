@@ -8,7 +8,7 @@ const field=(label,input,hint='')=>{const l=make('label',undefined,'fu-field');l
 const link=(t,url)=>{const a=make('a',t);a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a};
 const fail=e=>{const p=make('p',e.message,'error');p.setAttribute('role','alert');return p};
 const fold2=(title,...kids)=>{const d=make('details',undefined,'workflow-detail-disclosure fu-more');d.append(make('summary',title),...kids);return d};
-const KINDS=[['investment','Investiții'],['credit','Credite'],['hiring','Angajări'],['training','Cursuri']];
+const KINDS=[['eu','Fonduri europene'],['investment','Investiții'],['credit','Credite'],['hiring','Angajări'],['training','Cursuri']];
 const STATE={preparing:'În pregătire',submitted:'Depus',approved:'Aprobat',refused:'Respins',dropped:'Renunțat'},LOCAL={off:'Harvest AI este oprit în setări. Am așezat răspunsurile tale ca text de lucru.',figures:'Harvest AI a scris o cifră pe care nu i-a dat-o nimeni, așa că am păstrat doar răspunsurile tale.',unavailable:'Harvest AI nu a răspuns acum. Am așezat răspunsurile tale ca text de lucru.'};
 const blanks=t=>(t.match(/\[de completat/g)||[]).length;
 export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm=()=>{}}){
@@ -25,7 +25,18 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
  const network=()=>{
   const d=make('div',undefined,'fu-net');
   for(const n of [...data.network].sort((a,b)=>!!a.region-!!b.region)){const r=make('div',undefined,'fu-row'),t=make('div');t.append(link(n.name,n.url),make('small',n.what+(n.region?' · '+n.region:'')));r.append(t,make('span',n.read?'urmărit de Harvest':'se verifică manual','fu-tag'));d.append(r)}
-  return fold2('Cine finanțează firmele în România',d);
+  return fold2('Cine finanțează firmele',d);
+ };
+ /** Calls read from the EU portal every day. Nobody has checked them for this firm, and the page says so. */
+ const euCalls=()=>{
+  if(!data.calls.length)return [];const d=make('div');d.append(make('p','Preluate zilnic de pe portalul UE. Nu sunt verificate pentru firmă: citește condițiile înainte.','mini'));
+  for(const c of data.calls){
+   const r=make('article',undefined,'fu-call'),acts=make('div',undefined,'fu-acts'),told=make('p',c.explained||'','fu-told'),t=make('h3',c.title);t.lang='en';told.hidden=!c.explained;
+   r.append(t,make('small','Termen '+dmy(c.closes)+(c.project?' · '+c.project:'')),told);
+   if(!c.explained){const b=button('Explică în română');b.setAttribute('aria-label','Explică în română · '+c.title);b.onclick=async()=>{const n=epoch;b.disabled=true;b.textContent='Citesc anunțul…';acts.querySelector('.error')?.remove();try{const x=await post('/funding/explain',{call:c.id});if(!live(n))return;c.explained=x.text;told.textContent=x.text;told.hidden=false;b.remove()}catch(e){if(live(n)){b.disabled=false;b.textContent='Explică în română';acts.append(fail(e))}}};acts.append(b)}
+   const a=link('Pagina oficială',c.url);a.setAttribute('aria-label','Pagina oficială · '+c.title);acts.append(a);r.append(acts);d.append(r);
+  }
+  return [fold2('Apeluri europene noi, de verificat · '+data.calls.length,d)];
  };
  const catalogue=()=>{const b=button('Caută în toate apelurile publice');b.dataset.act='grant-mode:discover';return b};
  function drawList(){
@@ -36,7 +47,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
    if(!rows.length)body.append(make('p',clients.length?'Nicio firmă găsită.':'Adaugă întâi o firmă la Clienți.'));
    if(shown.length<rows.length)body.append(button('Arată toate cele '+rows.length,()=>{all=true;fill()}));
   };
-  q.oninput=fill;fill();box.replaceChildren(title('Finanțări','Alege firma. Vezi doar ce poate cere.'),field('Caută firma',q),body,network(),catalogue());
+  q.oninput=fill;fill();box.replaceChildren(title('Finanțări','Alege firma. Vezi doar ce poate cere.'),field('Caută firma',q),body,...euCalls(),network(),catalogue());
  }
  const answer=async(k,v,el)=>{
   for(const b of el.querySelectorAll('button,select'))b.disabled=true;const n=epoch;
@@ -66,6 +77,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
   }
   out.push(s);
   if(data.advice.length){const a=make('section',undefined,'fu-advice'),u=make('ul');a.append(make('h2','Recomandări pentru firmă'));for(const t of data.advice)u.append(make('li',t));a.append(u);out.push(a)}
+  out.push(...euCalls());
   if(data.soon.length){const d=make('div');for(const x of data.soon){const r=make('div',undefined,'fu-row'),t=make('div');t.append(make('strong',x.name),make('small','Estimat: '+x.opens));r.append(t,link('Calendarul oficial',x.source.url));d.append(r)}out.push(fold2('Se deschid în curând · '+data.soon.length,d))}
   const given=make('div',undefined,'fu-given');for(const k of Object.keys(data.options).filter(k=>data.facts[k]))given.append(ask(k,data.from[k]==='profile'?'Luat din datele firmei':''));
   if(given.children.length)out.push(fold2('Schimbă răspunsurile',given));
@@ -91,7 +103,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
   }
   const photo=button('Fotografiază acte');photo.dataset.act='client-intake:'+f.id;if(!closed)links.append(photo);
   // 2. the accountant
-  const ours=make('div');for(const [k,t] of p.cabinet)ours.append(check('c-'+k,t));if(p.kind==='credit'||p.kind==='investment')ours.append(make('p',p.kind==='credit'?'Banca poate cere și alte documente.':'Lista completă este în ghidul apelului.','mini'));
+  const ours=make('div');for(const [k,t] of p.cabinet)ours.append(check('c-'+k,t));if(p.kind==='credit'||p.kind==='investment'||p.kind==='eu')ours.append(make('p',p.kind==='credit'?'Banca poate cere și alte documente.':'Lista completă este în ghidul apelului.','mini'));
   const conf=make('div');p.confirm.forEach((t,i)=>conf.append(check('k-'+i,t)));
   // 5. filing
   const file=make('div');file.append(make('p',p.where+'. '+p.how));{const a=link('Deschide pagina oficială',p.source.url);a.className='btn secondary';file.append(a)}if(p.after)file.append(make('p',p.after));

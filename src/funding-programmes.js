@@ -19,7 +19,16 @@ export const QUESTIONS=Object.freeze({
  fleet:{text:'Plătește carburant pentru transport, cu facturi sau card de flotă?',options:YESNO},
  digital:{text:'Investiția ar fi în digitalizare sau inovare?',options:YESNO},
  park:{text:'Are contract de concesiune pentru o parcelă într-un parc de specializare inteligentă?',options:YESNO},
- research:{text:'Are ca partener o organizație de cercetare?',options:YESNO}
+ research:{text:'Are ca partener o organizație de cercetare?',options:YESNO},
+ project:{text:'Are un proiect nou: un produs, o tehnologie sau un mod nou de a produce?',hint:'Fondurile europene directe plătesc proiecte, nu activitatea obișnuită.',options:YESNO},
+ domain:{text:'În ce domeniu este proiectul?',options:[['build','Construcții, fațade sau mobilă'],['agri','Agricultură'],['materials','Produse din metal, plastic, ceramică sau compozite'],['energy','Energie sau hidrogen'],['transport','Auto și transport'],['digital','Software, AI sau robotică'],['other','Alt domeniu']]},
+ deep:{text:'Proiectul se bazează pe o tehnologie nouă, greu de copiat?',hint:'Nu un site, o aplicație obișnuită sau un utilaj cumpărat.',options:YESNO},
+ partner:{text:'Are pentru proiect un partener din altă țară?',options:YESNO},
+ women:{text:'Firma este fondată și condusă de o femeie care are cel puțin 25% din părți?',options:YESNO},
+ age:{text:'De cât timp este înființată firma?',options:[['m0','Sub 6 luni'],['m6','6–12 luni'],['y1','1–3 ani'],['y3','3–5 ani'],['y5','Peste 5 ani']]},
+ cyber:{text:'Vinde software sau aparate care se conectează la internet, făcute de ea?',options:YESNO},
+ audit:{text:'Vrea un audit despre cum folosește energia și ce poate îmbunătăți?',options:YESNO},
+ abroad:{text:'Vrea un schimb de experiență cu un antreprenor din altă țară?',options:YESNO}
 });
 const BUSINESS=['srl','sa','pfa','ii','if'],SME=['micro','small','medium'];
 const AGENCY='Agenția județeană pentru ocuparea forței de muncă (AJOFM), în București AMOFM';
@@ -32,7 +41,36 @@ const LOAN_FIRM=[['imm','Declarația de încadrare ca IMM, semnată'],['raspunde
 const LOAN_US=[['fiscal','Certificatul de atestare fiscală'],['bilant','Ultimul bilanț depus, cu recipisa'],['plan','Planul de afaceri și proiecția de încasări și plăți']];
 const LOAN_WARN=['Firma nu are credite restante peste limitele băncii și nici interdicție de a emite cecuri','Banca aprobă creditul după regulile ei; garanția nu înlocuiește analiza băncii'];
 const P=x=>Object.freeze({closes:null,rules:[],confirm:[],firm:[],cabinet:[],after:'',...x,checked:x.checked??FUNDING_CHECKED});
+// European money asked for directly, without a Romanian ministry. Conditions read in the official portal announcement.
+const portal=(id,label)=>({label:'Portalul UE · '+label,url:'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/competitive-calls-cs/'+id});
+const company=[{fact:'form',in:['srl','sa']},{fact:'trouble',in:['no']},{fact:'size',in:SME}],idea=[...company,{fact:'project',in:['yes']}],field=(...d)=>[...idea,{fact:'domain',in:d}];
+const EU_FIRM=[['proiect','Descrierea tehnică a proiectului: ce face nou și în ce stadiu este'],['echipa','CV-urile oamenilor care lucrează la proiect'],['buget','Cheltuielile estimate: oameni, materiale, servicii']];
+const EU_US=[['ghid','Ghidul apelului, citit până la capăt'],['imm','Declarația de încadrare ca IMM'],['bilant','Situațiile financiare depuse'],['cont','Contul firmei pe platforma de depunere']];
+const EU_WARN=['Cererea se depune în engleză; documentul din Harvest se traduce și se recitește înainte','Aceleași cheltuieli nu au altă finanțare publică','Firma are bani pentru partea ei și până la rambursare'];
+const E=x=>P({kind:'eu',firm:EU_FIRM,cabinet:EU_US,how:'Cererea se completează online, în engleză.',...x,confirm:[...x.confirm,...EU_WARN]});
 export const PROGRAMMES=Object.freeze([
+ E({id:'eu-eic',name:'EIC Accelerator, pentru tehnologii de vârf',benefit:'Grant de cel mult 2,5 milioane de euro',who:'O singură firmă mică sau mijlocie, cu o tehnologie nouă care poate crea o piață.',rules:[...idea,{fact:'deep',in:['yes']}],
+  confirm:['Tehnologia a fost demonstrată și este aproape de piață (TRL 6–8 pentru grant)','Firma nu are deja trei cereri respinse la acest program','Firma nu a mai primit acest grant în Horizon Europe'],firm:[['pitch','Prezentarea proiectului în 10 pagini (pitch deck)'],['video','Un film de 3 minute cu echipa'],...EU_FIRM],where:'Portalul UE Funding & Tenders',how:'Întâi o cerere scurtă, de 12 pagini, oricând. Răspunsul vine în 4–6 săptămâni; apoi se depune cererea completă.',limit:'Cererea scurtă se depune oricând.',source:{label:'Portalul UE · EIC Accelerator 2027',url:'https://ec.europa.eu/info/funding-tenders/opportunities/portal/screen/opportunities/topic-details/HORIZON-EIC-2027-ACCELERATOR-01'}}),
+ E({id:'eu-womentech',eu:'14402',name:'Women TechEU, pentru firme conduse de femei',benefit:'75.000 euro, plus mentorat',who:'Firme tehnologice tinere, fondate sau cofondate de o femeie aflată în conducere.',closes:'2027-07-08T17:00:00+02:00',rules:[...idea,{fact:'deep',in:['yes']},{fact:'women',in:['yes']},{fact:'age',in:['m6','y1','y3']}],
+  confirm:['Firma a atras sub 1 milion de euro de la investitori','Tehnologia este în stadiul TRL 4–6, fără o versiune gata de vânzare','Verificarea de eligibilitate a fost cerută cu cel puțin 15 zile înainte'],where:'Platforma Women TechEU',limit:'Runde: 14 ianuarie, 1 aprilie și 8 iulie 2027, ora 17:00, Bruxelles.',source:portal('14402','Women TechEU')}),
+ E({id:'eu-eurostars',eu:'15342',name:'Eurostars, proiect cu un partener din altă țară',benefit:'Procentul și suma sunt stabilite de UEFISCDI pentru firmele din România',who:'O firmă mică sau mijlocie inovativă, cu cel puțin un partener independent din altă țară Eurostars.',closes:'2027-03-04T14:00:00+01:00',rules:[...idea,{fact:'partner',in:['yes']}],
+  confirm:['Firmele mici și mijlocii acoperă cel puțin jumătate din buget','Niciun partener și nicio țară nu trece de 70% din buget','Proiectul durează cel mult 36 de luni și are scop civil','UEFISCDI a confirmat condițiile pentru partenerul român'],firm:[['parteneri','Acordul sau scrisoarea partenerului din altă țară'],...EU_FIRM],where:'Platforma myEurekaProject; pentru România decide UEFISCDI',limit:'4 martie 2027, ora 14:00, Bruxelles.',source:portal('15342','Eurostars, apelul 12')}),
+ E({id:'eu-mat4eu',eu:'17824',name:'MAT4EU, materiale avansate',benefit:'60.000 euro pentru un produs nou sau 33.750 euro pentru producție, cel mult 75% din costuri',who:'Producători care lucrează cu metale, polimeri, ceramică sau compozite.',closes:'2027-02-15T17:00:00+01:00',rules:[...field('materials'),{fact:'age',in:['y3','y5']}],
+  confirm:['Cel puțin jumătate din venituri vin din produse proprii','Firma are bilanțuri pentru ultimii 3 ani','Proiectul costă cel puțin 80.000 euro pentru produs sau 45.000 euro pentru producție','Se depune o singură cerere, pentru una dintre cele două variante'],where:'Platforma MAT4EU',limit:'15 februarie 2027, ora 17:00.',source:portal('17824','MAT4EU')}),
+ E({id:'eu-manufactergy',eu:'17949',name:'MANUFACTergy, fabrici mai curate',benefit:'Cel mult 50.000 euro pentru o firmă',who:'Producători de mobilă sau materiale de construcții care schimbă fabricația.',closes:'2027-03-12T18:00:00+01:00',rules:field('build'),
+  confirm:['Firma produce, nu doar montează sau vinde','Există un studiu, un audit energetic sau un plan de tranziție semnat de un expert extern','Echipamentele nu trec de jumătate din costuri','Proiectul durează 6–12 luni'],firm:[['audit','Auditul energetic sau planul de tranziție, semnat de expert'],...EU_FIRM],where:'Formularul EUSurvey al proiectului MANUFACTergy',limit:'Se deschide pe 4 ianuarie și se închide pe 12 martie 2027, ora 18:00.',source:portal('17949','MANUFACTergy')}),
+ E({id:'eu-amaltea',eu:'16881',name:'AMALTEA, fațade și clădiri',benefit:'Cel mult 100.000 euro pentru software sau 200.000 euro pentru echipamente, 70% din costuri',who:'Firme cu o soluție nouă pentru fațadele clădirilor.',closes:'2027-01-27T17:00:00+01:00',rules:field('build'),
+  confirm:['Soluția privește fațada clădirii','Proiectul durează 9 luni pentru software sau 12 luni pentru echipamente'],where:'Platforma OnePass, pagina AMALTEA',limit:'27 ianuarie 2027, ora 17:00.',source:portal('16881','AMALTEA')}),
+ E({id:'eu-farm360',eu:'17461',name:'FARM360TECH, tehnologie pentru agricultură',benefit:'43.000 euro, apoi încă 17.000 euro pentru cele mai bune proiecte',who:'Firme cu o tehnologie pentru ferme, testată deja în condiții reale.',closes:'2027-01-29T17:00:00+01:00',rules:field('agri'),
+  confirm:['Soluția este demonstrată (TRL 6)','Echipa poate participa la instruirea din Grecia','Anexele 1–3 sunt completate'],where:'Formularul online FARM360TECH',limit:'29 ianuarie 2027, ora 17:00.',source:portal('17461','FARM360TECH')}),
+ E({id:'eu-nascha',eu:'17281',name:'NASCHA, soluții cu hidrogen',benefit:'Cel mult 60.000 euro pentru o firmă sau 180.000 euro pentru un grup de trei',who:'Firme care testează sau demonstrează o soluție cu hidrogen.',closes:'2027-01-18T23:59:00+01:00',rules:field('energy'),
+  confirm:['Regiunea firmei este în lista din ghidul apelului','Proiectul răspunde unei probleme din anexa 1','Proiectul durează cel mult 9 luni'],where:'Platforma indicată pe nascha.eu',limit:'18 ianuarie 2027, ora 23:59.',source:portal('17281','NASCHA')}),
+ E({id:'eu-nccro',eu:'17606',name:'Servicii de securitate pentru produse digitale (NCC-RO)',benefit:'Servicii plătite 75%, ajutor între 7.500 și 45.000 euro pentru o firmă',who:'Firme din România care trebuie să respecte regulamentul european de reziliență cibernetică.',closes:'2027-02-01T17:00:00+02:00',rules:[...company,{fact:'cyber',in:['yes']}],
+  confirm:['Un furnizor de securitate cibernetică depune cererea, pentru 3–5 firme','Firma plătește cel puțin 25% și TVA-ul întreg','Ajutoarele de minimis din ultimii 3 ani au loc în plafon'],firm:[['produse','Lista produselor software sau conectate la internet'],['furnizor','Acordul cu furnizorul care conduce grupul']],cabinet:[['ghid','Ghidul solicitantului, citit până la capăt'],['imm','Declarația de încadrare ca IMM'],['minimis','Lista ajutoarelor de minimis primite în ultimii 3 ani']],where:'Centrul Național de Coordonare NCC-RO',how:'Liderul grupului depune o singură cerere, cu semnătură calificată.',limit:'1 februarie 2027, ora 17:00.',source:portal('17606','NCC-RO')}),
+ E({id:'eu-powerboost',eu:'13161',name:'PowerBoost, audit de inovare în energie',benefit:'2.000 euro după aprobarea raportului de audit',who:'Firme mici și mijlocii care vor să vadă unde pot folosi energia mai bine.',closes:'2027-08-31T17:00:00+02:00',rules:[...company,{fact:'audit',in:['yes']},{fact:'age',in:['y1','y3','y5']}],
+  confirm:['Banii se plătesc după aprobarea raportului','Raportul se face pe modelul oficial, până la 31 octombrie 2027'],firm:[['energie','Facturile de energie și lista echipamentelor mari consumatoare']],cabinet:[['declaratie','Declarația pe onoare, cu semnătură electronică calificată'],['imm','Încadrarea ca IMM']],where:'Platforma EUSurvey, prin greengridcluster.eu',limit:'31 august 2027 sau până se termină banii.',source:portal('13161','PowerBoost')}),
+ E({id:'eu-eye',name:'Erasmus pentru tineri antreprenori',benefit:'Sprijin financiar pentru șederea la un antreprenor din altă țară',who:'Antreprenori la început de drum sau cu experiență, care primesc un antreprenor nou.',rules:[{fact:'form',in:BUSINESS},{fact:'size',in:SME},{fact:'trouble',in:['no']},{fact:'abroad',in:['yes']}],
+  confirm:['Antreprenorul nou are firma de cel mult 3 ani sau un plan de afaceri','Antreprenorul gazdă conduce o firmă mică sau mijlocie din altă țară participantă'],firm:[['cv','CV-ul antreprenorului'],['motivatie','Ce vrea să învețe și unde']],cabinet:[['contact','Punctul de contact ales pe pagina programului']],where:'Un punct de contact din România, prin pagina programului',limit:'Înscriere permanentă.',source:{label:'Erasmus for Young Entrepreneurs',url:'https://www.erasmus-entrepreneurs.eu/'}}),
  P({id:'anofm-someri',kind:'hiring',name:'Subvenție pentru angajarea unui șomer',benefit:'2.250 lei pe lună, 12 luni, pentru fiecare persoană',who:'Persoane peste 50 de ani, șomeri de lungă durată, tineri NEET sau părinți unici susținători.',rules:hire,
   confirm:['Persoana este înregistrată ca șomer la agenție înainte de angajare','Contractul este pe durată nedeterminată','Firma păstrează angajatul cel puțin 18 luni','Persoana nu a mai lucrat la firmă în ultimii 2 ani'],
   firm:[ID,CONTRACT],cabinet:[['conventie','Convenția, anexa 19 din HG 174/2002, cu anexa ei'],UNTIED],where:AGENCY,how:HOW,limit:'Convenția se încheie în cel mult 12 luni de la angajare.',after:MONTHLY,source:anofm('subventionarea-locurilor-de-munca-pentru-somerii-de-lunga-durata','ANOFM · șomeri de lungă durată')}),
@@ -75,6 +113,7 @@ export const PROGRAMMES=Object.freeze([
 const BI={label:'ADR București-Ilfov · calendarul apelurilor',url:'https://regiobucuresti-ilfov.ro/calendar-apeluri'};
 /** Announced, not open. Shown apart, so nobody prepares a file for a call that has no final guide. */
 export const SOON=Object.freeze([
+ {name:'RESIST II, inovare în transport și auto',opens:'mai 2027',until:'2027-07-13',region:[],when:{project:['yes'],domain:['transport'],size:SME},source:portal('14062','RESIST II')},
  {name:'Proof of Concept pentru un model inovativ',opens:'ianuarie 2027',until:'2027-03-31',region:['bucuresti-ilfov'],source:BI},
  {name:'Clustere de inovare în beneficiul IMM',opens:'ianuarie 2027',until:'2027-03-31',region:['bucuresti-ilfov'],source:BI},
  {name:'Produse și procese noi sau mult îmbunătățite',opens:'aprilie 2027',until:'2027-06-30',region:['bucuresti-ilfov'],source:BI},
@@ -83,6 +122,8 @@ export const SOON=Object.freeze([
 const N=(name,what,region,url,read)=>Object.freeze({name,what,region,url,read});
 /** Who funds firms in Romania. `read` = Harvest can read the page itself; the others refuse automatic reading and are opened by hand. */
 export const NETWORK=Object.freeze([
+ N('Portalul UE Funding & Tenders','Apeluri europene pentru firme','','https://ec.europa.eu/info/funding-tenders/opportunities/portal/',true),
+ N('UEFISCDI','Cercetare, inovare și Eurostars','','https://uefiscdi.gov.ro/',true),
  N('ANOFM și agențiile județene','Subvenții pentru angajări, ucenicie, stagii și cursuri','','https://www.anofm.ro/',true),
  N('FNGCIMM','Garanții pentru credite, unele combinate cu grant','','https://www.fngcimm.ro/',true),
  N('Ministerul Finanțelor','Scheme de ajutor de stat pentru investiții mari','','https://mfinante.gov.ro/scheme_noi',true),
@@ -130,7 +171,7 @@ export function matchFirm(facts,now=Date.now()){
  for(const p of PROGRAMMES){const m=matchProgramme(p,facts,now);if(m.state==='yes')yes.push(p.id);else if(m.state==='ask')ask.push({id:p.id,ask:m.ask});else hidden++}
  // The answer that decides most programmes is asked first.
  const weight={};for(const a of ask)weight[a.ask]=(weight[a.ask]||0)+1;const order=Object.keys(QUESTIONS);
- return {yes,ask,hidden,questions:Object.keys(weight).sort((a,b)=>weight[b]-weight[a]||order.indexOf(a)-order.indexOf(b)),soon:SOON.filter(s=>region&&s.region.includes(region)&&s.until>=today)};
+ return {yes,ask,hidden,questions:Object.keys(weight).sort((a,b)=>weight[b]-weight[a]||order.indexOf(a)-order.indexOf(b)),soon:SOON.filter(s=>s.until>=today&&(s.when?facts.trouble!=='yes'&&Object.entries(s.when).every(([k,v])=>v.includes(facts[k])):s.region.includes(region)))};
 }
 /** Advice that follows from the answers; nothing here is a promise. */
 export function adviceFor(facts,ids){
@@ -139,7 +180,8 @@ export function adviceFor(facts,ids){
  if(facts.equity==='no'&&facts.credit==='yes')out.push('Capitalurile proprii negative blochează garanțiile. Discută cu asociații cum pot fi aduse pe plus înainte de următorul bilanț.');
  if(some('hiring'))out.push('Înainte de angajare, anunță locul vacant la agenție și verifică dacă persoana este înregistrată acolo. După angajare poate fi prea târziu.');
  if(some('credit')||some('investment'))out.push('Strânge acum lista ajutoarelor de minimis din ultimii 3 ani. Plafonul este de 300.000 euro pentru firmă și firmele legate de ea.');
- if(some('investment'))out.push('Nu comanda și nu plăti nimic din proiect până nu citești în ghid de când sunt acceptate cheltuielile.');
+ if(some('eu'))out.push('Cererile europene se scriu în engleză și concurează cu firme din toată Europa. Alege un singur apel și începe cu ghidul lui.');
+ if(some('investment')||some('eu'))out.push('Nu comanda și nu plăti nimic din proiect până nu citești în ghid de când sunt acceptate cheltuielile.');
  if(facts.hiring==='no'&&facts.credit==='no')out.push('Fără angajări și fără credit, rămân puține programe permanente. Revino aici când firma are un plan nou.');
  return out;
 }
