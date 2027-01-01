@@ -123,7 +123,7 @@ export function mountFunding(root,{api,post,clients,notify=()=>{},firm='',onFirm
   }
   if(!has){if(closed)doc.append(make('p','Nu a fost scris niciun document.'));return}
   const g=now().figures,note=make('p',undefined,'notice'),areas={};if(g?.from)doc.append(make('p','Cifrele din Harvest sunt din facturile aprobate, '+g.from+' – '+g.to+'.','mini'));doc.append(note);
-  const tell=()=>{const n=type.sections.reduce((s,[k])=>s+blanks(areas[k].value),0);note.hidden=!n;note.textContent='Mai sunt '+plural(n,'loc de completat','locuri de completat')+', marcate cu „[de completat…]”.'};
+  const tell=()=>{const n=type.sections.reduce((s,[k])=>s+blanks(areas[k].value),0);note.hidden=!n;note.textContent=(n===1?'Mai este ':'Mai sunt ')+plural(n,'loc de completat, marcat','locuri de completat, marcate')+' cu „[de completat…]”.'};
   const size=a=>{a.style.height='auto';a.style.height=a.scrollHeight+4+'px'};
   for(const [k,t] of type.sections){const a=make('textarea');a.value=plan[k]||'';a.maxLength=6000;a.readOnly=closed;a.oninput=()=>{size(a);tell();keep.disabled=false};areas[k]=a;doc.append(field(t,a))}
   const values=()=>Object.fromEntries(Object.entries(areas).map(([k,a])=>[k,a.value])),acts=make('div',undefined,'fu-acts'),keep=button('Salvează modificările',async()=>{keep.disabled=true;err.replaceChildren();try{await save(c,{plan:values()},'Modificările au fost salvate.')}catch(e){keep.disabled=false;err.replaceChildren(fail(e))}});keep.disabled=true;
