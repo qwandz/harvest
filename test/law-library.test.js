@@ -20,6 +20,7 @@ test('editions load in bounded parts and everyday questions reach the right arti
   ['Cine depune declarația recapitulativă D390?','325',/recapitulativ/i],['TVA la încasare','282',/încas/i],['Cât este impozitul pe profit?','17',/16%/],['Până când depun decontul de TVA?','323',/25/],['Ce se întâmplă dacă firma e declarată inactivă?','92',/inactiv/i],['Cotele TVA','291',/^\(1\) Cota standard/],['protocol deductibil','25',/protocol/i]
  ]){const r=await searchLaw(env,h,q);if(!r.some(p=>p.article===article&&text.test(p.body)))bad.push([q,article,r.map(p=>p.doc.slice(4,7)+' '+p.article+'/'+p.ord)])}
  assert.deepEqual(bad,[]);
+ for(const q of ['Care este cota standard de TVA?','Care este cota normală de TVA?'])assert.match((await searchLaw(env,h,q))[0].body,/21%/,q);
  assert.deepEqual(await searchLaw(env,h,'salut, ce mai faci?'),[]);
 });
 test('stems join the forms of a word',()=>{assert.deepEqual(stems('facturile factura facturilor'),['factur'])});
