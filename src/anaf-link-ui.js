@@ -24,7 +24,7 @@ const expires=seconds=>new Intl.DateTimeFormat('ro-RO',{timeZone:'Europe/Buchare
 /** Cabinet panel. `issued` holds the only copy of the link; the server keeps a hash. */
 export function anafLinkPanel({status,ready,act,post,refresh,report,issued,setIssued}){
  const el=make('section',undefined,'anaf-link-panel'),state=anafLinkState(status.link);
- el.append(make('h4','Certificatul este pe alt calculator?'),make('p','Trimite contabilului un link valabil 24 de ore. Îl deschide pe calculatorul cu certificatul, confirmă cabinetul și autorizează la ANAF. Nu are nevoie de contul sau de parola ta.','mini'));
+ el.append(make('h4','Certificatul este la contabil'),make('p','Îi trimiți un link. Îl deschide pe calculatorul cu certificatul. Valabil 24 de ore.','mini'));
  if(state){
   const row=make('div',undefined,'wizard-check'),tag=make('span',state.text,'connection-status');tag.dataset.tone=state.tone;row.append(tag);
   const why=describeAnafAttempt(status.link);if(why?.failed)row.append(make('p',why.message));
@@ -42,7 +42,7 @@ export function anafLinkPanel({status,ready,act,post,refresh,report,issued,setIs
  const create=button(state?'Generează un link nou':'Trimite link contabilului',()=>void act(async()=>{
   if(state?.open&&!window.confirm('Linkul anterior nu va mai funcționa. Generezi altul?'))return;
   const r=await post('/anaf/link',{confirm:true});setIssued(r.link);await refresh();report('Linkul este gata. Copiază-l acum; din motive de siguranță nu îl mai putem afișa după ce părăsești pagina.');
- }),issued&&state?.open?'btn secondary small':'btn secondary');create.disabled=!ready;el.append(create);
+ }),state?.open?'btn secondary small':status.connected?'btn secondary':'btn');create.disabled=!ready;el.append(create);
  if(state?.open)el.append(button('Anulează linkul',()=>void act(async()=>{await post('/anaf/link/revoke',{confirm:true});setIssued('');await refresh();report('Linkul a fost anulat.')}),'btn secondary small'));
  return el;
 }

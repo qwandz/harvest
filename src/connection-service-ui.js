@@ -28,7 +28,7 @@ export function mountServiceChooser(root,{category='',onSelect}){
  }
  search.oninput=paint;paint();return ()=>root.replaceChildren();
 }
-export function mountServiceGuide(root,service,{onBack,onAction,actionLabel}={}){
+export function mountServiceGuide(root,service,{onBack,onAction,actionLabel,folded=false}={}){
  const toolActions=new Set(['vendor','etransport','validator','etva','fgo-reports','public','bnr','vies']);
  const hasTool=toolActions.has(service.action);
  const {pane,body}=block(hasTool?'Pregătește accesul':'Cum lucrezi cu acest serviciu','Accesul real depinde de drepturi, configurare și verificarea furnizorului.');
@@ -42,7 +42,7 @@ export function mountServiceGuide(root,service,{onBack,onAction,actionLabel}={})
  const steps=E('div',undefined,'connection-service-steps');for(const [i,[title,desc]] of service.steps.entries()){const card=E('article',undefined,'connection-service-step');card.append(E('span',String(i+1).padStart(2,'0'),'connection-step-number'),E('h3',title),E('p',desc));steps.append(card)}guide.append(steps);
  if(service.id==='mail'){const callback=E('div',undefined,'connection-service-credential'),url=location.origin+'/api/mail-graph/callback',copy=B('Copiază adresa callback',async()=>{try{await navigator.clipboard.writeText(url);copy.textContent='Adresă copiată'}catch{copy.textContent='Copiază manual adresa afișată'}});callback.append(E('h3','Administrator · Redirect URI'),E('code',url,'connection-callback'),copy);guide.append(callback);}
  const refs=E('div',undefined,'connection-actions');for(const [label,url] of service.links)refs.append(A(label,url));guide.append(E('h3','Linkuri oficiale'),refs);body.append(guide);
- body.append(E('p','Nu trimite chei, parole, PIN, certificate private sau date personale prin chat/email. Folosește numai portalul oficial și formularele securizate ale serviciilor active.','mini'));root.replaceChildren(pane);return ()=>root.replaceChildren();
+ body.append(E('p','Nu trimite chei, parole, PIN, certificate private sau date personale prin chat/email. Folosește numai portalul oficial și formularele securizate ale serviciilor active.','mini'));if(folded){const d=E('details',undefined,'connection-service-extra');d.append(E('summary','Ajutor și linkuri oficiale'),pane);root.replaceChildren(d)}else root.replaceChildren(pane);return ()=>root.replaceChildren();
 }
 export function vendorConnectionState(response,provider,client){
  if(!response||!Array.isArray(response.connections)||typeof response.encryptionReady!=='boolean')return null;
