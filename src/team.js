@@ -1,10 +1,11 @@
+import {staffFunding} from './funding.js';
 import {substituteSQL} from './daily-alerts.js';
 import {accountingDay} from './workflow.js';
 import {readBoundedJSON,REQUEST_LIMITS} from './request-limits.js';
 // Fail-closed collaborator access. Never dispatch collaborators to legacy
 // accountant/client routes. Account/MFA helpers authorize self-only operations.
 const self=new Set(['GET /api/me','POST /api/logout','GET /api/account/sessions','POST /api/account/password','POST /api/account/sessions/revoke','GET /api/mfa/status','POST /api/mfa/start','POST /api/mfa/enable','POST /api/mfa/disable','POST /api/mfa/recovery']);
-const staffReads=new Set(['GET /api/staff/clients','GET /api/staff/documents','GET /api/staff/tasks']);
+const staffReads=new Set(['GET /api/staff/clients','GET /api/staff/documents','GET /api/staff/tasks','GET /api/staff/funding']);
 const filePattern=/^\/api\/staff\/documents\/([a-f0-9-]+)\/file$/;
 export function allowedStaffRoute(p,m){return self.has(m+' '+p)||staffReads.has(m+' '+p)||(m==='GET'&&filePattern.test(p))}
 const body=(req,h)=>readBoundedJSON(req,h.err,REQUEST_LIMITS.auth);
@@ -60,6 +61,7 @@ export async function handleTeam(req,env,u,h){
    const rows=await h.all(env,'SELECT '+cols+extra+' FROM '+source+' d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? AND c.id=? AND d.id>? ORDER BY d.id LIMIT 101',...(cover?[accountingDay()]:[]),...scopeArgs(u,c.id),after);
    return h.json({rows:rows.slice(0,100),next:rows.length>100?rows[99].id:null});
   }
+  if(p==='/api/staff/funding'&&m==='GET'){const c=await granted(env,u,url.searchParams.get('client'),h);return h.json({rows:await staffFunding(env,h,u.workspace_id,c.id)})}
   const file=filePattern.exec(p);
   if(file&&m==='GET'){
    const d=await h.first(env,'SELECT d.id,d.client_id,d.workspace_id,d.object_key,d.name,d.mime FROM documents d JOIN clients c ON c.id=d.client_id AND c.workspace_id=d.workspace_id '+grantSQL+' WHERE c.workspace_id=? AND g.user_id=? AND d.id=?',u.workspace_id,u.id,file[1]);
