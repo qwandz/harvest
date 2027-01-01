@@ -2,6 +2,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { randomBytes, generateKeyPairSync } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+import { retainAssets } from './retain-assets.mjs';
 const DB_NAME='harvest-db', BUCKET='harvest-documents',COPY_BUCKET='harvest-documents-copy', WORKER='harvest';
 const UUID=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const EU={'cf-r2-jurisdiction':'eu'};
@@ -78,6 +79,10 @@ async function main(){
  // Existing secret bindings must survive updates. Explicitly capture the list before deploy.
  const before=p.existing?await call('/workers/scripts/'+WORKER+'/secrets'):[];
  if(!Array.isArray(before))throw Error('Secretele Worker nu pot fi verificate.');
+ // Tabs opened before this release still ask for the files of the live one. Keep them for a while.
+ let kept='';
+ if(p.existing)try{kept=(await retainAssets({origin:p.url}))+' fișiere din versiunile anterioare rămân disponibile.'}catch(e){kept='Atenție: fișierele versiunii anterioare nu au fost păstrate; paginile deja deschise cer reîncărcare. '+e.message}
+ if(kept)console.log(kept);
  // Upload build. Account-level billing is never enabled by this script.
  wrangler(['deploy',...args]);
  const names=await verifySecretContinuity(call,before);
@@ -96,6 +101,6 @@ async function main(){
  if(Object.keys(newSecrets).length)wrangler(['secret','bulk',...args],JSON.stringify(newSecrets));
  const state=await verify(p.url);
  const msg='Harvest este disponibil la '+p.url+'\n'+(state.needsSetup?'Configurați primul cont de contabil folosind cheia inițială.':'Contul inițial este deja configurat.');
- console.log(msg);if(process.env.GITHUB_STEP_SUMMARY)writeFileSync(process.env.GITHUB_STEP_SUMMARY,'## 🌾 Harvest publicat\n\n'+msg+'\n\nMediu pilot: folosiți doar date sintetice sau anonimizate.\n',{flag:'a'});
+ console.log(msg);if(process.env.GITHUB_STEP_SUMMARY)writeFileSync(process.env.GITHUB_STEP_SUMMARY,'## 🌾 Harvest publicat\n\n'+msg+(kept?'\n\n'+kept:'')+'\n\nMediu pilot: folosiți doar date sintetice sau anonimizate.\n',{flag:'a'});
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1});

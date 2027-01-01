@@ -51,7 +51,8 @@ export async function handleDocumentOcrPreviews(req,env,u,h){
   if(!row)throw h.err(404,'Document indisponibil.');
   if(row.status!=='review')return h.json({state:'unavailable'});
   if(row.state==='ready')return h.json({state:'ready',text:row.raw_text});
-  return h.json({state:row.state==='unreadable'||row.state==='processing'&&row.lease_until<=stamp&&row.attempts>=3?'unreadable':row.state==='processing'&&row.lease_until>stamp?'processing':'pending'});
+  // Interrupted attempts say nothing about the photo; only a finished reading may call it unreadable.
+  return h.json({state:row.state==='unreadable'?'unreadable':row.state==='processing'&&row.lease_until>stamp?'processing':'pending'});
  }
  return h.json({error:'Metodă nepermisă.'},405);
 }

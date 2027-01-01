@@ -220,7 +220,7 @@ async function storeDoc(env,u,c,{bytes,name,kind,source='upload',rawText='',anaf
  const bankCSV=kind==='bank'&&/\.csv$/i.test(name),bankXML=kind==='bank'&&/\.xml$/i.test(name);if(bankCSV||bankXML)ok(bytes.length<=BANK_BYTES,'Extras CSV/XML: maxim 500 KB.');const mime=bankCSV?'text/csv':mimeOf(bytes);if(bankXML)ok(mime==='application/xml','Extras XML invalid.');const hash=await sha(bytes);
  if(mail)ok(mail.provenance.attachment_sha256===hash&&mail.provenance.part_mime===mime&&['application/pdf','image/jpeg','image/png','application/xml'].includes(mime)&&bytes.length<=5_242_880&&validPeriod(intakePeriod)&&(mime!=='application/xml'||kind==='invoice'),'Atașament sau proveniență nevalidă. XML necesită tipul factură.');
  const existing=mail?await first(env,'SELECT id,intake_period FROM documents WHERE workspace_id=? AND client_id=? AND sha256=?',u.workspace_id,c.id,hash):await first(env,'SELECT id,intake_period FROM documents WHERE client_id=? AND (sha256=? OR (? IS NOT NULL AND anaf_id=?))',c.id,hash,anafId,anafId);
- if(existing){if(mail){await currentMailGuard(env,u,c,mail);return {id:existing.id,duplicate:true};}if(intakePeriod&&existing.intake_period&&existing.intake_period!==intakePeriod)throw err(409,'Acest fișier este deja în dosarul '+existing.intake_period+'. Verifică luna.');if(intakePeriod&&!existing.intake_period)throw err(409,'Acest fișier există deja fără o lună aleasă. Cere contabilului să verifice încadrarea din Documente.');return {id:existing.id,duplicate:true};}
+ if(existing){if(mail){await currentMailGuard(env,u,c,mail);return {id:existing.id,duplicate:true};}if(intakePeriod&&existing.intake_period&&existing.intake_period!==intakePeriod)throw err(409,'Acest fișier este deja în dosarul '+existing.intake_period+' și nu a fost încărcat din nou. Verifică luna.');if(intakePeriod&&!existing.intake_period)throw err(409,'Acest fișier există deja fără o lună aleasă. Cere contabilului să verifice încadrarea din Documente.');return {id:existing.id,duplicate:true,period:existing.intake_period};}
  let d=blankDocument(kind,c);
  if(bankCSV||bankXML){d.flags.push('Extras structurat: deschideți în Bancă pentru import și verificare.');}
  else if((mime==='application/xml'||mime==='application/zip')&&(kind!=='other'||mail)){try{d=mime==='application/xml'?parseUBL(new TextDecoder('utf-8',{fatal:true}).decode(bytes)):(anafMember||await decodeInvoiceZip(bytes)).data;kind='invoice';if(cui(d.buyer.cui)!==cui(c.cui)&&cui(d.seller.cui)!==cui(c.cui))throw err(400,'Factura nu aparține acestui client.');}catch(e){if(e.status)throw e;if(mail)throw err(400,'Atașamentul XML nu este o factură UBL locală suportată.');d.flags.push('Fișier XML neinterpretat: '+clean(e.message));}}
@@ -792,7 +792,7 @@ export default {
  async fetch(req,env,ctx){
   try{return await route(req,ctx?.waitUntil?{...env,later:p=>ctx.waitUntil(p)}:env)}
   catch(e){
-   if(e?.status)return json({error:e.message},e.status);
+   if(e?.status)return json({error:e.message,...(e.code==='same_receipt'?{code:e.code}:{})},e.status);
    const code=await recordFailure(env,req,e);console.error('Harvest request failed',code);
    return json({error:'Operațiunea a eșuat. Reîncearcă; dacă se repetă, comunică administratorului codul '+code+'.',support_code:code},500);
   }

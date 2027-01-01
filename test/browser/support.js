@@ -6,10 +6,10 @@ const require=createRequire(import.meta.url);
 export const SIZES={phone:{width:390,height:844},desktop:{width:1440,height:900}};
 export async function openBrowser(t,{port,env={},delay,prepare,args=[]}={}){
  if(!existsSync(new URL('../../dist/index.html',import.meta.url)))throw Error('Rulează npm run build înaintea testelor de browser.');
- const {chromium}=require('playwright');
+ const engine=process.env.BROWSER_ENGINE||'chromium',launcher=require('playwright')[engine];
  const origin='http://127.0.0.1:'+port,cabinet=await openCabinet({origin,env}),seed=await seedCabinet(cabinet);
  await prepare?.(cabinet,seed);
- const server=await serveCabinet(cabinet,{port,delay}),browser=await chromium.launch({args}),errors=[];
+ const server=await serveCabinet(cabinet,{port,delay}),browser=await launcher.launch({args}),errors=[];
  t.after(async()=>{await browser.close();await server.close();await cabinet.close()});
  return {origin,cabinet,seed,errors,
   async page(role,viewport){

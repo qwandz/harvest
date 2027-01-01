@@ -32,7 +32,7 @@ test('native D1 document-linked drafts: duplicate/stale guard, source race, arch
   const f=new FormData();f.set('client_id',firm.id);f.set('kind',kind);f.set('period',intakePeriod);f.set('file',new File([kind==='invoice'?readFileSync(new URL('sample-invoice.xml',import.meta.url)):Uint8Array.of(137,80,78,71,13,10,26,10,seq)],name,{type:kind==='invoice'?'application/xml':'image/png'}));if(kind==='receipt')f.set('raw_text',raw);
   const r=await post('/documents',f,owner,201),d=(await get('/documents/'+r.id,owner)).document;
   if(kind==='invoice'){d.data.reverse='no';d.data.cashVAT='no';d.data.lines[0].account='628';}
-  await post('/documents/'+r.id+'/approve',{data:d.data,confirm:true},owner);return r.id;
+  await post('/documents/'+r.id+'/approve',{data:d.data,confirm:true,distinct_receipt:true},owner);return r.id;
  };
  const receipt=await upload('synthetic.png',1),legacyDoc=await upload('legacy.png',2),invoice=await upload('synthetic.xml',3,'invoice'),raceDoc=await upload('race.png',4),sagaDoc=await upload('saga.png',5);
  const draftBase={client:firm.id,entry_date:day,description:'Synthetic manual',lines:lines(),confirm:true};
