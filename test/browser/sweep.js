@@ -16,7 +16,7 @@ export const sweep=(name,port)=>test('all '+routes.length+' accountant screens o
    try{
     await page.goto('about:blank');await page.goto(b.origin+'/#view='+route);
     await page.locator('main :is(h1,h2):visible').first().waitFor();
-    await page.locator('.module-loading').waitFor({state:'detached'});
+    await page.waitForFunction(()=>!document.querySelector('.module-loading'));
     await page.waitForLoadState('networkidle');
     if(await page.locator('.boot').count())problems.push(route+': boot screen');
     const text=(await page.locator('main').innerText()).trim();if(text.length<80)problems.push(route+': nearly empty');
