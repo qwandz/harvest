@@ -7,7 +7,7 @@ commercial-plans-work commercial-recipients commercial-review-work commercial-se
 cost-centres counterparties current-close-evidence daily-alerts daily-review daily-takings declaration-desk declaration-profiles declaration-queue
 declaration-work declarations deferred-schedules document-index document-kind-review document-lifecycle document-security-review documents
 draft-ledger-reports etva-reviews export-evidence-control exports fgo-report finance-plans finance-review firm-activities firm-books
-fiscal-account-evidence fiscal-dossier fiscal-evidence-work fiscal-news fiscal-rules form-status grant-calls grant-catalog grant-matches grant-reviews
+fiscal-account-evidence fiscal-dossier fiscal-evidence-work fiscal-news fiscal-rules form-status funding grant-calls grant-catalog grant-matches grant-reviews
 grant-studio grants health historical-ledger historical-staging hub institution-evidence institution-profile integration-relay-key integration-requests
 integrations invite invoice-evidence invoice-origins invoice-tracker journal-bulk-correction journal-drafts law-sheets login logout mail-forward
 mail-graph mail-inbox management-report me messages mfa mfa-reset month-flow month-path monthly-readiness native-ledger news-tasks notifications

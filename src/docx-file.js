@@ -1,0 +1,18 @@
+// A plain Word document: title, headings, paragraphs and lists. No macros, no links, no outside content.
+import {zipSync,strToU8} from 'fflate';
+const x=s=>String(s).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f\ufffe\uffff]/g,'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const run=(t,bold,mark)=>'<w:r>'+(bold||mark?'<w:rPr>'+(bold?'<w:b/>':'')+(mark?'<w:highlight w:val="yellow"/>':'')+'</w:rPr>':'')+'<w:t xml:space="preserve">'+x(t)+'</w:t></w:r>';
+// What still has to be written by hand is highlighted, so it cannot be sent by mistake.
+const runs=t=>t.split(/(\[de completat[^\]]*\]|\*\*[^*]+\*\*)/).filter(Boolean).map(p=>p.startsWith('[de completat')?run(p,false,true):/^\*\*.+\*\*$/.test(p)?run(p.slice(2,-2),true):run(p)).join('');
+const para=(t,style='')=>'<w:p>'+(style?'<w:pPr><w:pStyle w:val="'+style+'"/></w:pPr>':'')+runs(t)+'</w:p>';
+export function docxFile({title,subtitle='',sections}){
+ const body=para(title,'Title')+(subtitle?para(subtitle):'')+sections.map(([h,t])=>para(h,'Heading1')+t.split(/\n+/).filter(l=>l.trim()).map(l=>/^\s*[-–•*]\s+/.test(l)?para('– '+l.replace(/^\s*[-–•*]\s+/,''),'List'):para(l.trim())).join('')).join('');
+ const style=(id,name,size,extra='')=>'<w:style w:type="paragraph" w:styleId="'+id+'"><w:name w:val="'+name+'"/><w:basedOn w:val="Normal"/><w:pPr>'+extra+'</w:pPr><w:rPr>'+(id==='List'?'':'<w:b/>')+'<w:sz w:val="'+size+'"/></w:rPr></w:style>',ns='xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"',head='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
+ return zipSync(Object.fromEntries(Object.entries({
+  '[Content_Types].xml':head+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>',
+  '_rels/.rels':head+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+  'word/_rels/document.xml.rels':head+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>',
+  'word/styles.xml':head+'<w:styles '+ns+'><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:cs="Calibri"/><w:sz w:val="22"/><w:lang w:val="ro-RO"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="120" w:line="276" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>'+style('Title','Title',36,'<w:spacing w:after="160"/>')+style('Heading1','heading 1',26,'<w:keepNext/><w:spacing w:before="280" w:after="100"/><w:outlineLvl w:val="0"/>')+style('List','List',22,'<w:ind w:left="360" w:hanging="240"/>')+'</w:styles>',
+  'word/document.xml':head+'<w:document '+ns+'><w:body>'+body+'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1247" w:right="1247" w:bottom="1247" w:left="1247" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr></w:body></w:document>'
+ }).map(([k,v])=>[k,strToU8(v)])),{level:6});
+}

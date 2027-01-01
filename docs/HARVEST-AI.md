@@ -17,6 +17,10 @@ Clientul poate trimite o întrebare contabilului. Contabilul răspunde o dată: 
 
 Modelul nu este antrenat cu date din Harvest. Răspunsurile unui cabinet nu ajung la alt cabinet.
 
+## Finanțări
+
+Contabilul poate întreba ce finanțare se potrivește unei firme. Harvest AI răspunde din aceeași listă ca pagina „Finanțări” și scrie, secțiune cu secțiune, planul de afaceri sau nota din dosar. Primește numai condițiile programului, datele firmei fără nume și CUI și răspunsurile contabilului. Ce lipsește apare „[de completat: …]”. O secțiune cu o cifră nedată este înlocuită cu răspunsurile contabilului.
+
 ## Date și cost
 
 - Pleacă la Cloudflare Workers AI: întrebarea, textele de lege și starea lucrărilor, fără numele și CUI-ul firmelor din portofoliu, CNP, IBAN, email sau telefon. Un nume de persoană scris în întrebare nu poate fi recunoscut automat. Procesarea poate avea loc în afara UE. Titularul poate opri trimiterea.

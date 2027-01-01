@@ -1,7 +1,7 @@
 // Harvest AI: one page in every menu. The conversation lives in this tab only and is gone after sign-out.
 const make=(tag,text,cls)=>{const n=document.createElement(tag);if(text!==undefined)n.textContent=text;if(cls)n.className=cls;return n};
 const button=(text,cls,on)=>{const b=make('button',text,cls);b.type='button';if(on)b.onclick=on;return b};
-const START={client:['Ce acte mai am de trimis?','Ce am de plată și până când?','Pot deduce TVA pentru mașina firmei?','Ce trebuie să conțină o factură?'],accountant:['Ce am de făcut azi?','Ce plafon e pentru scutirea de TVA?','Ce se schimbă la TVA la încasare din 2027?','Cum se calculează dobânda de întârziere?']};
+const START={client:['Ce acte mai am de trimis?','Ce am de plată și până când?','Pot deduce TVA pentru mașina firmei?','Ce trebuie să conțină o factură?'],accountant:['Ce am de făcut azi?','Ce firme pot lua finanțare?','Ce plafon e pentru scutirea de TVA?','Ce se schimbă la TVA la încasare din 2027?','Cum se calculează dobânda de întârziere?']};
 /** Bold, lists and source numbers; everything else stays plain text. */
 export function richText(text,onSource){
  const box=make('div',undefined,'ha-text');let list=null;

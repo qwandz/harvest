@@ -31,6 +31,7 @@ import {handleCloseStudio} from './close-studio.js';
 import {handleYearOpening} from './year-opening.js';
 import {handleAssetBooks} from './asset-books.js';
 import {handleTakeover} from './takeover.js';
+import {handleFunding} from './funding.js';
 import {handleFirmBooks} from './firm-books.js';
 import {handleTrade} from './trade.js';
 import {handlePfaRegister} from './pfa-register.js';
@@ -654,6 +655,7 @@ async function route(req,env){
  const pfaRegister=await handlePfaRegister(req,env,u,{...helpers,audit});if(pfaRegister)return pfaRegister;
  const trade=await handleTrade(req,env,u,{...helpers,audit});if(trade)return trade;
  const firmBooks=await handleFirmBooks(req,env,u,{...helpers,audit});if(firmBooks)return firmBooks;
+ const funding=await handleFunding(req,env,u,{...helpers,audit});if(funding)return funding;
  const takeover=await handleTakeover(req,env,u,{...helpers,audit});if(takeover)return takeover;
  const dailyTakings=await handleDailyTakings(req,env,u,{...helpers,audit});if(dailyTakings)return dailyTakings;
  const newsTasks=await handleNewsTasks(req,env,u,{...helpers,audit});if(newsTasks)return newsTasks;

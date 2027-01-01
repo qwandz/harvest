@@ -1,6 +1,7 @@
 // Harvest AI: answers about legislation, about the firm's own work and in general conversation.
 // Order: the cabinet's approved answers, the official text, the firm's data. The language model only words the answer.
 // Without the model (off, daily allowance used, no answer) the same facts and quotes are returned as they are.
+import {fundingAnswer} from './funding.js';
 import {accountingDay} from './workflow.js';
 import {readBoundedJSON} from './request-limits.js';
 import {maskSensitive} from './personal-data.js';
@@ -24,10 +25,12 @@ export function aliases(firms){
 }
 const STATUS=/\b(status|stadiu|situati|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|lips|termen|scadent|de facut|de platit|platesc|plata|datorez|trimis|trimit|document|acte|mesaj|depus|declarat|urmeaza|firma mea|client|verificat|respins|dosar|urgent|notific)/;
 // „Cât impozit plătesc pe dividende” asks for the rule; „ce am de plătit” asks for the own file.
+const FUNDING=/\b(finantar|finantez|grant|subvent|fonduri|nerambursabil|ajutor de stat|minimis|garantii? imm|credit garantat)/;
 const OWN=/\b(am|avem|firma mea|contabilul meu|azi|astazi|maine|saptaman|luna asta|luna aceasta|restant|dosar|trimis|urgent)/;
 // Words present in most fiscal news say nothing about which one was asked for.
 const BROAD=/^(?:tva|impozit|tax|firm|contrib|declar|anaf|plat)/;
-export const newsFor=(laws,words)=>{const own=words.filter(w=>!BROAD.test(w));return !own.length?[]:laws.filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who+' '+l.from),hit=own.filter(x=>t.includes(x)).length;return hit>=Math.min(2,own.length)&&hit/own.length>=.6}).slice(0,2)};
+// The title must share a telling word: a notice that only mentions the taxpayer does not answer a question about the tax.
+export const newsFor=(laws,words)=>{const own=words.filter(w=>!BROAD.test(w));return !own.length?[]:laws.filter(l=>{const t=plain(l.title+' '+l.means+' '+l.who+' '+l.from),hit=own.filter(x=>t.includes(x)).length;const telling=own.filter(x=>plain(l.title).includes(x));return telling.some(x=>x.length>=9)||telling.length>0&&hit>=Math.min(2,own.length)&&hit/own.length>=.6}).slice(0,2)};
 async function clientFacts(env,h,u,today){
  const w=u.workspace_id,c=u.client_id;
  const [tasks,docs,fix,due,decl,unread]=await Promise.all([
@@ -96,10 +99,11 @@ async function reserve(env,h,w){
  await h.run(env,'INSERT OR IGNORE INTO assistant_usage(day,workspace_id) VALUES(?,?)',d,w);
  return !!await h.first(env,'UPDATE assistant_usage SET neurons=neurons+?1 WHERE day=?2 AND workspace_id=?3 AND neurons+?1<=?4 AND (SELECT sum(neurons) FROM assistant_usage WHERE day=?2)+?1<=?5 RETURNING neurons',ALLOWANCE.reserve,d,w,ALLOWANCE.workspace,ALLOWANCE.platform);
 }
-async function speak(env,h,w,messages){
+/** One wording by the model inside the free daily allowance; null when it is off, used up or silent. */
+export async function speak(env,h,w,messages,longest=ALLOWANCE.output){
  if(!env.AI||!await reserve(env,h,w))return null;let used=ALLOWANCE.reserve,text='';const size=messages.reduce((s,m)=>s+m.content.length,0);
  try{
-  let timer;const r=await Promise.race([env.AI.run(MODEL,{messages,max_completion_tokens:ALLOWANCE.output,temperature:.2,chat_template_kwargs:{enable_thinking:false}}),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('timeout')),25000)})]).finally(()=>clearTimeout(timer));
+  let timer;const r=await Promise.race([env.AI.run(MODEL,{messages,max_completion_tokens:longest,temperature:.2,chat_template_kwargs:{enable_thinking:false}}),new Promise((_,no)=>{timer=setTimeout(()=>no(Error('timeout')),25000)})]).finally(()=>clearTimeout(timer));
   text=textOf(r);const input=r?.usage?.prompt_tokens??size/2.5,output=r?.usage?.completion_tokens??text.length/2.5;used=Math.max(1,Math.ceil(input*NEURONS.input+output*NEURONS.output));
  }catch{}
  await h.run(env,'UPDATE assistant_usage SET neurons=max(0,neurons+?) WHERE day=? AND workspace_id=?',used-ALLOWANCE.reserve,day(h),w);
@@ -109,11 +113,11 @@ const HELLO=/^(?:salut|buna|bună|hei|hello|hi|multumesc|mulțumesc|mersi|ms|ok|
 export async function answer(env,h,u,{question,history=[]}){
  const today=accountingDay(),client=u.role==='client',w=u.workspace_id;
  const firms=await h.all(env,'SELECT id,name,cui FROM clients WHERE workspace_id=?'+(client?' AND id=?':'')+' ORDER BY name LIMIT 2000',...(client?[w,u.client_id]:[w])),names=aliases(firms);
- const q=maskQuestion(question),p=plain(q),named=!client&&names.mentioned(question).length>0,hello=HELLO.test(p)&&p.length<60,ruled=TOPICS.some(t=>t.re.test(p)),status=!hello&&(named||STATUS.test(p)&&(!ruled||OWN.test(p)));
+ const q=maskQuestion(question),p=plain(q),named=!client&&names.mentioned(question).length>0,hello=HELLO.test(p)&&p.length<60,ruled=TOPICS.some(t=>t.re.test(p)),funding=!client&&!hello&&FUNDING.test(p),status=!hello&&(funding||named||STATUS.test(p)&&(!ruled||OWN.test(p)));
  const [known,laws,facts,setting]=await Promise.all([
   h.all(env,"SELECT id,question,answer,review_on,client_id FROM assistant_answers WHERE workspace_id=? AND state='approved'"+(client?" AND audience='clients' AND (client_id IS NULL OR client_id=?)":'')+' ORDER BY updated_at DESC LIMIT 500',...(client?[w,u.client_id]:[w])),
   hello?[]:searchLaw(env,h,names.hide(q).replace(/Firma F\d+/g,'')),
-  status?client?clientFacts(env,h,u,today):cabinetFacts(env,h,u,question,names,today):{lines:[],links:[]},
+  funding?fundingAnswer(env,h,w,names.mentioned(question)):status?client?clientFacts(env,h,u,today):cabinetFacts(env,h,u,question,names,today):{lines:[],links:[]},
   h.first(env,'SELECT external FROM assistant_settings WHERE workspace_id=?',w)
  ]);
  const learned=hello?[]:bestAnswers(known,q,today),fresh=learned.filter(x=>!x.stale),words=stems(q);
