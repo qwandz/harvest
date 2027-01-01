@@ -1,11 +1,22 @@
 # Finanțări pe firmă
 
-Contabilul deschide „Finanțări” de pe rândul firmei. Clientul și colaboratorii nu au acces.
+Contabilul deschide „Finanțări” de pe rândul firmei. Clientul nu are acces. Colaboratorul vede, doar pentru citire, finanțările potrivite și pașii pentru firmele atribuite lui.
 
 1. **Întrebări.** Harvest ia forma juridică și județul din datele firmei, când sunt clare. Restul se întreabă o singură dată.
 2. **Doar ce se potrivește.** Un program apare când toate condițiile cunoscute sunt îndeplinite. O condiție neîndeplinită îl ascunde. Un răspuns lipsă devine întrebare, niciodată presupunere.
 3. **Dosarul.** Acte de la firmă, cu cerere trimisă clientului; acte de la contabil; documentul scris cu Harvest AI și descărcat în Word; condițiile de verificat; unde, cum și până când se depune.
 4. **Depunerea.** Se consemnează data și numărul primit, apoi răspunsul. Harvest nu depune cereri și nu promite eligibilitate.
+
+## Căutarea automată
+
+1. **Găsește.** În fiecare noapte Harvest citește apelurile UE (`src/eu-calls.js`) și lista națională MySMIS (`src/national-calls.js`, în trei părți, toate apelurile deschise ale programelor cu bani europeni). Titlurile pentru primării, școli, spitale, persoane și asistență tehnică sunt scoase.
+2. **Compară.** După citire, `src/funding-match.js` trece fiecare firmă prin toate programele: mărime, județ, CAEN și răspunsurile date. Un răspuns lipsă nu este presupus.
+3. **Anunță.** O potrivire nouă apare o singură dată în notificări, cu firma, termenul și persoana responsabilă de firmă. Dispare când se deschide pagina firmei. Un dosar început se anunță cu 10 zile înainte de termen.
+4. **Arată pașii.** Pe cine întrebi, actele firmei, actele contabilului, documentul, condițiile, unde se depune și ce urmează. Contactele sunt în `src/funding-contacts.js`, citite pe paginile instituțiilor; unde pagina nu s-a putut citi, apare numai linkul.
+
+Lista națională dă titlul, bugetul, banii deja ceruți și termenul, dar **nu spune cine poate depune**. De aceea aceste apeluri sunt „de verificat”. Când nu se știe dacă firmele pot depune (energie regenerabilă mică, clustere, parcuri), apelul este în listă, dar nu se potrivește cu nicio firmă și nu trimite alerte.
+
+La verificarea zilnică: în pagina platformei, rulările „Apeluri naționale” trebuie să fie reușite; un apel bun se citește în ghid și se mută în `src/funding-programmes.js`, cu `ro` = codul din titlu, ca să nu apară de două ori.
 
 ## Fonduri europene
 
@@ -33,5 +44,6 @@ La verificarea zilnică:
 - Resping citirea automată: ADR Centru, Vest și Sud-Vest Oltenia, APIA, AFM, Ministerul Economiei, oportunitati-ue.gov.ro. Sunt în listă cu „se verifică manual”; apelurile lor pot lipsi.
 - La 1 ianuarie 2027 nu era deschis niciun apel pentru firme la ADR Nord-Est, iar apelurile deschise la Sud-Muntenia sunt pentru primării, consilii județene și clustere. La Sud-Est este deschis apelul pentru microîntreprinderi din Delta Dunării (până la 29 ianuarie 2027); apelul pentru parcuri industriale este pentru administratorii și fondatorii parcurilor, deci nu este în potrivire. Apelurile viitoare din Sud-Est depind de aprobarea schemelor de ajutor. De reverificat: PRECISEU Nord-Est (consultare încheiată).
 - Schema HG 486/2026 (investiții de cel puțin 10 milioane de euro) a avut sesiunea închisă la 21 decembrie 2026. TechUp România (HG 643/2026) este la „Se deschid în curând”: schema există, sesiunea nu este anunțată.
-- CAEN nu se verifică automat; exclusiunile sunt în lista de verificat.
+- CAEN se folosește numai la apelurile pentru un domeniu anume (acvacultură, transport). Lista completă de coduri acceptate este în ghid.
+- Programele naționale care nu trec prin MySMIS (AFM, Ministerul Economiei, APIA, AFIR) nu sunt în lista automată. Voucherele EUIPO pentru mărci se verifică manual.
 - Documentul scris de Harvest AI este ciornă. Modelul nu este antrenat cu dosare reale.

@@ -44,3 +44,8 @@
 .fu-kind{margin:10px 0 0;font-size:16px}
 .fu-grid+.btn{justify-self:start}
 .fu-call{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid #e3eadf}.fu-call h3{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}.fu-call .fu-acts{align-items:center;margin-top:2px}.fu-told{margin:0;padding:12px 14px;border-radius:12px;background:#eef4ea;white-space:pre-line}
+.fu-new{justify-self:start;align-self:start;padding:3px 10px;border-radius:999px;background:#cfe6a8;color:#153f31;font-size:13px;font-weight:700}
+.fu .fu-why{font-size:14px;color:#1f6b4a}.fu .fu-demand{font-size:14px;color:#8a4b12}
+.fu-steps{display:grid;gap:12px;margin:12px 0 0;padding-left:22px}.fu-steps p{margin:4px 0}.fu-steps ul{margin:4px 0;padding-left:18px}
+.fu-contact{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;overflow-wrap:anywhere}.fu-contact a{display:inline-flex;align-items:center;min-height:44px;font-weight:600}.fu-contact small{flex-basis:100%}
+.fu-grid{align-items:start}

@@ -15,7 +15,7 @@ test('the daily pull adds, updates and removes; a broken portal removes nothing'
   const fetcher=async(u,o)=>{sent.push([u,o.method,await o.body.get('query').text()]);const n=+new URL(u).searchParams.get('pageNumber');return Response.json({totalResults:total??list.length,results:n===1?list:[]})};
   assert.deepEqual(await refreshEuCalls(c.env,h,fetcher),{total:1,failed:0});assert.equal(sent[0][1],'POST');assert.match(sent[0][2],/31094502/);assert.doesNotMatch(JSON.stringify(sent),/client|cui/i);
   assert.deepEqual((await openEuCalls(c.env,h,['2'])).map(x=>x.id),['1']);
-  const s=await seedCabinet(c),{post,json}=c;let d=await json('/funding',{cookie:s.owner});assert.deepEqual(d.calls.map(x=>x.title),['One','Two']);assert.match(d.calls[0].url,/^https:\/\/ec\.europa\.eu\//);
+  const s=await seedCabinet(c),{post,json}=c;let d=await json('/funding',{cookie:s.owner});const eu=d.catalogue.filter(x=>x.id.startsWith('eu:'));assert.deepEqual(eu.map(x=>x.name),['One','Two']);assert.match(eu[0].url,/^https:\/\/ec\.europa\.eu\//);
   assert.match((await post('/funding/explain',{call:'1'},s.owner)).text,/^Ce finanțează/);await post('/funding/explain',{call:'1'},s.owner);assert.equal(asked,1,'the explanation is kept');
   answer='Cât: 90.000 euro';await post('/funding/explain',{call:'2'},s.owner,503);await post('/funding/explain',{call:'77'},s.owner,404);await post('/funding/explain',{call:'1'},s.client,403);
   // A firm that cannot take part sees no European leads.
