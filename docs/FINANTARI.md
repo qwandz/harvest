@@ -29,8 +29,9 @@ La verificarea zilnică:
 - Cererile europene se depun în engleză; Harvest AI scrie ciorna în română.
 - Suma Eurostars pentru firmele din România și lista regiunilor NASCHA nu au fost citite; sunt la condițiile de verificat.
 - Apelul SECURE 2 are două termene diferite în anunț, deci apare numai la „de verificat”.
-- Verificate la 1 ianuarie 2027: ANOFM, FNGCIMM, ADR Nord-Vest, calendarul București-Ilfov, lista Sud-Muntenia, lista AFIR (nicio sesiune deschisă) și Ministerul Finanțelor.
-- Resping citirea automată: ADR Centru, Vest, Nord-Est și Sud-Vest Oltenia, APIA, AFM, Ministerul Economiei, oportunitati-ue.gov.ro. Sunt în listă cu „se verifică manual”; apelurile lor pot lipsi.
-- Schema HG 486/2026, pentru investiții de cel puțin 50 de milioane de lei, și TechUp România nu sunt în potrivire.
+- Verificate la 1 ianuarie 2027: ANOFM, FNGCIMM, ADR Nord-Vest, calendarul București-Ilfov, lista și calendarul Nord-Est, lista Sud-Muntenia, apelurile și calendarul Sud-Est, lista AFIR (nicio sesiune deschisă) și Ministerul Finanțelor.
+- Resping citirea automată: ADR Centru, Vest și Sud-Vest Oltenia, APIA, AFM, Ministerul Economiei, oportunitati-ue.gov.ro. Sunt în listă cu „se verifică manual”; apelurile lor pot lipsi.
+- La 1 ianuarie 2027 nu era deschis niciun apel pentru firme la ADR Nord-Est, iar apelurile deschise la Sud-Muntenia sunt pentru primării, consilii județene și clustere. La Sud-Est este deschis apelul pentru microîntreprinderi din Delta Dunării (până la 29 ianuarie 2027); apelul pentru parcuri industriale este pentru administratorii și fondatorii parcurilor, deci nu este în potrivire. Apelurile viitoare din Sud-Est depind de aprobarea schemelor de ajutor. De reverificat: PRECISEU Nord-Est (consultare încheiată).
+- Schema HG 486/2026 (investiții de cel puțin 10 milioane de euro) a avut sesiunea închisă la 21 decembrie 2026. TechUp România (HG 643/2026) este la „Se deschid în curând”: schema există, sesiunea nu este anunțată.
 - CAEN nu se verifică automat; exclusiunile sunt în lista de verificat.
 - Documentul scris de Harvest AI este ciornă. Modelul nu este antrenat cu dosare reale.
