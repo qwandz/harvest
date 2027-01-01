@@ -73,3 +73,21 @@ test('a missing engine falls back to the other, and without any the photo stays 
  missing=/\/ocr-neural\//;await page.locator('.ocr-load-action').getByRole('button',{name:'Încearcă din nou'}).click();await status.getByText(/completate automat/).waitFor({timeout:90000});
  const got=await values(f);console.log('TESSERACT',JSON.stringify(got));for(const k in RIGHT)if(got[k]!==RIGHT[k])assert(!got[k]||await f.locator('[name='+k+']').getAttribute('data-uncertain')==='1',k+' is '+got[k]+' and not marked');assert.equal(got.total,RIGHT.total);
 });
+// Most papers come from clients on their phones. Their phone only sends the photo; the cabinet reads it afterwards.
+test('a client sends receipts from the phone and the cabinet reads them',{timeout:170000},async t=>{
+ const b=await openBrowser(t,{port:8222}),page=await b.page('client',SIZES.phone),served=b.cabinet.env.ASSETS;let gone=true,asked=0;
+ b.cabinet.env.ASSETS={fetch:r=>/\/assets\/ocr-(?!crop|image|neural)/.test(r.url)&&(asked++,gone)?new Response(null,{status:404}):served.fetch(r)};
+ // The second photo asks for reading on the phone while the reading code is gone: it must arrive all the same.
+ for(const [name,turn,read] of [['de-la-client.png',0,false],['cu-citire.png',1,true]]){
+  await page.waitForLoadState('networkidle');await page.goto(b.origin+'/?'+name+'#cabinet');await page.getByRole('heading',{name:'Trimite documente'}).waitFor();
+  const chooser=page.waitForEvent('filechooser');await page.getByRole('button',{name:'Din telefon'}).click();await (await chooser).setFiles({name,mimeType:'image/png',buffer:Buffer.from(await receipt(page,turn))});
+  await page.getByLabel('Tipul actelor').selectOption('receipt');if(read){await page.getByText('Opțiuni de citire').click();await page.locator('[name=ocr]').check()}await b.noOverflow(page);
+  const sent=page.waitForResponse(r=>r.url().endsWith('/api/documents')&&r.request().method()==='POST',{timeout:30000});await page.locator('#capture-send').click();assert.equal((await sent).status(),201);
+  await page.locator('#capture-send').waitFor({state:'detached'});await page.getByText(name).first().waitFor({state:'attached'});assert.doesNotMatch(await page.locator('body').innerText(),RAW);await b.noOverflow(page);await b.shot(page,'client-'+name.slice(0,-4));
+  assert.equal(asked>0,read,'the phone loads the reading code only when asked');
+ }
+ gone=false;const owner=await b.page('owner',SIZES.phone),id=(await b.cabinet.DB.prepare("SELECT id FROM documents WHERE name='de-la-client.png'").first()).id;
+ await owner.goto(b.origin+'/#cabinet');await owner.getByRole('heading',{name:/Clienții mei/}).waitFor();await owner.evaluate(id=>{const x=document.createElement('button');x.dataset.act='review:'+id;document.querySelector('#workflow-main').append(x);x.click()},id);
+ const f=owner.locator('#review-form');await f.waitFor();await owner.locator('#ocr-retry-status').getByText(/completate automat/).waitFor({timeout:90000});assert.deepEqual(await values(f),RIGHT);
+ assert.deepEqual(b.errors.filter(e=>!/onnxruntime.*Unknown CPU vendor/.test(e)),[]);
+});

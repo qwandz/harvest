@@ -414,3 +414,7 @@ button,input,select,textarea{font:inherit}button{cursor:pointer;border:0}button:
 .cash-days{list-style:none;margin:8px 0;padding:0}.cash-days li{display:flex;justify-content:space-between;gap:12px;padding:6px 0;border-bottom:1px solid var(--line)}.cash-days b{font-variant-numeric:tabular-nums}
 
 .table,.tablewrap,.bank-row,.client-stat,.dash-metric{font-variant-numeric:tabular-nums lining-nums}.client-fix-card{padding:14px 16px;border:1px solid #e3b9a4;background:#fff4ec;border-radius:16px;display:grid;gap:8px}.client-fix-card p{margin:0;overflow-wrap:anywhere}.client-fix-card .btn{justify-self:start}
+
+/* iOS draws date and month fields itself and adds their padding outside the full width, past the edge of the card.
+   -webkit-touch-callout exists only there, so other browsers keep their own fields. */
+@supports (-webkit-touch-callout:none){input[type=date],input[type=month]{-webkit-appearance:none;appearance:none;box-sizing:border-box;min-width:0;max-width:100%}input::-webkit-date-and-time-value{text-align:left;min-height:1.2em}}
