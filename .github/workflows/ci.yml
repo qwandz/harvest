@@ -22,7 +22,7 @@ jobs:
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps --only-shell chromium webkit
           npm run test:browser
-          BROWSER_ENGINE=webkit node --test test/browser/ocr-load.spec.js
+          BROWSER_ENGINE=webkit node --test test/browser/ocr-load.spec.js test/browser/ocr.spec.js
         env:
           BROWSER_SHOTS: ${{ runner.temp }}/screens
       - name: Screenshots for visual comparison

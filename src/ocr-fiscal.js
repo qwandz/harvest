@@ -18,6 +18,8 @@ function fiscalDate(v){if(/^20\d{2}-\d{2}-\d{2}$/.test(v))return validDueDate(v)
 const datesIn=s=>[...s.matchAll(new RegExp('(?:^|[^0-9])('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
 // Cash registers print the receipt number anywhere on a line, often without spaces. Part of a date, an amount or a
 // misread number ("00O42", "00 42") is never a number.
+// "NR. 1 1508": a speck was read as a digit, or a space fell inside the number. Neither half is the number.
+const splitNumber=s=>/\b(?:BON|NR|NUMAR|FISCAL)\b[\s.:#-]*\d{1,12}\s+\d{1,5}(?=\s|$)/.test(s);
 const receiptNumber=s=>s.match(/(?:^|[^A-Z0-9])(?:(?:NR|NUMAR)\.?\s*(?:BON(?: FISCAL)?|BF)|ID\s*BON|BON(?: FISCAL)?\s*NR\.?|BF)\s*[:.#-]*\s*(\d{1,12})(?=\s*(?:$|DATA\b|ORA\b|[,;|])|\s+(?!\d{1,5}(?:\s|$)|[A-Z0-9]?\s))/)?.[1]||'';
 // 2026/12/30, or a two-digit year beside "DATA", the time or the receipt number. 24-12-26 can be read both ways, so it stays blank.
 function receiptDate(s,numbered){
@@ -72,7 +74,7 @@ export function extractFiscalText(text,kind){
   const line=lines[i],original=raw[i];
   if(/^FACTURA(?:\s+FISCALA)?(?:\s+NR\b|\s+SERIA\b|\s*$|\s*[:#])/.test(line))invoices++;
   if(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/.test(line))receipts++;
-  const nr=line.match(numberRx)?.[1];if(nr&&/[1-9]/.test(nr)&&!fiscalDate(nr))numbers.push(nr);
+  const nr=line.match(numberRx)?.[1];if(nr&&/[1-9]/.test(nr)&&!fiscalDate(nr)&&!(kind==='receipt'&&splitNumber(line)))numbers.push(nr);
   const serial=line.match(/^\s*(?:FACTURA\s+)?SERIA\s*[:#]?\s*([A-Z0-9_-]{1,14})\s+(?:NR\.?|NUMAR)\s*[:#.]?\s*(\d{1,20})(?=\s|$)/);if(serial)numbers.push(serial[1]+' '+serial[2]);
   const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf&&/[1-9]/.test(bf[1]))numbers.push(bf[1]);
    const printed=receiptNumber(line),day=receiptDate(line,!!printed);if(/[1-9]/.test(printed))numbers.push(printed);if(day){issued.push(day);allDates.push(day)}
