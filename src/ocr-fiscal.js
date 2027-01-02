@@ -16,6 +16,15 @@ export function printedAmount(value){
 }
 function fiscalDate(v){if(/^20\d{2}-\d{2}-\d{2}$/.test(v))return validDueDate(v)?v:'';const m=v.match(/^(\d{1,2})[.\/-](\d{1,2})[.\/-](20\d{2})$/);if(!m)return '';const d=m[3]+'-'+m[2].padStart(2,'0')+'-'+m[1].padStart(2,'0');return validDueDate(d)?d:''}
 const datesIn=s=>[...s.matchAll(new RegExp('(?:^|[^0-9])('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
+// Cash registers print the receipt number anywhere on a line, often without spaces. Part of a date or an amount is never a number.
+const receiptNumber=s=>s.match(/(?:^|[^A-Z0-9])(?:(?:NR|NUMAR)\.?\s*(?:BON(?: FISCAL)?|BF)|ID\s*BON|BON(?: FISCAL)?\s*NR\.?|BF)\s*[:.#-]*\s*(\d{1,12})(?![\d.,\/-]*\d)/)?.[1]||'';
+// 2026/12/30, or a two-digit year beside "DATA", the time or the receipt number. 24-12-26 can be read both ways, so it stays blank.
+function receiptDate(s,numbered){
+ const full=s.match(/(?:^|[^\d])(20\d{2})[\/.](\d{2})[\/.](\d{2})(?!\d)/);if(full)return fiscalDate(full.slice(1).join('-'));
+ const m=s.match(/(?:^|[^\d.\/-])(\d{2})([.\/-])(\d{2})\2(\d{2})(?![\d.\/-])(\s*(?:ORA\s*[:.]?\s*)?\d{2}[:.-]\d{2})?/);if(!m||!(numbered||m[5]||/\bDATA\b/.test(s))||/\bEXP/.test(s))return '';
+ const now=new Date().getFullYear()%100,recent=y=>y>=20&&y<=now+1;if(!recent(+m[4])||m[2]==='-'&&recent(+m[1]))return '';
+ return fiscalDate(m[1]+'.'+m[3]+'.20'+m[4]);
+}
 const amountLabels={total:'TOTAL(?: GENERAL| FACTURA| CU TVA| VANZARI| INCASAT| LEI| RON| EUR| USD)?|VALOARE TOTALA(?: CU TVA)?|TOTAL FACTURA CURENTA|VALOARE FACTURA(?: CURENTA)?|FACTURA CURENTA',payable:'TOTAL DE PLATA|TOTAL PLATA|TOTAL DE ACHITAT|VALOARE DE PLATA|SUMA DE PLATA|DE PLATA|TOTAL DE INCASAT|SUMA DE ACHITAT',net:'TOTAL FARA TVA|TOTAL NET|VALOARE NETA|BAZA IMPOZABILA|BAZA FARA TVA|VALOARE FARA TVA|FACTURA FARA TVA',vat:'TOTAL TVA|TVA TOTAL|VALOARE TVA|TOTAL TAXA PE VALOAREA ADAUGATA|TVA FACTURA CURENTA',cash:'NUMERAR|CASH|INCASARI NUMERAR',card:'CARD|CARD BANCAR|POS|PLATA CARD|INCASARI CARD'};
 const amountFields=Object.keys(amountLabels);
 // OCR often confuses a printed I/L with 1 and V with U. Correct only
@@ -55,9 +64,11 @@ export function extractFiscalText(text,kind){
   const line=lines[i],original=raw[i];
   if(/^FACTURA(?:\s+FISCALA)?(?:\s+NR\b|\s+SERIA\b|\s*$|\s*[:#])/.test(line))invoices++;
   if(/^BON FISCAL(?:\s+NR\b|\s*$|\s*[:#])/.test(line))receipts++;
-  const nr=line.match(numberRx)?.[1];if(nr&&/\d/.test(nr))numbers.push(nr);
+  const nr=line.match(numberRx)?.[1];if(nr&&/\d/.test(nr)&&!fiscalDate(nr))numbers.push(nr);
   const serial=line.match(/^\s*(?:FACTURA\s+)?SERIA\s*[:#]?\s*([A-Z0-9_-]{1,14})\s+(?:NR\.?|NUMAR)\s*[:#.]?\s*(\d{1,20})(?=\s|$)/);if(serial)numbers.push(serial[1]+' '+serial[2]);
-  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf)numbers.push(bf[1]);}if(kind==='invoice'){
+  const dates=datesIn(line);if(kind==='receipt'){const footer=line.match(/\bDATA\s*[:=]?\s*(\d{1,2})[.\/ -](\d{1,2})[.\/ -](20\d{2})(?=\D|$)/);if(footer){const iso=fiscalDate(footer[1]+'.'+footer[2]+'.'+footer[3]);if(iso){issued.push(iso);allDates.push(iso)}}const bf=line.match(/^\s*BF\s*[:.#-]?\s*(\d{1,12})(?:\s+DATA\b|\s*$)/);if(bf)numbers.push(bf[1]);
+   const printed=receiptNumber(line),day=receiptDate(line,!!printed);if(printed)numbers.push(printed);if(day){issued.push(day);allDates.push(day)}
+  }if(kind==='invoice'){
    const issueLabel='DATA EMITERII(?: FACTURII)?|DATA FACTURII|DATA FACTURA|DATA DOCUMENTULUI|DATA EMITERE',dueLabel='DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|DATA LIMITA DE PLATA|A SE ACHITA PANA LA|ACHITATI PANA LA';
    const explicit=(pattern)=>[...line.matchAll(new RegExp('(?:^|[^A-Z])(?:'+pattern+')\\s*[:=]?\\s*('+DATE+')(?=$|[^0-9])','g'))].map(x=>fiscalDate(x[1])).filter(Boolean);
    const issueDates=explicit(issueLabel),dueDates=explicit(dueLabel);
