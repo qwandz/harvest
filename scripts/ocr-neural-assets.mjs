@@ -1,6 +1,6 @@
 // Pinned public model artifacts; source PDFs/images never leave the browser.
 // SHA-256 values are the upstream Git LFS OIDs (or verified dictionary hashes).
-import {mkdir, readFile, copyFile, stat} from 'node:fs/promises';
+import {mkdir, readFile, writeFile, copyFile, stat} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -13,15 +13,21 @@ const models=[
  ['detection/ort/PP-OCRv6_tiny_det.ort','2816e82d26a09d6af722492f80f3059d458377c084eca88f34d84ddf9b385580',true],
  ['recognition/ort/PP-OCRv6_tiny_rec.ort','efc46adf1bde1e05b58748268abb0e71791bfa8616c435676bbca13d1ea47767',true],
  ['recognition/ppocrv6_tiny_dict.txt','2f3717bbd530b681b6db3be35cc485e8a41a932b9558b833986bf0894eb21f2d',false],
+ ['correction/PP-LCNet_x1_0_doc_ori.onnx','d85b3185075afca1a83157f73eac2e52b598d72e9d47dd19cc4a2f3605e23e3f',true],
  ['LICENSE','c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4',false],
 ];
 const root='public/ocr-neural';await mkdir(root+'/models',{recursive:true});await mkdir(root+'/ort',{recursive:true});
-for(const [file,sha,lfs] of models){
- const out=root+'/models/'+file.split('/').at(-1),url=(lfs?'https://media.githubusercontent.com/media/':'https://raw.githubusercontent.com/')+repo+'/'+pin+'/'+file;
- const verified=async()=>{try{const b=await readFile(out);return b.length>0&&b.length<=25*1024*1024&&createHash('sha256').update(b).digest('hex')===sha;}catch{return false}};
+const fetchModel=async(out,[file,sha,lfs])=>{
+ const url=(lfs?'https://media.githubusercontent.com/media/':'https://raw.githubusercontent.com/')+repo+'/'+pin+'/'+file;
+ const verified=async()=>{try{const b=await readFile(out);return b.length>0&&b.length<=40*1024*1024&&createHash('sha256').update(b).digest('hex')===sha;}catch{return false}};
  if(!await verified())await run('curl',['--fail','--silent','--show-error','--location','--max-time','120','--retry','1','--output',out,url]);
  if(!await verified())throw Error('OCR model integrity check failed: '+file);
-}
+};
+for(const model of models)await fetchModel(root+'/models/'+model[0].split('/').at(-1),model);
+// UVDoc flattens curled, creased and tilted paper. Static hosting takes at most 25 MB a file, so it is published in two parts.
+const flat='node_modules/.cache/UVDoc_grid.onnx';await mkdir('node_modules/.cache',{recursive:true});
+await fetchModel(flat,['correction/UVDoc_grid.onnx','5f7c399b3ecd8c9ba965cfa0a8ec5f5dd6e3ca6deef7b61a47b1b10dea54f168',true]);
+const uvdoc=await readFile(flat),half=Math.ceil(uvdoc.length/2);for(const i of [0,1])await writeFile(root+'/models/UVDoc_grid.onnx.part'+i,uvdoc.subarray(i*half,(i+1)*half));
 for(const ext of ['mjs','wasm']){const name='ort-wasm-simd-threaded.jsep.'+ext,from='node_modules/onnxruntime-web/dist/'+name;if((await stat(from)).size>25*1024*1024)throw Error('OCR runtime exceeds static hosting asset limit');await copyFile(from,root+'/ort/'+name);}
 await copyFile('node_modules/ppu-paddle-ocr/LICENSE',root+'/ppu-paddle-ocr-LICENSE.txt');
 await copyFile('docs/third-party-ocr/onnxruntime-LICENSE.txt',root+'/onnxruntime-LICENSE.txt');

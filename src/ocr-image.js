@@ -47,3 +47,22 @@ export function thermalPrintCanvas(source,focus=null){
  const dim=ocrDimensions(Math.round(b.width*1.5),Math.round(b.height*1.2),false),out=newCanvas(dim.width,dim.height),oc=out.getContext('2d');oc.imageSmoothingQuality='high';oc.drawImage(native,0,0,dim.width,dim.height);return out;
  }finally{native.width=native.height=1;}
 }
+/** Where the print is, from the text boxes found on a small copy. Everything that could be a second document stays in. */
+export function textRegion(boxes,w,h){
+ if(!Array.isArray(boxes)||boxes.length<4)return null;
+ const sizes=boxes.map(b=>Math.min(b.width,b.height)).sort((a,b)=>a-b),line=sizes[Math.floor(sizes.length/2)],near=line*3.5,group=boxes.map((_,i)=>i),find=i=>{while(group[i]!==i)i=group[i]=group[group[i]];return i};
+ for(let i=0;i<boxes.length;i++)for(let j=0;j<i;j++){const a=boxes[i],b=boxes[j],dx=Math.max(0,Math.max(a.x,b.x)-Math.min(a.x+a.width,b.x+b.width)),dy=Math.max(0,Math.max(a.y,b.y)-Math.min(a.y+a.height,b.y+b.height));if(Math.min(dx,dy)<near&&Math.max(dx,dy)<near*4)group[find(i)]=find(j)}
+ const areas=new Map();boxes.forEach((b,i)=>{const k=find(i),a=areas.get(k)||{n:0,left:w,top:h,right:0,bottom:0};a.n++;a.left=Math.min(a.left,b.x);a.top=Math.min(a.top,b.y);a.right=Math.max(a.right,b.x+b.width);a.bottom=Math.max(a.bottom,b.y+b.height);areas.set(k,a)});
+ const keep=[...areas.values()].filter(a=>a.n>=4);if(!keep.length)return null;
+ const pad=line*3,left=Math.max(0,Math.min(...keep.map(a=>a.left))-pad),top=Math.max(0,Math.min(...keep.map(a=>a.top))-pad),right=Math.min(w,Math.max(...keep.map(a=>a.right))+pad),bottom=Math.min(h,Math.max(...keep.map(a=>a.bottom))+pad);
+ return {x:left/w,y:top/h,width:(right-left)/w,height:(bottom-top)/h,line:line/Math.max(w,h)};
+}
+/** Part of a photo, from its full resolution: about 36 px per printed line, 2000 to 3200 px on the long side, never enlarged. */
+export async function photoPart(file,{crop=null,region=null,edge=0}={}){
+ const decoded=await decodeImage(file);
+ try{const image=decoded.image,w=image.width||image.naturalWidth,h=image.height||image.naturalHeight,c=cropBounds(w,h,crop),r=region||{x:0,y:0,width:1,height:1};
+  const b={x:c.x+r.x*c.width,y:c.y+r.y*c.height,width:r.width*c.width,height:r.height*c.height},long=Math.max(b.width,b.height);
+  const scale=Math.min(1,edge?edge/long:Math.max(2000/long,Math.min(3200/long,region?36/(region.line*Math.max(c.width,c.height)):0)),Math.sqrt(OCR_IMAGE_LIMIT/(b.width*b.height)));
+  const out=newCanvas(Math.max(1,Math.round(b.width*scale)),Math.max(1,Math.round(b.height*scale))),ctx=out.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,out.width,out.height);ctx.imageSmoothingQuality='high';ctx.drawImage(image,b.x,b.y,b.width,b.height,0,0,out.width,out.height);return out;
+ }finally{decoded.close()}
+}

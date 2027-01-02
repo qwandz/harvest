@@ -40,9 +40,7 @@ export function createDocumentReader(){
     let native,boost;
     try{
      const {createNeuralOcrReader,neuralContrastCanvas}=await import('./ocr-neural.js');neural??=createNeuralOcrReader();
-     native=await imageCanvas(file,{crop,rotation,upscale:false});notify(6);
-     // On a tilted photo a label sits level with the amount of the row above it; straighten before rows are paired.
-     const level=skewCorrected(native);if(level!==native){native.width=native.height=1;native=level}
+     notify(6);native=await neural.page(file,{crop,rotation});notify(20);
      const first=await neural.read(native,'latin');if(first.text.trim())neuralPasses.push(first);notify(32);
      const d=extractFiscalText(first.text,kind),needs=enhanced||first.confidence<85||!d.date||!d.number||d.total===null||d.vat===null;
      if(needs&&!d.multi&&!d.typeMismatch){boost=neuralContrastCanvas(native);try{const p=await neural.read(boost,'latin');if(p.text.trim())neuralPasses.push(p)}catch{}notify(60)}
