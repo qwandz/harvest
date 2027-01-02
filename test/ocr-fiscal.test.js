@@ -24,11 +24,17 @@ test('common cash register layouts give the number and date, and unclear ones st
  const day='2026-12-30';for(const [line,want] of [
   ['NR.BON 0042 DATA 30/12/2026',['0042',day]],['BF:0042 30-12-2026 13:10',['0042',day]],['NR BF 0042\nDATA 30-12-26 ORA 13-10',['0042',day]],['BON NR: 0042 30/12/26',['0042',day]],
   ['Z:0311 BF:0042\nDATA: 30-12-2026',['0042',day]],['ID BON: 0042\n30.12.2026',['0042',day]],['DATA: 30/12/2026 ORA: 13:10:22 NR.BON:0042',['0042',day]],['2026/12/30 13:10',['',day]],['30.12.26 13:10',['',day]],
-  ['24-12-26 13:10',['','']],['EXP 30/12/26',['','']],['30/12/26',['','']],['DATA 31.02.26',['','']],['DATA: 3O/12/2O26',['','']],['NR BON 30.12.2026',['',day]],['BF 0042\nNR.BON 0043',['','']]
+  ['24-12-26 13:10',['','']],['EXP 30/12/26',['','']],['30/12/26',['','']],['DATA 31.02.26',['','']],['DATA: 3O/12/2O26',['',day]],['NR.B0N:0O42 0RA 13:10',['0042','']],['NR BON 30.12.2026',['',day]],['BF 0042\nNR.BON 0043',['','']]
  ])if(line.includes('0043')){const d=extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt');assert.equal(d.number,'')}else assert.deepEqual(read(line),want,line);
  const invoice=extractFiscalText('FACTURA NR AB-1\nDATA 30/12/26 BF 0042','invoice');assert.equal(invoice.date,'');assert.equal(invoice.number,'AB-1');
 });
 test('a receipt number that was only partly read stays blank',()=>{
- for(const line of ['BF 00','NR.BON:00','NR. BON: 00','BF 0000','BF:00O42','NR.BON 00l2','BF 00 42','BF 00?42','BF: 12 345','BF 00 DATA 30/12/2026'])assert.equal(extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt').number,'',line);
+ for(const line of ['BF 00','NR.BON:00','NR. BON: 00','BF 0000','BF:00S42','NR.BON 00l2','BF 00 42','BF 00?42','BF: 12 345','BF 00 DATA 30/12/2026'])assert.equal(extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt').number,'',line);
  for(const line of ['BF 0042','BF:0042 30-12-2026 13:10','NR.BON:0042 ORA 13:10','NR.BON 0042 CASA 1','ID BON:0042DATA 30/12/2026'])assert.equal(extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt').number,'0042',line);
+});
+test('VAT printed with its class and rate is read, and several rates stay blank',()=>{
+ const vat=t=>extractFiscalText('COD FISCAL: RO6719278\nTOTAL LEI 121,00\n'+t+'\nCARD 121,00','receipt').vat;
+ for(const t of ['TOTAL TVA A 21% 21,00','TOTAL TVAA 21% 21,00','TVA A - 21% 21,00','TOTAL TVA A 21.00% 21,00','TVA A 21% 21,00\nTOTAL TVA 21,00'])assert.equal(vat(t),21,t);
+ assert.equal(vat('TVA A 21% 10,00\nTVA B 11% 5,00'),null);assert.equal(vat('TVA A 21% 10,00\nTVA B 11% 5,00\nTOTAL TVA 15,00'),15);assert.equal(vat('TVA A 21%'),null);
+ assert.equal(extractFiscalText('CODFISCAL:RO6719278\nTOTAL LEI 1,00','receipt').seller.cui,'RO6719278');
 });

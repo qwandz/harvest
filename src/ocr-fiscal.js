@@ -31,6 +31,12 @@ const amountFields=Object.keys(amountLabels);
 // OCR often confuses a printed I/L with 1 and V with U. Correct only
 // exact, known fiscal label tokens, never identifiers or monetary digits.
 function normalizeLabel(line){return line.replace(/^\s*[O0]\s+(?=TOTA[L1]\b)/,'').replace(/^TOTA1(?=\s|[:=]|$)/,'TOTAL').replace(/^TOTAL TUA(?=\s|[:=]|$)/,'TOTAL TVA');}
+// On a receipt a zero inside a word is the letter O (B0N, 0RA) and an O among digits is a zero (3O/12/2O26).
+const receiptLine=s=>s.replace(/[A-Z0]{3,}/g,(w,i)=>/\d/.test(s[i-1]||'')||/\d/.test(s[i+w.length]||'')||w.replace(/0/g,'').length<2?w:w.replace(/0/g,'O'))
+ .replace(/(^|[\s:#=])([\dO]+(?:[.,:\/-][\dO]+)*)(?=$|[\s,;])/g,(all,before,token)=>/\d/.test(token)?before+token.replace(/O/g,'0'):all)
+ .replace(/\bCODFISCAL\b/g,'COD FISCAL').replace(/\bBONFISCAL\b/g,'BON FISCAL').replace(/\bTOTALTVA/g,'TOTAL TVA').replace(/\bTOTAL(LEI|RON)\b/g,'TOTAL $1');
+// "TOTAL TVA A 21% 88,47" or "TVA A 21% 88,47": the VAT of one rate. It is the whole VAT only when it is the only rate.
+const RATE_VAT=new RegExp('^\\s*(?:TOTAL\\s+)?TVA\\s*([A-E])?\\s*[:=-]?\\s*(\\d{1,2}(?:[.,]\\d{1,2})?)\\s*%\\s*[:=]?\\s*'+MONEY+'\\s*$');
 function checkedRoPrefix(value){
  const v=String(value).replace(/\s/g,'');if(!/^R0\d{2,10}$/.test(v))return v;
  const n=v.slice(2).padStart(10,'0');let sum=0;for(let i=0;i<9;i++)sum+=Number(n[i])*Number('753217532'[i]);
@@ -57,8 +63,8 @@ function extractReceiptRows(raw,total){
 }
 const empty=()=>({number:'',date:'',due:'',currency:'',seller:{name:'',cui:''},buyer:{name:'',cui:''},total:null,payable:null,net:null,vat:null,cash:null,card:null,flags:[],blocked:[],multi:false,typeMismatch:false});
 export function extractFiscalText(text,kind){
- const d=empty(),raw=String(text??'').slice(0,100000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),lines=raw.map(v=>normalizeLabel(fold(v)));
- const warnings=[],numbers=[],issued=[],due=[],allDates=[],candidates=Object.fromEntries(amountFields.map(k=>[k,[]])),sellers=[],buyers=[],sellerNames=[],buyerNames=[],looseCuis=[];let role='',roleAge=0;
+ const d=empty(),raw=String(text??'').slice(0,100000).split(/\r?\n/).map(x=>x.trim()).filter(Boolean),lines=raw.map(v=>{const line=fold(v);return normalizeLabel(kind==='receipt'?receiptLine(line):line)});
+ const warnings=[],numbers=[],issued=[],due=[],allDates=[],candidates=Object.fromEntries(amountFields.map(k=>[k,[]])),sellers=[],buyers=[],sellerNames=[],buyerNames=[],looseCuis=[],rateVat=[];let role='',roleAge=0;
  let invoices=0,receipts=0;const dueRx=/^\s*(?:DATA SCADENTEI|DATA SCADENTA|SCADENTA|TERMEN DE PLATA|DATA LIMITA DE PLATA|A SE ACHITA PANA LA|ACHITATI PANA LA)\b/,dateRx=/^\s*(?:DATA EMITERII(?: FACTURII)?|DATA FACTURII|DATA FACTURA|DATA DOCUMENTULUI|DATA BONULUI|DATA EMITERE|DATA FISCALA|DATA)\b/;
  const numberRx=/^\s*(?:BON(?: FISCAL)?\s+NR\.?|NR\.?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|NUMAR(?:UL)?\s+(?:BON(?: FISCAL)?|DOCUMENT|FACTURA)|FACTURA\s+NR\.?)\s*[:#.]?\s*([A-Z0-9][A-Z0-9./_-]{0,30})(?=$|\s)/;
  for(let i=0;i<lines.length;i++){
@@ -86,6 +92,7 @@ export function extractFiscalText(text,kind){
    if(!v&&new RegExp('^\\s*(?:'+pattern+')\\s*[:=]?\\s*$').test(line)&&lines[i+1])v=lines[i+1].match(new RegExp('^\\s*'+MONEY+'\\s*$'))?.[1];
    if(v){const n=printedAmount(v);if(n!==null)candidates[key].push(n)}
   }
+  const byRate=kind==='receipt'&&line.match(RATE_VAT);if(byRate){const n=printedAmount(byRate[3]);if(n!==null)rateVat.push([byRate[1]||'',Number(byRate[2].replace(',','.')),n])}
   const supplier=/^\s*(?:FURNIZOR|VANZATOR|EMITENT)\b/,buyer=/^\s*(?:CUMPARATOR|BENEFICIAR|CLIENT)\b/;
   if(supplier.test(line)&&/\b(?:CUMPARATOR|BENEFICIAR|CLIENT)\b/.test(line.replace(supplier,''))){role='';roleAge=0;continue} // two columns are ambiguous
   if(supplier.test(line)||buyer.test(line)){role=supplier.test(line)?'seller':'buyer';roleAge=0;const name=original.replace(/^[^:]+:\s*/,'').trim();if(original.includes(':')&&name&&!/^(?:CUI|CIF|C\.?F\.?|COD FISCAL|RO\s*\d|\d+)/i.test(fold(name))&&!/\b(?:CUI|CIF|C\.?F\.?|COD FISCAL)\b/.test(fold(name)))(role==='seller'?sellerNames:buyerNames).push(name.slice(0,120));}
@@ -103,6 +110,7 @@ export function extractFiscalText(text,kind){
  if(!d.date&&dates.length>1){warnings.push('Mai multe date detectate; alege data emiterii din original.');d.blocked.push('date');}
  if(unique(due).length>1){warnings.push('Scadențe diferite detectate; completează manual.');d.blocked.push('due');}
  d.seller={name:one(sellerNames)||'',cui:one(sellers.length?sellers:kind==='receipt'?looseCuis:[])||''};d.buyer={name:one(buyerNames)||'',cui:one(buyers)||''};
+ if(!candidates.vat.length&&rateVat.length&&unique(rateVat.map(x=>x[1])).length===1)candidates.vat.push(...rateVat.map(x=>x[2]));
  for(const key of amountFields){d[key]=one(candidates[key]);if(unique(candidates[key]).length>1){warnings.push('Valori diferite pentru '+({total:'total',payable:'de plată',net:'bază',vat:'TVA',cash:'numerar',card:'card'}[key])+'. Verifică originalul.');d.blocked.push(key);}}
  // Only use a clearly printed payable as gross total when no separate total is
  // present; never let a larger balance due silently override a printed gross.
