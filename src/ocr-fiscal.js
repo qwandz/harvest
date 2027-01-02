@@ -32,7 +32,8 @@ const amountFields=Object.keys(amountLabels);
 // exact, known fiscal label tokens, never identifiers or monetary digits.
 function normalizeLabel(line){return line.replace(/^\s*[O0]\s+(?=TOTA[L1]\b)/,'').replace(/^TOTA1(?=\s|[:=]|$)/,'TOTAL').replace(/^TOTAL TUA(?=\s|[:=]|$)/,'TOTAL TVA');}
 // On a receipt a zero inside a word is the letter O (B0N, 0RA) and an O among digits is a zero (3O/12/2O26).
-const receiptLine=s=>s.replace(/[A-Z0]{3,}/g,(w,i)=>/\d/.test(s[i-1]||'')||/\d/.test(s[i+w.length]||'')||w.replace(/0/g,'').length<2?w:w.replace(/0/g,'O'))
+// Specks beside a word and double spaces come from the paper, and a time can touch the year (26/10/202621:12).
+const receiptLine=s=>s.replace(/[′’‘´`'"]+/g,' ').replace(/(^|\s)[.,·•]+(?=[A-Z])/g,'$1').replace(/(\D20\d{2})(\d{2}:\d{2})(?!\d)/g,'$1 $2').replace(/(\d) ([.,]\d{2})(?=$|\s*[A-Z]?$)/,'$1$2').replace(/\s+/g,' ').trim().replace(/[A-Z0]{3,}/g,(w,i)=>/\d/.test(s[i-1]||'')||/\d/.test(s[i+w.length]||'')||w.replace(/0/g,'').length<2?w:w.replace(/0/g,'O'))
  .replace(/(^|[\s:#=])([\dO]+(?:[.,:\/-][\dO]+)*)(?=$|[\s,;])/g,(all,before,token)=>/\d/.test(token)?before+token.replace(/O/g,'0'):all)
  .replace(/\bCODFISCAL\b/g,'COD FISCAL').replace(/\bBONFISCAL\b/g,'BON FISCAL').replace(/\bTOTALTVA/g,'TOTAL TVA').replace(/\bTOTAL(LEI|RON)\b/g,'TOTAL $1');
 // "TOTAL TVA A 21% 88,47" or "TVA A 21% 88,47": the VAT of one rate. It is the whole VAT only when it is the only rate.
