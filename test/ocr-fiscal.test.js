@@ -28,3 +28,7 @@ test('common cash register layouts give the number and date, and unclear ones st
  ])if(line.includes('0043')){const d=extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt');assert.equal(d.number,'')}else assert.deepEqual(read(line),want,line);
  const invoice=extractFiscalText('FACTURA NR AB-1\nDATA 30/12/26 BF 0042','invoice');assert.equal(invoice.date,'');assert.equal(invoice.number,'AB-1');
 });
+test('a receipt number that was only partly read stays blank',()=>{
+ for(const line of ['BF 00','NR.BON:00','NR. BON: 00','BF 0000','BF:00O42','NR.BON 00l2','BF 00 42','BF 00?42','BF: 12 345','BF 00 DATA 30/12/2026'])assert.equal(extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt').number,'',line);
+ for(const line of ['BF 0042','BF:0042 30-12-2026 13:10','NR.BON:0042 ORA 13:10','NR.BON 0042 CASA 1','ID BON:0042DATA 30/12/2026'])assert.equal(extractFiscalText('TOTAL LEI 531,96\n'+line,'receipt').number,'0042',line);
+});
